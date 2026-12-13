@@ -1,0 +1,2 @@
+/* Plan 96 follow-up, agent F: Filming, Script, World and Concept bodies. Every class starts with pf-. Colours and sizes come from the existing tokens. */
+[data-setup-flash] { outline: 2px solid var(--app-focus-ring); outline-offset: 2px; border-radius: var(--radius-md); transition: outline-color 400ms ease; }

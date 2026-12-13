@@ -1,5 +1,7 @@
 // Extracted from ProjectHubWorkspace.tsx (audit A-007, L-19): the FilmingPhase block of the render. Everything it reads comes in as props.
 import RankingWeightsPanel from './RankingWeightsPanel';
+import { focusSetupTarget, setupTargetForChip, type SetupTab } from './setupReveal';
+import './pipelineF.css';
 import { ActionBar, SetupChips, ToolGroup, ToolRow, type SetupChip } from '../../components/calm/CalmParts';
 import { RANKING_MODELS, describeRankingSelection, rankingOptionValueToSelection, rankingSelectionToOptionValue, writeRankingDefault, type RankingSelection } from '../../services/rankingChoice';
 import { VISION_REVIEW_MODELS, describeVisionReviewSelection, optionValueToSelection, selectionToOptionValue, writeVisionReviewDefault, type VisionReviewSelection } from '../../services/visionReviewChoice';
@@ -698,8 +700,27 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
   videoModel,
 }) => {
     const [drawerOpen, setDrawerOpen] = useState(false);
-    const [setupTab, setSetupTab] = useState<'model' | 'voice' | 'sound' | 'checks'>('model');
-    const openSetup = (tab: 'model' | 'voice' | 'sound' | 'checks') => { setSetupTab(tab); setDrawerOpen(true); };
+    const [setupTab, setSetupTab] = useState<SetupTab>('model');
+    const [setupFocus, setSetupFocus] = useState<{ id: string; stamp: number } | null>(null);
+    const drawerRef = useRef<HTMLDetailsElement | null>(null);
+    const openSetup = (tab: SetupTab, focusId?: string) => {
+        setSetupTab(tab);
+        setDrawerOpen(true);
+        if (focusId) setSetupFocus({ id: focusId, stamp: Date.now() });
+    };
+    // A chip opens the drawer on the right tab, then the control scrolls into view and takes focus.
+    // The wait lets the drawer and the tab render first; the folds above the control are opened in focusSetupTarget.
+    useEffect(() => {
+        if (!setupFocus) return undefined;
+        const timer = window.setTimeout(() => {
+            const node = drawerRef.current?.querySelector(`[data-automation-id="${setupFocus.id}"]`) as HTMLElement | null;
+            if (focusSetupTarget(node)) {
+                window.setTimeout(() => node?.removeAttribute('data-setup-flash'), 1600);
+            }
+            setSetupFocus(null);
+        }, 60);
+        return () => window.clearTimeout(timer);
+    }, [setupFocus]);
     const resolvedSeconds = resolveVideoDurationSeconds(videoModel, Number(videoDurationSeconds) || 5);
     const modelLabel = filmingModelOptions().find(o => o.id === videoModel)?.label || videoModel;
     const voiceSourceLabel = VOICE_SOURCE_LABELS[resolveVoiceSource(undefined, storyBible.voiceSource)];
@@ -717,7 +738,8 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
     ];
     const onSetupChip = (id: string) => {
         if (id === 'director') { setActivePhase('director'); return; }
-        openSetup(id === 'voice' || id === 'characters' ? 'voice' : 'model');
+        const target = setupTargetForChip(id);
+        openSetup(target?.tab || 'model', target?.target);
     };
     const setupTabs = [
         { id: 'model', label: 'Model & frames' },
@@ -738,18 +760,18 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
     </ActionBar>
     <SetupChips chips={setupChips} onChip={onSetupChip} />
     {renderSceneStrip('filming')}
-    <details className="ck-setup__drawer fl-drawer" open={drawerOpen} onToggle={(event) => setDrawerOpen((event.currentTarget as HTMLDetailsElement).open)}>
+    <details ref={drawerRef} data-automation-id="filming.setup.drawer" className="ck-setup__drawer fl-drawer" open={drawerOpen} onToggle={(event) => setDrawerOpen((event.currentTarget as HTMLDetailsElement).open)}>
         <summary>Setup and tools<small>{modelLabel} · {resolvedSeconds}s · {frameModeLabel}</small></summary>
         <div className="ck-setup__body fl-body">
             <div className="settings-tabs" role="tablist" aria-label="Filming setup and tools">
                 {setupTabs.map((tab) => (
-                    <button key={tab.id} type="button" role="tab" id={`fl-tab-${tab.id}`} aria-selected={setupTab === tab.id} aria-controls={`fl-pane-${tab.id}`} className={`settings-tab ${setupTab === tab.id ? 'settings-tab--on' : ''}`} onClick={() => setSetupTab(tab.id)}>{tab.label}</button>
+                    <button key={tab.id} type="button" role="tab" id={`fl-tab-${tab.id}`} data-automation-id={`filming.setup.tab.${tab.id}`} aria-selected={setupTab === tab.id} aria-controls={`fl-pane-${tab.id}`} className={`settings-tab ${setupTab === tab.id ? 'settings-tab--on' : ''}`} onClick={() => setSetupTab(tab.id)}>{tab.label}</button>
                 ))}
             </div>
-            <div className="fl-pane" role="tabpanel" id="fl-pane-model" aria-labelledby="fl-tab-model" hidden={setupTab !== 'model'}>
+            <div className="fl-pane" role="tabpanel" data-automation-id="filming.pane.model" id="fl-pane-model" aria-labelledby="fl-tab-model" hidden={setupTab !== 'model'}>
                 <div className="fl-cols">
                     <div className="fl-col">
-                                        <div className="flex items-center gap-2 bg-card p-1 rounded-lg border border-line">
+                                        <div className="flex items-center gap-2 bg-card p-1 rounded-lg border border-line" data-automation-id="filming.setup.model">
                                             <span className="text-xs font-bold text-fg-muted px-2">Video Model:</span>
                                             <div className="relative z-10 w-full min-w-[260px]">
                                                 <div
@@ -824,7 +846,7 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                                 <span className="text-[10px] text-accent font-semibold px-2">Audio optional</span>
                                             )}
                                         </div>
-                                        <div className="flex items-center gap-2 bg-card p-1 rounded-lg border border-line mr-2">
+                                        <div className="flex items-center gap-2 bg-card p-1 rounded-lg border border-line mr-2" data-automation-id="filming.setup.seconds">
                                             <span className="text-xs font-bold text-fg-muted px-2">Seconds:</span>
                                             <select
                                                 value={resolveVideoDurationSeconds(videoModel, Number(videoDurationSeconds) || 5)}
@@ -842,7 +864,7 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                         </div>
                     </div>
                     <div className="fl-col">
-                                        <div className="flex items-center gap-2 bg-card p-1 rounded-lg border border-line mr-2" title={VOICE_SOURCE_HINTS[resolveVoiceSource(undefined, storyBible.voiceSource)]}>
+                                        <div className="flex items-center gap-2 bg-card p-1 rounded-lg border border-line mr-2" title={VOICE_SOURCE_HINTS[resolveVoiceSource(undefined, storyBible.voiceSource)]} data-automation-id="filming.setup.voiceSource">
                                             <span className="text-xs font-bold text-fg-muted px-2">Voice:</span>
                                             <select
                                                 aria-label="Voice source for this project"
@@ -853,7 +875,7 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                                 {VOICE_SOURCES.map((source) => <option key={source} value={source}>{VOICE_SOURCE_LABELS[source]}</option>)}
                                             </select>
                                         </div>
-                                        <div className="flex items-center gap-2 bg-card p-1 rounded-lg border border-line mr-2" title={DIALOGUE_VOICE_HINTS[resolveDialogueVoice(undefined, storyBible.dialogueVoice)]}>
+                                        <div className="flex items-center gap-2 bg-card p-1 rounded-lg border border-line mr-2" title={DIALOGUE_VOICE_HINTS[resolveDialogueVoice(undefined, storyBible.dialogueVoice)]} data-automation-id="filming.setup.dialogueVoice">
                                             <span className="text-xs font-bold text-fg-muted px-2">Characters on screen:</span>
                                             <select
                                                 aria-label="Dialogue voice for this project"
@@ -865,10 +887,10 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                             </select>
                                         </div>
                                     <p className="text-[11px] text-fg-subtle -mt-1">Voice: {VOICE_SOURCE_HINTS[resolveVoiceSource(undefined, storyBible.voiceSource)]} A shot can choose its own under its voiceover text.</p>
-                        <FrameModeSwitch mode={storyBible.frameMode} onChange={(frameMode) => setStoryBible((previous) => ({ ...previous, frameMode }))} />
+                        <div data-automation-id="filming.setup.frameMode"><FrameModeSwitch mode={storyBible.frameMode} onChange={(frameMode) => setStoryBible((previous) => ({ ...previous, frameMode }))} /></div>
                     </div>
                 </div>
-                                    <details className="phase-settings">
+                                    <details className="phase-settings" data-automation-id="filming.setup.modelOptions">
                                         <summary>Model options<small>{filmingModelOptions().find(o => o.id === videoModel)?.label}{shotPersonaFilter !== "all" ? " · persona filter" : ""}</small></summary>
                                         <div className="phase-settings__body">
                                         <div className="flex items-center gap-2 bg-card p-1 rounded-lg border border-line">
@@ -1079,7 +1101,7 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                                 />
                                             </div>
                                         )}
-                                        <div className="flex flex-wrap items-center gap-2 bg-card p-2 rounded-lg border border-line mr-2" data-testid="hub-project-resolution">
+                                        <div className="flex flex-wrap items-center gap-2 bg-card p-2 rounded-lg border border-line mr-2" data-testid="hub-project-resolution" data-automation-id="filming.setup.resolution">
                                             <span className="text-[10px] uppercase tracking-wider text-fg-muted">Resolution</span>
                                             <ResolutionSelect
                                                 engineId={videoModel}
@@ -1091,7 +1113,7 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                         </div>
                                         </div>
                                     </details>
-                                    <details className="phase-settings">
+                                    <details className="phase-settings" data-automation-id="filming.setup.continuity">
                                         <summary>Continuity &amp; context memory<small>{useGeminiContextMemory && isGeminiEmbedding2Configured() ? "on" : "off"}</small></summary>
                                         <div className="phase-settings__body">
                                         <div className="flex flex-wrap items-center gap-3 bg-card p-1.5 rounded-lg border border-line">
@@ -1157,7 +1179,7 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                                 Chosen: {describeVisionReviewSelection(visionReviewSelection === 'inherit' ? visionReviewDefault : visionReviewSelection)}. A clip saved in the project folder is checked by its own frames with this model; if the model cannot be reached, the still picture is checked instead. Each review is a paid call.
                                             </span>
                                         </div>
-                                        <div className="flex items-center gap-3 bg-card p-1.5 rounded-lg border border-line">
+                                        <div className="flex items-center gap-3 bg-card p-1.5 rounded-lg border border-line" data-automation-id="filming.setup.contextMemory">
                                             <div className="flex items-center gap-2 pl-1">
                                                 <BrainIcon className="w-4 h-4 text-accent" />
                                                 <span className="text-xs font-bold text-fg">Gemini Context Memory</span>
@@ -1191,7 +1213,7 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                 </div>
             </details>
             </div>
-            <div className="fl-pane" role="tabpanel" id="fl-pane-voice" aria-labelledby="fl-tab-voice" hidden={setupTab !== 'voice'}>
+            <div className="fl-pane" role="tabpanel" data-automation-id="filming.pane.voice" id="fl-pane-voice" aria-labelledby="fl-tab-voice" hidden={setupTab !== 'voice'}>
                 {canGenerateFilming ? (
                     <div className="fl-cols">
                         <div className="fl-col">
@@ -1203,7 +1225,7 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                     </div>
                 ) : <p className="pk-hint">Filming is switched off here, so the voice tools are hidden.</p>}
             </div>
-            <div className="fl-pane" role="tabpanel" id="fl-pane-sound" aria-labelledby="fl-tab-sound" hidden={setupTab !== 'sound'}>
+            <div className="fl-pane" role="tabpanel" data-automation-id="filming.pane.sound" id="fl-pane-sound" aria-labelledby="fl-tab-sound" hidden={setupTab !== 'sound'}>
                 {canGenerateFilming ? (
                     <div className="fl-cols">
                         <div className="fl-col">
@@ -1217,7 +1239,7 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                     </div>
                 ) : <p className="pk-hint">Filming is switched off here, so the sound tools are hidden.</p>}
             </div>
-            <div className="fl-pane" role="tabpanel" id="fl-pane-checks" aria-labelledby="fl-tab-checks" hidden={setupTab !== 'checks'}>
+            <div className="fl-pane" role="tabpanel" data-automation-id="filming.pane.checks" id="fl-pane-checks" aria-labelledby="fl-tab-checks" hidden={setupTab !== 'checks'}>
                 <div className="fl-cols">
                     <div className="fl-col">
                         <ToolGroup title="Quality checks">
