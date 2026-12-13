@@ -13,8 +13,10 @@ export type PackageInput = {
   platform: PlatformId;
   entry: PlatformEntry;
   details?: PublishDetails;
-  /** The video's file name (not the whole path). */
+  /** The video's file name (not the whole path). Ignored when `videoPath` is given: the name is then worked out once, by resolveVideoName. */
   videoName?: string;
+  /** The chosen video's path. The readme names the file the package will really hold, which is resolveVideoName(videoPath). */
+  videoPath?: string;
   /** Local time the package is made, for the readme ("2026-12-07 10:30"). */
   madeAt: string;
 };
@@ -29,12 +31,17 @@ export const hashtagsOf = (tags: string[]): string[] =>
     .filter(Boolean)
     .map((tag) => `#${tag}`);
 
-/** The caption text: the description, then the hashtags on their own line. */
-export const captionText = (details: PublishDetails | undefined): string => {
-  const description = (details?.description || '').trim();
-  const tags = hashtagsOf(details?.tags || []);
-  return [description, tags.join(' ')].filter(Boolean).join('\n\n');
+/** The caption text as it is written to caption.txt and counted against a platform's limit: the description, then the hashtags. */
+export const serializedCaption = (description: string, tags: string[]): string => {
+  const text = (description || '').trim();
+  return [text, hashtagsOf(tags).join(' ')].filter(Boolean).join('\n\n');
 };
+
+/** The caption text: the description, then the hashtags on their own line. */
+export const captionText = (details: PublishDetails | undefined): string => serializedCaption(details?.description || '', details?.tags || []);
+
+/** The number of characters a platform counts in a text: one per code point, so an emoji is one, not two. */
+export const characterCount = (text: string): number => Array.from(text).length;
 
 const scheduleLine = (scheduledAt?: string): string => (scheduledAt ? scheduledAt.replace('T', ' ') : 'not set');
 
@@ -49,7 +56,8 @@ export const readmeText = (input: PackageInput): string => {
   lines.push('');
   lines.push('## Upload');
   lines.push('');
-  lines.push(`- Video: ${input.videoName ? `\`${input.videoName}\`` : 'not chosen'}`);
+  const videoName = input.videoPath ? resolveVideoName(input.videoPath) : input.videoName;
+  lines.push(`- Video: ${videoName ? `\`${videoName}\`` : 'not chosen'}`);
   lines.push(`- Time to publish: ${scheduleLine(input.entry.scheduledAt)}`);
   if (details?.chosenTitle) lines.push(`- Title: ${details.chosenTitle}`);
   lines.push('- Caption: `caption.txt`');
@@ -104,8 +112,25 @@ export const buildPackage = (input: PackageInput): { folder: string; files: Pack
   return { folder, files };
 };
 
-/** The name a copied video gets inside the package folder: the original name, kept as it was picked. */
-export const videoTarget = (platform: PlatformId, videoPath: string): string => {
-  const name = videoPath.split(/[\\/]/).pop() || 'video.mp4';
-  return `${packageFolder(platform)}/${name.replace(/[^A-Za-z0-9._ -]/g, '_')}`;
+const RESERVED_WINDOWS_NAMES = /^(con|prn|aux|nul|com[0-9]|lpt[0-9])(\..*)?$/i;
+
+/**
+ * The file name the video gets inside the package, worked out once and used for the copy and for the readme (APP-801).
+ * Letters and digits of any script are kept (café, वीडियो, 视频); other symbols become "_"; trailing dots and spaces, which
+ * Windows drops, are removed; reserved Windows names get a leading "_".
+ */
+export const resolveVideoName = (videoPath: string): string => {
+  const raw = (videoPath.split(/[\\/]/).pop() || '').normalize('NFC');
+  let name = raw.replace(/[^\p{L}\p{N}\p{M}._ -]/gu, '_').replace(/[. ]+$/, '');
+  if (name.length > 120) {
+    const dot = name.lastIndexOf('.');
+    const extension = dot > 0 && name.length - dot <= 8 ? name.slice(dot) : '';
+    name = `${name.slice(0, 120 - extension.length)}${extension}`;
+  }
+  if (!name || /^[._ -]*$/.test(name.replace(/\.[^.]*$/, ''))) name = `video${name.match(/\.[^.]+$/)?.[0] || '.mp4'}`;
+  if (RESERVED_WINDOWS_NAMES.test(name)) name = `_${name}`;
+  return name;
 };
+
+/** The name a copied video gets inside the package folder, as a path from the project folder. */
+export const videoTarget = (platform: PlatformId, videoPath: string): string => `${packageFolder(platform)}/${resolveVideoName(videoPath)}`;

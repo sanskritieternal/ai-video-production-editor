@@ -40,7 +40,8 @@ test('picking a video returns its path, name and size', async () => {
   fs.writeFileSync(file, Buffer.alloc(42));
   const handlers = setup({ canceled: false, filePaths: [file] });
   const picked = await handlers.get('publish:pickVideo')();
-  assert.deepEqual(picked, { path: file, name: 'final.mp4', bytes: 42 });
+  assert.deepEqual({ path: picked.path, name: picked.name, bytes: picked.bytes }, { path: file, name: "final.mp4", bytes: 42 });
+  assert.equal(typeof picked.modifiedMs, "number");
 });
 
 test('cancelling the picker returns null', async () => {
