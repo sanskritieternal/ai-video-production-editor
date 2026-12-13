@@ -23,7 +23,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 30 |
-| Owner list (O-, L-) | 96 |
+| Owner list (O-, L-) | 97 |
 | Plans in future-improvements/ | 8 of 79 |
 | Completed or closed tracker rows | 629 (listed at the end) |
 
@@ -245,7 +245,7 @@ The status is read from each plan's own status line; open the file to see what i
 | [86-upstream-images-page-compare.md](future-improvements/86-upstream-images-page-compare.md) Plan 86: upstream Images page redesign, compare report (not built) | Built or merged (check the file for leftovers) | owner chose "new parts only" on 2026-12-10; built on branch claude/upstream-images-parts (not merged, not released). Tracker: APP-708, owner O-207. |
 | [87-upstream-character-sheets-compare.md](future-improvements/87-upstream-character-sheets-compare.md) Plan 87: upstream character sheet and creature workshop, compare report (not bu… | Built or merged (check the file for leftovers) | owner chose both tabs on 2026-12-10; built on branch claude/upstream-character-sheets (not merged, not released). Tracker: APP-710, owner O-208. |
 | [88-upstream-edit-pipeline-compare.md](future-improvements/88-upstream-edit-pipeline-compare.md) Plan 88: upstream Edit pipeline, compare report (not built) | Built or merged (check the file for leftovers) | report only, 2026-12-10. Nothing was merged or kept; the trial copy was removed. Tracker: APP-712. |
-| [89-edit-render-cache.md](future-improvements/89-edit-render-cache.md) Plan 89: render cache for the Edit page | Open | planned 2026-12-10, not started, waiting for the owner's go. Tracker: APP-712. |
+| [89-edit-render-cache.md](future-improvements/89-edit-render-cache.md) Plan 89: render cache for the Edit page | Open | planned 2026-12-10. 2026-12-13: stages 2 and 3 built as groundwork (`src/playback/renderSegments.ts`, `electron/playback-cache.js`, unit-tested, not wired to the monitor); stages 0, 1 and 4 to 7 not… |
 | [90-upstream-photo-compare.md](future-improvements/90-upstream-photo-compare.md) Plan 90: upstream Photo editor, compare report (not built) | Built or merged (check the file for leftovers) | report only, 2026-12-10. Nothing was merged or kept; the trial copy was removed. Tracker: APP-715 (core) and APP-716 (generative fill). |
 | [91-upstream-sound-compare.md](future-improvements/91-upstream-sound-compare.md) Plan 91: upstream Sound, compare report (not built) | Built or merged (check the file for leftovers) | report only, 2026-12-10. Nothing was merged or kept; the trial copy was removed. Tracker: APP-717. |
 | [92-upstream-3d-compare.md](future-improvements/92-upstream-3d-compare.md) Plan 92: upstream 3D and Set Design, compare report (not built) | Built or merged (check the file for leftovers) | report only, 2026-12-10. Nothing was merged or kept; the trial copy was removed. Tracker: APP-718. |
