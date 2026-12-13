@@ -23,7 +23,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 40 |
-| Owner list (O-, L-) | 102 |
+| Owner list (O-, L-) | 103 |
 | Plans in future-improvements/ | 8 of 79 |
 | Completed or closed tracker rows | 635 (listed at the end) |
 
@@ -180,6 +180,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-225 | Open | Photo selection tools and fill plumbing (APP-715, APP-716): look at Select > Tonal Range and Modify > Border / Smooth in the desktop app; send keys if you want the other fill models and SAM 3 connect… | 1) Merge branch worktree-agent-acdaacb5dee37e113 when you want it (not pushed, no PR). 2) Open a photo, try Select > To… |
 | O-226 | Open | APP-713 float nodes: merge the branch, look at the Nuke view, and decide on 3D/depth | 1) Merge worktree-agent-a0d10148e76191fa6 (not pushed, no PR). 2) In the desktop app open Composite, Nuke view, press T… |
 | L-30 | Later | Engineering review of 2026-12-13 (v3.2.254): which of its findings to take first, and the transcript-quality item | The review (review.pdf, 14 findings, 5 high) is now tracker rows APP-794 to APP-809. Its own ids APP-781 to 797 clashed… |
+| L-31 | Later | Plan 96 second pass: what was left on purpose | (1) Concept: the card grid with a sticky per-reference inspector from the mockup, and a Size chip. (2) Script: the insp… |
 | O-227 | Open | 3.2.256 was superseded by 3.2.257 and never released; the QA copy was briefly on my 3.2.256 build | On 2026-12-13 I built 3.2.256 (the first build with the guide sync, APP-735, and the arrow fix, APP-782): full suite 55… |
 | O-228 | Open | Publishing batch (APP-795 to 798, 801, 807): look at it in the running editor and confirm two choices | 1) Branch claude/batch1-publishing-delivery (not pushed, no PR): in the desktop app open a saved project, Publishing st… |
 
@@ -267,7 +268,7 @@ The status is read from each plan's own status line; open the file to see what i
 | [93-upstream-models-compare.md](future-improvements/93-upstream-models-compare.md) 93. Upstream models and providers: compare report | Open | option A built 2026-12-10 and released in 3.2.247 (merged to main). Options B and C not built. Tracker: APP-711. |
 | [94-upstream-mcp-compare.md](future-improvements/94-upstream-mcp-compare.md) 94. Upstream MCP (agent tools): compare report | Built or merged (check the file for leftovers) | option B built 2026-12-10 on branch claude/upstream-mcp, on top of claude/upstream-photo (not merged). Tracker: APP-714. |
 | [95-upstream-compositing-compare.md](future-improvements/95-upstream-compositing-compare.md) 95. Upstream compositing (Fusion, Nuke view, ACES, OpenEXR): compare report | Open | option A built 2026-12-10 (the ACES Transform effect and the export fix) and released in 3.2.247 (merged to main). Items 2 to 4 not built (float nodes, 3D and depth, OpenEXR). Tracker: APP-713, APP-7… |
-| [96-redesign-new-look-and-single-sidebar.md](future-improvements/96-redesign-new-look-and-single-sidebar.md) Plan 96: a calmer look and one sidebar, page by page | Built or merged (check the file for leftovers) | stages 1 to 9 built 2026-12-13 on branch claude/plan96-redesign-mockups (page chrome on the calm parts; some page bodies, Moodboard, Sound, Import and the Script Generator bodies not redone), unit-te… |
+| [96-redesign-new-look-and-single-sidebar.md](future-improvements/96-redesign-new-look-and-single-sidebar.md) Plan 96: a calmer look and one sidebar, page by page | Built or merged (check the file for leftovers) | stages 1 to 10 merged and released as 3.2.257 (calm is the default); a second pass (page bodies for Storyboard, Review, Director, Scene Wall, Script, Concept, Sound, Import, Moodboard, Script Generat… |
 
 ## 4. Completed and closed tracker rows
 

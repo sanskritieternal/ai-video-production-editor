@@ -4,6 +4,10 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Changed
+
+- Look (plan 96, second pass): Storyboard has a shot grid with a sticky inspector; Review, Director and the Scene Wall have their bodies on the shared look (Review moves Re-Film Drift Queue into the inspector); Script has an editor with an inspector beside it; Concept has one tab strip for its areas; Sound, Import, Moodboard and the four Script Generator pages follow the calm look. Every Filming setup chip now opens the right tab of the setup drawer and focuses its control. Every page with the new top bar has a real page heading. The studio MCP tools can now find controls inside a closed drawer or a hidden tab. Research, Export and a few contrast spots were fixed at 1024 wide. No setting or control was removed. Checked and not checked: unit-tested; looked at in the browser (calm style, dark and light at 1600 and 1024 wide, audit script clean on 47 pages and the project steps); not run with real shots from a film, with Review feedback from a model, or in the packaged app.
+
 ### Fixed
 
 - Publishing: an export is now made aside and swapped in only after every file is checked, so a failed copy, a full disk or a cancel leaves the last good package as it was (APP-795). A re-export removes the files the app wrote earlier and no longer needs and keeps files you added (APP-796). A replaced video or an edited caption no longer counts as exported or uploaded: exports and upload marks are tied to the video and text they were made from (APP-797). Readiness counts the caption the package really holds (description, blank line, hashtags) and the title limit (APP-798). The readme names the file that is really copied, and accented, Hindi and CJK file names are kept (APP-801). Each platform has a delivery review: files, final caption, measured length, missing facts, and what changed since the last export (APP-807). Checked and not checked: unit-tested only (write, swap, cancel and failure cases on real folders; receipts; caption limits); not yet seen in the running editor.
