@@ -38,6 +38,7 @@ library file the script does nothing. `--dry-run` shows what it would add.
    whether an override can be raised before relaxing the level (never `npm audit fix
    --force`). Run relevant live Electron/provider
    checks for changed workflows.
+   Also run a clean-install smoke test: install the packaged build on a profile with no saved settings, open it, and confirm it starts, the pages load and the model lists open (APP-567).
 2. Move verified entries from `CHANGELOG.md` **Unreleased** into a section named
    `## [X.Y.Z] - YYYY-MM-DD`. Keep the package version and tag aligned. Do not
    invent historical entries or claim an unverified provider output.

@@ -19,6 +19,7 @@ The Video page makes motion clips with AI video models. You describe the clip, c
 ## Steps
 1. Write in **What should the video show?**
 2. Pick the engine. Read the notes under **Selected model** to see what it needs.
+   Under **Selected model**, a short line says what was checked for that model and when. Open it to see the last 10 checks: date, kind, maker, what was run, what came back and what it cost, when known. "Credentials checked" only means a key was accepted; only "Successful sample" means a clip was really made. A clip you make yourself adds a sample line. Nothing is checked or paid for by itself.
 3. Choose the format, duration and resolution.
 4. Add a start frame or other guide if the model asks for one.
 5. Check **Request that will be sent** and the estimated cost. Open **Prompt for ...** under the prompt to read the final text, with any camera words.

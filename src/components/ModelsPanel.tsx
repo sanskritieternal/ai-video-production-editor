@@ -4,6 +4,7 @@ import { getModelRoutes, getModelProvider, listModelProviders, normalizeProvider
 import { groupModelItems, listModels, setModelEnabled, type ModelListItem } from '../services/modelPrefs';
 import { useModelPrefs } from './ModelPicker';
 import { AddModelPanel } from './AddModelPanel';
+import { ModelEvidenceDetails } from './ModelEvidenceDetails';
 import { buildIdPairs, clearReplaced, markReplaced, readReplacements, rewriteStoredChoices } from '../services/modelReplacements';
 import { getProvidersWithSavedKey } from '../services/modelProviderRegistry';
 import { registerCustomEndpoints, resolveTextTarget, subscribeCustomEndpoints } from '../services/customEndpoints';
@@ -125,6 +126,7 @@ export const ModelsPanel: React.FC<ModelsPanelProps> = ({ configuredProviders: c
           {routes.length > 1 && <span>{routes.length} routes: {routes.map((route) => getModelProvider(route.providerId)?.label || route.providerId).join(', ')}</span>}
         </div>
         {record.evidence && <div className="model-capability-row__meta"><span>Checked {record.evidence.checkedAt} · {record.evidence.entryPoint}</span><span>{record.evidence.artifactChecks.join(', ')}</span></div>}
+        <ModelEvidenceDetails record={record} />
         {record.notes && <div className="model-capability-row__meta"><span>{record.notes}</span></div>}
         <div className="models-panel__actions">
           <label className="settings-check">
