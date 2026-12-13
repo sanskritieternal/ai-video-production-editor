@@ -22,6 +22,7 @@ The Bulk queue turns a list of prompts into videos or images. It is kept when yo
 7. Press **Media** on a finished row.
 
 ## Good to know
+- The run controls (**Run queued**, **Pause**, **Resume**, **Stop**, **Cancel running**) are in the bar at the top. **Run queued** has a "credits" tag. The settings for how many rows run at once, retries, the Timeline option and the spending limits are folded under **Run settings** in the left column.
 - Each row is a separate request and can use account credits. The app asks before it runs, and the question shows a rough cost in US dollars from the app's price list when it knows the models. Rows whose model it cannot price are counted apart. Your provider's bill decides.
 - A model marked **(not set up)** needs setup in Settings first.
 - Removing rows keeps their results in Media.

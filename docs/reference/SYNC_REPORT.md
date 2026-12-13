@@ -4,18 +4,10 @@ What changed in the app source since the previous sync. The time and commit of e
 
 | Change | Count |
 |---|---|
-| New | 1 |
+| New | 0 |
 | Removed | 0 |
-| Changed | 1 |
+| Changed | 0 |
 
-
-## New
-
-- `type:SetDesignGroup.parentId`
-
-## Changed
-
-- `type:SetDesignAsset.material`
 
 ## Counts
 
@@ -27,4 +19,4 @@ What changed in the app source since the previous sync. The time and commit of e
 | Catalog entries | 1353 |
 | Agent tools | 59 |
 | Package files | 6 |
-| Snapshot items | 3119 |
+| Snapshot items | 3118 |

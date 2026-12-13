@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><title>Marketing</title>
+<link rel="stylesheet" href="../kit.css">
+<style>
+/* page-only CSS, kit variables only */
+.cols{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;align-items:start}
+.lbl{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:var(--fg2);margin-bottom:3px}.lbl .btn{margin-left:auto}
+textarea{resize:vertical}.settings-grid input{text-overflow:ellipsis}@media(max-width:1100px){.settings-grid{grid-template-columns:1fr!important}}
+.warnline{font-size:12px;color:var(--warn);margin-top:3px}
+.chiprow{display:flex;gap:6px;flex-wrap:wrap}
+.chipbox{max-height:96px;overflow:auto;padding:2px}
+.chip.on{font-weight:600}
+.cat{display:flex;gap:2px;border-bottom:1px solid var(--line);margin-bottom:12px;overflow:auto}
+.cat button{border:0;background:transparent;padding:9px 14px;color:var(--fg2);border-bottom:2px solid transparent;cursor:pointer;font-weight:500;white-space:nowrap}
+.cat button.on{color:var(--acc);border-color:var(--acc)}.cat .badge{margin-left:6px}
+.agrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.asset{border:2px solid var(--line);border-radius:10px;background:var(--surface);padding:6px;cursor:pointer;text-align:left}
+.asset.sel{border-color:var(--acc)}
+.asset .pv{border-radius:6px;display:grid;place-items:center;color:#fff;font-size:12px;position:relative;overflow:hidden;max-height:150px;margin:0 auto}
+.asset .pv.no{background:var(--sunken);color:var(--fg3)}
+.asset b{display:block;font-size:12px;margin-top:5px}.asset small{color:var(--fg3);font-size:11px}
+.asset.add{display:grid;place-items:center;min-height:120px;border-style:dashed;color:var(--fg2);font-weight:600}
+.spin{position:absolute;inset:0;background:#000a;display:grid;place-items:center}
+.ratios{display:flex;gap:4px;flex-wrap:wrap}.ratios button{border:1px solid var(--line2);background:var(--surface);border-radius:var(--r1);padding:4px 9px;cursor:pointer;font-size:12px}.ratios button.on{background:var(--acc-soft);border-color:var(--acc);color:var(--acc);font-weight:600}
+.vers{display:flex;gap:6px}.vers i{width:48px;height:30px;border-radius:5px;border:2px solid transparent;display:block;cursor:pointer}.vers i.on{border-color:var(--acc)}
+.toast{position:fixed;left:24px;bottom:24px;z-index:120;display:none}
+.settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+</style></head>
+<body class="page">
+<div id="app"></div>
+<template id="page">
+<!-- Template: A (pipeline step). Marketing = Step 7 of 9, two tabs: Publish details (PublishPanel), Assets (image model card + posters/thumbnails). Platforms, schedule, YouTube copy list and extras moved to the Publishing step (publishing.html), owner decision 2026-12-13. -->
+
+<div class="row" style="margin-bottom:12px">
+ <div><div class="t-over">Step 7 of 9</div><div class="t-page">Marketing</div><div class="t-muted">Posters, thumbnails, promo, and the details you copy out when you publish.</div></div>
+ <span style="margin-left:auto" class="row"><a class="btn" href="pipeline-review.html">‹ Review</a><a class="btn" href="publishing.html">Next: Publishing →</a></span></div>
+
+<div class="actionbar">
+ <div><b>Publish details 6 of 8 filled · 3 of 8 assets have pictures</b><div class="t-small">Nothing is posted from the app. You copy each field where it goes. Platforms, schedule and the YouTube copy list are on the Publishing step.</div></div>
+ <span style="margin-left:auto"></span>
+ <button class="btn" id="copyall" disabled title="Disabled when there is no description and no titles">Copy everything</button>
+</div>
+
+<div data-tabs>
+ <div class="tabs" style="margin-bottom:14px"><div class="tab on" data-tab="pd">Publish details</div><div class="tab" data-tab="as">Assets <span class="badge neutral">8</span></div></div>
+
+ <!-- ================= PUBLISH DETAILS ================= -->
+ <div data-pane="pd">
+  <div class="card" aria-label="Publish details">
+   <div class="card-h"><div><b class="t-section">Publish details</b><div class="t-muted" style="font-size:13px">Title, description, tags, thumbnail text, pinned comment and upload settings. They come from the YouTube metadata file in the script package, or type them here.</div></div></div>
+   <div class="cols">
+    <div>
+     <fieldset style="border:1px solid var(--line);border-radius:var(--r1);margin:0 0 12px;padding:8px 12px"><legend class="t-label">Title options</legend>
+      <label style="display:flex;gap:8px;margin:4px 0"><input type="radio" name="publish-title" checked onclick="setT('The Jar That Lied: A Pond Market Mystery')"> The Jar That Lied: A Pond Market Mystery</label>
+      <label style="display:flex;gap:8px;margin:4px 0"><input type="radio" name="publish-title" onclick="setT('Mira and the Jar That Lied (Full Animated Short)')"> Mira and the Jar That Lied (Full Animated Short)</label>
+      <label style="display:flex;gap:8px;margin:4px 0"><input type="radio" name="publish-title" onclick="setT('Why Did the Jar Lie? A Fox Girl, an Otter and a Heron Find Out')"> Why Did the Jar Lie? A Fox Girl, an Otter and a Heron Find Out</label>
+      <div class="t-small" style="margin-top:6px"><b>Why the recommended title:</b> it names the mystery and the setting in 6 words. <span>(titleReason; shown only when set. The whole fieldset is hidden when no titles exist.)</span></div></fieldset>
+     <div class="field"><span class="lbl">Title to upload <button class="btn sm" onclick="cp('Title')">Copy</button></span><input type="text" id="ttl" value="The Jar That Lied: A Pond Market Mystery" oninput="chk()"><div class="warnline" id="ttlw" role="alert" style="display:none"></div></div>
+     <div class="field"><span class="lbl">Description <button class="btn sm" onclick="cp('Description')">Copy</button></span><textarea rows="14">Mira the fox girl finds a glass jar at Boru's stall that seems to know a little too much. With Pip, Fen and Nico she follows the jar's strange hum across the pond market.
+
+Chapters
+00:00 Dawn at the market
+00:40 Under the willow
+01:20 Boru's stall
+02:00 The reveal
+
+Made with AI video tools. Script, pictures and sound by the studio.</textarea></div>
+     <div class="row"><button class="btn sm" title="Rewrite the Chapters list from the scenes (8 seconds per shot unless a shot says otherwise)">Rebuild chapter times from the scenes</button><span class="t-small">Disabled with "Needs chapters on the Scene Wall and shots with scene numbers" when there are none. Then the hint reads "No chapters found on the Scene Wall." Local.</span></div>
+    </div>
+    <div>
+     <div class="field"><span class="lbl">Tags (comma separated) <button class="btn sm" onclick="cp('Tags')">Copy</button></span><textarea rows="2" id="tags" oninput="chk()">animated short, fox girl, pond market, mystery, family</textarea><div class="warnline" id="tagw" style="display:none"></div></div>
+     <div class="field"><span class="lbl">Thumbnail text <button class="btn sm" onclick="cp('Thumbnail text')">Copy</button></span><input type="text" value="THE JAR LIED"></div>
+     <div class="field"><span class="lbl">Thumbnail prompt <button class="btn sm" onclick="cp('Thumbnail prompt')">Copy</button></span><textarea rows="3">Fox girl holding a glowing glass jar, shocked face, pond market at dusk, bold shapes.</textarea></div>
+     <div class="field"><span class="lbl">Pinned comment <button class="btn sm" onclick="cp('Pinned comment')">Copy</button></span><textarea rows="2">Which friend would you trust with the jar? Tell us below!</textarea></div>
+     <div class="t-small" style="margin-bottom:8px">Every Copy is disabled while its value is blank.</div>
+     <div class="t-label" style="margin-bottom:4px">Upload settings</div>
+     <div class="settings-grid"><div class="field" style="margin:0"><label class="t-small">videoLanguage</label><input type="text" value="English"></div><div class="field" style="margin:0"><label class="t-small">category</label><input type="text" value="Film &amp; Animation"></div><div class="field" style="margin:0"><label class="t-small">madeForKids</label><input type="text" value="yes"></div><div class="field" style="margin:0"><label class="t-small">aiDisclosure</label><input type="text" value="yes"></div></div>
+     <div class="t-small" style="margin-top:4px">One box per setting that exists (the keys are not fixed). Empty: "None yet. Import the YouTube metadata file to fill these in."</div>
+     <div class="callout warn" style="margin-top:12px"><div><b>Still to decide by hand</b><ul style="margin:4px 0 0;padding-left:18px"><li>Whether to add end-screen cards</li><li>Playlist to put the video in</li></ul></div></div>
+     <div class="t-small">Only shown when there is something left to decide.</div>
+    </div>
+   </div>
+  </div>
+ </div>
+
+ <!-- ================= ASSETS ================= -->
+ <div data-pane="as" style="display:none">
+  <details class="acc" style="margin-top:0" id="modelacc"><summary>Marketing image model <span class="meta" id="modsum">Nano Banana Pro · 2K</span></summary><div class="in">
+   <div class="row" style="margin-bottom:6px"><div><b class="t-section">Marketing Image Models</b><div class="t-muted" style="font-size:13px">Choose the generator for posters, thumbnails, and promo creatives.</div></div>
+    <div id="sizebox" style="margin-left:auto"><span class="t-label">Output Size</span> <select id="sizesel" style="width:auto;display:inline-block"><option>1K</option><option selected>2K</option><option>4K</option></select></div></div>
+   <div class="chiprow chipbox" id="models"></div>
+   <div class="t-small" style="margin-top:4px">Picking a model calls nothing; it only sets the model for the next Generate click (which costs credits). Active chip is filled.</div>
+   <div class="warnline" id="mw1" style="display:none">Gemini API key required for Google-hosted models.</div>
+   <div class="warnline" id="mw2" style="display:none">Tip: Upload a base image first to unlock edit/multi-angle models.</div>
+  </div></details>
+
+  <div class="split">
+   <div class="card"><div class="card-h"><div><b class="t-section">Marketing Assets</b><div class="t-muted" style="font-size:13px">Create posters, thumbnails, and promo materials for your project</div></div></div>
+    <div class="cat" id="cats"></div>
+    <div class="agrid" id="agrid"></div>
+    <div class="t-small" style="margin-top:8px">An empty category shows only the "+ Add" tile.</div></div>
+
+   <aside class="card insp" id="adet">
+    <div class="card-h"><b class="t-section">Asset Details</b><span style="margin-left:auto"></span><button class="btn sm quiet" onclick="closeAsset()" title="Close">×</button></div>
+    <div class="field"><label class="t-label">Name</label><input type="text" id="an" value="Main poster"></div>
+    <div class="field"><label class="t-label">Description / Prompt</label><textarea rows="3" placeholder="Describe what this asset should show...">Mira holding the glowing jar at the pond market, lanterns behind her, painterly storybook look.</textarea></div>
+    <div class="field"><label class="t-label">Aspect Ratio</label><div class="ratios" id="ratios"></div></div>
+    <details class="acc"><summary>Script Excerpt (Context)</summary><div class="in"><textarea rows="2" placeholder="Paste relevant script text for context..."></textarea></div></details>
+    <details class="acc" open><summary>Linked Concepts <span class="meta">2</span></summary><div class="in"><div class="chiprow chipbox"><span class="chip on">Mira</span><span class="chip">Pip</span><span class="chip">Fen</span><span class="chip">Nico</span><span class="chip">Boru</span><span class="chip on">Glass jar</span><span class="chip">Pond market</span></div><div class="t-small">Only shown when the project has references.</div></div></details>
+    <details class="acc"><summary>Linked Shots <span class="meta">1</span></summary><div class="in"><div class="chiprow chipbox"><span class="chip">1</span><span class="chip">2</span><span class="chip on">8</span><span class="chip">12</span><span class="chip">17</span><span class="chip">20</span></div><div class="t-small">Chips per shot number; only shown when shots exist.</div></div></details>
+    <div class="field" id="verbox"><label class="t-label">Versions</label><div class="vers"><i class="on" style="background:linear-gradient(135deg,#e9a86a,#a8552f)"></i><i style="background:linear-gradient(135deg,#6b8fd6,#2d3f78)"></i><i style="background:linear-gradient(135deg,#9bd3b4,#2d7a57)"></i></div><div class="t-small">Shown only when there is more than one version.</div></div>
+    <div class="row" style="margin-top:10px;flex-wrap:wrap"><button class="btn primary cost" title="Needs a usable image model and key">Generate with AI</button><button class="btn">Upload</button><button class="btn danger" title="Removes the asset at once, no confirm">Delete</button></div>
+    <div class="t-small" style="margin-top:6px">Generate: "Generating..." while running, disabled while generating; shown only when a model with a key is available (custom endpoint, VEO Studio, Gemini key, Replicate Google, Nano Banana Pro). Upload becomes version 0 (local). Delete has no confirm.</div>
+   </aside>
+  </div>
+ </div>
+
+ 
+</div>
+
+<details class="acc" style="margin-top:20px"><summary>Coverage notes</summary><div class="in t-muted">
+ <p><b>Moved (owner decision 2026-12-13):</b> the real app's steps are Script, World, Concept, Storyboard, Filming, Review, Marketing, Publishing, then Export as step 9. Marketing is now step 7 of 9 with only the two parts the real MarketingPhase.tsx mounts. The earlier "Publishing" tab (Platforms and schedule, Publishing: YouTube, one card per Script Generator extra) was moved whole to the new page <a href="publishing.html">publishing.html</a> (step 8), because in the real app those three cards are PublishingView, a separate step. Nothing was removed; every control is on exactly one of the two pages. Director is a tool under Storyboard, so it is no longer linked as a step here: Back is Review, Next is Publishing.</p>
+ <p><b>Sources:</b> inventory 01 section Marketing (A PublishPanel, B Marketing Image Models, C Marketing Assets); code MarketingPhase.tsx (order PublishPanel, image model card, ExtraAssetsSection).</p>
+ <p><b>Where things went.</b> Tab <i>Publish details</i> = PublishPanel (all fields, Copy buttons, title radios, chapter rebuild, tag and title warnings, upload settings, "Still to decide by hand"). The PublishPanel stays on Marketing, as in the real code, not on Publishing. "Copy everything" is in the sticky action bar (disabled until there is a description or titles). Tab <i>Assets</i> = Marketing Image Models (folded, shown as a summary chip when closed; Output Size only for models that have sizes, with Seedream limited to 2K/4K; all 26 chips plus custom endpoints; both warnings) and Marketing Assets (five category tabs with counts, asset grid, "+ Add" tile, Asset Details inspector with every field).</p>
+ <p><b>Simple / Standard:</b> no page content differs by mode in the inventory.</p>
+ <p><b>Notes:</b> the chip <code>flux</code> shows the raw id in the real app because it has no label; kept as is. The Copy toast ("{what} copied.") is simulated.</p>
+ <p><b>Not placed:</b> nothing from the Marketing section was left out. Upload settings keys are data-driven in the real app; four typical ones are shown.</p>
+</div></details>
+
+<div class="toast" id="toast"></div>
+</template>
+<script>window.PAGE={slug:'marketing',title:'Marketing',crumb:'Project work'}</script>
+<script src="../shell.js"></script>
+<script>
+(function(){
+ function $(i){return document.getElementById(i)}
+ var tt;window.toast=function(m){var t=$('toast');t.textContent=m;t.className='toast badge neutral';t.style.display='inline-flex';t.style.padding='10px 14px';t.style.background='var(--fg)';t.style.color='var(--bg)';clearTimeout(tt);tt=setTimeout(function(){t.style.display='none'},1800)};
+ window.cp=function(w){toast(w+' copied.')};
+ window.setT=function(v){$('ttl').value=v;chk()};
+ window.chk=function(){var n=$('ttl').value.length,w=$('ttlw');w.style.display=n>100?'block':'none';w.textContent='This title is '+n+' characters; YouTube allows 100.';
+  var g=$('tags').value.length,tw=$('tagw');tw.style.display=g>500?'block':'none';tw.textContent='Tags are '+g+' characters; YouTube allows 500.'};
+ $('copyall').disabled=false;$('copyall').title='Copies all publish details';$('copyall').onclick=function(){cp('Everything')};
+ /* models */
+ var M=[['VEO Studio Nano Banana Pro','',0],['Nano Banana Pro','g',1],['Nano Banana 2.1','sz',0],['Nano Banana 2.1 (FAL)','sz',0],['Imagen 4','g',0],['Gemini 3 Pro','gsz',0],['Grok Image','',0],['Grok Imagine (FAL)','',0],['Nano Banana 2 (FAL)','sz',0],['Z-Image','',0],['Qwen Image 2512','',0],['Qwen Image Max (FAL)','',0],['Qwen Image 2.1 (FAL)','sz',0],['Qwen Multi-Angle','e',0],['Qwen Image Max Edit (FAL)','e',0],['Qwen 2511','e',0],['FLUX.2 dev (MachGen)','sz',0],['HiDream O1 (MachGen)','sz',0],['Nano Banana 2 (fast)','g',0],['Z-Turbo','',0],['flux','',0],['Flux 2 Klein','',0],['Flux 2 Turbo','',0],['GPT Image 1.5','',0],['Seedream v5 Lite (FAL)','',0],['Seedream 4.5','sz2',0],['My endpoint: Studio images','',0]];
+ var mc=$('models');M.forEach(function(m){var c=document.createElement('button');c.className='chip'+(m[2]?' on':'');c.textContent=m[0];c.onclick=function(){mc.querySelectorAll('.chip').forEach(function(x){x.classList.remove('on')});c.classList.add('on');var f=m[1];
+  $('sizebox').style.display=(f.indexOf('sz')>=0)?'':'none';var s=$('sizesel');s.innerHTML=f==='sz2'?'<option>2K</option><option>4K</option>':'<option>1K</option><option selected>2K</option><option>4K</option>';
+  $('mw1').style.display=f.indexOf('g')>=0&&f!=='sz'?'block':'none';$('mw2').style.display=f==='e'?'block':'none';$('modsum').textContent=m[0]+((f.indexOf('sz')>=0)?' · '+s.value:'')};mc.appendChild(c)});
+ $('sizesel').onchange=function(){var a=mc.querySelector('.chip.on').textContent;$('modsum').textContent=a+' · '+this.value};
+ /* assets */
+ var CATS=[['🎬','Movie Poster','2:3',[['Main poster','2:3'],['Teaser one-sheet','27:40']]],['📷','Thumbnail','16:9',[['YouTube thumbnail','16:9'],['Alt thumbnail','16:9']]],['📱','Social Media','1:1',[['Square teaser','1:1'],['Story card','9:16']]],['📢','Promo Material','3:1',[['Banner','3:1'],['Wide banner','16:3']]],['✨','Custom','16:9',[]]];
+ var RAT=[['Movie Poster','2:3'],['One-Sheet','27:40'],['16:9 Landscape','16:9'],['Ultrawide','21:9'],['Square','1:1'],['9:16 Portrait','9:16'],['4:5 Portrait','4:5'],['Banner','3:1'],['Wide Banner','16:3']];
+ var ci=0,si=0;
+ function rd(){$('ratios').innerHTML='';RAT.forEach(function(r){var b=document.createElement('button');b.textContent=r[0]+(r[0].indexOf(':')>0?'':' '+r[1]);b.className=r[1]===CATS[ci][3][si][1]?'on':'';b.onclick=function(){CATS[ci][3][si][1]=r[1];rd();grid()};$('ratios').appendChild(b)})}
+ function ratioStyle(r){var p=r.split(':');return p[0]/p[1]}
+ function cats(){var c=$('cats');c.innerHTML='';CATS.forEach(function(k,i){var b=document.createElement('button');b.className=i===ci?'on':'';b.innerHTML=k[0]+' '+k[1]+' <span class="badge neutral">'+k[3].length+'</span>';b.onclick=function(){ci=i;si=-1;cats();grid();$('adet').style.display='none'};c.appendChild(b)})}
+ function grid(){var g=$('agrid');g.innerHTML='';CATS[ci][3].forEach(function(a,i){var r=ratioStyle(a[1]);var d=document.createElement('button');d.className='asset'+(i===si?' sel':'');var has=(ci<2)||i===0;var w=r<1?Math.round(110*r):'100%';
+  d.innerHTML='<div class="pv'+(has?'':' no')+'" style="aspect-ratio:'+a[1].replace(':','/')+';width:'+(r<1?w+'px':'100%')+';'+(has?'background:linear-gradient(135deg,hsl('+(i*70+20)+' 60% 55%),hsl('+(i*70+60)+' 55% 30%))':'')+'">'+(has?'':'No image')+((ci===2&&i===1)?'<div class="spin">Generating...</div>':'')+'</div><b>'+a[0]+'</b><small>'+a[1]+'</small>';
+  d.onclick=function(){si=i;$('an').value=a[0];$('adet').style.display='';grid();rd()};g.appendChild(d)});
+  var add=document.createElement('button');add.className='asset add';add.textContent='+ Add '+CATS[ci][1];add.onclick=function(){CATS[ci][3].push([CATS[ci][1]+' '+(CATS[ci][3].length+1),CATS[ci][2]]);si=CATS[ci][3].length-1;cats();grid();$('adet').style.display='';$('an').value=CATS[ci][3][si][0];rd()};g.appendChild(add)}
+ window.closeAsset=function(){si=-1;$('adet').style.display='none';grid()};
+ cats();grid();rd();$('adet').style.display='none';
+ chk();
+})();
+</script>
+</body></html>

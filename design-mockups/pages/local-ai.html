@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><title>Local AI</title>
+<link rel="stylesheet" href="../kit.css">
+<style>
+.stg{display:grid;grid-template-columns:230px minmax(0,1fr);gap:20px;align-items:start}
+.sl a{display:block;padding:9px 12px;border-radius:var(--r1);text-decoration:none;color:var(--fg2);margin-bottom:2px}
+.sl a:hover{background:var(--sunken)}.sl a.on{background:var(--acc-soft);color:var(--acc);font-weight:600}.sl a span{display:block;font-size:11px;font-weight:400;color:var(--fg3)}
+.hero{border:1px solid var(--line);border-radius:var(--r2);padding:16px 18px;background:linear-gradient(135deg,var(--acc-soft),var(--surface));margin-bottom:14px}
+.mrow{display:flex;gap:12px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}.mrow:first-child{border-top:0}
+.mrow .tx{flex:1;min-width:0}.mrow b{display:block;font-size:13px}.mrow .nt{font-size:12px;color:var(--fg3)}
+.mrow .ic{width:36px;height:36px;border-radius:9px;background:linear-gradient(135deg,#7c6cf0,#3b3a8f);display:grid;place-items:center;color:#fff;flex:none}
+.pr{height:6px;background:var(--line);border-radius:9px;overflow:hidden;margin-top:5px}.pr i{display:block;height:100%;background:var(--acc)}
+@media(max-width:1000px){.stg{grid-template-columns:1fr}}
+.tabs{flex-wrap:wrap;overflow:visible}.mrow .nt{display:block}
+</style></head>
+<body class="page">
+<div id="app"></div>
+<template id="page">
+<!-- Template: G (settings/docs). Local AI has no page of its own: the sidebar entry opens Settings > On this computer. This mockup is that view. -->
+<div class="row" style="margin-bottom:12px"><div><div class="t-page">Local AI</div><div class="t-muted">Models on your computer; opens in Settings. Shown in every mode.</div></div>
+ <span style="margin-left:auto" class="row"><span class="badge ok">No credits, nothing is billed</span></span></div>
+<div class="callout info" style="margin-bottom:14px">Choosing Local AI in the sidebar does not change page: it opens Settings on the section "On this computer" (first run without a key shows it as a popup). Leaving through the sidebar closes Settings.</div>
+
+<div class="stg">
+ <nav class="sl card" style="padding:8px" aria-label="Settings sections"><div class="t-over" style="padding:6px 12px">Settings</div><div class="t-small" style="padding:0 12px 8px">Keys stay on this machine.</div>
+  <a href="settings.html#providers">AI providers<span>3 of 14 connected</span></a>
+  <a href="settings.html#local" class="on">On this computer<span>Ollama, LM Studio, ComfyUI</span></a>
+  <a href="settings.html#libraries3d">3D libraries<span>Poly Haven, ambientCG, Sketchfab</span></a>
+  <a href="settings.html#agents">Agents<span>Claude Code, Codex</span></a>
+  <a href="settings.html#cloud">Cloud<span>Dropbox, Google Drive</span></a>
+  <a href="settings.html#publishing">Publishing accounts<span>YouTube</span></a>
+  <a href="settings.html#shortcuts">Shortcuts<span>keyboard</span></a>
+  <a href="settings.html#startup">Startup<span>workspace, assistant</span></a>
+  <a href="settings.html#autosave">Autosave<span>on</span></a>
+  <div style="border-top:1px solid var(--line);margin-top:8px;padding-top:8px"><button class="btn quiet sm" style="width:100%">← Back</button></div>
+ </nav>
+
+ <section>
+<!--LOCAL-START-->
+  <h3 class="t-section" style="font-size:20px">On this computer</h3>
+  <div class="t-muted" style="margin-bottom:12px">Models that run on your own computer: free, private and offline. Choose one for text in Defaults or under Agents.</div>
+  <div data-tabs>
+   <div class="tabs" role="tablist" aria-label="On this computer">
+    <button class="tab on" data-tab="txt">Text models <span class="t-small">Ollama · LM Studio</span></button>
+    <button class="tab" data-tab="img">Image &amp; video models <span class="t-small">ComfyUI · one-click downloads</span></button>
+    <button class="tab" data-tab="dt">Draw Things <span class="t-small">Apple silicon</span></button></div>
+
+   <!-- Text models -->
+   <div data-pane="txt" style="margin-top:14px">
+    <div class="hero"><h2 class="t-section">Text models</h2><div class="t-muted">Run the script, breakdown, prompt and assistant features on your own computer. Image, video and audio steps still use Gemini when a key is set.</div></div>
+    <div class="card" style="margin-bottom:12px">
+     <div class="row" style="align-items:flex-end"><div class="field" style="margin:0;width:230px"><label class="t-label">Server</label><select id="srv"><option>Ollama</option><option>LM Studio</option><option>Other (OpenAI-compatible)</option></select></div>
+      <div class="field" style="margin:0;flex:1;min-width:200px"><label class="t-label">Address</label><input type="text" id="adr" value="http://127.0.0.1:11434"></div>
+      <button class="btn" id="chk">Check</button></div>
+     <div class="t-small" style="margin-top:6px" id="sst">Ollama is running (v0.6.2).</div>
+     <div class="t-small">Other states: "Checking…" · Ollama not running: help with a link to ollama.com/download · LM Studio: "server is off", open Developer → Start server (port 1234) · "No server answers at &lt;url&gt;." Changing the server sets its default address and clears the model.</div></div>
+    <div class="card" style="margin-bottom:12px"><div class="card-h"><b class="t-section">Production pipeline connection</b></div>
+     <div class="t-muted" style="margin-bottom:8px">Current global choice: Qwen 3.5 9B (Ollama)</div>
+     <div class="field"><label class="t-label">Model</label><select><option>Choose a model…</option><option selected>qwen3.5:9b · 6.5 GB · vision</option><option>gemma4:4b · 3 GB · vision</option></select><span class="t-small">Empty list reads "No models installed yet".</span></div>
+     <div class="row"><button class="btn primary">Test</button><button class="btn">Use globally for text</button></div>
+     <div class="t-small" style="margin-top:6px">Test sends a short prompt to the local model, free ("Testing…"); disabled without a model, while testing or when the server is offline. The second button becomes "Selected globally". A message line shows the result.</div></div>
+    <div class="card" id="ollamaOnly" style="margin-bottom:12px"><div class="card-h"><b class="t-section">Download a model</b><span class="sp badge neutral">Ollama only</span></div>
+     <div class="t-small" style="margin:-4px 0 6px">Bigger models need more memory. "vision" means it can read pictures.</div>
+     <div class="mrow"><div class="tx"><b>Qwen 3.5 4B</b><span class="nt">qwen3.5:4b · ≈ 3 GB · 8 GB RAM · vision<br>Fast all-rounder for scripts, breakdowns and prompts; can read images.</span></div><button class="btn sm">Download</button></div>
+     <div class="mrow"><div class="tx"><b>Gemma 4 4B</b><span class="nt">gemma4:4b · ≈ 3 GB · 8 GB RAM · vision<br>Google's small multimodal model; good writing quality for its size.</span></div><button class="btn sm" disabled title="Server offline">Download</button></div>
+     <div class="mrow"><div class="tx"><b>Qwen 3.5 9B</b><span class="nt">qwen3.5:9b · ≈ 6.5 GB · 16 GB RAM · vision<br>Recommended default: reliable JSON for script analysis and shot lists.</span></div><button class="btn sm">In use</button><button class="btn quiet sm" title="Delete" aria-label="Delete">🗑</button></div>
+     <div class="mrow"><div class="tx"><b>Gemma 4 12B</b><span class="nt">gemma4:12b · ≈ 8 GB · 16 GB RAM · vision<br>Strong creative writing and dialogue; reads images and audio.</span><div class="pr"><i style="width:42%"></i></div></div><button class="btn sm">Cancel</button></div>
+     <div class="mrow"><div class="tx"><b>gpt-oss 20B</b><span class="nt">gpt-oss:20b · ≈ 14 GB · 24 GB RAM<br>OpenAI's open-weights reasoning model; good for planning and tool use.</span><span class="nt" style="color:var(--bad)">Error text shows here if a download fails.</span></div><button class="btn sm">Download</button></div>
+     <div class="mrow"><div class="tx"><b>Qwen 3.6 27B</b><span class="nt">qwen3.6:27b · ≈ 17 GB · 32 GB RAM · vision<br>Best quality here for long scripts and agent tasks; needs a big GPU or a Mac with 32 GB+.</span></div><button class="btn sm">Download</button></div>
+     <div class="t-small">Rows: Download (disabled when the server is offline) / Cancel while pulling / Use → "In use" plus a trash icon (confirm: "Delete &lt;id&gt; from Ollama?", button "Delete model").</div>
+     <div class="row" style="margin-top:10px"><input type="text" placeholder="e.g. qwen3-vl:8b" style="flex:1" aria-label="Any model from ollama.com/library"><button class="btn">Download</button></div><div class="t-small">Label: "Any model from ollama.com/library".</div></div>
+    <div class="callout info" style="margin-bottom:12px"><div><b>Getting models in LM Studio</b><div>Shown instead of the download card when the server is LM Studio: search and download models inside LM Studio, load one, then press Check here.</div></div></div>
+   </div>
+
+   <!-- Image & video models -->
+   <div data-pane="img" style="display:none;margin-top:14px">
+    <div class="hero"><h2 class="t-section">Image &amp; video models</h2><div class="t-muted">Download open-weights image and video models and run them with ComfyUI.</div></div>
+    <div class="callout warn" style="margin-bottom:12px">Browser build: "Downloading and running open-weights models needs the desktop app." (Only the hero and this note show there.)</div>
+    <div class="card" style="margin-bottom:12px">
+     <div class="row" style="align-items:flex-end"><div class="field" style="margin:0;flex:1;min-width:240px"><label class="t-label">ComfyUI models folder</label><input type="text" placeholder=".../ComfyUI/models" value="D:/ComfyUI/models"></div><button class="btn">Choose</button><button class="btn">Open</button></div>
+     <div class="t-small" style="margin-top:4px">Open only shows once a folder is set. Status: ComfyUI is running at http://127.0.0.1:8188. · "Checking ComfyUI…" · not running, with a link to ComfyUI Desktop.</div>
+     <div class="field" style="margin-top:10px"><label class="t-label">Hugging Face token (only for gated models such as FLUX.3 Klein)</label><input type="password" placeholder="hf_..."><span class="t-small">A read token is enough.</span></div></div>
+    <div class="card"><div class="card-h"><b class="t-section">Models</b><span class="sp t-small">Real list comes from the model catalog</span></div>
+     <div class="mrow"><span class="ic">▢</span><div class="tx"><b>FLUX.3 Klein <span class="t-small">· Black Forest Labs</span></b><span class="nt">Fast, high-quality image generation and editing.</span><div class="row" style="margin-top:4px"><span class="chip">image</span><span class="chip">12 GB VRAM</span><span class="chip">9 GB</span><span class="badge warn">Commercial use limited</span><span class="badge info">Needs HF token</span></div></div><button class="btn sm" disabled title="Choose the models folder first">Download</button></div>
+     <div class="mrow"><span class="ic">▶</span><div class="tx"><b>Wan 2.2 <span class="t-small">· Alibaba</span></b><span class="nt">Text and image to video.</span><div class="row" style="margin-top:4px"><span class="chip">video</span><span class="chip">16 GB VRAM</span><span class="chip">28 GB</span><span class="badge ok">Commercial use OK</span></div>
+       <label class="t-small" style="display:block;margin-top:6px"><input type="checkbox"> Also download the prompt enhancer (+2 GB): rewrites short prompts into detailed ones.</label>
+       <div class="pr"><i style="width:35%"></i></div><div class="t-small">File 2 of 4 · wan2.2_high.safetensors · 9.8 of 28 GB · 42 MB/s</div></div><button class="btn sm">Cancel</button></div>
+     <div class="mrow"><span class="ic">▶</span><div class="tx"><b>LTX-Video <span class="t-small">· Lightricks</span></b><span class="nt">Fast video on mid-range cards.</span><div class="row" style="margin-top:4px"><span class="chip">video</span><span class="chip">8 GB VRAM</span><span class="chip">6 GB</span><span class="badge bad">Non-commercial only</span></div></div><button class="btn sm">Installed</button><button class="btn quiet sm" title="Delete files" aria-label="Delete files">🗑</button></div>
+     <div class="t-small">Download reads "Resume" when partial; disabled without a folder (tooltip "Choose the models folder first"). Delete confirm: "Delete the &lt;model&gt; files from &lt;folder&gt;?" with button "Delete files". Licence chip colours: green Commercial use OK, amber limited, red Non-commercial only. Downloads also appear in the Task Center as "Download · &lt;model&gt;" and can be cancelled. Failed downloads show an error line; each model shows a licence note.</div></div>
+   </div>
+
+   <!-- Draw Things -->
+   <div data-pane="dt" style="display:none;margin-top:14px">
+    <div class="hero"><h2 class="t-section">Draw Things</h2><div class="t-muted">Use the Draw Things app on an Apple-silicon Mac as a free local image engine.</div></div>
+    <div class="card" style="margin-bottom:12px"><div class="row" style="align-items:flex-end"><div class="field" style="margin:0;flex:1"><label class="t-label">Address</label><input type="text" placeholder="http://127.0.0.1:7860"></div><button class="btn">Check</button></div>
+     <div class="t-small" style="margin-top:6px">Status: "Checking…" · "Draw Things is connected · model: sd_xl_base." · "Not connected." The address saves as you type.</div></div>
+    <div class="callout info"><div><b>Setup</b><ol style="margin:4px 0 0 18px;padding:0"><li>Open Draw Things on your Mac.</li><li>Turn on its HTTP API server in the settings.</li><li>Pick a model inside Draw Things.</li><li>Press Check here.</li></ol></div></div>
+   </div>
+  </div>
+  <div class="t-small" style="margin-top:14px">Everything here runs on your computer. Nothing is billed.</div>
+<!--LOCAL-END-->
+ </section>
+</div>
+
+<details class="acc" style="margin-top:20px"><summary>Coverage notes</summary><div class="in t-muted">
+ <p><b>Inventory:</b> LOCAL_AI in 02-project-group-pages.md and "2. On this computer" in the Settings inventory. Template G with the Settings section list on the left (links to settings.html) and the three sub-tabs on the right.</p>
+ <p><b>Placed:</b> hint and footer sentence; Text models (server select, address, Check and every status; pipeline connection with Test and Use globally; Ollama download list with all six rows and their states, free-name download; LM Studio help); Image &amp; video models (folder, Choose, Open, ComfyUI status, Hugging Face token, catalog rows, licence chips, resume/cancel/delete, enhancer checkbox, progress, browser-build note); Draw Things (address, Check, statuses, Setup).</p>
+ <p><b>Simple / Standard:</b> none, the page is the same in every mode.</p>
+ <p><b>Not placed:</b> the real model catalog entries (not listed in the inventory); three representative rows with invented sizes are shown. The server select does not switch the cards in this mockup.</p></div></details>
+</template>
+<script>window.PAGE={slug:'local-ai',title:'Local AI',crumb:'Assets'}</script>
+<script src="../shell.js"></script>
+<script>
+(function(){var s=document.getElementById('srv');if(!s)return;var u={'Ollama':'http://127.0.0.1:11434','LM Studio':'http://127.0.0.1:1234','Other (OpenAI-compatible)':'http://127.0.0.1:8080'};
+ s.addEventListener('change',function(){document.getElementById('adr').value=u[s.value];document.getElementById('sst').textContent='Checking…';document.getElementById('ollamaOnly').style.display=s.value==='Ollama'?'':'none'});
+ document.getElementById('chk').addEventListener('click',function(){document.getElementById('sst').textContent=s.value+' is running (v0.6.2).'})})();
+</script>
+</body></html>

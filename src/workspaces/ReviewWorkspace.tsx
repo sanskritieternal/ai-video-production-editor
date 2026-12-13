@@ -13,6 +13,7 @@ import {
   StoryBible,
   UserProfile,
 } from '../types';
+import { ActionBar } from '../components/calm/CalmParts';
 import { renderNamingTemplate } from '../utils/naming';
 import {
   addChangeRequest,
@@ -259,15 +260,11 @@ const ReviewWorkspace: React.FC<ReviewWorkspaceProps> = ({
 
   return (
     <div className="studio-workspace review-workspace h-full overflow-y-auto px-6 py-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <p className="text-xs uppercase tracking-[0.3em] text-fg-muted">Director Page</p>
-          <h1 className="text-2xl font-semibold">{projectName || 'Director Review'}</h1>
-        </div>
+      <ActionBar title={projectName || 'Director Review'} hint="Director page">
         <div className="text-xs text-fg-muted">
           Signed in as {resolveProfileName(profiles, activeProfileId || undefined)}
         </div>
-      </div>
+      </ActionBar>
 
       <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-fg-muted">
         <span className="text-fg-muted uppercase tracking-[0.2em]">Assets</span>

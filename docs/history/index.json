@@ -101,23 +101,20 @@
    "warnings": 0
   },
   {
-   "id": "2026-12-13_093442",
-   "time": "2026-12-13T04:04:42.845Z",
+   "id": "2026-12-13_151133",
+   "time": "2026-12-13T09:41:33.291Z",
    "version": "3.2.254",
    "trigger": "cli",
    "status": "ok",
-   "commit": "67e7ca01",
+   "commit": "41866cef",
    "counts": {
-    "new": 1,
+    "new": 0,
     "removed": 0,
-    "changed": 1
+    "changed": 0
    },
    "files": [
     "docs/reference/01-project-work.md",
-    "docs/reference/21-set-design.md",
-    "docs/reference/23-world.md",
-    "docs/reference/AREAS_INDEX.md",
-    "docs/reference/PRODUCTION_BIBLE_MASTER.md"
+    "docs/reference/AREAS_INDEX.md"
    ],
    "warnings": 0
   }

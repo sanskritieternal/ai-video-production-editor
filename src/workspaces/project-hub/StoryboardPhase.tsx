@@ -402,6 +402,8 @@ import { endpointPickerSignature, endpointDurations, endpointFrames, endpointIma
 import { CameraAngleControl } from './CameraAngleControl';
 import { ReferenceCard } from './ReferenceCard';
 import { AspectRatioPicker } from './AspectRatioPicker';
+import { ActionBar } from '../../components/calm/CalmParts';
+import { PipelineSetup } from './PipelineSetup';
 import { FullResModal } from './FullResModal';
 import { LibraryPickerModal } from './LibraryPickerModal';
 import { type SheetPictureSpec, CharacterSheetModal } from './CharacterSheetModal';
@@ -695,27 +697,8 @@ const StoryboardPhase: React.FC<StoryboardPhaseProps> = ({
                                         onClose={() => setBurstShotNumber(null)}
                                     />
                                 )}
-                                <div className="phase-bar phase-bar--stack">
-                                    <div className="phase-bar__row">
-<div className="phase-bar__title">
-                                        <div>
-                                            <h2 className="text-xl font-bold text-fg">Storyboard</h2>
-                                            <p className="text-fg-muted text-xs">Visualize the narrative flow. Click "Edit" to refine prompts.</p>
-                                        </div>
-                                        <div className="flex items-center gap-2 text-[10px] text-fg-subtle">
-                                            <span className="uppercase tracking-wider">Director</span>
-                                            <span className="text-xs font-bold text-accent bg-card/80 px-2 py-0.5 rounded">
-                                                {directorPersonaMeta.label}
-                                            </span>
-                                            <button
-                                                onClick={() => setActivePhase('director')}
-                                                className="text-[10px] text-accent hover:text-fg"
-                                            >
-                                                Edit
-                                            </button>
-                                        </div>
-                                    </div>
-                                                                            <div className="phase-bar__actions">
+                                <div className="pp-page">
+                                    <ActionBar title="Storyboard" hint={'Visualize the narrative flow. Click "Edit" to refine prompts.'}>
                                         {canGenerateStoryboard && (shotPrompts.length === 0 || (effectiveSceneNumber !== null && storyboardVisibleShots.length === 0)) && (
                                             <button onClick={handleGenerateStoryboard} className="app-button app-primary">
                                                 {effectiveSceneNumber !== null ? `Shot list for scene ${effectiveSceneNumber}` : 'Generate from Script'}
@@ -792,9 +775,27 @@ const StoryboardPhase: React.FC<StoryboardPhaseProps> = ({
                                                 Next: Filming <span aria-hidden="true">→</span>
                                             </button>
                                         )}
-                                        </div>
+                                    </ActionBar>
+                                    <div className="pp-bar-note">
+                                        <span className="uppercase tracking-wider">Director</span>
+                                        <strong>{directorPersonaMeta.label}</strong>
+                                        <button type="button" onClick={() => setActivePhase('director')} className="pp-link">
+                                            Edit
+                                        </button>
                                     </div>
-                                    <div className="phase-bar__tools">
+                                    {renderSceneStrip('storyboard')}
+                                    <PipelineSetup
+                                        drawerTitle="Setup: format, model, camera and context"
+                                        drawerSummary={`${CAMERA_PRESETS.find((preset) => preset.id === cameraPresetId)?.label || 'Auto'} · ${LENS_PRESETS.find((preset) => preset.id === lensPresetId)?.label || 'Auto'}${shotPersonaFilter !== 'all' ? ' · persona filter' : ''}`}
+                                        chips={[
+                                            { id: 'format', label: 'Format', value: String(referenceAspectRatio) },
+                                            { id: 'model', label: 'Image model', value: String(referenceModelOptions().find(o => o.id === referenceImageModel)?.label ?? referenceImageModel) },
+                                            { id: 'size', label: 'Size', value: String(imageSize) },
+                                            { id: 'camera', label: 'Camera', value: CAMERA_PRESETS.find((preset) => preset.id === cameraPresetId)?.label || 'Auto' },
+                                            { id: 'lens', label: 'Lens', value: LENS_PRESETS.find((preset) => preset.id === lensPresetId)?.label || 'Auto' },
+                                        ]}
+                                    >
+                                    <div className="pp-tools">
                                         <AspectRatioPicker value={referenceAspectRatio} onChange={setReferenceAspectRatio} />
                                         {styleRefsButton}
                                         <div className="flex items-center gap-2 bg-card p-1 rounded-lg border border-line mr-2">
@@ -877,10 +878,7 @@ const StoryboardPhase: React.FC<StoryboardPhaseProps> = ({
                                             </div>
                                         </div>
                                     </div>
-                                    {renderSceneStrip('storyboard')}
-                                    <details className="phase-settings">
-                                        <summary>Camera, lens &amp; context<small>{CAMERA_PRESETS.find((preset) => preset.id === cameraPresetId)?.label || "Auto"} · {LENS_PRESETS.find((preset) => preset.id === lensPresetId)?.label || "Auto"}{shotPersonaFilter !== "all" ? " · persona filter" : ""}</small></summary>
-                                        <div className="phase-settings__body">
+                                    <div className="pp-tools">
                                         <div className="flex items-center gap-2 bg-card p-1 rounded-lg border border-line">
                                             <span className="text-xs font-bold text-fg-muted px-2">Persona:</span>
                                             <select
@@ -1012,8 +1010,8 @@ const StoryboardPhase: React.FC<StoryboardPhaseProps> = ({
                                                     : 'Add a Gemini API key in Settings to enable image + text context matching.'}
                                             </span>
                                         </div>
-                                        </div>
-                                    </details>
+                                    </div>
+                                    </PipelineSetup>
                                 </div>
 
                                 {shotPrompts.length > 0 && canGenerateStoryboard && (
