@@ -35,7 +35,8 @@ test('Concept keeps its bar buttons, its image setup and its areas', () => {
   ]);
   mustHave('Concept', concept, ['<SetupChips chips={setupChips}', 'open={setupOpen}']);
   // the image setup sits in a folded drawer, but stays mounted so a picked model and size are never lost
-  const drawer = concept.slice(concept.indexOf('<details className="ck-setup__drawer"'), concept.indexOf('</details>', concept.indexOf('<details className="ck-setup__drawer"')));
+  const drawerStart = concept.indexOf('data-automation-id="concept.setup.drawer"');
+  const drawer = concept.slice(drawerStart, concept.indexOf('</details>', drawerStart));
   for (const tag of ['<AspectRatioPicker', '{styleRefsButton}', 'setReferenceImageModel', 'LoRA URL (optional)']) assert.ok(drawer.includes(tag), `${tag} must be inside the image setup drawer`);
 });
 
@@ -46,4 +47,29 @@ test('World keeps its sections, readiness, navigation and template controls, and
   ]);
   mustHave('World', world, ['<SetupChips chips={[', "label: 'Template'", "label: 'Looks'", "label: 'Script'"]);
   assert.equal(world.split('wb-btn--primary" onClick={onNext}').length - 1, 1, 'the World bar has one filled main button');
+});
+
+test('plan 96 follow-up: Script editor and inspector sit on the calm split, the editor first in the source', () => {
+  assert.match(script, /<SplitWithInspector inspectorTitle="Story, look and moodboard"/);
+  // the split renders its children (the editor) before the inspector, so the keyboard reaches the editor first
+  const parts = read('../../components/calm/CalmParts.tsx');
+  assert.ok(parts.indexOf('ck-split__main') < parts.indexOf('ck-insp'), 'main area first, inspector second');
+  assert.ok(script.includes('</div>}>') && script.indexOf('</div>}>') < script.indexOf('<div className="script-page__editor">'), 'the editor is the children of the split');
+  mustHave('Script', script, ['pf-card-head', 'scriptTextAreaRef', 'placeholder="INT. SCENE - DAY..."', 'handleScriptSelect', 'Edit Selection', 'handleEditScriptSelection']);
+  assert.equal(script.split('script-page__body').length - 1, 0, 'the old body grid is gone');
+});
+
+test('plan 96 follow-up: Concept areas are one tab strip with counts, empty areas say what to do, chips focus their control', () => {
+  mustHave('Concept', concept, ['role="tablist" aria-label="Concept Areas"', "label: 'Characters'", "label: 'Environments'", "label: 'Props'", "label: 'Products'", "label: 'Brand Kit'", 'setConceptEntityTab(area.id)', 'aria-selected={conceptEntityTab === area.id}']);
+  for (const text of ['Add a product/logo first in Base Ref.', 'Add a character first, then generate or define outfits.', 'Add an environment first in Base Ref.', 'Add a character in Base Ref first.']) {
+    assert.ok(concept.includes(`text="${text}"`), `empty state keeps its text: ${text}`);
+  }
+  assert.match(concept, /data-automation-id="concept\.setup\.aspect"/);
+  assert.match(concept, /data-automation-id="concept\.setup\.model"/);
+  assert.match(concept, /focusSetupTarget\(node\)/);
+});
+
+test('plan 96 follow-up: World uses the shared empty state for "nothing selected"', () => {
+  assert.match(world, /<EmptyState title=\{title\} text=\{hint\}>\{action\}<\/EmptyState>/);
+  for (const text of ['No region selected', 'No faction selected', 'No place selected']) assert.ok(world.includes(text), text);
 });

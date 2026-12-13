@@ -394,7 +394,7 @@ const ExplainerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) 
     <div className="flex h-full min-h-0 flex-col gap-3 overflow-y-auto p-4 lg:flex-row" data-testid="explainer-videos">
       <div className="flex w-full min-w-0 flex-col gap-3 lg:w-[28rem] lg:shrink-0">
         <header>
-          <h2 className="text-base font-semibold text-fg">Explainer Videos</h2>
+          <h1 className="text-base font-semibold text-fg">Explainer Videos</h1>
           <p className="text-xs text-fg-muted">{stickman ? 'A narrated stickman video: a video model makes a short clip for each scene, laid along your voice.' : 'A narrated whiteboard video: the scenes are drawn on, stroke by stroke, to your voice.'}</p>
         </header>
 

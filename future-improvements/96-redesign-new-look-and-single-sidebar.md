@@ -1,6 +1,6 @@
 # Plan 96: a calmer look and one sidebar, page by page
 
-Status: stages 1 to 9 built 2026-12-13 on branch claude/plan96-redesign-mockups (page chrome on the calm parts; some page bodies, Moodboard, Sound, Import and the Script Generator bodies not redone), unit-tested and typechecked, not yet seen live in the desktop app; stage 10 done 2026-12-13 on the owner's word: calm is now the default style, Vivid and Classic stay selectable. Tracker: APP-781. Owner: O-222, O-223.
+Status: stages 1 to 10 merged and released as 3.2.257 (calm is the default); a second pass (page bodies for Storyboard, Review, Director, Scene Wall, Script, Concept, Sound, Import, Moodboard, Script Generator; headings; audit fixes) built 2026-12-13 on branch claude/plan96b-k. What was left on purpose is owner row L-31. Tracker: APP-781. Owner: O-223, O-230.
 Mockups (the design to build from): `design-mockups/` (untracked on 2026-12-13): `00-design-kit.html`, `kit.css`, `shell.js`, `pages/index.html` (54 pages), `PAGE_SPEC.md`, `inventory/` (what the real pages hold), `qa/AUDIT.md` (completeness check).
 
 ## Goal

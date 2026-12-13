@@ -30,3 +30,4 @@ This Library holds the rules the Script Generator works from. It sits under Scri
 - Structures cannot be saved while they have check problems.
 - Shot preset lists come from the app itself. You cannot add or remove presets here.
 - Editing the Library by hand does not use any credits.
+- The tabs, the lists and the editors use the same look as the other pages. Nothing was removed.

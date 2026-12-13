@@ -192,3 +192,27 @@ test('requests still waiting when the caller hangs up are not run', async () => 
   await new Promise((resolve) => setTimeout(resolve, 100));
   assert.equal(page.sent.length, 1, 'the second request was dropped');
 });
+
+test('plan 96 follow-up: a control in a closed drawer or hidden tab pane is opened before it is measured', () => {
+  // a tiny fake page: drawer (details, closed) > pane (tabpanel, hidden) > control; the tab shows the pane when clicked
+  const clicks = [];
+  const make = (props, parent) => Object.assign({ nodeType: 1, parentElement: parent || null, hasAttribute(name) { return Boolean(this.attrs && name in this.attrs); }, getAttribute(name) { return (this.attrs && this.attrs[name]) || null; } }, props);
+  const drawer = make({ tagName: 'DETAILS', open: false, attrs: {} });
+  const pane = make({ tagName: 'DIV', id: 'fl-pane-sound', attrs: { role: 'tabpanel', hidden: '' } }, drawer);
+  const control = make({ tagName: 'SELECT', attrs: {} }, pane);
+  const tab = { click: () => { clicks.push('tab'); delete pane.attrs.hidden; } };
+  const document = { querySelector: (selector) => (selector === '[aria-controls="fl-pane-sound"]' ? tab : null) };
+  const revealFolds = new Function('document', `${server.REVEAL_FOLDS_SOURCE}; return revealFolds;`)(document);
+  assert.equal(revealFolds(control), true);
+  assert.equal(drawer.open, true);
+  assert.deepEqual(clicks, ['tab']);
+  assert.equal(revealFolds(control), false, 'a control already on screen is left alone');
+});
+
+test('the locate and list scripts reveal folds and list folded controls', () => {
+  const locate = server.LOCATE_SCRIPT({ target: 'filming.pane.sound' });
+  assert.match(locate, /revealFolds\(el\)/);
+  assert.match(locate, /^\(async \(\) =>/);
+  const list = server.LIST_SCRIPT('', 10);
+  assert.match(list, /folded: true/);
+});

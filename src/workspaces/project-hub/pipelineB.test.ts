@@ -101,3 +101,40 @@ test('the page css adds no !important and no hex colour, and every pp- class use
   const missing = [...used].filter((c) => !defined.has(c));
   assert.deepEqual(missing, [], `pp- classes used but not defined: ${missing.join(', ')}`);
 });
+
+// Plan 96 follow-up (agent G): the bodies of Storyboard, Review, Director and Scene Wall.
+test('Storyboard board sits on the split-with-inspector part and keeps the per-shot steps', () => {
+  const source = hub('StoryboardPhase');
+  mustHave(source, 'Storyboard board', [
+    '<SplitWithInspector', '<WindowedGrid', '<ShotTile', 'aria-label="Previous shot"', 'aria-label="Next shot"', 'setStoryboardFocusShot', 'focusedStoryboardShot',
+    'No linked shots for this scene yet.', 'No shots match this filter.', 'No storyboard shots available.',
+  ]);
+  assert.ok(!source.includes('shot-page__inspector'), 'the old inspector aside is gone');
+  assert.ok(!source.includes('className="shot-page"'), 'the old two-column wrapper is gone');
+});
+
+test('Review keeps the drift queue and the exports in the inspector and the shot list in the main area', () => {
+  const source = hub('ReviewPhase');
+  mustHave(source, 'Review body', ['<SplitWithInspector', '<ToolGroup title="Fix drift"', 'Re-Film Drift Queue', 'handleRefilmContinuityPriorityShots', 'pp-shotrow', 'AI Critique:', 'No specific feedback.', 'Reviewed ']);
+  assert.ok(source.indexOf('<SplitWithInspector') > source.indexOf('<ActionBar'), 'the split follows the bar');
+});
+
+test('Director shows the proposed shots and the notes on the split part and keeps the discard control', () => {
+  const source = hub('DirectorPhase');
+  mustHave(source, 'Director body', ['<SplitWithInspector', 'inspectorTitle="Director\'s Notes"', 'Discard & Retry', 'setDirectorTreatment(null)', 'setActiveDirectorSnapshotId(null)', 'Key Symbols', 'Visual Theme', 'Pacing', 'Mood', 'The Director is reading your script...', 'Click "Auto-Direct Scenes" to begin.', 'shot.rationale']);
+  assert.ok(!/bg-indigo-\d+/.test(source), 'no fixed colour classes on the shot cards');
+});
+
+test('Scene Wall workspace keeps its header buttons, reels, scene cards and parked column', () => {
+  const source = read('src/workspaces/SceneWallWorkspace.tsx');
+  mustHave(source, 'Scene Wall workspace', [
+    'Sluglines from Story Bible', 'handleApplyFromStoryBible', 'Sync Storyboard + Concept', 'handleSyncFromProjectContext', 'Renumber', 'renumberByBoardOrder', '+ Reel', 'addReel', 'Reset 6x20', 'resetBoard',
+    '+ Scene', 'addScene', 'Drop scene here', 'Park removed scenes here', 'Parked / Omitted', 'handleDropOnReel', 'handleDropOnParked', 'draggable', 'onOpenSceneInStoryboard', 'updateReel',
+    'Scene Inspector', 'Move to reel', 'Keyboard scene ordering controls', 'Linked Project Shots', 'Linked Concept References', 'Storyboard / Shot Cards', 'No scene selected.',
+  ]);
+  assert.match(source, /pp-sw-card/);
+  const css = read('src/workspaces/project-hub/pipelineB.css');
+  for (const cls of ['pp-sw', 'pp-sw-reel', 'pp-sw-card', 'pp-sw-drop', 'pp-sw__insp', 'pp-direct__grid', 'pp-dshot', 'pp-notes', 'pp-results', 'pp-shotrow', 'pp-sb']) {
+    assert.ok(css.includes(`.${cls}`), `${cls} is defined`);
+  }
+});

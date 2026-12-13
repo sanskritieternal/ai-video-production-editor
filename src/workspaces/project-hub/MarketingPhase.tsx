@@ -456,6 +456,7 @@ const MarketingPhase: React.FC<MarketingPhaseProps> = ({
                                             <div className="flex items-center gap-2">
                                                 <span className="text-[11px] text-fg-muted">Output Size</span>
                                                 <select
+                                                    aria-label="Output size"
                                                     value={imageSize}
                                                     onChange={(e) => setImageSize(e.target.value as any)}
                                                     className="bg-panel text-fg text-xs font-semibold py-1 px-2 rounded-md border border-line focus:outline-none"

@@ -210,7 +210,7 @@ textarea.xp-input { height: 52px; padding: 5px 7px; resize: vertical; }
 @media (max-width: 1100px) {
   .xp-premiere { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-template-areas: "preview" "dest" "settings"; overflow-y: auto; }
   .xp-premiere > .xp-panel { min-height: 16rem; }
-  .xp-premiere__preview { min-height: 22rem; }
+  .xp-premiere > .xp-premiere__preview { min-height: 32rem; }
   .xp-davinci { grid-template-columns: 300px minmax(260px, 1fr) 240px; }
 }
 

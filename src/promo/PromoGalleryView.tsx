@@ -72,7 +72,7 @@ export const PromoGallery: React.FC<GalleryProps> = ({ templates, prefs, onUse, 
   return (
     <div className="flex flex-col gap-3" data-testid="promo-gallery">
       <header>
-        <h2 className="text-base font-semibold text-fg">Promo Templates</h2>
+        <h1 className="text-base font-semibold text-fg">Promo Templates</h1>
         <p className="text-xs text-fg-muted">Pick a template, add your content and brand, watch it, then make the video.</p>
       </header>
       <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Template categories">

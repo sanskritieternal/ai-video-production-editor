@@ -36,8 +36,8 @@ export const PublishPanel: React.FC<Props> = ({ storyBible, setStoryBible, shots
         <button type="button" className="app-button app-secondary text-xs" onClick={() => { void copy(value, copyAs || label); }} disabled={!value.trim()}>Copy</button>
       </div>
       {rows > 1
-        ? <textarea className="w-full bg-panel text-fg text-xs p-2 rounded border border-line-strong focus:border-accent" rows={rows} value={value} onChange={(event) => onChange(event.target.value)} />
-        : <input className="w-full bg-panel text-fg text-xs p-2 rounded border border-line-strong focus:border-accent" value={value} onChange={(event) => onChange(event.target.value)} />}
+        ? <textarea className="w-full bg-panel text-fg text-xs p-2 rounded border border-line-strong focus:border-accent" aria-label={label} rows={rows} value={value} onChange={(event) => onChange(event.target.value)} />
+        : <input className="w-full bg-panel text-fg text-xs p-2 rounded border border-line-strong focus:border-accent" aria-label={label} value={value} onChange={(event) => onChange(event.target.value)} />}
     </div>
   );
 

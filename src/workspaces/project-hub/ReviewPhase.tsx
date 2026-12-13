@@ -406,7 +406,7 @@ import { DEFAULT_RELIGHT_SETTINGS, RelightModal } from './RelightModal';
 import { ShotTile } from './ShotTile';
 import { StyleReferencePicker } from './StyleReferencePicker';
 import MarketingPhase from './MarketingPhase';
-import { ActionBar, EmptyState, ToolGroup, ToolRow } from '../../components/calm/CalmParts';
+import { ActionBar, EmptyState, SplitWithInspector, ToolGroup, ToolRow } from '../../components/calm/CalmParts';
 import './pipelineB.css';
 import type { ReviewRenderedContinuityResult } from '../../services/geminiEmbeddingService';
 
@@ -460,15 +460,6 @@ const ReviewPhase: React.FC<ReviewPhaseProps> = ({
                                     >
                                         <BrainIcon className="w-5 h-5" /> {geminiContinuityReviewRunning ? 'Reviewing...' : 'Gemini Continuity Review'}
                                     </button>
-                                    {canGenerateFilming && (
-                                        <button
-                                            onClick={() => handleRefilmContinuityPriorityShots()}
-                                            disabled={continuityPriorityQueue.length === 0}
-                                            className="app-button app-secondary"
-                                        >
-                                            <PlayIcon className="w-5 h-5" /> Re-Film Drift Queue
-                                        </button>
-                                    )}
                                     {canAnalyzeReview && (
                                         <button
                                             onClick={handleAnalyzeDraft}
@@ -479,6 +470,8 @@ const ReviewPhase: React.FC<ReviewPhaseProps> = ({
                                     )}
                                 </ActionBar>
 
+                                <SplitWithInspector inspectorTitle="Next steps" inspector={
+                                    <>
                                 <ToolGroup title="Send the cut on" count={`${shotPrompts.filter(s => s.videoUrl).length} filmed clips`}>
                                     <ToolRow name="Timeline" why="Put the filmed clips on the Edit timeline, in shot order.">
                                         <button
@@ -508,7 +501,22 @@ const ReviewPhase: React.FC<ReviewPhaseProps> = ({
                                         </button>
                                     </ToolRow>
                                 </ToolGroup>
-
+                                        {canGenerateFilming && (
+                                        <ToolGroup title="Fix drift" count={`${continuityPriorityQueue.length} in the queue`}>
+                                            <ToolRow name="Re-Film Drift Queue" why="Films the queued shots again, one new take each.">
+                                                <button
+                                                    onClick={() => handleRefilmContinuityPriorityShots()}
+                                                    disabled={continuityPriorityQueue.length === 0}
+                                                    className="app-button app-secondary"
+                                                >
+                                                    <PlayIcon className="w-5 h-5" /> Re-Film Drift Queue
+                                                </button>
+                                            </ToolRow>
+                                        </ToolGroup>
+                                        )}
+                                    </>
+                                }>
+                                <div className="pp-review">
                                 <div className="pk-card pk-card--accent">
                                     <div className="flex flex-wrap items-start justify-between gap-4">
                                         <div className="max-w-2xl">
@@ -570,9 +578,9 @@ const ReviewPhase: React.FC<ReviewPhaseProps> = ({
                                 </div>
 
                                 {reviewFeedback ? (
-                                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 animate-fadeIn">
+                                    <div className="pp-results animate-fadeIn">
                                         {/* Score Card */}
-                                        <div className="lg:col-span-1 space-y-6">
+                                        <div className="pp-results__side">
                                             <div className="bg-card p-6 rounded-xl border border-line shadow-lg text-center">
                                                 <h3 className="text-fg-muted font-bold uppercase text-xs mb-2">Overall Quality Score</h3>
                                                 <div className="relative inline-flex items-center justify-center">
@@ -612,17 +620,17 @@ const ReviewPhase: React.FC<ReviewPhaseProps> = ({
                                         </div>
 
                                         {/* Detailed Breakdown */}
-                                        <div className="lg:col-span-2 bg-card rounded-xl border border-line shadow-lg overflow-hidden">
+                                        <div className="pp-results__shots">
                                             <div className="p-4 border-b border-line bg-panel/50">
                                                 <h3 className="font-bold text-fg">Shot-by-Shot Analysis</h3>
                                             </div>
-                                            <div className="overflow-y-auto max-h-[600px] p-4 space-y-4 custom-scrollbar">
+                                            <div className="pp-shotlist custom-scrollbar">
                                                 {shotPrompts.map(shot => {
                                                     const feedbackItem = reviewFeedback.shotSpecificFeedback.find(f => f.shot === shot.shot);
                                                     const continuityReview = shot.continuityReview;
                                                     const continuityTone = getContinuityReviewTone(continuityReview?.status);
                                                     return (
-                                                        <div key={shot.shot} className="flex gap-4 p-4 bg-panel/50 rounded-lg border border-line/50 hover:border-line-strong transition-colors">
+                                                        <div key={shot.shot} className="pp-shotrow">
                                                             <div className="w-32 h-20 bg-black rounded flex-shrink-0 overflow-hidden relative group">
                                                                 {shot.imageUrl ? <img src={shot.imageUrl} className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center text-fg-subtle font-bold text-xs">NO IMG</div>}
                                                                 {shot.videoUrl && <div className="absolute top-1 right-1 w-2 h-2 bg-success rounded-full"></div>}
@@ -669,6 +677,8 @@ const ReviewPhase: React.FC<ReviewPhaseProps> = ({
                                         )}
                                     </EmptyState>
                                 )}
+                                </div>
+                                </SplitWithInspector>
                             </div>
 );
 

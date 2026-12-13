@@ -231,8 +231,27 @@ const editorWindow = () => {
 
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/**
+ * Renderer-side step that shows a control which sits in a folded place: a closed details element, or a
+ * tab pane that is hidden (its tab has aria-controls pointing at it). It opens the folds and clicks the
+ * tab. Every pane stays mounted, so the control exists; this only makes it visible. Returns true when
+ * it changed something (the caller then waits a moment for the page to draw).
+ */
+const REVEAL_FOLDS_SOURCE = `function revealFolds(el) {
+  let changed = false;
+  for (let node = el; node && node.nodeType === 1; node = node.parentElement) {
+    if (node.tagName === 'DETAILS' && !node.open) { node.open = true; changed = true; }
+    if (node.getAttribute('role') === 'tabpanel' && node.hasAttribute('hidden') && node.id) {
+      const tab = document.querySelector('[aria-controls="' + node.id + '"]');
+      if (tab) { tab.click(); changed = true; }
+    }
+  }
+  return changed;
+}`;
+
 /** Renderer-side lookup of an element rectangle (CSS px, viewport) by automation id, selector or text. */
-const LOCATE_SCRIPT = (query) => `(() => {
+const LOCATE_SCRIPT = (query) => `(async () => {
+  ${REVEAL_FOLDS_SOURCE}
   const q = ${JSON.stringify(query)};
   const visible = (el) => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return r.width > 1 && r.height > 1 && cs.visibility !== 'hidden' && cs.display !== 'none' && r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth; };
   let el = null;
@@ -240,6 +259,8 @@ const LOCATE_SCRIPT = (query) => `(() => {
     const byId = Array.from(document.querySelectorAll('[data-automation-id]')).filter((node) => node.getAttribute('data-automation-id') === q.target);
     el = byId.find(visible) || byId[0] || null;
     if (!el) { try { const all = Array.from(document.querySelectorAll(q.target)); el = all.find(visible) || all[0] || null; } catch (e) { /* not a selector */ } }
+    // a control inside a closed drawer or a hidden tab pane: open the folds first, then wait for the page to draw
+    if (el && !visible(el) && revealFolds(el)) await new Promise((resolve) => setTimeout(resolve, 150));
   } else if (q.text) {
     const needle = q.text.toLowerCase();
     let best = null; let bestArea = Infinity;
@@ -263,8 +284,17 @@ const LIST_SCRIPT = (filter, limit) => `(() => {
   const out = [];
   for (const el of document.querySelectorAll('[data-automation-id]')) {
     const r = el.getBoundingClientRect(); const cs = getComputedStyle(el);
-    if (r.width < 2 || r.height < 2 || cs.visibility === 'hidden' || cs.display === 'none' || r.bottom <= 0 || r.right <= 0 || r.top >= innerHeight || r.left >= innerWidth) continue;
     const id = el.getAttribute('data-automation-id');
+    // a control in a closed drawer or a hidden tab pane is listed as folded, with no rectangle; studio_screenshot opens the folds
+    const foldedAbove = el.parentElement && el.parentElement.closest('details:not([open]), [role="tabpanel"][hidden]');
+    if (foldedAbove) {
+      const folded = (el.textContent || el.getAttribute('aria-label') || el.getAttribute('title') || '').replace(/\\s+/g, ' ').trim().slice(0, 60);
+      if (f && !id.toLowerCase().includes(f) && !folded.toLowerCase().includes(f)) continue;
+      out.push({ id, tag: el.tagName.toLowerCase(), text: folded, folded: true });
+      if (out.length >= ${Math.max(1, Math.min(1000, Number(limit) || 150))}) break;
+      continue;
+    }
+    if (r.width < 2 || r.height < 2 || cs.visibility === 'hidden' || cs.display === 'none' || r.bottom <= 0 || r.right <= 0 || r.top >= innerHeight || r.left >= innerWidth) continue;
     const text = (el.innerText || el.getAttribute('aria-label') || el.getAttribute('title') || '').replace(/\\s+/g, ' ').trim().slice(0, 60);
     if (f && !id.toLowerCase().includes(f) && !text.toLowerCase().includes(f)) continue;
     out.push({ id, tag: el.tagName.toLowerCase(), text, x: Math.round(r.left), y: Math.round(r.top), width: Math.round(r.width), height: Math.round(r.height) });
@@ -594,4 +624,4 @@ const getUrl = () => (server ? `http://127.0.0.1:${port}/mcp` : null);
 const getToken = () => ensureToken();
 const getActivity = () => activity.slice();
 
-module.exports = { start, stop, getUrl, getToken, getInfo, getActivity, regenerateToken, callTool, DISCOVERY_FILE };
+module.exports = { REVEAL_FOLDS_SOURCE, LOCATE_SCRIPT, LIST_SCRIPT, start, stop, getUrl, getToken, getInfo, getActivity, regenerateToken, callTool, DISCOVERY_FILE };

@@ -26,3 +26,4 @@ The Moodboard is a free canvas for visual references. Boards are grouped by topi
 - One import takes at most 24 images.
 - Check the source and license of imported pictures before you publish them.
 - Keyboard keys V, H, N, T and C pick the tools.
+- The bar above the board shows the board name, how many items it holds, the tools, **Move to…** and the zoom. The boards list and **Research import** are unchanged.

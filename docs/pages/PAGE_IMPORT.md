@@ -25,3 +25,4 @@ Use Import to bring footage, pictures and sound into your project. Places are on
 - **Copy to project folder** needs the desktop app and a saved project folder. Without it, media is imported by reference, so keep the original files in place.
 - **Transcribe automatically** appears only when transcription is available.
 - Removing a bin keeps the media in the project.
+- The top bar shows the page name and the current project. The places, the file browser, the settings and the **Import** button keep their places and now follow the app colours in light and dark.

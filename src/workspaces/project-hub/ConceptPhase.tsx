@@ -7,7 +7,9 @@ import { baseImageForRegeneration, forObjectLook, forObjectPicture, withoutTextC
 import { buildObjectPicturePrompt } from '../../services/objectPicturePrompt';
 import { handAddedContext, matchesReferenceInText, mergeShotContext, normalizeSearchText, tokenize } from '../../services/referenceTextMatch';
 import React, { useState, useRef, useEffect, useMemo, useCallback, useSyncExternalStore } from 'react';
-import { ActionBar, SetupChips, type SetupChip } from '../../components/calm/CalmParts';
+import { ActionBar, EmptyState, SetupChips, type SetupChip } from '../../components/calm/CalmParts';
+import { focusSetupTarget } from './setupReveal';
+import './pipelineF.css';
 import BurstFrameShotModal, { shotStartFrame, type BurstSave } from '../../components/BurstFrameShotModal';
 import { conceptReferenceToBurst, sceneConceptReferences, type BurstReference } from '../../services/burstReferences';
 import WindowedGrid from '../../components/WindowedGrid';
@@ -657,6 +659,26 @@ const ConceptPhase: React.FC<ConceptPhaseProps> = ({
   voiceListStatus,
 }) => {
     const [setupOpen, setSetupOpen] = useState(false);
+    const [setupFocus, setSetupFocus] = useState<{ id: string; stamp: number } | null>(null);
+    const setupDrawerRef = useRef<HTMLDetailsElement | null>(null);
+    // A chip opens the image setup and then the matching control scrolls into view and takes focus.
+    useEffect(() => {
+        if (!setupFocus) return undefined;
+        const timer = window.setTimeout(() => {
+            const node = setupDrawerRef.current?.querySelector(`[data-automation-id="${setupFocus.id}"]`) as HTMLElement | null;
+            if (focusSetupTarget(node)) window.setTimeout(() => node?.removeAttribute('data-setup-flash'), 1600);
+            setSetupFocus(null);
+        }, 60);
+        return () => window.clearTimeout(timer);
+    }, [setupFocus]);
+    const conceptCount = (type: 'character' | 'environment' | 'prop' | 'product') => references.filter((r) => r.type === type).length;
+    const conceptAreas: Array<{ id: ConceptEntityTab; label: string; count?: number }> = [
+        { id: 'characters', label: 'Characters', count: conceptCount('character') },
+        { id: 'environments', label: 'Environments', count: conceptCount('environment') },
+        { id: 'props', label: 'Props', count: conceptCount('prop') },
+        { id: 'branding', label: 'Products', count: conceptCount('product') },
+        { id: 'brand_kit', label: 'Brand Kit' },
+    ];
     const modelLabel = referenceModelOptions().find(o => o.id === referenceImageModel)?.label || referenceImageModel;
     const setupChips: SetupChip[] = [
         { id: 'aspect', label: 'Aspect', value: referenceAspectRatio, on: setupOpen },
@@ -692,14 +714,14 @@ const ConceptPhase: React.FC<ConceptPhaseProps> = ({
                                             Next: Storyboard <span aria-hidden="true">→</span>
                                         </button>
                                 </ActionBar>
-                                <SetupChips chips={setupChips} onChip={() => setSetupOpen(true)} />
-                                <details className="ck-setup__drawer" open={setupOpen} onToggle={(event) => setSetupOpen((event.currentTarget as HTMLDetailsElement).open)}>
+                                <SetupChips chips={setupChips} onChip={(id) => { setSetupOpen(true); setSetupFocus({ id: id === 'aspect' ? 'concept.setup.aspect' : 'concept.setup.model', stamp: Date.now() }); }} />
+                                <details ref={setupDrawerRef} data-automation-id="concept.setup.drawer" className="ck-setup__drawer" open={setupOpen} onToggle={(event) => setSetupOpen((event.currentTarget as HTMLDetailsElement).open)}>
                                     <summary>Image setup<small>{referenceAspectRatio} · {modelLabel}</small></summary>
                                     <div className="ck-setup__body">
                                         <div className="cp-tools">
-                                        <AspectRatioPicker value={referenceAspectRatio} onChange={setReferenceAspectRatio} />
+                                        <div data-automation-id="concept.setup.aspect"><AspectRatioPicker value={referenceAspectRatio} onChange={setReferenceAspectRatio} /></div>
                                         {styleRefsButton}
-                                        <div className="flex items-center gap-2 bg-card p-1 rounded-lg border border-line">
+                                        <div className="flex items-center gap-2 bg-card p-1 rounded-lg border border-line" data-automation-id="concept.setup.model">
                                             <span className="text-xs font-bold text-fg-muted px-2">Model:</span>
                                             <div className="relative z-10 w-full min-w-[220px]">
                                                 <div
@@ -816,43 +838,13 @@ const ConceptPhase: React.FC<ConceptPhaseProps> = ({
                                 )}
 
                                 <div className="space-y-2">
-                                    <div className="flex flex-wrap items-center gap-2">
-                                        <span className="text-[10px] uppercase tracking-wide text-fg-subtle">Concept Areas</span>
-                                        <button
-                                            type="button"
-                                            onClick={() => setConceptEntityTab('characters')}
-                                            className={`text-xs px-3 py-1.5 rounded border ${conceptEntityTab === 'characters' ? 'bg-accent-fill/80 text-white border-accent' : 'bg-panel text-fg-muted border-line hover:border-line-strong'}`}
-                                        >
-                                            Characters
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => setConceptEntityTab('environments')}
-                                            className={`text-xs px-3 py-1.5 rounded border ${conceptEntityTab === 'environments' ? 'bg-accent-fill/80 text-white border-accent' : 'bg-panel text-fg-muted border-line hover:border-line-strong'}`}
-                                        >
-                                            Environments
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => setConceptEntityTab('props')}
-                                            className={`text-xs px-3 py-1.5 rounded border ${conceptEntityTab === 'props' ? 'bg-accent-fill/80 text-white border-accent' : 'bg-panel text-fg-muted border-line hover:border-line-strong'}`}
-                                        >
-                                            Props
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => setConceptEntityTab('branding')}
-                                            className={`text-xs px-3 py-1.5 rounded border ${conceptEntityTab === 'branding' ? 'bg-accent-fill/80 text-white border-accent' : 'bg-panel text-fg-muted border-line hover:border-line-strong'}`}
-                                        >
-                                            Products
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => setConceptEntityTab('brand_kit')}
-                                            className={`text-xs px-3 py-1.5 rounded border ${conceptEntityTab === 'brand_kit' ? 'bg-accent-fill/80 text-white border-accent' : 'bg-panel text-fg-muted border-line hover:border-line-strong'}`}
-                                        >
-                                            Brand Kit
-                                        </button>
+                                    <div className="cp-areas" role="tablist" aria-label="Concept Areas">
+                                        <span className="cp-areas__label">Concept Areas</span>
+                                        {conceptAreas.map((area) => (
+                                            <button key={area.id} type="button" role="tab" aria-selected={conceptEntityTab === area.id} onClick={() => setConceptEntityTab(area.id)} className={`settings-tab ${conceptEntityTab === area.id ? 'settings-tab--on' : ''}`}>
+                                                {area.label}{typeof area.count === 'number' ? <small>{area.count}</small> : null}
+                                            </button>
+                                        ))}
                                     </div>
                                     <div className={`flex flex-wrap items-center gap-2 ${conceptEntityTab === 'brand_kit' ? 'hidden' : ''}`}>
                                         <span className="text-[10px] uppercase tracking-wide text-fg-subtle">Tab</span>
@@ -1026,9 +1018,7 @@ const ConceptPhase: React.FC<ConceptPhaseProps> = ({
                                                     Create logo/product variants by colorway and usage context (e.g. on packaging, on uniforms, on props).
                                                 </div>
                                                 {references.filter(r => r.type === 'product').length === 0 && (
-                                                    <div className="text-sm text-fg-subtle bg-panel/40 border border-line rounded-lg p-4">
-                                                        Add a product/logo first in Base Ref.
-                                                    </div>
+                                                    <EmptyState title="No products yet" text="Add a product/logo first in Base Ref." />
                                                 )}
                                                 {references.filter(r => r.type === 'product').map(ref => {
                                                     const versions = (ref.imageVersions || []).filter(Boolean);
@@ -1371,9 +1361,7 @@ const ConceptPhase: React.FC<ConceptPhaseProps> = ({
                                                     Use one base swimsuit reference per character. Outfit outputs are generated as white-studio T-pose references with the selected outfit pieces applied.
                                                 </div>
                                                 {references.filter(r => r.type === 'character').length === 0 && (
-                                                    <div className="text-sm text-fg-subtle bg-panel/40 border border-line rounded-lg p-4">
-                                                        Add a character first, then generate or define outfits.
-                                                    </div>
+                                                    <EmptyState title="No characters yet" text="Add a character first, then generate or define outfits." />
                                                 )}
                                                 {references.filter(r => r.type === 'character').map(ref => (
                                                     <div key={`${ref.id}-outfit-workspace`} className="outfit-workspace bg-surface/80 border border-line rounded-xl p-4 space-y-4">
@@ -1713,7 +1701,7 @@ const ConceptPhase: React.FC<ConceptPhaseProps> = ({
                                             <div className="pk-stack">
                                                 <p className="pk-hint">One base age per character; every other age is derived from that base so identity stays locked. Pick a preset or type an age, then generate. Under-18 variants are always rendered fully clothed.</p>
                                                 {references.filter(r => r.type === 'character').length === 0 && (
-                                                    <div className="pk-empty"><strong>No characters yet</strong><span>Add a character in Base Ref first.</span></div>
+                                                    <EmptyState title="No characters yet" text="Add a character in Base Ref first." />
                                                 )}
                                                 {references.filter(r => r.type === 'character').map((ref) => {
                                                     const variants = ref.ageVariants || [];
@@ -2048,9 +2036,7 @@ const ConceptPhase: React.FC<ConceptPhaseProps> = ({
                                         {conceptEnvironmentSubtab === 'time_of_day' && (
                                             <div className="space-y-4">
                                                 {references.filter(r => r.type === 'environment').length === 0 && (
-                                                    <div className="text-sm text-fg-subtle bg-panel/40 border border-line rounded-lg p-4">
-                                                        Add an environment first in Base Ref.
-                                                    </div>
+                                                    <EmptyState title="No environments yet" text="Add an environment first in Base Ref." />
                                                 )}
                                                 {references.filter(r => r.type === 'environment').map(ref => (
                                                     <div key={`${ref.id}-time-of-day`} className="bg-panel/50 border border-line rounded-lg p-4 space-y-3">

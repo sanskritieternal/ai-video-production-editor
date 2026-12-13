@@ -242,7 +242,7 @@ import {
 } from '../../components/icons';
 import { parsePdfScript, extractPdfPageImages } from '../../services/pdfParsingService';
 import { parseScriptDocument } from '../../services/documentParsingService';
-import { ActionBar, EmptyState } from '../../components/calm/CalmParts';
+import { ActionBar, EmptyState, SplitWithInspector } from '../../components/calm/CalmParts';
 import './pipelineB.css';
 import { getBase64FromUrl, fileToBase64, getVideoDuration } from '../../utils/helpers';
 import { mergeShotsIntoScenes, shotsReplacedByMerge, splitScriptIntoScenes as splitScriptIntoSceneBlocks } from '../../utils/directorScenes';
@@ -507,7 +507,7 @@ const DirectorPhase: React.FC<DirectorPhaseProps> = ({
   setIsDirectorVoiceOpen,
   updateBible,
 }) => (
-<div className="h-full flex flex-col gap-6">
+<div className="pp-page">
                                 {!canRunDirector ? (
                                     <EmptyState title="AI Director Mode is disabled" text="AI Director Mode is disabled for this integration." />
                                 ) : (
@@ -587,7 +587,7 @@ const DirectorPhase: React.FC<DirectorPhaseProps> = ({
 </ActionBar>
 
                                         {directorSceneSelectionEnabled && (
-                                            <div className="bg-panel/60 border border-line rounded-xl p-4 space-y-3">
+                                            <div className="pp-scope">
                                                 <div className="flex flex-wrap items-center gap-2">
                                                     <span className="text-[11px] uppercase tracking-wider text-fg-muted">Storyboard Scope</span>
                                                     <button
@@ -734,7 +734,7 @@ const DirectorPhase: React.FC<DirectorPhaseProps> = ({
                                             </div>
                                         )}
 
-                                        <div className="bg-panel/60 border border-line rounded-xl p-4 space-y-4">
+                                        <div className="pp-scope">
                                             <div className="flex flex-wrap items-start justify-between gap-3">
                                                 <div>
                                                     <div className="flex items-center gap-2 text-fg font-semibold">
@@ -827,104 +827,87 @@ const DirectorPhase: React.FC<DirectorPhaseProps> = ({
                                         </div>
 
                                         {isDirecting && (
-                                            <div className="flex-1 flex flex-col items-center justify-center text-fg-muted animate-pulse">
+                                            <div className="pp-direct-state animate-pulse">
                                                 <ClapperboardIcon className="w-16 h-16 text-fg-subtle mb-4" />
-                                                <p className="text-lg">The Director is reading your script...</p>
-                                                <p className="text-xs mt-2">Analyzing mood, pacing, and visual symbolism.</p>
+                                                <p className="pp-direct-state__title">The Director is reading your script...</p>
+                                                <p>Analyzing mood, pacing, and visual symbolism.</p>
                                             </div>
                                         )}
 
                                         {!isDirecting && !directorTreatment && (
-                                            <div className="flex-1 flex flex-col items-center justify-center text-fg-subtle border-2 border-dashed border-line rounded-xl bg-panel/30">
-                                                <ScriptIcon className="w-12 h-12 mb-3 opacity-50" />
-                                                <p>Ready to direct. Click "Auto-Direct Scenes" to begin.</p>
-                                            </div>
+                                            <EmptyState title="Nothing proposed yet" text={'Ready to direct. Click "Auto-Direct Scenes" to begin.'} />
                                         )}
 
                                         {!isDirecting && directorTreatment && (
-                                            <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 h-full overflow-hidden">
-                                                {/* Analysis Sidebar */}
-                                                <div className="lg:col-span-1 bg-card rounded-xl p-6 border border-line overflow-y-auto shadow-xl">
-                                                    <h3 className="text-lg font-bold text-fg mb-4 border-b border-line pb-2">Director's Notes</h3>
-
-                                                    <div className="space-y-6">
-                                                        <div>
-                                                            <span className="text-xs font-bold text-accent uppercase tracking-widest block mb-1">Mood</span>
-                                                            <p className="text-sm text-fg italic">"{directorTreatment.analysis.mood}"</p>
-                                                        </div>
-
-                                                        <div>
-                                                            <span className="text-xs font-bold text-danger uppercase tracking-widest block mb-1">Visual Theme</span>
-                                                            <p className="text-sm text-fg">{directorTreatment.analysis.visualTheme}</p>
-                                                        </div>
-
-                                                        <div>
-                                                            <span className="text-xs font-bold text-accent uppercase tracking-widest block mb-1">Pacing</span>
-                                                            <p className="text-sm text-fg">{directorTreatment.analysis.pacing}</p>
-                                                        </div>
-
-                                                        <div>
-                                                            <span className="text-xs font-bold text-warn uppercase tracking-widest block mb-2">Key Symbols</span>
-                                                            <div className="flex flex-wrap gap-2">
-                                                                {directorTreatment.analysis.keySymbols.map((sym, i) => (
-                                                                    <span key={i} className="px-2 py-1 bg-raised rounded text-xs text-fg-muted border border-line-strong">
-                                                                        {sym}
-                                                                    </span>
-                                                                ))}
-                                                            </div>
+                                            <SplitWithInspector inspectorTitle="Director's Notes" inspector={
+                                                <div className="pp-notes">
+                                                    <div>
+                                                        <span className="pp-notes__label">Mood</span>
+                                                        <p className="pp-notes__mood">"{directorTreatment.analysis.mood}"</p>
+                                                    </div>
+                                                    <div>
+                                                        <span className="pp-notes__label">Visual Theme</span>
+                                                        <p>{directorTreatment.analysis.visualTheme}</p>
+                                                    </div>
+                                                    <div>
+                                                        <span className="pp-notes__label">Pacing</span>
+                                                        <p>{directorTreatment.analysis.pacing}</p>
+                                                    </div>
+                                                    <div>
+                                                        <span className="pp-notes__label">Key Symbols</span>
+                                                        <div className="pp-chips pp-chips--start">
+                                                            {directorTreatment.analysis.keySymbols.map((sym, i) => (
+                                                                <span key={i}>{sym}</span>
+                                                            ))}
                                                         </div>
                                                     </div>
                                                 </div>
-
-                                                {/* Shot List Grid */}
-                                                <div className="lg:col-span-3 bg-panel rounded-xl p-6 border border-line overflow-y-auto">
-                                                    <div className="flex justify-between items-center mb-4">
-                                                        <h3 className="text-lg font-bold text-fg">Proposed Shot List ({directorTreatment.shots.length})</h3>
+                                            }>
+                                                <div className="pp-direct">
+                                                    <div className="pp-direct__head">
+                                                        <h3>Proposed Shot List ({directorTreatment.shots.length})</h3>
                                                         <button
                                                             onClick={() => {
                                                                 setDirectorTreatment(null);
                                                                 setActiveDirectorSnapshotId(null);
                                                             }}
-                                                            className="text-xs text-danger hover:text-danger"
+                                                            className="app-button app-quiet"
                                                         >
                                                             Discard & Retry
                                                         </button>
                                                     </div>
-
-                                                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                                                    <div className="pp-direct__grid">
                                                         {directorTreatment.shots.map((shot) => (
-                                                            <div key={shot.shotNumber} className="bg-card rounded-lg p-4 border border-line hover:border-accent transition-colors group">
-                                                                <div className="flex justify-between items-start mb-2">
-                                                                    <span className="bg-indigo-900 text-accent text-[10px] font-bold px-2 py-0.5 rounded">
+                                                            <div key={shot.shotNumber} className="pp-dshot">
+                                                                <div className="pp-dshot__top">
+                                                                    <span className="pp-dshot__num">
                                                                         Shot {shot.shotLabel || (Number.isFinite(shot.sceneNumber) && Number.isFinite(shot.sceneShotNumber)
                                                                             ? `${shot.sceneNumber}.${shot.sceneShotNumber}`
                                                                             : shot.shotNumber)}
                                                                     </span>
-                                                                    <span className="text-[10px] text-fg-subtle uppercase">{shot.shotTypePresetId}</span>
+                                                                    <span className="pp-dshot__type">{shot.shotTypePresetId}</span>
                                                                 </div>
-                                                                <p className="text-sm font-medium text-fg mb-2 line-clamp-2" title={shot.description}>
+                                                                <p className="pp-dshot__desc" title={shot.description}>
                                                                     {shot.description}
                                                                 </p>
-                                                                <div className="space-y-2 mb-3">
-                                                                    <div className="flex items-center gap-2 text-xs text-fg-muted">
+                                                                <div className="pp-dshot__meta">
+                                                                    <div>
                                                                         <CameraIcon className="w-3 h-3" />
-                                                                        <span className="truncate">{shot.cameraAngle}</span>
+                                                                        <span>{shot.cameraAngle}</span>
                                                                     </div>
-                                                                    <div className="flex items-center gap-2 text-xs text-fg-muted">
+                                                                    <div>
                                                                         <SparklesIcon className="w-3 h-3" />
-                                                                        <span className="truncate">{shot.lightingPresetId}</span>
+                                                                        <span>{shot.lightingPresetId}</span>
                                                                     </div>
                                                                 </div>
-                                                                <div className="bg-panel/50 p-2 rounded border border-line/50">
-                                                                    <p className="text-[10px] text-accent italic line-clamp-3">
-                                                                        " {shot.rationale} "
-                                                                    </p>
-                                                                </div>
+                                                                <p className="pp-dshot__why">
+                                                                    " {shot.rationale} "
+                                                                </p>
                                                             </div>
                                                         ))}
                                                     </div>
                                                 </div>
-                                            </div>
+                                            </SplitWithInspector>
                                         )}
                                     </>
                                 )}
