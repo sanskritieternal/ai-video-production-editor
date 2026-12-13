@@ -26,3 +26,4 @@ Use this page to let an outside AI agent read and change your open project, and 
 - Assistant tools are listed as a group that is not marked by kind.
 - The token and connection file give access to the editor. Treat them like a password. **New token** replaces the token.
 - The copied config contains no token.
+- The title bar stays in view while you scroll. The tool list is read from the running app, as before.

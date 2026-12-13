@@ -9,6 +9,7 @@ import { guidePresetTables, presetTableMarkdown } from '../services/guidePresets
 import { WORKSPACE_NAV_GROUPS } from '../config/workspaceNav';
 import { GUIDE_HISTORY, guideSyncReport, loadArchivedFile } from '../data/guideHistory';
 import { describeEntry, formatEntryTime, lastGoodSync, latestAttemptFailed, triggerLabel, type GuideSyncEntry } from '../services/guideHistory';
+import { ActionBar } from '../components/calm/CalmParts';
 import { getGuideSyncState, guideSyncAvailable, refreshGuideSync, runGuideSyncNow, subscribeGuideSync, takeLastResult } from '../services/guideSync';
 
 const LAST_SEEN_KEY = 'guide_last_seen_version_v1';
@@ -274,11 +275,7 @@ const GuideWorkspace: React.FC = () => {
   return (
     <div className="app-page-scroll">
     <section className="guide-page">
-      <header className="guide-head">
-        <div>
-          <h2>Guide</h2>
-          <p className="guide-note">How a script package is written, how the app reads it, and what changed in this version.</p>
-        </div>
+      <ActionBar title="Guide" hint="How a script package is written, how the app reads it, and what changed in this version.">
         <input
           className="guide-search"
           type="search"
@@ -287,7 +284,7 @@ const GuideWorkspace: React.FC = () => {
           onChange={(e) => setQuery(e.target.value)}
           aria-label="Search the guide"
         />
-      </header>
+      </ActionBar>
       {live && (
         <div className="guide-update" role="status">
           {useLive

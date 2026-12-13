@@ -6,8 +6,8 @@
 
 | Area | Source files | Missing sources | Record types named | Agent tools named | Screen fields checked |
 |---|---|---|---|---|---|
-| [Project work](01-project-work.md) | 42 | - | 37 | 4 | 4 |
-| [Script Generator](02-script-generator.md) | 92 | - | 16 | 0 | 8 |
+| [Project work](01-project-work.md) | 44 | - | 37 | 4 | 4 |
+| [Script Generator](02-script-generator.md) | 93 | - | 16 | 0 | 8 |
 | [Microdrama](03-microdrama.md) | 1 | - | 4 | 0 | 0 |
 | [Dashboard](04-dashboard.md) | 1 | - | 3 | 0 | 0 |
 | [Projects](05-projects.md) | 1 | - | 1 | 0 | 0 |
@@ -53,6 +53,7 @@ These screens are not in the area list yet. Add them to AREAS in the script if t
 - `DesignSystemWorkspace.tsx`
 - `GuideWorkspace.tsx`
 - `McpWorkspace.tsx`
+- `MicrodramaParts.tsx`
 - `OutfitWorkspace.tsx`
 - `PrevisWorkspace.tsx`
 - `StudioToolHost.tsx`

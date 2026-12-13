@@ -30,3 +30,4 @@ Use this page to turn your timeline into finished files. Simple mode calls it Do
 - Imported MOV, MKV and very large videos play from a smaller preview copy. The FFmpeg export always uses your original. **Fast (browser)** uses the original too where the computer can play it, and warns you when it can only record the preview copy.
 - After an FFmpeg export the file is read back; a job that says **Saved, but check the file** tells you what looks wrong.
 - Rendering does not use AI credits.
+- In the **Premiere** layout the preview is first: it is the large part on the left, with Range, Scaling, In and Out, the summary and the preflight list under it. **Destinations** and the **Settings** of the chosen destination sit on the right, one above the other. In a narrow window they stack under the preview. The **DaVinci** layout keeps its three columns.

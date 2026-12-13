@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><title>Director</title>
+<link rel="stylesheet" href="../kit.css">
+<style>
+/* page-only CSS, kit variables only */
+.split{grid-template-columns:minmax(0,1fr) 380px}
+.demo{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--fg3);margin:0 0 12px}
+a.btn{text-decoration:none;color:var(--fg)}
+.note{font-size:12px;color:var(--fg2);background:var(--surface2);border:1px solid var(--line);border-radius:var(--r1);padding:6px 10px;margin:6px 0}
+.sc{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.dnotes{display:grid;grid-template-columns:240px minmax(0,1fr);gap:16px;align-items:start}
+.shotcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.scard{border:1px solid var(--line);border-radius:var(--r2);padding:12px;background:var(--surface)}.scard:hover{border-color:var(--acc)}
+.scard .d{font-size:13px;font-weight:500;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:6px 0}
+.scard .r{font-size:11px;color:var(--acc);font-style:italic;background:var(--surface2);border:1px solid var(--line);border-radius:6px;padding:6px 8px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin-top:8px}
+.scard .m{display:flex;gap:6px;font-size:12px;color:var(--fg2);align-items:center;margin-top:2px}
+.dh{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-bottom:2px}
+.pre{font-size:11px;background:var(--surface2);border:1px solid var(--line);border-radius:var(--r1);padding:10px;max-height:200px;overflow:auto;white-space:pre-wrap;margin:6px 0}
+.snap{padding:8px 10px;border:1px solid var(--line);border-radius:var(--r1);margin-bottom:6px}.snap.on{border-color:var(--acc);background:var(--acc-soft)}
+.snap .row{flex-wrap:wrap}.snap b{font-size:13px}.snap small{display:block;color:var(--fg3);font-size:11px}
+.spin{width:12px;height:12px;border:2px solid var(--line2);border-top-color:var(--acc);border-radius:50%;display:inline-block;animation:sp 1s linear infinite;vertical-align:-2px}@keyframes sp{to{transform:rotate(360deg)}}
+.big{font-size:44px;opacity:.5}
+.ovl{position:fixed;inset:0;z-index:100;display:none;background:#0009;place-items:center;padding:24px}.ovl.open{display:grid}
+.dlg{width:760px;max-width:100%;max-height:88vh;overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);box-shadow:var(--sh);padding:20px}
+.dlg .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+.tiles4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}.tiles4 div{border:1px solid var(--line);border-radius:var(--r1);padding:8px;text-align:center;background:var(--surface2)}.tiles4 b{display:block;font-size:20px}
+.toastbox{position:fixed;left:24px;bottom:20px;z-index:120;display:none}.toastbox.on{display:block}
+@media(max-width:1100px){.split{grid-template-columns:1fr}.dnotes{grid-template-columns:1fr}}
+</style></head>
+<body class="page">
+<div id="app"></div>
+<template id="page">
+<!-- Template: A (pipeline step, a tool of Storyboard in the current app). Director is a tool under Storyboard, not a numbered step (owner decision 2026-12-13). Sources: inventory/01-pipeline-steps.md "Director" + Hub shell (step header, review shot-plan dialog) + DirectorPhase.tsx -->
+
+<div class="row" style="margin-bottom:12px">
+ <div><div class="t-over">Storyboard · tool</div><div class="t-page">Director</div><div class="t-muted">Shot list with cinematic direction</div></div>
+ <span style="margin-left:auto" class="row"><a class="btn" href="storyboard.html" title="The tool header has one button: ‹ Back to Storyboard">‹ Back to Storyboard</a></span>
+</div>
+
+<div class="demo"><span>Preview of each state of this page:</span>
+ <div class="seg" id="st"><button data-s="idle" class="on">Ready to direct</button><button data-s="running">Running</button><button data-s="ready">Plan ready</button><button data-s="off">Disabled</button></div>
+ <label class="switch on" id="scopeSw" style="margin-left:8px"><i></i><span>Scene selection on</span></label></div>
+
+<div id="offState" class="empty" style="display:none;padding:60px 16px"><div class="big">🎬</div><p style="margin:8px 0 0">AI Director Mode is disabled for this integration.</p><div class="t-small">Nothing else renders in this state.</div></div>
+
+<div id="main">
+<!-- ACTION BAR -->
+<div class="actionbar"><div><b style="font-size:15px">🎬 AI Director Mode</b><div class="t-small">Turn your script into a shot list with cinematic direction.</div></div><span class="sp"></span>
+ <span class="t-small"><span class="badge warn">credits</span> uses credits</span>
+ <button class="btn danger" id="bCancel" style="display:none" title="Only while a text request runs on a provider that can cancel">Cancel text request</button>
+ <span id="primaryGroup" class="row"></span></div>
+
+<!-- SETUP ROW -->
+<div class="row" style="margin-bottom:14px">
+ <b>Setup</b>
+ <span class="chip" style="cursor:default;padding:0 4px 0 11px"><span class="k">Persona</span>
+  <select id="persona" style="width:auto;border:0;background:transparent;padding:3px 4px;font-weight:600;font-size:12px"><option>None</option><option>Large-Format Realist</option><option>Kinetic Dialogue</option><option>Symmetric Pastel</option><option>Classic Suspense</option><option>Warm Adventure</option><option>George Lucas</option><option>Custom</option></select></span>
+ <span class="chip" id="scopeChip" style="cursor:default"><span class="k">Scope</span> <span id="scopeChipTx">All scenes</span></span>
+ <span style="margin-left:auto" class="row"><button class="btn" id="bImport" title="Import and validate a JSON shot plan without calling a model">Import plan</button><button class="btn" id="bTalk">Talk to Director</button><button class="btn quiet sm" id="keyTog" title="Turns the Gemini key on or off in this preview">key: on</button></span>
+</div>
+
+<div class="split"><div>
+ <div id="result"></div>
+</div>
+<aside class="insp" style="display:flex;flex-direction:column;gap:14px;top:76px">
+ <!-- SCOPE -->
+ <div class="card" id="scopeCard">
+  <div class="card-h"><b class="t-section">Storyboard Scope</b><span class="sp t-small">4 scenes detected</span></div>
+  <div class="sc"><div class="seg" id="mode"><button data-m="all" class="on">All</button><button data-m="range">Range</button><button data-m="list">List</button></div></div>
+  <div class="sc"><button class="btn sm" id="miss" style="color:var(--ok);border-color:var(--ok)">Missing Shots</button><span class="t-small" id="missTx">1 scenes without shots</span></div>
+  <div id="rangeBox" style="display:none" class="sc"><input type="number" id="r1" min="1" max="4" value="1" style="width:90px"><span class="t-muted">to</span><input type="number" id="r2" min="1" max="4" value="4" style="width:90px"><span class="t-small">Example: 12 to 34</span></div>
+  <div id="listBox" style="display:none"><input type="text" id="lst" placeholder="1,2,7-10,33"><div class="t-small" style="margin-top:4px">Comma list and ranges are supported.</div></div>
+  <div class="sc" style="margin-top:8px"><span class="badge neutral" id="pill" style="padding:3px 10px;font-size:12px">All scenes</span><span class="t-small">Applies to Director and Generate Storyboard from Script.</span></div>
+  <div class="t-small" id="perr" style="color:var(--bad);display:none"></div>
+ </div>
+
+ <!-- SNAPSHOTS -->
+ <div class="card">
+  <div class="card-h"><b class="t-section">Saved Storyboards (<span id="snapN">2</span>)</b><span class="sp"></span><label class="switch" id="snapEmptyTg" title="Preview the empty list"><i></i>Empty list</label></div>
+  <div id="snapSave" class="row" style="display:none;margin-bottom:8px"><input type="text" id="snapName" placeholder="Snapshot name (optional)" style="flex:1;min-width:140px"><button class="btn sm" id="snapBtn">Save Snapshot</button></div>
+  <div id="snapList" style="max-height:232px;overflow:auto"></div>
+ </div>
+
+ <!-- VOICE & TRANSCRIPT -->
+ <div class="card">
+  <div class="card-h"><b class="t-section">🎙 Director Voice &amp; Transcript</b></div>
+  <p class="t-muted" style="margin:0 0 8px;font-size:12px">Speak live with Director Mode or import audio, podcasts, interviews, or video clips and turn them into a transcript for Script.</p>
+  <div class="row"><button class="btn sm" id="bLive">Live Talk</button><button class="btn sm cost" id="bAudio">Import Audio / Video</button></div>
+  <div class="t-small" id="keyNote" style="margin-top:4px;display:none">Both buttons are off without a Gemini key; Import is also off while "Transcribing...".</div>
+  <div class="note" id="astatus" style="display:none"></div>
+  <div id="tbox" style="display:none;margin-top:8px">
+   <div class="row"><div><div class="t-over">Last Transcript</div><div class="t-small" id="tsrc">Audio transcript</div></div><span style="margin-left:auto" class="row"><button class="btn sm" data-say="Transcript now replaces the Script text">Use as Script</button><button class="btn sm" data-say="Transcript appended to the Script text">Append to Script</button><button class="btn sm quiet" id="tclear">Clear</button></span></div>
+   <pre class="pre">MIRA: Pip, which jar is the mint?
+PIP: This one. The label says MINT.
+FEN: Labels are written by busy hands, children.</pre>
+   <div class="t-small">Tip: this imports the transcript into Script. If you want screenplay formatting afterwards, use AI Writer or Script Doctor in the Script phase.</div></div>
+ </div>
+</aside></div>
+</div>
+
+<details class="acc" style="margin-top:20px"><summary>Coverage notes</summary><div class="in t-muted">
+ <p><b>Changed (owner decision 2026-12-13):</b> the real app's steps are Script, World, Concept, Storyboard, Filming, Review, Marketing, Publishing, then Export as step 9. Director and Scene Wall are tools under Storyboard, so this page is no longer "Step 8 of 9": the kicker is "Storyboard · tool" and the header has the single button "‹ Back to Storyboard", as in the real tool header. The Marketing and Export neighbour links were removed (Marketing is step 7, Publishing 8, Export 9; the sidebar step panel shows Storyboard highlighted). All content below is unchanged.</p>
+ <p><b>Template A (a tool of Storyboard).</b> Covers <code>inventory/01-pipeline-steps.md</code> "Director" (disabled state, 1 phase bar, 2 Storyboard Scope, 3 Snapshots, 4 Director Voice &amp; Transcript, 5 result area) and the Hub shell tool header plus the "Review shot-plan changes" dialog, checked against <code>DirectorPhase.tsx</code>.</p>
+ <ul>
+  <li><b>Phase bar (7 controls):</b> the one filled button is the primary (Auto-Direct Scenes / Auto-Direct Selected Scenes / "Analyzing..." while running; after a plan exists, "Save" plus the primary "Apply to Storyboard" / "Apply to {scope}"). Cancel text request (danger) shows only while running. Import plan, Talk to Director and the persona select moved to a Setup row (persona as a chip with all 8 options). The scope shows as a chip too.</li>
+  <li><b>Storyboard Scope:</b> All / Range / List, "N scenes detected", Missing Shots with its two text variants, range inputs (1..N, "Example: 12 to 34"), list input ("1,2,7-10,33", hint), summary pill, "Applies to Director and Generate Storyboard from Script.", red parse error (type letters in the list box to see it). The card hides when scene selection is off (switch above).</li>
+  <li><b>Snapshots:</b> name input + Save Snapshot (only with a plan), "Saved Storyboards (n)", the empty text, list with name, scope summary, shots and date, Load and Delete. In the app the name input sits inside the scope card; here it sits with the snapshots. Load / Delete / Save work in the preview.</li>
+  <li><b>Voice &amp; Transcript:</b> text, Live Talk, Import Audio / Video (shows "Transcribing..." then the transcript), status line, Last Transcript with Use as Script / Append to Script / Clear, the transcript box and the tip. Both buttons are off without a key (toggle "key" above).</li>
+  <li><b>Result area:</b> running text, "Ready to direct" idle text, and the plan: Director's Notes (Mood, Visual Theme, Pacing, Key Symbols) + "Proposed Shot List (n)" with Discard &amp; Retry and read-only cards (badge, shot type, description clamp, camera angle, lighting, rationale).</li>
+  <li><b>Dialogs:</b> Review shot-plan changes (opens from Apply to Storyboard and Import plan: four tiles, info and camera-notes alerts, per-shot cards, Keep current plan / Apply validated plan). Talk to Director (live voice) is drawn as a simple placeholder dialog: its inside is a separate component that is not in the inventory.</li>
+  <li><b>Gap pass 2:</b> the Saved Storyboards card has an "Empty list" switch that previews the empty state, "No saved director storyboards yet." (it also appears after deleting every snapshot).</li>
+  <li><b>Not placed:</b> the "Custom" persona has no editor in this page's inventory (custom personas come from project settings), so only the option is shown. Header: the real tool header has one button, "‹ Back to Storyboard" (kept; no step neighbours).</li>
+  <li><b>Simple / Standard:</b> no mode differences in the inventory.</li>
+ </ul></div></details>
+
+<!-- plan review dialog -->
+<div class="ovl" id="o-plan"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="pt">
+ <div class="row"><div><h3 id="pt" style="margin:0">Review shot-plan changes</h3><div class="t-muted">Nothing changes until you apply this validated preview.</div></div><button class="btn quiet sm" style="margin-left:auto" data-close>Close</button></div>
+ <div class="tiles4"><div><b>20</b><span class="t-small">proposed shots</span></div><div><b>6</b><span class="t-small">existing affected</span></div><div><b>14</b><span class="t-small">media records preserved</span></div><div><b id="covTile">All</b><span class="t-small">scene coverage</span></div></div>
+ <div class="callout info" style="margin-bottom:8px">6 affected existing shots have a new description; their frames and clips are kept unless you replace them later.</div>
+ <div class="callout warn" style="margin-bottom:8px">Camera notes: shot 2.3 pans against the line of the previous shot; shot 3.4 uses a 24mm lens on a close-up.</div>
+ <div id="planCards" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;max-height:260px;overflow:auto"></div>
+ <div class="acts"><button class="btn" data-close>Keep current plan</button><button class="btn primary" id="applyGo">Apply validated plan</button></div>
+</div></div>
+<div class="ovl" id="o-live"><div class="dlg" style="width:460px;text-align:center"><div class="big">🎙</div><h3>Talk to Director</h3><p class="t-muted">Live voice conversation with Director Mode (Gemini live; uses credits). Placeholder: the real window is a separate component.</p><div class="acts" style="justify-content:center"><button class="btn danger" data-close>End conversation</button></div></div></div>
+<div class="toastbox" id="toastbox"><div class="toast" id="toast"></div></div>
+</template>
+
+<script>window.PAGE={slug:'pipeline-director',title:'Director',crumb:'Project work'}</script>
+<script src="../shell.js"></script>
+<script>
+(function(){
+const $=id=>document.getElementById(id);const qa=(s,r)=>Array.from((r||document).querySelectorAll(s));
+let tt;function say(m){const b=$('toastbox');$('toast').textContent=m;b.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>b.classList.remove('on'),3000)}
+let state='idle',scopeOn=true,mode='all',key=true,snaps=[{id:1,n:'Warm pass 1',s:'All scenes',c:20,d:'12/11/2026, 9:14 AM'},{id:2,n:'Dialogue only',s:'Scenes 1 to 2',c:10,d:'12/11/2026, 4:02 PM'}],activeSnap=null,snapEmpty=false;
+const types=['wide-establishing','medium-two-shot','close-up','over-the-shoulder','low-angle','insert'],lights=['soft-morning','warm-practical','golden-hour','overcast-flat','window-key'],angles=['Eye level, 24mm','Slight low angle, 35mm','Eye level, 50mm','High angle, 35mm','Eye level, 85mm'];
+const desc=['Mira asks Pip which jar is the mint at the market stall.','Pip points at a jar whose label says MINT.','Fen the heron, the market keeper, speaks kindly.','Nico the hedgehog sniffs a jar and frowns.','Boru the old tortoise arrives and speaks wisely.'];
+const rat=['Opens wide so the whole pond market is read before the first line.','Cuts closer to give the jar its moment of doubt.','Keeps Fen tall in frame to show authority.','A reaction beat before the turn: sniff, frown, doubt.','Slow arrival; the tortoise sets the pace for the scene.'];
+const plan=[];for(let i=0;i<20;i++){const s=Math.floor(i/5);plan.push({l:`${s+1}.${i%5+1}`,t:types[(i+s)%6],d:desc[i%5],a:angles[i%5],lt:lights[(i+s)%5],r:rat[i%5]})}
+function scopeSummary(){
+  if(!scopeOn||mode==='all')return {t:'All scenes',scoped:false,err:''};
+  if(mode==='range'){const a=+$('r1').value,b=+$('r2').value;if(!(a>=1&&b>=a&&b<=4))return {t:'',scoped:true,err:'Scene range must be between 1 and 4, start first.'};return {t:`Scenes ${a} to ${b}`,scoped:true,err:''}}
+  const v=$('lst').value.trim();if(!v)return {t:'No scenes chosen',scoped:true,err:''};if(!/^[\d\s,\-]+$/.test(v))return {t:'',scoped:true,err:'Could not read "'+v+'". Use numbers, commas and ranges like 1,2,7-10.'};return {t:'Scenes '+v.replace(/\s+/g,''),scoped:true,err:''}}
+function render(){
+  const off=state==='off';$('offState').style.display=off?'':'none';$('main').style.display=off?'none':'';if(off)return;
+  const sc=scopeSummary(),run=state==='running',have=state==='ready';
+  $('scopeCard').style.display=scopeOn?'':'none';
+  $('pill').textContent=sc.t||'—';$('scopeChipTx').textContent=sc.t||'—';
+  $('perr').style.display=sc.err?'':'none';$('perr').textContent=sc.err;
+  $('rangeBox').style.display=mode==='range'?'':'none';$('listBox').style.display=mode==='list'?'':'none';
+  qa('#mode button').forEach(b=>b.classList.toggle('on',b.dataset.m===mode));
+  $('bCancel').style.display=run?'':'none';
+  $('primaryGroup').innerHTML=have?`<button class="btn" id="bSave">Save</button><button class="btn primary" id="bApply">▦ ${sc.scoped?'Apply to '+(sc.t||'scope'):'Apply to Storyboard'}</button>`:`<button class="btn primary cost" id="bGo" ${run?'disabled':''}>${run?'<span class="spin"></span> Analyzing...':'✦ '+(scopeOn&&sc.scoped?'Auto-Direct Selected Scenes':'Auto-Direct Scenes')}</button>`;
+  const go=$('bGo');if(go)go.onclick=()=>{state='running';render();setTimeout(()=>{if(state==='running'){state='ready';sync();render()}},1400)};
+  const sv=$('bSave');if(sv)sv.onclick=saveSnap;const ap=$('bApply');if(ap)ap.onclick=openPlan;
+  $('snapSave').style.display=have?'':'none';
+  $('bTalk').disabled=!key;$('bLive').disabled=!key;$('bAudio').disabled=!key||$('bAudio').dataset.busy==='1';$('keyNote').style.display=key?'none':'';$('keyTog').textContent='key: '+(key?'on':'off');
+  $('result').innerHTML=run?`<div class="empty" style="padding:70px 16px"><div class="big">🎬</div><p style="font-size:17px;margin:8px 0 2px">The Director is reading your script...</p><div class="t-small">Analyzing mood, pacing, and visual symbolism.</div></div>`
+   :!have?`<div class="empty" style="padding:70px 16px"><div class="big">📜</div><p style="margin:8px 0 0">Ready to direct. Click "Auto-Direct Scenes" to begin.</p></div>`
+   :`<div class="dnotes"><div class="card"><h3 style="font-size:16px;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--line)">Director's Notes</h3>
+      <div class="dh" style="color:var(--acc)">Mood</div><p style="font-style:italic;margin:0 0 14px">"Warm, curious, a little mischievous"</p>
+      <div class="dh" style="color:var(--bad)">Visual Theme</div><p style="margin:0 0 14px">Soft morning light on a bright 2D cartoon pond market; greens and warm ochres, with one cold-blue jar as the odd one out.</p>
+      <div class="dh" style="color:var(--acc)">Pacing</div><p style="margin:0 0 14px">Gentle and conversational; short reaction beats between long lines, speeding up at the reveal.</p>
+      <div class="dh" style="color:var(--warn)">Key Symbols</div><div class="row" style="gap:6px"><span class="chip" style="cursor:default">the jar</span><span class="chip" style="cursor:default">label vs leaf</span><span class="chip" style="cursor:default">pond water</span><span class="chip" style="cursor:default">Boru's shell</span></div></div>
+     <div class="card" style="background:var(--surface2)"><div class="row" style="margin-bottom:12px"><b class="t-section">Proposed Shot List (${plan.length})</b><button class="btn quiet sm" style="margin-left:auto;color:var(--bad)" id="bDiscard">Discard &amp; Retry</button></div>
+      <div class="shotcards">${plan.map(p=>`<div class="scard"><div class="row"><span class="badge acc">Shot ${p.l}</span><span class="t-small" style="margin-left:auto;text-transform:uppercase">${p.t}</span></div><div class="d" title="${p.d}">${p.d}</div><div class="m">📷 <span>${p.a}</span></div><div class="m">✦ <span>${p.lt}</span></div><div class="r">" ${p.r} "</div></div>`).join('')}</div>
+      <div class="t-small" style="margin-top:8px">Cards are read only. With a longer script the list grows with it.</div></div></div>`;
+  const d=$('bDiscard');if(d)d.onclick=()=>{state='idle';activeSnap=null;render();renderSnaps()};
+  $('missTx').textContent='1 scenes without shots';
+  renderSnaps();
+}
+function sync(){
+qa('#st button').forEach(b=>b.classList.toggle('on',b.dataset.s===state))}
+function renderSnaps(){
+  const shown=snapEmpty?[]:snaps;$('snapN').textContent=shown.length;
+  $('snapList').innerHTML=shown.length?shown.map(s=>`<div class="snap ${activeSnap===s.id?'on':''}"><div class="row"><div style="min-width:0"><b>${s.n}</b><small>${s.s} · ${s.c} shots · ${s.d}</small></div><span style="margin-left:auto" class="row" style="gap:4px"><button class="btn sm" data-l="${s.id}" style="color:var(--acc);border-color:var(--acc)">Load</button><button class="btn sm danger" data-x="${s.id}">Delete</button></span></div></div>`).join(''):'<p class="t-small">No saved director storyboards yet.</p>';
+  qa('#snapList [data-l]').forEach(b=>b.onclick=()=>{activeSnap=+b.dataset.l;state='ready';sync();render();say('Loaded saved storyboard')});
+  qa('#snapList [data-x]').forEach(b=>b.onclick=()=>{snaps=snaps.filter(s=>s.id!==+b.dataset.x);renderSnaps();say('Snapshot deleted')});
+}
+function saveSnap(){const n=$('snapName').value.trim()||('Snapshot '+(snaps.length+1));snaps.unshift({id:Date.now(),n,s:scopeSummary().t||'All scenes',c:20,d:'12/12/2026, 10:45 AM'});$('snapName').value='';renderSnaps();say('Saved storyboard “'+n+'”')}
+function openPlan(){$('covTile').textContent=scopeSummary().scoped?'3':'All';$('planCards').innerHTML=plan.slice(0,8).map(p=>`<div class="scard" style="padding:8px"><div class="row"><b style="font-size:12px">Shot ${p.l}</b><span class="badge neutral" style="margin-left:auto">${p.t}</span></div><div style="font-size:12px;margin:4px 0">${p.d}</div><div class="t-small" style="font-size:11px">Prompt: cartoon ${p.t.replace(/-/g,' ')}, ${p.a.toLowerCase()}…</div><div class="t-small" style="color:var(--ok)">Existing frame/video retained</div></div>`).join('');$('o-plan').classList.add('open')}
+$('applyGo').onclick=()=>{$('o-plan').classList.remove('open');say('Validated plan applied. Opening Storyboard…')};
+$('bImport').onclick=()=>{say('Plan file checked locally; no model was called');openPlan()};
+$('bTalk').onclick=()=>$('o-live').classList.add('open');$('bLive').onclick=()=>$('o-live').classList.add('open');
+$('bCancel').onclick=()=>{state='idle';sync();render();say('Text request cancelled')};
+$('bAudio').onclick=()=>{const b=$('bAudio');b.dataset.busy='1';b.textContent='Transcribing...';b.disabled=true;$('astatus').style.display='';$('astatus').textContent='Transcribing interview.mp3 with Gemini…';setTimeout(()=>{b.dataset.busy='0';b.innerHTML='Import Audio / Video';b.disabled=!key;$('astatus').textContent='Transcript ready: 3 speakers, 4 min.';$('tbox').style.display='';$('tsrc').textContent='interview.mp3'},1200)};
+$('tclear').onclick=()=>{$('tbox').style.display='none';$('astatus').style.display='none'};
+$('keyTog').onclick=()=>{key=!key;render()};
+$('scopeSw').onclick=()=>{scopeOn=!scopeOn;$('scopeSw').classList.toggle('on',scopeOn);render()};
+qa('#mode button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;render()});
+['r1','r2','lst'].forEach(i=>$(i).addEventListener('input',render));
+$('miss').onclick=()=>{mode='list';$('lst').value='4';render()};
+$('snapEmptyTg').onclick=()=>{snapEmpty=!snapEmpty;$('snapEmptyTg').classList.toggle('on',snapEmpty);renderSnaps()};
+qa('#st button').forEach(b=>b.onclick=()=>{state=b.dataset.s;sync();render()});
+document.addEventListener('click',e=>{const s=e.target.closest('[data-say]');if(s)say(s.dataset.say);if(e.target.closest('[data-close]')||(e.target.classList&&e.target.classList.contains('ovl')))qa('.ovl').forEach(o=>o.classList.remove('open'))});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')qa('.ovl').forEach(o=>o.classList.remove('open'))});
+render();
+})();
+</script>
+</body></html>

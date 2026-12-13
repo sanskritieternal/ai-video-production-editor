@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><title>Design</title>
+<link rel="stylesheet" href="../kit.css">
+<style>
+.ds{display:grid;grid-template-columns:240px minmax(0,1fr) 300px;gap:12px;align-items:start}
+@media(max-width:1250px){.ds{grid-template-columns:220px minmax(0,1fr)}.ds .rr{grid-column:1/-1}}
+.hide{display:none}.help{font-size:12px;color:var(--fg3)}
+.rail{display:flex;flex-direction:column;gap:12px}
+.rail h3{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--fg3);margin:0 0 8px}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#cv{max-width:100%;justify-self:center}.stage{grid-template-columns:minmax(0,1fr)}
+.stage{overflow:auto;min-width:0;background:var(--sunken);border:1px solid var(--line);border-radius:var(--r2);padding:20px;display:grid;place-items:center;min-height:520px;background-image:linear-gradient(45deg,var(--line) 25%,transparent 25%,transparent 75%,var(--line) 75%),linear-gradient(45deg,var(--line) 25%,transparent 25%,transparent 75%,var(--line) 75%);background-size:16px 16px;background-position:0 0,8px 8px}
+#cv{position:relative;background:#fff;box-shadow:var(--sh);overflow:hidden;width:560px;aspect-ratio:16/9;max-width:100%;container-type:size}
+.el{position:absolute;cursor:move;display:flex;align-items:center;justify-content:center;overflow:hidden;line-height:1.1;user-select:none}
+.el.sel{outline:2px solid #4f46e5;outline-offset:1px}
+.el .rs{position:absolute;right:-1px;bottom:-1px;width:12px;height:12px;background:#4f46e5;cursor:nwse-resize;display:none}.el.sel .rs{display:block}
+.lyr{display:flex;gap:8px;align-items:center;padding:6px 8px;border:1px solid var(--line);border-radius:var(--r1);cursor:pointer;margin-bottom:4px;background:var(--surface)}.lyr.on{border-color:var(--acc);background:var(--acc-soft)}.lyr .badge{margin-left:auto}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}.g2 .field{margin-bottom:8px}
+.cs{display:flex;gap:8px;align-items:center;cursor:pointer;padding:2px 0}.cs input{width:auto}
+.pa{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.pa button{aspect-ratio:1;border:1px solid var(--line);border-radius:6px;cursor:pointer;padding:0}
+input[type=color]{padding:2px;height:34px}
+.sp2{display:flex;gap:6px;flex-wrap:wrap}
+.tpl{display:grid;gap:6px}
+</style></head>
+<body class="page">
+<div id="app"></div>
+<template id="page">
+<!-- Template: D (studio / editor): left tool rail, canvas, right layers and inspector. All modes. -->
+<div class="actionbar" style="margin-bottom:12px"><div><div class="t-page" style="font-size:20px">AI Design Canvas</div><div class="t-small">Compose thumbnails, title cards, posters, lower thirds, and social covers from generated or library assets.</div></div><span class="sp"></span>
+ <div class="seg" id="presets" role="group" aria-label="Canvas size"><button class="on" data-r="16/9" data-w="1920" data-h="1080" title="Landscape 1920×1080">16:9</button><button data-r="9/16" data-w="1080" data-h="1920" title="Vertical 1080×1920">9:16</button><button data-r="1/1" data-w="1080" data-h="1080" title="Square 1080×1080">1:1</button><button data-r="4/5" data-w="1080" data-h="1350" title="Portrait 1080×1350">4:5</button></div>
+ <button class="btn" id="bExport" title="Export PNG to media bin">Export</button><button class="btn primary" id="bTl" title="Export PNG and add it to the timeline">Timeline</button></div>
+<div class="t-small" style="margin:-4px 0 10px" id="sizeNote">Canvas 1920 × 1080 (Landscape). Export buttons are disabled while exporting.</div>
+
+<div class="ds">
+ <aside class="rail"><div class="card"><h3>Tools</h3><div class="tools"><button class="btn" id="aText">Text</button><button class="btn" id="aRect">Rect</button><button class="btn" id="aCircle">Circle</button><button class="btn" id="aDup" disabled title="Select a layer first">Duplicate</button></div></div>
+  <div class="card"><h3>Templates</h3><div class="tpl"><button class="btn" data-t="title">Title Card</button><button class="btn" data-t="thumb">Thumbnail</button><button class="btn" data-t="lower">Lower Third</button></div><div class="help" style="margin-top:6px">Social assets: pick 9:16 or 4:5 above, then a template.</div></div>
+  <div class="card"><h3>AI Asset</h3><textarea rows="4" aria-label="AI Asset prompt" id="aiP" placeholder="Describe the picture to add as a layer…"></textarea><button class="btn cost" id="aiGen" style="width:100%;margin-top:8px" disabled title="Type a prompt first. Uses the app image model.">Generate Layer</button><div class="help" id="aiSt" style="margin-top:4px">While running: "Generating...". Disabled while generating or with an empty prompt.</div></div>
+  <div class="card"><h3>Project Assets</h3><div class="thumbs" style="grid-template-columns:1fr 1fr"><div class="thumb" title="Add mira_fox.png"><div class="im" style="background:linear-gradient(135deg,#f6c177,#c06a8a)"></div><small>mira_fox.png</small></div><div class="thumb" title="Add pond_market.png"><div class="im" style="background:linear-gradient(135deg,#6ec6b8,#2f5d8a)"></div><small>pond_market.png</small></div></div><div class="empty hide" id="noAssets" style="padding:12px">Generated and imported images appear here.</div><button class="btn quiet sm" id="togAssets" style="margin-top:6px">Show empty state</button></div></aside>
+
+ <section class="stage" aria-label="Canvas"><div id="cv"></div></section>
+
+ <aside class="rail rr"><div class="card"><h3>Layers</h3><div id="layers"></div><div class="empty hide" id="noLayers" style="padding:12px">Add text, shapes, AI images, or project assets.</div></div>
+  <div class="card"><h3>Inspector</h3>
+   <div id="inspNone"><div class="field"><label class="t-label">Background</label><input type="color" id="bg" value="#ffffff"></div><div class="help">Nothing selected: only the background can be changed.</div></div>
+   <div id="insp" class="hide">
+    <div class="field"><label class="t-label">Name</label><input type="text" id="iName"></div>
+    <div class="g2"><div class="field"><label class="t-label">X</label><input type="number" id="iX"></div><div class="field"><label class="t-label">Y</label><input type="number" id="iY"></div><div class="field"><label class="t-label">WIDTH</label><input type="number" id="iW"></div><div class="field"><label class="t-label">HEIGHT</label><input type="number" id="iH"></div><div class="field"><label class="t-label">Rotation</label><input type="number" id="iR" value="0"></div><div class="field"><label class="t-label">Opacity</label><input type="number" id="iO" min="0" max="100" value="100"></div></div>
+    <div id="txtG"><div class="field"><label class="t-label">Text</label><textarea rows="2" id="iT"></textarea></div><div class="g2"><div class="field"><label class="t-label">Size</label><input type="number" id="iS"></div><div class="field"><label class="t-label">Color</label><input type="color" id="iC"></div></div><div class="field"><label class="t-label">Text align</label><select aria-label="Text align" id="iA"><option>Left</option><option>Center</option><option>Right</option></select></div></div>
+    <div id="shpG" class="hide"><div class="field"><label class="t-label">Fill</label><input type="color" id="iF"></div></div>
+    <div class="sp2" style="margin-bottom:8px"><button class="btn sm" id="toFront">To front</button><button class="btn sm" id="toBack">To back</button></div>
+    <label class="cs"><input type="checkbox" id="iV" checked>Visible</label><label class="cs"><input type="checkbox" id="iL">Locked</label>
+    <button class="btn danger" id="del" style="width:100%;margin-top:10px">Delete layer</button></div></div></aside>
+</div>
+
+<details class="acc" style="margin-top:20px"><summary>Coverage notes</summary><div class="in t-muted">
+<p><b>Covers</b> inventory 03 "DESIGN" (DesignWorkspace). Template D. Because the brief says this page is for title cards and social assets, the Templates card and the size buttons are the entry points: Title Card, Thumbnail and Lower Third build real layers; pick 9:16 or 4:5 first for social covers.</p>
+<ul>
+<li><b>Header</b>: the four size buttons (16:9 1920×1080, 9:16 1080×1920, 1:1 1080×1080, 4:5 1080×1350, active highlighted), Export (tooltip "Export PNG to media bin") and Timeline (tooltip "Export PNG and add it to the timeline"). In the real page Timeline is "primary-ish"; here it is the one filled button.</li>
+<li><b>Left</b>: Tools (Text, Rect, Circle, Duplicate disabled with nothing selected), Templates, AI Asset (textarea, "Generate Layer" with credits chip; disabled with empty prompt), Project Assets grid and its empty state (toggle).</li>
+<li><b>Canvas</b>: scaled stage, click to select, drag to move, resize handle at the corner (tooltip "Resize" is not shown on the handle).</li>
+<li><b>Right</b>: Layers (sorted by z, name plus type chip, empty text), Inspector: background only when nothing is selected; for a layer Name, X, Y, WIDTH, HEIGHT, Rotation, Opacity, text group (Text, Size, Color, Text align Left/Center/Right), shape Fill, To front, To back, Visible, Locked, Delete layer. Edits show live on the canvas (Rotation, Opacity and Visible included).</li>
+<li><b>Not wired</b>: Export and Timeline only flash a message; the AI generation is simulated with a gradient layer; the "Generating..." and "exporting" disabled states are written in captions.</li>
+<li>Credit cost: the real page shows none; the chip on Generate Layer is a suggestion.</li>
+<li><b>Modes</b>: Simple, Standard and Pro; no layout difference.</li>
+</ul></div></details>
+</template>
+<script>window.PAGE={slug:'design',title:'Design',crumb:'Create'}</script>
+<script src="../shell.js"></script>
+<script>
+(function(){
+ var $=function(i){return document.getElementById(i)};
+ var W=1920,H=1080,L=[],sel=null,seq=1;
+ function mk(o){o.id=seq++;o.vis=true;o.lock=false;o.rot=o.rot||0;o.op=100;L.push(o);sel=o.id;return o}
+ function cur(){return L.filter(function(l){return l.id===sel})[0]}
+ function px(){var c=$('cv');return c.clientWidth/W}
+ function draw(){
+  var cv=$('cv');cv.innerHTML='';cv.style.aspectRatio=W+'/'+H;
+  if(H>W){cv.style.width='auto';cv.style.height='520px'}else{cv.style.height='';cv.style.width='560px'}
+  var k=px()||0.3;
+  L.forEach(function(l){var d=document.createElement('div');d.className='el'+(l.id===sel?' sel':'');d.dataset.id=l.id;
+   d.style.cssText+=';left:'+(l.x/W*100)+'%;top:'+(l.y/H*100)+'%;width:'+(l.w/W*100)+'%;height:'+(l.h/H*100)+'%;opacity:'+(l.op/100)+';transform:rotate('+l.rot+'deg);display:'+(l.vis?'flex':'none');
+   if(l.type==='text'){d.style.color=l.color;d.style.fontSize=(l.size*k)+'px';d.style.fontWeight='700';d.style.justifyContent={Left:'flex-start',Center:'center',Right:'flex-end'}[l.align];d.style.textAlign=l.align.toLowerCase();d.textContent=l.text}
+   else if(l.type==='circle'){d.style.background=l.fill;d.style.borderRadius='50%'}
+   else if(l.type==='image'){d.style.background=l.fill}
+   else{d.style.background=l.fill}
+   if(l.lock)d.style.cursor='not-allowed';
+   var r=document.createElement('i');r.className='rs';r.title='Resize';d.appendChild(r);cv.appendChild(d)});
+  var ly=$('layers');ly.innerHTML=L.slice().reverse().map(function(l){return '<div class="lyr'+(l.id===sel?' on':'')+'" data-id="'+l.id+'"><span>'+(l.vis?'':'(hidden) ')+l.name+(l.lock?' 🔒':'')+'</span><span class="badge neutral">'+l.type+'</span></div>'}).join('');
+  $('noLayers').classList.toggle('hide',L.length>0);
+  var c=cur();$('insp').classList.toggle('hide',!c);$('inspNone').classList.toggle('hide',!!c);$('aDup').disabled=!c;$('aDup').title=c?'':'Select a layer first';
+  if(c){$('iName').value=c.name;$('iX').value=Math.round(c.x);$('iY').value=Math.round(c.y);$('iW').value=Math.round(c.w);$('iH').value=Math.round(c.h);$('iR').value=c.rot;$('iO').value=c.op;
+   $('txtG').classList.toggle('hide',c.type!=='text');$('shpG').classList.toggle('hide',c.type==='text'||c.type==='image'&&false);
+   if(c.type==='text'){$('iT').value=c.text;$('iS').value=c.size;$('iC').value=c.color;$('iA').value=c.align}else{$('iF').value=c.fill.charAt(0)==='#'&&c.fill.length===7?c.fill:'#7c6cf0'}
+   $('iV').checked=c.vis;$('iL').checked=c.lock}
+ }
+ function setSize(w,h,name){W=w;H=h;$('sizeNote').textContent='Canvas '+w+' × '+h+' ('+name+'). Export buttons are disabled while exporting.';draw()}
+ $('presets').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;this.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b)});
+  setSize(+b.dataset.w,+b.dataset.h,{'16/9':'Landscape','9/16':'Vertical','1/1':'Square','4/5':'Portrait'}[b.dataset.r])});
+ $('aText').onclick=function(){mk({type:'text',name:'Text',x:W*.1,y:H*.4,w:W*.8,h:H*.2,text:'New text',size:Math.round(H*.1),color:'#16161f',align:'Center'});draw()};
+ $('aRect').onclick=function(){mk({type:'rect',name:'Rectangle',x:W*.2,y:H*.2,w:W*.3,h:H*.3,fill:'#4f46e5'});draw()};
+ $('aCircle').onclick=function(){mk({type:'circle',name:'Circle',x:W*.5,y:H*.3,w:H*.3,h:H*.3,fill:'#f6c177'});draw()};
+ $('aDup').onclick=function(){var c=cur();if(!c)return;var n=JSON.parse(JSON.stringify(c));n.name+=' copy';n.x+=W*.03;n.y+=H*.03;mk(n);draw()};
+ document.querySelectorAll('[data-t]').forEach(function(b){b.onclick=function(){var t=b.dataset.t;L=[];
+  if(t==='title'){mk({type:'rect',name:'Backdrop',x:0,y:0,w:W,h:H,fill:'#25234a'});mk({type:'text',name:'Title',x:W*.08,y:H*.34,w:W*.84,h:H*.2,text:'The Jar That Lied',size:Math.round(Math.min(W,H)*.1),color:'#ffffff',align:'Center'});mk({type:'text',name:'Subtitle',x:W*.08,y:H*.58,w:W*.84,h:H*.08,text:'A fable from the pond market',size:Math.round(Math.min(W,H)*.04),color:'#cfcaff',align:'Center'})}
+  if(t==='thumb'){mk({type:'image',name:'Picture',x:0,y:0,w:W,h:H,fill:'linear-gradient(135deg,#f6c177,#c06a8a)'});mk({type:'rect',name:'Text plate',x:W*.04,y:H*.62,w:W*.6,h:H*.26,fill:'#16161f'});mk({type:'text',name:'Headline',x:W*.05,y:H*.64,w:W*.58,h:H*.22,text:"DON'T LIE TO THE JAR",size:Math.round(Math.min(W,H)*.07),color:'#ffffff',align:'Left'})}
+  if(t==='lower'){mk({type:'rect',name:'Bar',x:W*.04,y:H*.78,w:W*.5,h:H*.14,fill:'#4f46e5'});mk({type:'text',name:'Name',x:W*.05,y:H*.79,w:W*.48,h:H*.12,text:'Mira, the fox girl',size:Math.round(Math.min(W,H)*.05),color:'#ffffff',align:'Left'})}
+  sel=null;draw()}});
+ $('aiP').oninput=function(){var e=!this.value.trim();$('aiGen').disabled=e;$('aiGen').title=e?'Type a prompt first. Uses the app image model.':''};
+ $('aiGen').onclick=function(){var b=this;b.disabled=true;$('aiSt').textContent='Generating...';setTimeout(function(){mk({type:'image',name:'AI: '+$('aiP').value.slice(0,18),x:W*.25,y:H*.15,w:W*.5,h:H*.6,fill:'linear-gradient(135deg,#6ec6b8,#7c6cf0)'});$('aiSt').textContent='Layer added.';b.disabled=false;draw()},700)};
+ $('togAssets').onclick=function(){var h=$('noAssets').classList.toggle('hide');document.querySelector('.thumbs').classList.toggle('hide',!h)};
+ $('layers').addEventListener('click',function(e){var r=e.target.closest('.lyr');if(r){sel=+r.dataset.id;draw()}});
+ /* drag + resize */
+ var drag=null;
+ $('cv').addEventListener('mousedown',function(e){var d=e.target.closest('.el');if(!d){sel=null;draw();return}sel=+d.dataset.id;var c=cur();
+  if(!c.lock)drag={mode:e.target.classList.contains('rs')?'rs':'mv',sx:e.clientX,sy:e.clientY,x:c.x,y:c.y,w:c.w,h:c.h};draw();e.preventDefault()});
+ window.addEventListener('mousemove',function(e){if(!drag)return;var c=cur(),k=px()||.3,dx=(e.clientX-drag.sx)/k,dy=(e.clientY-drag.sy)/k;
+  if(drag.mode==='mv'){c.x=drag.x+dx;c.y=drag.y+dy}else{c.w=Math.max(40,drag.w+dx);c.h=Math.max(40,drag.h+dy)}draw()});
+ window.addEventListener('mouseup',function(){drag=null});
+ /* inspector */
+ function bind(id,fn){$(id).addEventListener('input',function(){var c=cur();if(c){fn(c,this);draw()}})}
+ bind('iName',function(c,e){c.name=e.value});bind('iX',function(c,e){c.x=+e.value});bind('iY',function(c,e){c.y=+e.value});bind('iW',function(c,e){c.w=+e.value});bind('iH',function(c,e){c.h=+e.value});bind('iR',function(c,e){c.rot=+e.value});bind('iO',function(c,e){c.op=+e.value});
+ bind('iT',function(c,e){c.text=e.value});bind('iS',function(c,e){c.size=+e.value});bind('iC',function(c,e){c.color=e.value});bind('iA',function(c,e){c.align=e.value});bind('iF',function(c,e){c.fill=e.value});
+ $('iV').onchange=function(){var c=cur();if(c){c.vis=this.checked;draw()}};$('iL').onchange=function(){var c=cur();if(c){c.lock=this.checked;draw()}};
+ $('bg').oninput=function(){$('cv').style.background=this.value};
+ $('toFront').onclick=function(){var c=cur();if(!c)return;L=L.filter(function(l){return l!==c});L.push(c);draw()};
+ $('toBack').onclick=function(){var c=cur();if(!c)return;L=L.filter(function(l){return l!==c});L.unshift(c);draw()};
+ $('del').onclick=function(){L=L.filter(function(l){return l.id!==sel});sel=null;draw()};
+ function flash(t){var s=$('sizeNote'),o=s.textContent;s.textContent=t;setTimeout(function(){s.textContent=o},1800)}
+ $('bExport').onclick=function(){flash('Exported PNG to the media bin.')};$('bTl').onclick=function(){flash('Exported PNG and added it to the timeline.')};
+ /* start with a title card */
+ document.querySelector('[data-t=title]').click();
+ window.addEventListener('resize',draw);
+})();
+</script>
+<script>/*BEFORE-COPY*/(function(){var W=["Generate Layer"];var sec=0,done=[];function run(){var n=0;sec=0;document.querySelectorAll("#content button, #content a.btn").forEach(function(b){if(!b.offsetParent)return;var t=(b.textContent||"").trim();W.forEach(function(w){var ex=w.charAt(0)==="=";var first=w.indexOf("FIRST:")===0;var second=w.indexOf("SECOND:")===0;var x=first?w.slice(6):(second?w.slice(7):(ex?w.slice(1):w));if(ex?t!==x:t.indexOf(x)!==0)return;if(first||second){sec++;if(sec!==(first?1:2))return}if(!b.classList.contains("primary"))b.classList.add("primary");n++})});var d=document.getElementById("beforeTag");if(!d){d=document.createElement("div");d.id="beforeTag";d.style.cssText="position:fixed;left:276px;bottom:12px;z-index:99;background:#c2410c;color:#fff;padding:6px 12px;border-radius:8px;font-size:12px;font-weight:600";document.body.appendChild(d)}d.textContent="BEFORE the fix: "+n+" extra filled button(s) restored"}run();[200,600,1200,2500].forEach(function(ms){setTimeout(run,ms)});document.addEventListener("click",function(){setTimeout(run,60)})})();</script></body></html>

@@ -9,6 +9,7 @@ import { isModelOptionVisible } from '../services/modelPrefs';
 import { CostRate, MediaItem, RecentProject, ReferenceItem, ShotPrompt, DirectorTreatment, DirectorShot } from '../types';
 import type { UIMode } from '../config/uiModes';
 import { SparklesIcon, UploadIcon, TrashIcon, DownloadIcon } from '../components/icons';
+import { ActionBar, CreditsMark } from '../components/calm/CalmParts';
 import {
   generateImageWithGemini3Pro,
   generateImageWithImagen,
@@ -3668,13 +3669,29 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
               <section className="app-panel p-6 space-y-5">
                 {activeTab === 'generate' ? (
                   <>
-                    <div className="flex items-start justify-between gap-4">
-                      <div>
-                        <h2 className="text-2xl font-bold">Create Images</h2>
-                        <p className="text-fg-muted">Describe the shot, optionally add a reference, then create a new image.</p>
+                    <ActionBar title="Create Images" hint="Describe the shot, optionally add a reference, then create a new image.">
+                      <div className="flex items-center gap-3 text-xs text-fg-muted">
+                        {modelId === 'comfyui' ? (
+                          <span>Local ComfyUI — no cost</span>
+                        ) : generationCostEstimate ? (
+                          <span>
+                            {billingMode === 'byok'
+                              ? `~${formatUsd(generationCostEstimate.providerUsd)}`
+                              : `${generationCostEstimate.credits} credits`}
+                          </span>
+                        ) : null}
+                        {currentModelEta && <span>ETA {currentModelEta}</span>}
+                        {billingMode === 'byok' && <span className="px-1.5 py-0.5 rounded bg-accent/10 border border-accent/30 text-accent text-[10px]">BYOK</span>}
                       </div>
-                      <SparklesIcon className="w-8 h-8 text-accent" />
-                    </div>
+                      <button
+                        onClick={handleGenerate}
+                        disabled={!readyForGeneration}
+                        className="app-button app-primary disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        {activeJobs.length > 0 ? `Create Image (${activeJobs.length} running)` : 'Create Image'}
+                        {modelId !== 'comfyui' && generationCostEstimate ? <CreditsMark /> : null}
+                      </button>
+                    </ActionBar>
 
                     <div className="image-quick-flow rounded-2xl border border-line/80 bg-surface/50 p-4">
                       <div className="flex flex-wrap items-center gap-2 text-[11px] uppercase tracking-[0.2em] text-fg-muted">
@@ -3892,35 +3909,11 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                       </div>
                     </div>
 
-                    <div className="sticky bottom-0 z-10 -mx-6 border-t border-fg/6 bg-[rgb(var(--app-bg-rgb)/0.92)] px-6 py-4 backdrop-blur-xl">
-                      <div className="flex flex-wrap items-center justify-between gap-3">
-                      <button
-                        onClick={handleGenerate}
-                        disabled={!readyForGeneration}
-                        className="app-button app-primary disabled:opacity-50 disabled:cursor-not-allowed"
-                      >
-                        {activeJobs.length > 0 ? `Create Image (${activeJobs.length} running)` : 'Create Image'}
-                      </button>
-                      <div className="flex items-center gap-3 text-xs text-fg-muted">
-                        {modelId === 'comfyui' ? (
-                          <span>Local ComfyUI — no cost</span>
-                        ) : generationCostEstimate ? (
-                          <span>
-                            {billingMode === 'byok'
-                              ? `~${formatUsd(generationCostEstimate.providerUsd)}`
-                              : `${generationCostEstimate.credits} credits`}
-                          </span>
-                        ) : null}
-                        {currentModelEta && <span>ETA {currentModelEta}</span>}
-                        {billingMode === 'byok' && <span className="px-1.5 py-0.5 rounded bg-accent/10 border border-accent/30 text-accent text-[10px]">BYOK</span>}
-                      </div>
-                      {finalPrompt && (
-                        <p className="text-[10px] text-fg-subtle w-full mt-1 truncate">
-                          Final: {finalPrompt.slice(0, 200)}{finalPrompt.length > 200 ? '...' : ''}
-                        </p>
-                      )}
-                      </div>
-                    </div>
+                    {finalPrompt && (
+                      <p className="text-[10px] text-fg-subtle w-full truncate">
+                        Final: {finalPrompt.slice(0, 200)}{finalPrompt.length > 200 ? '...' : ''}
+                      </p>
+                    )}
 
                     {status && (
                       <div className="rounded-xl border border-fg/8 bg-inset px-4 py-3 text-sm text-fg-muted">

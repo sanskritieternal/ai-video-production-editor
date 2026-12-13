@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><title>Before / after: one filled button per page</title>
+<link rel="stylesheet" href="kit.css">
+<style>
+body{margin:0;height:100vh;display:flex;flex-direction:column}
+.bar{display:flex;gap:10px;align-items:center;padding:10px 16px;background:var(--surface);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.bar select{width:auto}
+iframe{flex:1;border:0;width:100%;background:var(--bg)}
+.info{padding:8px 16px;background:var(--surface2);border-bottom:1px solid var(--line);font-size:13px;color:var(--fg2)}
+.info b{color:var(--fg)}
+</style></head><body>
+<div class="bar">
+ <b>Compare</b>
+ <select id="pg"></select>
+ <div class="seg"><button id="bB" onclick="show('before')">Before (several filled)</button><button id="bA" class="on" onclick="show('after')">After (one filled)</button></div>
+ <button class="btn sm" onclick="show(cur=='after'?'before':'after')">Flip ⇄</button>
+ <button class="btn sm" onclick="step(-1)">‹ Prev page</button><button class="btn sm" onclick="step(1)">Next page ›</button>
+ <span style="margin-left:auto" class="t-small">Keyboard: B = before, A = after, ← → = page</span>
+</div>
+<div class="info" id="info"></div>
+<iframe id="f"></iframe>
+<script>
+const M={
+ 'avatar':{keep:'Generate',was:['Create Avatar']},
+ 'brand-kit':{keep:'＋ New kit',was:['Stop using in The Jar That Lied']},
+ 'composite':{keep:'Render → Media',was:['New composition from clip']},
+ 'concept':{keep:'Generate remaining (7)',was:['Open Storyboard']},
+ 'dashboard':{keep:'+ New project',was:['Open Settings']},
+ 'design':{keep:'Timeline',was:['Generate Layer']},
+ 'images':{keep:'Create Image',was:['Switch to Flux Kontext']},
+ 'import':{keep:'Import 2',was:['Choose Files…']},
+ 'photo':{keep:'Save to Media Bin (first one)',was:['Save to Media Bin (second one)','Generate']},
+ 'research':{keep:'Run Internet Research',was:['Copy Brief']},
+ 'script':{keep:'✦ Analyze Script',was:['Open Storyboard']},
+ 'sg-library':{keep:'Save',was:['New niche']},
+ 'sg-wizard':{keep:'Approve the brief',was:['Run all the steps']},
+ 'team':{keep:'Send',was:['Reload']},
+ 'voice':{keep:'Speak 3 clips',was:['Dub','Translate']},
+ 'world-gen':{keep:'Generate World',was:['Open Viewer (In-App)']},
+ 'world':{keep:'Next: Concept ›',was:['Open Storyboard']}};
+const keys=Object.keys(M);let cur='after';
+const sel=document.getElementById('pg');sel.innerHTML=keys.map(k=>`<option>${k}</option>`).join('');
+sel.onchange=()=>show(cur);
+function show(mode){cur=mode;const k=sel.value;
+ document.getElementById('f').src='pages/'+k+(mode==='before'?'-before':'')+'.html';
+ document.getElementById('bA').classList.toggle('on',mode==='after');document.getElementById('bB').classList.toggle('on',mode==='before');
+ const m=M[k];
+ document.getElementById('info').innerHTML=mode==='before'
+  ?'<b>Before:</b> the main button <b>'+m.keep+'</b> AND these were also filled: <b>'+m.was.join(', ')+'</b>. Look for the competing coloured buttons (an orange label at the bottom says how many were restored).'
+  :'<b>After:</b> only <b>'+m.keep+'</b> is filled. <b>'+m.was.join(', ')+'</b> '+(m.was.length>1?'are':'is')+' now a plain button (same action, same place).';}
+function step(d){sel.selectedIndex=(sel.selectedIndex+d+keys.length)%keys.length;show(cur)}
+document.addEventListener('keydown',e=>{if(e.target.tagName==='SELECT')return;if(e.key==='b')show('before');if(e.key==='a')show('after');if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft')step(-1)});
+show('before');sel.value='script';show('before');
+</script></body></html>

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><title>Design system</title>
+<link rel="stylesheet" href="../kit.css">
+<style>
+.tk{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.tk .s{border:1px solid var(--line);border-radius:var(--r1);overflow:hidden;background:var(--surface)}
+.tk .s i{display:block;height:48px;border-bottom:1px solid var(--line)}
+.tk .s div{padding:7px 9px;font-size:12px}.tk .s b{display:block;font-size:12px}.tk .s code{color:var(--fg3)}
+.mono,code{font-family:ui-monospace,Consolas,monospace;font-size:12px}
+.bar{height:14px;background:var(--acc);border-radius:3px}
+.cor{width:70px;height:56px;background:var(--acc-soft);border:2px solid var(--acc);display:grid;place-items:center;font-size:11px}
+.ty{display:grid;grid-template-columns:minmax(0,1fr) 150px 120px;gap:12px;align-items:baseline;padding:8px 0;border-top:1px solid var(--line)}.ty:first-of-type{border-top:0}
+.stl{border:2px solid var(--line);border-radius:var(--r2);padding:12px;background:var(--surface);cursor:pointer;text-align:left}.stl.on{border-color:var(--acc);background:var(--acc-soft)}
+.br{display:grid;grid-template-columns:110px minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.br:first-of-type{border-top:0}
+.hide{display:none}
+</style></head>
+<body class="page">
+<div id="app"></div>
+<template id="page">
+<!-- Template: G (docs/settings, always-expanded sections). Help group "Design system". Pro mode only. Doubles as documentation of the NEW kit. -->
+<div class="row" style="margin-bottom:12px"><div><div class="t-over">Help</div><div class="t-page">Design system</div><div class="t-muted">The colours, type and controls the app is built from. Values are read from the running app, so they match this version.</div></div>
+ <span style="margin-left:auto" class="row"><span class="badge neutral">Pro mode only</span><span class="t-label">Theme</span><div class="seg" id="th"><button class="on" data-t="dark">Dark</button><button data-t="light">Light</button></div></span></div>
+
+<div class="card" style="margin-bottom:16px"><div class="card-h"><b class="t-section">Style</b></div>
+ <div class="t-muted" style="margin-bottom:10px">Try a style on the whole app. It is saved on this computer; <b>Vivid cards</b> is the look the app ships with. Some editing pages still use their own fixed colours.</div>
+ <div class="grid2"><button class="stl on" data-s><b>Vivid cards (default)</b><div class="t-small">Coloured cards, rail sidebar, one accent. This kit follows it.</div></button><button class="stl" data-s><b>Classic</b><div class="t-small">The look from before Vivid, with the list sidebar.</div></button></div>
+ <div class="t-small" style="margin-top:6px">Clicking a style saves and applies it at once. In this mockup it only highlights.</div></div>
+
+<div class="card" style="margin-bottom:16px"><div class="card-h"><b class="t-section">Rules</b></div>
+ <ul class="rules" style="margin:0;padding-left:20px"><li><b>Colour.</b> Colours come from tokens (<code>var(--acc)</code> and friends). Never type a hex value into a page.</li><li><b>Buttons.</b> Shared buttons are defined once in the kit. One filled <code>.primary</code> button per view; credit-spending buttons add <code>.cost</code>.</li><li><b>Scrolling.</b> A document-like page scrolls inside the content area; the bar and sidebar stay put.</li><li><b>Both themes.</b> Every change is looked at in dark and in light before it is called done. Check 1600 and 1024 wide.</li><li><b>Spacing.</b> Everything sits on an 8 px grid.</li></ul></div>
+
+<div class="card" style="margin-bottom:16px"><div class="card-h"><b class="t-section">Colour</b><span class="sp t-small">live values, they change with the Theme switch</span></div>
+ <div class="t-over" style="margin-bottom:6px">Surfaces</div><div class="tk" id="c1"></div>
+ <div class="t-over" style="margin:14px 0 6px">Text and lines</div><div class="tk" id="c2"></div>
+ <div class="t-over" style="margin:14px 0 6px">Accent</div><div class="tk" id="c3"></div>
+ <div class="t-over" style="margin:14px 0 6px">Status (each has a soft background for badges and callouts)</div><div class="tk" id="c4"></div>
+ <div class="t-over" style="margin:14px 0 6px">Sidebar rail</div><div class="tk" id="c5"></div></div>
+
+<div class="card" style="margin-bottom:16px"><div class="card-h"><b class="t-section">Buttons</b></div>
+ <div class="br"><b>Primary</b><div class="row"><button class="btn primary">Generate</button><button class="btn primary" disabled>Disabled</button><button class="btn primary cost">Film all</button></div><div class="t-small"><code>btn primary</code> · The one main action of a view. At most one per panel. Add <code>cost</code> when it spends credits.</div></div>
+ <div class="br"><b>Secondary</b><div class="row"><button class="btn">Export JSON</button><button class="btn" disabled>Disabled</button><button class="btn cost">Make music</button></div><div class="t-small"><code>btn</code> · Every other action.</div></div>
+ <div class="br"><b>Quiet</b><div class="row"><button class="btn quiet">Copy</button><button class="btn quiet" disabled>Disabled</button></div><div class="t-small"><code>btn quiet</code> · Low-weight actions inside rows and toolbars.</div></div>
+ <div class="br"><b>Delete</b><div class="row"><button class="btn danger">Remove</button><button class="btn danger" disabled>Disabled</button></div><div class="t-small"><code>btn danger</code> · Removes or overwrites work. Ask first.</div></div>
+ <div class="br"><b>Sizes</b><div class="row"><button class="btn sm">Small</button><button class="btn">Default</button><button class="btn lg">Large</button></div><div class="t-small"><code>sm</code> · default · <code>lg</code></div></div>
+ <div class="br"><b>Choice controls</b><div class="row"><div class="seg"><button class="on">Simple</button><button>Standard</button><button>Pro</button></div><label class="switch on" onclick="this.classList.toggle('on')"><i></i>Switch</label></div><div class="t-small"><code>seg</code> segmented control · <code>switch</code> on/off</div></div></div>
+
+<div class="card" style="margin-bottom:16px"><div class="card-h"><b class="t-section">Fields and chips</b></div>
+ <div class="grid2"><div><div class="field"><label class="t-label">Text input</label><input type="text" value="Sample text"></div><div class="field"><label class="t-label">List</label><select><option>First option</option><option>Second option</option></select></div><div class="field"><label class="t-label">Longer text</label><textarea rows="3">Sample longer text</textarea></div>
+ <div class="field"><label class="t-label">Sample text field</label><input type="text" placeholder="Text field" aria-label="Sample text field"></div><div class="field"><label class="t-label">Sample list</label><select aria-label="Sample list"><option>List</option></select></div></div>
+ <div><div class="t-label" style="margin-bottom:6px">Chips</div><div class="row"><span class="chip">plain</span><span class="chip on">accent</span><span class="chip"><span class="k">Key</span> value</span></div>
+  <div class="t-label" style="margin:12px 0 6px">Badges</div><div class="row"><span class="badge neutral">neutral</span><span class="badge acc">accent</span><span class="badge ok">done</span><span class="badge warn">warning</span><span class="badge bad">failed</span><span class="badge info">info</span></div>
+  <div class="t-label" style="margin:12px 0 6px">Callouts</div><div class="callout info" style="margin-bottom:6px">Info: a neutral note.</div><div class="callout warn" style="margin-bottom:6px">Warning: check before you go on.</div><div class="callout bad" style="margin-bottom:6px">Problem: something failed.</div><div class="callout ok">Done: all checks passed.</div></div></div></div>
+
+<div class="card" style="margin-bottom:16px"><div class="card-h"><b class="t-section">Type</b><span class="sp t-small">Use these classes, not px sizes.</span></div>
+ <div class="ty"><span class="t-page">The quick brown fox</span><code>.t-page</code><code>26px / 700</code></div>
+ <div class="ty"><span class="t-section" style="font-size:16px">The quick brown fox</span><code>.t-section</code><code>16px / 650</code></div>
+ <div class="ty"><span>The quick brown fox (body)</span><code>body</code><code>14px / 400</code></div>
+ <div class="ty"><span class="t-label">The quick brown fox</span><code>.t-label</code><code>12px / 600</code></div>
+ <div class="ty"><span class="t-small">The quick brown fox</span><code>.t-small</code><code>12px</code></div>
+ <div class="ty"><span class="t-over">The quick brown fox</span><code>.t-over</code><code>11px / 700, caps</code></div>
+ <div class="ty"><span class="t-muted">The quick brown fox (muted)</span><code>.t-muted</code><code>--fg2</code></div></div>
+
+<div class="card" style="margin-bottom:16px"><div class="card-h"><b class="t-section">Spacing and corners</b></div>
+ <div class="grid2"><div><div class="t-over" style="margin-bottom:6px">Spacing (8 px grid)</div>
+  <div class="row" style="margin-bottom:6px"><span class="mono" style="width:90px">4 px</span><span class="bar" style="width:4px"></span></div><div class="row" style="margin-bottom:6px"><span class="mono" style="width:90px">8 px</span><span class="bar" style="width:8px"></span></div><div class="row" style="margin-bottom:6px"><span class="mono" style="width:90px">12 px</span><span class="bar" style="width:12px"></span></div><div class="row" style="margin-bottom:6px"><span class="mono" style="width:90px">16 px</span><span class="bar" style="width:16px"></span></div><div class="row" style="margin-bottom:6px"><span class="mono" style="width:90px">24 px</span><span class="bar" style="width:24px"></span></div><div class="row"><span class="mono" style="width:90px">32 px</span><span class="bar" style="width:32px"></span></div></div>
+ <div><div class="t-over" style="margin-bottom:6px">Corners and shadow</div><div class="row"><div class="cor" style="border-radius:var(--r1)">--r1 8</div><div class="cor" style="border-radius:var(--r2)">--r2 12</div><div class="cor" style="border-radius:var(--r3)">--r3 16</div><div class="cor" style="border-radius:99px">pill</div></div>
+  <div class="row" style="margin-top:12px"><div class="card" style="width:140px;text-align:center">--sh</div><div class="card" style="width:140px;text-align:center;box-shadow:var(--ring)">--ring (focus)</div></div></div></div></div>
+
+<div class="card" style="margin-bottom:16px"><div class="card-h"><b class="t-section">Components</b><span class="sp t-small">one live sample of each kit part</span></div>
+ <div class="grid2"><div>
+  <div class="t-label" style="margin-bottom:4px">Tabs</div><div class="tabs" data-tabs-demo><div class="tab on">Overview</div><div class="tab">Connect <span class="badge acc">2</span></div><div class="tab">Models</div></div>
+  <div class="t-label" style="margin:12px 0 4px">Accordion</div><details class="acc" open><summary>Section <span class="meta">3 settings</span></summary><div class="in t-muted">Folded content. Closed accordions show their key values as chips.</div></details>
+  <div class="t-label" style="margin:12px 0 4px">Action row</div><div class="act"><div class="tx"><b>Tool name</b><span>One line saying why.</span></div><button class="btn sm">Do it</button></div>
+  <div class="t-label" style="margin:12px 0 4px">Progress</div><div class="prog"><i style="width:64%"></i></div></div>
+  <div><div class="t-label" style="margin-bottom:4px">Table</div><table class="tbl"><thead><tr><th>Shot</th><th>Status</th></tr></thead><tbody><tr><td>Shot 1</td><td><span class="badge ok">done</span></td></tr><tr><td>Shot 2</td><td><span class="badge warn">needs review</span></td></tr></tbody></table>
+  <div class="t-label" style="margin:12px 0 4px">Empty state</div><div class="empty" style="padding:14px">Nothing here yet.</div>
+  <div class="t-label" style="margin:12px 0 4px">Toast and dialog</div><div class="toast">Saved to the project</div><div class="modal-bg" style="margin-top:8px;padding:14px"><div class="modal" style="width:260px;padding:14px"><b>Dialog title</b><div class="t-muted" style="margin:4px 0 10px">One question, two buttons.</div><div class="row" style="justify-content:flex-end"><button class="btn sm">Cancel</button><button class="btn sm primary">OK</button></div></div></div></div></div></div>
+
+<div class="card" style="margin-bottom:16px"><div class="card-h"><b class="t-section">Old token to new token</b><span class="sp t-small">for anyone moving a page across</span></div>
+ <table class="tbl"><thead><tr><th>Now in the app</th><th>New kit</th><th>Use</th></tr></thead><tbody>
+  <tr><td><code>--app-bg</code></td><td><code>--bg</code></td><td>Page background</td></tr><tr><td><code>--app-panel</code></td><td><code>--surface</code></td><td>Toolbar, sidebar, panels</td></tr><tr><td><code>--app-card</code></td><td><code>--surface</code> + <code>.card</code></td><td>Cards</td></tr><tr><td><code>--app-inset</code></td><td><code>--sunken</code></td><td>Fields and wells</td></tr><tr><td><code>--app-border</code></td><td><code>--line</code> / <code>--line2</code></td><td>Borders</td></tr><tr><td><code>--app-text</code></td><td><code>--fg</code></td><td>Main text</td></tr><tr><td><code>--app-muted</code></td><td><code>--fg2</code> / <code>--fg3</code></td><td>Secondary text</td></tr><tr><td><code>--app-accent</code></td><td><code>--acc</code></td><td>Selection, links, icons</td></tr><tr><td><code>--app-action-bg</code></td><td><code>--acc</code> on <code>.btn.primary</code></td><td>Primary button fill</td></tr><tr><td><code>--app-success</code></td><td><code>--ok</code></td><td>Done, connected</td></tr><tr><td><code>--app-warm</code></td><td><code>--warn</code></td><td>Warning, costs credits</td></tr><tr><td><code>--app-danger</code></td><td><code>--bad</code></td><td>Delete, failed</td></tr></tbody></table></div>
+
+<details class="acc"><summary>Coverage notes</summary><div class="in t-muted">
+<p><b>Inventory covered:</b> 04 "DESIGN_SYSTEM" (all seven sections in the same order) shown with the NEW kit tokens, so the page also documents the kit.</p>
+<ul><li>Header and Theme chips (Dark / Light, working), Style cards (Vivid cards default, Classic), Rules (Colour, Buttons, Scrolling, Both themes, plus Spacing), Colour (the 12 old tokens are replaced by the kit's real tokens, read live with getComputedStyle; the old-to-new table keeps the mapping), Buttons (four kinds with disabled samples and the rule; plus sizes and cost), Fields and chips, Type, Spacing and corners.</li>
+<li>Added for the kit: Components block (tabs, accordion, action row, table, empty, toast, dialog), Old token to new token table.</li>
+<li>Type scale uses the kit classes (.t-page and so on) instead of the old rem tokens --fs-2xs to --fs-2xl; the old tokens are not in the kit, so the 7-line list is shown by role. Sizes were checked in the kit.css.</li>
+<li><b>Gap pass 2:</b> added the real "Both themes" rule sentence, and the "Sample text field" and "Sample list" samples under Fields and chips.</li>
+<li>No filled button except samples; the page itself has no action. <b>Simple / Standard:</b> page is Pro only.</li>
+<li>Nothing left unplaced, except that the old "--space-1,2,3,4,6" token names are shown as pixel values.</li></ul></div></details>
+</template>
+<script>window.PAGE={slug:'design-system',title:'Design system',crumb:'Help'}</script>
+<script src="../shell.js"></script>
+<script>
+var T={c1:[['--bg','Page background'],['--surface','Toolbar, sidebar, panels, cards'],['--surface2','Quiet panels, field wells'],['--sunken','Hover and inset areas']],
+c2:[['--fg','Main text'],['--fg2','Secondary text'],['--fg3','Hints and captions'],['--line','Borders and dividers'],['--line2','Field borders, stronger lines']],
+c3:[['--acc','Selection, links, primary button'],['--acc-h','Primary hover'],['--acc-soft','Selected row, accent chip'],['--acc-fg','Text on accent']],
+c4:[['--ok','Done, connected'],['--ok-soft','Done background'],['--warn','Warning, costs credits'],['--warn-soft','Warning background'],['--bad','Delete, failed'],['--bad-soft','Failed background'],['--info','Information'],['--info-soft','Information background']],
+c5:[['--rail','Sidebar rail'],['--rail-fg','Rail text'],['--rail-on','Rail active text'],['--rail-on-bg','Rail active fill']]};
+function paint(){var cs=getComputedStyle(document.documentElement);Object.keys(T).forEach(function(id){var h='';T[id].forEach(function(t){var v=cs.getPropertyValue(t[0]).trim();h+='<div class="s"><i style="background:var('+t[0]+')"></i><div><b>'+t[1]+'</b><code>'+t[0]+'</code> · <code>'+v+'</code></div></div>'});document.getElementById(id).innerHTML=h})}
+function setTheme(t){document.documentElement.dataset.theme=t;document.querySelectorAll('#th button').forEach(function(b){b.classList.toggle('on',b.dataset.t===t)});paint()}
+document.querySelectorAll('#th button').forEach(function(b){b.addEventListener('click',function(){setTheme(b.dataset.t)})});
+document.querySelectorAll('[data-s]').forEach(function(s){s.addEventListener('click',function(){document.querySelectorAll('[data-s]').forEach(function(x){x.classList.remove('on')});s.classList.add('on')})});
+document.querySelectorAll('[data-tabs-demo] .tab').forEach(function(t){t.addEventListener('click',function(){t.parentNode.querySelectorAll('.tab').forEach(function(x){x.classList.remove('on')});t.classList.add('on')})});
+setTheme('light');
+</script>
+</body></html>

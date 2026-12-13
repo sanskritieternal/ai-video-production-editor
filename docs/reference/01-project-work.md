@@ -21,6 +21,7 @@
 - `src/workspaces/project-hub/MarketingPhase.tsx`
 - `src/workspaces/project-hub/ModelSelects.tsx`
 - `src/workspaces/project-hub/NewProjectModal.tsx`
+- `src/workspaces/project-hub/PipelineSetup.tsx`
 - `src/workspaces/project-hub/RankingWeightsPanel.tsx`
 - `src/workspaces/project-hub/ReferenceCard.tsx`
 - `src/workspaces/project-hub/RelightModal.tsx`
@@ -47,6 +48,7 @@
 - `src/workspaces/project-hub/referenceOptions.ts`
 - `src/workspaces/project-hub/referencePrompts.ts`
 - `src/workspaces/project-hub/shotPresetAliases.ts`
+- `src/workspaces/project-hub/stepPanel.ts`
 - `src/workspaces/project-hub/types.ts`
 
 ## Records and fields

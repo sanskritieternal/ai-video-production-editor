@@ -140,6 +140,7 @@ import ScriptGeneratorWizardWorkspace from './workspaces/script-generator/Wizard
 import ScriptGeneratorSettingsWorkspace from './workspaces/script-generator/SettingsWorkspace';
 import { applyDesignStyle, readDesignStyle, useDesignLayout } from './services/designStyle';
 import VividSidebar from './components/VividSidebar';
+import SingleSidebar from './components/SingleSidebar';
 import { startJobHistory } from './services/jobHistory';
 
 import PostPageBar, { POST_PAGES, isPostPage } from './components/PostPageBar';
@@ -8675,7 +8676,7 @@ It may have been moved or deleted.`);
     );
 
     // The rail layout swaps the sidebar; both take the same props.
-    const SidebarComponent = designLayout === 'rail' ? VividSidebar : AppSidebar;
+    const SidebarComponent = designLayout === 'single' ? SingleSidebar : designLayout === 'rail' ? VividSidebar : AppSidebar;
 
     const renderWorkspace = () => {
         const commonProps = {

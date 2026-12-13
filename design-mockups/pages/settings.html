@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><title>Settings</title>
+<link rel="stylesheet" href="../kit.css">
+<style>
+.stg{display:grid;grid-template-columns:230px minmax(0,1fr);gap:20px;align-items:start}
+.sl{position:sticky;top:0}.sl a{display:block;padding:9px 12px;border-radius:var(--r1);text-decoration:none;color:var(--fg2);margin-bottom:2px;cursor:pointer}
+.sl a:hover{background:var(--sunken)}.sl a.on{background:var(--acc-soft);color:var(--acc);font-weight:600}.sl a span{display:block;font-size:11px;font-weight:400;color:var(--fg3)}
+.spane{display:none}.spane.on{display:block}
+.hero{border:1px solid var(--line);border-radius:var(--r2);padding:16px 18px;background:linear-gradient(135deg,var(--acc-soft),var(--surface));margin-bottom:14px}
+.mrow{display:flex;gap:12px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}.mrow:first-child{border-top:0}
+.mrow .tx{flex:1;min-width:0}.mrow b{display:block;font-size:13px}.mrow .nt{font-size:12px;color:var(--fg3)}
+.mrow .ic{width:36px;height:36px;border-radius:9px;background:linear-gradient(135deg,#7c6cf0,#3b3a8f);display:grid;place-items:center;color:#fff;flex:none}
+.pr{height:6px;background:var(--line);border-radius:9px;overflow:hidden;margin-top:5px}.pr i{display:block;height:100%;background:var(--acc)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.tile{border:1px solid var(--line);border-radius:var(--r2);padding:12px;cursor:pointer;background:var(--surface)}.tile:hover{border-color:var(--acc)}.tile b{display:block}.tile span{font-size:12px;color:var(--fg3)}
+.d{width:9px;height:9px;border-radius:50%;display:inline-block;background:var(--ok)}.d.w{background:var(--warn)}.d.n{background:var(--line2)}
+.kc{border:1px solid var(--line);border-radius:var(--r1);padding:12px;margin-bottom:8px;background:var(--surface)}
+.kc .kh{display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap}.kc .kh a{margin-left:auto;font-size:12px}
+.pw{display:flex;gap:6px}.pw input{flex:1}
+.f2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.sticky{position:sticky;bottom:0;z-index:6;display:flex;gap:12px;align-items:center;padding:12px 16px;margin-top:20px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);box-shadow:var(--sh)}
+.sc{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.sc:first-of-type{border-top:0}.sc input{font-family:ui-monospace,Consolas,monospace}
+pre.cfg{background:var(--sunken);border:1px solid var(--line);border-radius:var(--r1);padding:10px;overflow:auto;font-size:12px;margin:6px 0}
+.pa{border:1px solid var(--line);border-radius:var(--r1);padding:12px;margin-bottom:8px;background:var(--surface)}
+@media(max-width:1000px){.stg{grid-template-columns:1fr}.f2{grid-template-columns:1fr}.sl{position:static}}
+.tabs{flex-wrap:wrap;overflow:visible}
+.sticky{flex-wrap:wrap;align-items:center}.sticky #ftL{white-space:nowrap}.sticky>.row{flex:1 1 320px;justify-content:flex-end;flex-wrap:nowrap}
+</style></head>
+<body class="page">
+<div id="app"></div>
+<template id="page">
+<!-- Template: G (settings/docs). The Settings dialog shown as a full page: left section list, right content with tabs. No mode differences, no credits. -->
+<div class="row" style="margin-bottom:12px"><div><div class="t-page">Settings</div><div class="t-muted">Keys stay on this machine. First run without a key shows this as a popup with "Add one key to start creating."</div></div>
+ <span style="margin-left:auto" class="row"><span class="badge neutral">Same in Simple, Standard and Pro</span><span class="badge ok">No credits</span></span></div>
+
+<div class="stg">
+ <nav class="sl card" style="padding:8px" aria-label="Settings sections" id="secnav">
+  <div class="t-over" style="padding:6px 12px">Settings</div>
+  <a data-sec="providers" class="on">✦ AI providers<span>3 of 14 connected</span></a>
+  <a data-sec="local">🧠 On this computer<span>Ollama, LM Studio, ComfyUI</span></a>
+  <a data-sec="libraries3d">📁 3D libraries<span>Poly Haven, ambientCG, Sketchfab</span></a>
+  <a data-sec="agents">⌨ Agents<span>Claude Code, Codex</span></a>
+  <a data-sec="cloud">📁 Cloud<span>Dropbox, Google Drive</span></a>
+  <a data-sec="publishing">✦ Publishing accounts<span>YouTube</span></a>
+  <a data-sec="shortcuts">⌨ Shortcuts<span>keyboard</span></a>
+  <a data-sec="startup">⚙ Startup<span>workspace, assistant</span></a>
+  <a data-sec="autosave">ⓘ Autosave<span>on</span></a>
+  <div style="border-top:1px solid var(--line);margin-top:8px;padding-top:8px"><button class="btn quiet sm" style="width:100%">← Back</button><div class="t-small" style="padding:4px 12px">Page mode shows "← Back"; the popup shows "Close".</div></div>
+ </nav>
+
+ <div>
+ <!-- =============== 1. AI PROVIDERS =============== -->
+ <section class="spane on" id="sec-providers">
+  <div class="callout info" style="margin-bottom:10px"><label class="switch"><i></i></label><div><b>Keep provider keys out of the page (experimental)</b><div class="t-small">Only shown when the desktop app supports it. Keys are held by the app instead of the page. The text adds " Restart the editor to apply." and " On." as it changes.</div></div></div>
+  <h3 class="t-section" style="font-size:20px">AI providers</h3>
+  <div class="t-muted" style="margin-bottom:10px">Add a Gemini or fal.ai key to unlock generation. Keys are stored locally and never sent anywhere but the provider.<div class="t-small">When all essentials are connected: "Everything essential is connected. Add more providers as you need their models." Otherwise "…the remaining recommended keys…".</div></div>
+  <div data-tabs>
+   <div class="tabs" role="tablist" data-testid="ai-providers-tabs"><button class="tab on" data-tab="ov">Overview <span class="badge warn">2 to fix</span></button><button class="tab" data-tab="cn">Connect <span class="badge neutral">3 of 14</span></button><button class="tab" data-tab="ce">Custom endpoints <span class="badge neutral">2</span></button><button class="tab" data-tab="df">Defaults</button><button class="tab" data-tab="md">Models <span class="badge neutral">186</span></button></div>
+
+   <!-- Overview -->
+   <div data-pane="ov" style="margin-top:14px">
+    <input type="search" placeholder="Search providers, models and endpoints" style="margin-bottom:12px">
+    <div class="tiles" id="tiles">
+     <div class="tile" data-t="Images"><span class="d"></span> <b style="display:inline">Images</b><br><span>Gemini · Ready</span></div>
+     <div class="tile" data-t="Video"><span class="d w"></span> <b style="display:inline">Video</b><br><span>Needs a choice</span></div>
+     <div class="tile" data-t="Voice"><span class="d n"></span> <b style="display:inline">Voice</b><br><span>Not set up</span></div>
+     <div class="tile" data-t="Music"><span class="d n"></span> <b style="display:inline">Music</b><br><span>Not set up</span></div>
+     <div class="tile" data-t="Subtitles"><span class="d"></span> <b style="display:inline">Subtitles</b><br><span>Gemini Flash</span></div>
+     <div class="tile" data-t="Text"><span class="d"></span> <b style="display:inline">Text</b><br><span>Gemini</span></div>
+    </div>
+    <div class="callout warn" role="status" style="margin-top:12px"><div><b>Needs attention</b><div>Video has no default. Voice has no key.</div></div><span class="row" style="margin-left:auto"><button class="btn sm">Add a key</button><button class="btn sm">Choose</button></span></div>
+    <div class="row" style="margin-top:10px"><button class="btn sm">All keys (3 of 14)</button><button class="btn sm">Custom endpoints (2)</button><button class="btn sm">Model list (186)</button></div>
+    <div class="t-small" style="margin-top:6px">Only saved keys count here. A key you have typed but not saved yet shows as not connected.</div>
+    <details class="acc" style="margin-top:12px"><summary>Other states of this tab</summary><div class="in">
+     <div class="card flat" style="margin-bottom:8px"><b>Search results</b><div class="act"><div class="tx"><b>Veo 3.1 <span class="badge info">task</span></b><span>Video · detail, <span class="badge ok">connected</span> / ready / <span class="badge warn">needs a choice</span></span></div></div><div class="t-small">Rows say task, your endpoint or provider. Empty: Nothing matches "&lt;q&gt;". Try a provider name, or a word like "video" or "voice".</div></div>
+     <div class="card flat" id="taskDet"><button class="btn quiet sm">← Overview</button> <b>Video</b> <span class="d w"></span> <span class="badge warn">Needs a choice</span> <span class="t-small">(or Ready / Not set up)</span>
+      <div class="grid2" style="margin-top:8px"><div class="card flat"><b>Default</b><div class="t-muted">None chosen</div><button class="btn sm">Change default</button></div>
+      <div class="card flat"><b>Providers that can do this</b><div class="row" style="margin-top:6px"><span class="badge ok">fal.ai connected</span><button class="btn sm">Add key</button></div></div>
+      <div class="card flat"><b>Your endpoints</b><div class="t-muted">None added for this task.</div><button class="btn sm">Manage</button> <button class="btn sm">Add endpoint</button><div class="t-small">Hidden for Music and Subtitles.</div></div></div></div></div></details>
+   </div>
+
+   <!-- Connect -->
+   <div data-pane="cn" style="display:none;margin-top:14px">
+    <div class="row" style="margin-bottom:8px"><h4 class="t-section">API keys and sign-ins</h4><span class="badge neutral">3 of 14 connected</span></div>
+    <div class="t-over" style="margin:10px 0 6px">All-round: text, images, video and voice</div>
+    <div class="kc"><div class="kh"><span class="d"></span><b>Google Gemini</b><span class="badge ok">saved</span><a href="#">Get a key ↗</a></div>
+     <div class="pw"><input type="password" value="AIzaSyDEMOKEY" aria-label="Google Gemini API key" placeholder="AIzaSy…"><button class="btn sm" title="Show key">👁</button></div>
+     <div class="row" style="margin-top:8px"><button class="btn sm">Test key</button><button class="btn sm">Fetch models</button><span class="t-small" role="status">Key works.</span></div>
+     <div class="t-small" style="margin-top:4px">Text, images (Nano Banana), video (Veo) and voice. Testing… while checking.</div>
+     <div class="field" style="margin:8px 0 0;max-width:340px"><label class="t-label">Run Google models via</label><select><option>Gemini (AI Studio)</option><option>Replicate</option></select><span class="t-small">Replicate makes Gemini 3 Pro + Veo work without a Gemini key.</span></div></div>
+    <div class="kc"><div class="kh"><span class="d w"></span><b>fal.ai</b><span class="badge warn">recommended</span><a href="#">Get a key ↗</a></div><div class="pw"><input type="password" placeholder="fal_…" aria-label="fal.ai API key"><button class="btn sm">👁</button></div><div class="t-small" style="margin-top:6px">Image and video models, one key.</div></div>
+    <div class="kc"><div class="kh"><span class="d n"></span><b>Replicate</b><span class="badge neutral">no key</span></div><div class="pw"><input type="password" placeholder="r8_…"><button class="btn sm">👁</button></div></div>
+    <div class="kc"><div class="kh"><span class="d n"></span><b>xAI Grok</b><span class="badge neutral">no key</span></div><div class="pw"><input type="password" placeholder="xai_…"><button class="btn sm">👁</button></div></div>
+
+    <div class="t-over" style="margin:14px 0 6px">Images and video</div>
+    <div class="kc"><div class="kh"><span class="d n"></span><b>Midjourney · Jeff</b><span class="badge neutral">not signed in</span><span class="badge info">2 rendering · 1 waiting</span></div>
+     <div class="row"><button class="btn sm">Show window</button><button class="btn sm">Sign out</button><button class="btn primary sm">Sign in</button></div>
+     <div class="t-small" style="margin-top:6px">Chip variants: "desktop app only" / "signed in" / "not signed in". Show/Hide window only when connected. Buttons read "Signing out…" and "Waiting for sign-in…" while busy. No API key is used; the hint warns about the service's terms. Errors show as a line.</div>
+     <div class="field" style="margin:8px 0 0"><label class="t-label">Parallel jobs</label><div class="seg"><button>1</button><button class="on">2</button><button>3</button><button>4</button><button>5</button><button>6</button></div></div></div>
+    <div class="kc"><div class="kh"><span class="d n"></span><b>Runway</b><span class="badge neutral">no key</span></div><div class="pw"><input type="password" placeholder="Runway API key"><button class="btn sm">👁</button></div></div>
+    <div class="kc"><div class="kh"><span class="d n"></span><b>LTX</b></div><div class="pw"><input type="password" placeholder="LTX API key"><button class="btn sm">👁</button></div></div>
+    <div class="kc"><div class="kh"><span class="d n"></span><b>Higgsfield</b></div><div class="pw"><input type="password" placeholder="KEY_ID:KEY_SECRET"><button class="btn sm">👁</button></div>
+     <div class="field" style="margin:8px 0 0"><label class="t-label">Video host for shared models</label><div class="seg"><button class="on">Auto</button><button>fal.ai</button><button>Higgsfield</button></div></div></div>
+    <div class="kc"><div class="kh"><span class="d n"></span><b>MachGen</b></div><div class="pw"><input type="password" placeholder="MGA_&lt;key_id&gt;:&lt;secret&gt;"><button class="btn sm">👁</button></div></div>
+
+    <details class="acc"><summary>More providers <span class="meta">Show 18 more provider(s) · button reads "Show fewer" when open</span></summary><div class="in">
+     <div class="t-over" style="margin:6px 0">Voice, music, sound and subtitles</div>
+     <div class="kc"><div class="kh"><b>ElevenLabs</b><span class="badge warn">recommended</span></div><div class="pw"><input type="password" placeholder="sk-…"><button class="btn sm">👁</button></div></div>
+     <div class="kc"><div class="kh"><b>Sonauto</b></div><div class="pw"><input type="password" placeholder="sa_…"><button class="btn sm">👁</button></div></div>
+     <div class="kc"><div class="kh"><b>Sonilo</b></div><div class="pw"><input type="password"><button class="btn sm">👁</button></div></div>
+     <div class="kc"><div class="kh"><b>Deepgram</b></div><div class="pw"><input type="password" placeholder="Deepgram API key"><button class="btn sm">👁</button></div></div>
+     <div class="t-over" style="margin:10px 0 6px">3D worlds</div><div class="kc"><div class="kh"><b>World Labs</b></div><div class="pw"><input type="password" placeholder="WLT-…"><button class="btn sm">👁</button></div></div>
+     <div class="t-over" style="margin:10px 0 6px">Text and planning</div>
+     <div class="kc"><div class="kh"><b>OpenAI (API)</b></div><div class="pw"><input type="password" placeholder="sk-…"><button class="btn sm">👁</button></div><div class="row" style="margin-top:8px"><button class="btn sm">Test key</button><button class="btn sm">Fetch models</button></div>
+      <div class="t-small" style="margin-top:4px">Fetch models: "Asking…", then "N models found." and a multi-select "OpenAI (API) models found" with "Add selected"; messages "Select one or more models first." · "N added to the model list." · "This provider has no API address."</div></div>
+     <div class="kc"><div class="kh"><b>Anthropic Claude</b></div><div class="pw"><input type="password" placeholder="sk-ant-…"><button class="btn sm">👁</button></div></div>
+     <div class="kc"><div class="kh"><b>OpenRouter</b></div><div class="pw"><input type="password" placeholder="sk-or-…"><button class="btn sm">👁</button></div></div>
+     <div class="kc"><div class="kh"><b>DeepSeek</b></div><div class="pw"><input type="password"><button class="btn sm">👁</button></div></div>
+     <div class="kc"><div class="kh"><b>Kimi (Moonshot)</b></div><div class="pw"><input type="password"><button class="btn sm">👁</button></div></div>
+     <div class="kc"><div class="kh"><b>GLM (Z.ai)</b></div><div class="pw"><input type="password" placeholder="Z.ai API key"><button class="btn sm">👁</button></div></div>
+     <div class="kc"><div class="kh"><b>Qwen (Alibaba DashScope)</b></div><div class="pw"><input type="password"><button class="btn sm">👁</button></div></div>
+     <div class="kc"><div class="kh"><b>Mistral</b></div><div class="pw"><input type="password" placeholder="Mistral API key"><button class="btn sm">👁</button></div></div>
+     <div class="kc"><div class="kh"><b>MiniMax (text API)</b></div><div class="pw"><input type="password" placeholder="MiniMax API key"><button class="btn sm">👁</button></div></div>
+     <div class="t-over" style="margin:10px 0 6px">Research and stock media</div>
+     <div class="kc"><div class="kh"><b>Brave Search</b></div><div class="pw"><input type="password" placeholder="BSA_…"><button class="btn sm">👁</button></div></div>
+     <div class="kc"><div class="kh"><b>Unsplash</b></div><div class="pw"><input type="password" placeholder="Unsplash Access Key"><button class="btn sm">👁</button></div></div></div></details>
+    <div class="t-small">Chips on every card: recommended (essential and empty), saved, unsaved, no key. Only essential or filled cards show until you press "Show N more provider(s)"; empty groups are skipped except Images and video, which always shows Midjourney.</div>
+    <details class="acc"><summary>Providers without a key card <span class="meta">9</span></summary><div class="in t-muted">Each row: provider name and a note, for example auto, MiniMax, Mirelo, VEO Studio, custom, local, Codex, Gemini CLI, and planned ones that have no key yet.</div></details>
+   </div>
+
+   <!-- Custom endpoints -->
+   <div data-pane="ce" style="display:none;margin-top:14px">
+    <div class="row" style="margin-bottom:6px"><h4 class="t-section">Custom endpoints</h4><span class="badge neutral">2 added</span></div>
+    <div class="t-muted" style="margin-bottom:10px">Added endpoints appear in the model pickers of their kind. The Project Hub and Node Space use only the main video connection. An endpoint is saved when you press Save endpoint.</div>
+    <div class="card" style="margin-bottom:12px"><div class="row"><b class="t-section">Main video connection</b><span class="chip">Video</span><span class="chip">VEO Studio</span><span class="badge ok">set up</span></div>
+     <div class="t-small">https://veostudio.example/v1 · Request format: VEO Studio (or Custom JSON). Chip reads "not set up" before configuration.</div>
+     <details class="acc"><summary>Set up or change this connection</summary><div class="in">
+      <div class="f2"><div class="field"><label class="t-label">Request format</label><select><option>Custom JSON API</option><option selected>VEO Studio</option></select><span class="t-small">Switching to VEO sets durations "4, 6, 8" and keeps the auth value.</span></div>
+       <div class="field"><label class="t-label">Base URL</label><div class="pw"><input type="text" placeholder="http://127.0.0.1:8000"><button class="btn sm">Test connection</button></div><span class="t-small">"Testing…" while busy, then an ok or error message.</span></div>
+       <div class="field"><label class="t-label">Video quality</label><select><option>720p</option><option selected>1080p</option></select><span class="t-small">VEO only.</span></div>
+       <div class="field"><label class="t-label">VEO Studio API key</label><div class="pw"><input type="password" placeholder="veo_…"><button class="btn sm">👁</button></div><span class="t-small">Custom JSON calls this "Auth header value" (placeholder Bearer …).</span></div></div>
+      <div class="callout info"><div>VEO Studio: turn on the API Engine, use the base URL with /v1 and your key; durations 4, 6 or 8 seconds; 16:9 or 9:16.</div></div>
+      <details class="acc"><summary>Custom JSON fields <span class="meta">only for Custom JSON API</span></summary><div class="in"><div class="f2">
+       <div class="field"><label class="t-label">Model ID (optional)</label><input type="text"></div>
+       <div class="field"><label class="t-label">Supported durations in seconds (comma-separated)</label><input type="text" placeholder="2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 30"></div>
+       <div class="field"><label class="t-label">Submit path</label><input type="text" placeholder="/generate"></div>
+       <div class="field"><label class="t-label">Status path (for queued jobs)</label><input type="text" placeholder="/jobs/{{jobId}}"></div>
+       <div class="field"><label class="t-label">Download path (when the response has no video URL)</label><input type="text" placeholder="/jobs/{{jobId}}/download"></div>
+       <div class="field"><label class="t-label">Auth header name</label><input type="text" placeholder="Authorization"></div>
+       <div class="field"><label class="t-label">jobIdField</label><input type="text" placeholder="data.id"></div><div class="field"><label class="t-label">statusField</label><input type="text"></div>
+       <div class="field"><label class="t-label">videoUrlField</label><input type="text" placeholder="data.output.url"></div><div class="field"><label class="t-label">videoBase64Field</label><input type="text"></div>
+       <div class="field"><label class="t-label">errorField</label><input type="text"></div>
+       <div class="field"><label class="t-label">Complete statuses</label><input type="text" placeholder="complete, completed, succeeded, success"></div>
+       <div class="field"><label class="t-label">Failed statuses</label><input type="text" placeholder="failed, error, cancelled"></div>
+       <div class="field"><label class="t-label">Polling interval (seconds)</label><input type="number" placeholder="3"></div>
+       <div class="field"><label class="t-label">Maximum status checks</label><input type="number" placeholder="120"></div>
+       <div class="field"><label class="t-label">Request timeout (seconds, 30 to 3600)</label><input type="number" placeholder="300"></div></div>
+       <div class="field"><label class="t-label">JSON request body</label><textarea rows="3"></textarea></div></div></details>
+      <div class="row"><button class="btn primary">Save connection</button><span class="t-small">"Connection saved." or an error.</span></div></div></details></div>
+
+    <div class="kc"><div class="kh"><span class="d"></span><b>Gull Auto Boot video</b><span class="badge acc">Video</span><span class="badge neutral">VEO Studio online</span><span class="badge ok">key saved</span></div>
+     <div class="t-small">https://gull.example/v1 · gull-video-1</div><div class="row" style="margin-top:8px"><button class="btn sm">Test</button><button class="btn sm">Edit</button><button class="btn sm danger">Remove</button><span class="t-small">Remove confirm: "Remove Gull Auto Boot video and its saved key?" (button "Remove endpoint").</span></div></div>
+    <div class="kc"><div class="kh"><span class="d"></span><b>Groq</b><span class="badge acc">Text</span><span class="badge neutral">OpenAI-compatible</span><span class="badge warn">no key</span></div><div class="t-small">https://api.groq.com/openai/v1 · llama-3.3-70b</div><div class="row" style="margin-top:8px"><button class="btn sm">Test</button><button class="btn sm">Edit</button><button class="btn sm danger">Remove</button></div></div>
+
+    <div class="card" id="epForm" style="margin-bottom:12px"><div class="card-h"><b class="t-section">New endpoint</b><span class="sp t-small">or "Edit &lt;label&gt;" · replaces the card in place</span></div>
+     <div class="f2">
+      <div class="field"><label class="t-label">Type</label><select><option>Text</option><option>Image</option><option selected>Video</option><option>Voice &amp; audio</option></select><span class="t-small">Locked when editing.</span></div>
+      <div class="field"><label class="t-label">Request format</label><select><option>OpenAI-compatible</option><option>Custom JSON</option></select></div>
+      <div class="field"><label class="t-label">Name</label><input type="text" maxlength="40" placeholder="My server"></div>
+      <div class="field"><label class="t-label">Base URL</label><input type="text" placeholder="https://api.example.com/v1"><span class="t-small">Video: http://127.0.0.1:8000</span></div>
+      <div class="field"><label class="t-label">API key</label><div class="pw"><input type="password" placeholder="Optional for a server on your own computer or network"><button class="btn sm">👁</button></div><span class="t-small">When saved it reads "Key saved (type to replace)".</span><label class="t-small"><input type="checkbox"> Forget the saved key</label></div>
+      <div class="field"><label class="t-label">Voice name (used when the page picks none)</label><input type="text" placeholder="alloy"><span class="t-small">Voice &amp; audio only.</span></div></div>
+     <details class="acc"><summary>VEO Studio host options <span class="meta">only for a VEO host</span></summary><div class="in"><div class="f2">
+      <div class="field"><label class="t-label">Quality (1080p is for Veo 3.1 Lite)</label><select><option>720p</option><option>1080p</option></select></div>
+      <div class="field"><label class="t-label">Thinking (Nano Banana 2.1 only)</label><select><option>Default (low)</option><option>Low</option><option>Medium</option><option>High</option></select><span class="t-small">Image endpoints.</span></div>
+      <div class="field"><label class="t-label">Voice type</label><select><option>Follows the voice</option><option>Premium</option><option>Global</option><option>Standard</option></select></div>
+      <div class="field"><label class="t-label">Speed (0.5 to 2)</label><input type="number" step=".1"><span class="t-small">Not for premium voices.</span></div></div>
+      <label class="t-small"><input type="checkbox"> Reword a prompt the safety filter refuses, and try again</label> <span class="t-small">(video)</span>
+      <div class="field" style="margin-top:6px"><label class="t-label">Instructions (premium voices, up to 400 characters)</label><textarea rows="2" maxlength="400"></textarea></div></div></details>
+     <div class="field"><label class="t-label">Models (one per line, "id | name")</label><textarea rows="3"></textarea><span class="t-small">Optional for Custom JSON.</span></div>
+     <details class="acc"><summary>Custom JSON mapping <span class="meta">only for Custom JSON</span></summary><div class="in"><div class="f2">
+      <div class="field"><label class="t-label">Submit path</label><input type="text" placeholder="generate"></div><div class="field"><label class="t-label">Key header</label><input type="text"></div>
+      <div class="field"><label class="t-label">Field with the answer text</label><input type="text"><span class="t-small">Text endpoints.</span></div>
+      <div class="field"><label class="t-label">Field with a link to the result</label><input type="text"></div><div class="field"><label class="t-label">…as base64</label><input type="text"></div>
+      <div class="field"><label class="t-label">Field with the job ID (queued jobs)</label><input type="text"></div><div class="field"><label class="t-label">Field with the job status</label><input type="text"></div>
+      <div class="field"><label class="t-label">Status path</label><input type="text"></div><div class="field"><label class="t-label">Download path…</label><input type="text"></div>
+      <div class="field"><label class="t-label">Field with an error message</label><input type="text"></div>
+      <div class="field"><label class="t-label">Complete statuses</label><input type="text"></div><div class="field"><label class="t-label">Failed statuses</label><input type="text"></div>
+      <div class="field"><label class="t-label">Clip lengths in seconds</label><input type="text"><span class="t-small">Video.</span></div>
+      <div class="field"><label class="t-label">Polling interval (seconds)</label><input type="number"></div><div class="field"><label class="t-label">Maximum status checks</label><input type="number"></div>
+      <div class="field"><label class="t-label">Request timeout (seconds, 30 to 3600)</label><input type="number"><span class="t-small">The only number for Text.</span></div></div>
+      <div class="field"><label class="t-label">JSON request body</label><textarea rows="3"></textarea></div></div></details>
+     <div class="t-small">Internet hosts need https and a one-time host approval. OpenAI format shows a format hint per media type; JSON format shows a hint with placeholders.</div>
+     <div class="row" style="margin-top:8px"><button class="btn">Test</button><button class="btn">Fetch models</button><button class="btn primary">Save endpoint</button><button class="btn quiet">Cancel</button><span class="t-small">Test needs a URL; Fetch models is not offered for JSON.</span></div></div>
+
+    <div class="card flat" style="margin-bottom:12px"><div class="card-h"><b class="t-section">Import an endpoint</b></div>
+     <div class="t-small" style="margin-bottom:8px">Fill the form from a file someone gave you.</div>
+     <div class="seg" style="margin-bottom:8px"><button class="on">Paste JSON</button><button>From a file</button><button>From a link</button></div>
+     <div class="field"><label class="t-label">Endpoint JSON</label><textarea rows="5" placeholder='{ "type": "video", "format": "json", … }'></textarea></div>
+     <div class="t-small">From a file: "Endpoint file (.json)". From a link: "Direct link to the .json file" (placeholder https://example.com/my-endpoint.json), button reads "Reading…" while busy.</div>
+     <div class="row" style="margin-top:6px"><button class="btn primary sm">Fill the form</button><button class="btn quiet sm">Cancel</button></div>
+     <div class="t-small" style="margin-top:10px">No endpoint file yet? Let an AI write one.</div>
+     <div class="row" style="margin-top:6px"><button class="btn sm">AI provider generator</button><button class="btn sm">Copy prompt for another AI</button><span class="t-small">Copied. Paste it into your AI together with your API documentation.</span></div>
+     <details class="acc"><summary>View the prompt</summary><div class="in"><textarea rows="5" readonly>Prompt text for another AI…</textarea></div></details>
+     <div class="card flat" style="margin-top:8px"><div class="callout warn" style="margin-bottom:8px">Uses your text AI. What you paste is sent to it; keys are hidden first. This can use your plan or cost money.</div>
+      <div class="field"><label class="t-label">The API's documentation</label><textarea rows="4" placeholder="Paste the pages about making one result…"></textarea><span class="t-small">After the first answer it becomes "Your answer" (3 rows).</span></div>
+      <div class="row"><button class="btn primary cost">Make the settings</button><button class="btn quiet">Start again</button><span class="t-small">"Send" · "Reading… this can take a few minutes" · AI: reply · "N things that look like keys were hidden before sending."</span></div></div></div>
+
+    <div class="t-small" role="status" style="margin:8px 0">A note line shows the last result.</div>
+    <div class="card flat"><b>Quick add:</b>
+     <div class="row" style="margin:8px 0"><span class="t-label" style="width:110px">Text</span><button class="btn sm">Groq</button><button class="btn sm">Together AI</button><button class="btn sm">Fireworks AI</button><button class="btn sm">Cerebras</button></div>
+     <div class="row" style="margin:8px 0"><span class="t-label" style="width:110px">Image</span><button class="btn sm">OpenAI image</button><button class="btn sm">Together AI image</button><button class="btn sm">Gull Auto Boot image</button></div>
+     <div class="row" style="margin:8px 0"><span class="t-label" style="width:110px">Voice &amp; audio</span><button class="btn sm">Local Kokoro voice</button></div>
+     <div class="row" style="margin:8px 0"><span class="t-label" style="width:110px">Video</span><button class="btn sm">Gull Auto Boot video</button></div>
+     <div class="row"><button class="btn">Add endpoint</button><button class="btn">Import</button></div>
+     <div class="t-small">Quick add rows show only when no form or import is open. With zero endpoints there is no empty text, only "0 added" and the main connection card.</div></div>
+   </div>
+
+   <!-- Defaults -->
+   <div data-pane="df" style="display:none;margin-top:14px">
+    <div class="card-h"><b class="t-section">Default AI providers</b></div>
+    <div class="card flat" style="margin-bottom:12px"><h4>Preferred provider</h4>
+     <div class="field"><label class="t-label">App-wide preferred provider</label><select><option>Custom per workflow</option><option selected>Google Gemini</option><option>fal.ai</option><option>Replicate</option><option>xAI</option><option>Local models</option></select><span class="t-small">This preference is resolved when a new job starts, so running jobs are not changed.</span></div>
+     <label class="t-small"><input type="checkbox" checked> Apply to new projects</label>
+     <details class="acc" open><summary>Preferred-provider task map <span class="meta">9 preferred routes</span></summary><div class="in">
+      <div class="t-small" style="margin-bottom:6px">Each workflow follows the preferred provider unless you keep an override. Not shown when the choice is "Custom per workflow".</div>
+      <table class="tbl"><tr><th>Workflow</th><th>Route</th><th>Override</th></tr>
+       <tr><td><b>Text and planning</b> <span class="badge ok">ready</span></td><td>Gemini · gemini-3-pro</td><td><label><input type="checkbox"> Keep workflow override</label></td></tr>
+       <tr><td><b>Images</b></td><td>Gemini · Nano Banana</td><td><label><input type="checkbox"> Keep workflow override</label></td></tr>
+       <tr><td><b>Image edits</b></td><td>Gemini · Nano Banana</td><td><label><input type="checkbox"> Keep workflow override</label></td></tr>
+       <tr><td><b>Video</b></td><td>Fallback: fal.ai · Veo 3.1</td><td><label><input type="checkbox" checked> Keep workflow override</label></td></tr>
+       <tr><td colspan="3" class="t-small">Also: Voice, Music, Transcription, 3D worlds, 3D objects (all 9 workflows in the real list).</td></tr></table></div></details></div>
+    <div class="card flat" style="margin-bottom:12px"><h4>Text</h4><div class="field"><label class="t-label">Production pipeline text</label><input type="text" value="Gemini API" readonly></div><div class="t-small">Change this under Local agents (Agents section).</div></div>
+    <div class="card flat" style="margin-bottom:12px"><h4>Images and video</h4><div class="f2">
+     <div class="field"><label class="t-label">Images</label><select><option>Gemini</option><option>FAL</option><option>Replicate</option><option>xAI</option><option>MachGen</option><option>Local ComfyUI</option><option>Custom endpoint</option><option>Auto</option></select><span class="t-small">Changing it resets the model.</span></div>
+     <div class="field"><label class="t-label">Image model</label><select><option>Provider preset</option></select><span class="t-small">Status line under the picker. Hidden when Images is Auto.</span></div>
+     <div class="field"><label class="t-label">Video</label><select><option>Gemini Omni Flash</option><option>FAL</option><option>Replicate</option><option>xAI</option><option>MachGen</option><option>Local ComfyUI</option><option>Custom self-hosted or added endpoint</option><option>Auto</option></select></div>
+     <div class="field"><label class="t-label">Video model</label><select><option>Provider preset</option></select><span class="t-small">Hidden when Video is Auto.</span></div></div></div>
+    <div class="card flat"><h4>Voice, subtitles and music</h4><div class="f2">
+     <div class="field"><label class="t-label">Voice</label><select><option>ElevenLabs</option><option>Minimax (Replicate)</option><option>Your voice endpoint</option></select><span class="t-small">The third option shows only if an audio endpoint exists.</span></div>
+     <div class="field"><label class="t-label">Voice endpoint</label><select><option>The first saved voice endpoint</option></select><span class="t-small">Only when Voice is your endpoint.</span></div>
+     <div class="field"><label class="t-label">ElevenLabs voice model</label><input type="text" maxlength="100" placeholder="eleven_multilingual_v2 (provider preset)"></div>
+     <div class="field"><label class="t-label">Subtitle transcription</label><select><option>Gemini Flash (existing)</option><option>ElevenLabs Scribe v3 (evaluation)</option><option>Deepgram Nova-3</option><option>Whisper on this computer (offline, free)</option></select><span class="t-small">A status line says which key is needed.</span></div>
+     <div class="field"><label class="t-label">Music</label><select><option>Lyria 2 (Replicate)</option><option>Sonauto v3</option></select></div></div>
+     <div class="t-small">The Voice default is used unless a Character Sheet or narrator picks its own voice.</div></div>
+   </div>
+
+   <!-- Models -->
+   <div data-pane="md" style="display:none;margin-top:14px">
+    <details class="acc" open><summary>Models and providers <span class="meta">186 registered routes</span></summary><div class="in t-muted">42 live verified · 61 fixture tested · 38 integrated, output unverified · 27 need provider setup · 18 need local setup.</div></details>
+    <div class="t-muted" style="margin:8px 0">Every model the editor knows, and what each one can do.</div>
+    <details class="acc"><summary>Add or update a model <span class="meta">new versions: Claude Opus 5.6, Seedance 3…</span></summary><div class="in">
+     <b>Text model</b><div class="f2" style="margin-top:6px"><div class="field"><label class="t-label">Provider</label><select><option>OpenAI-compatible providers</option></select></div><div class="field"><label class="t-label">Model id</label><input type="text" placeholder="claude-opus-5-6"></div><div class="field"><label class="t-label">Name</label><input type="text" placeholder="Claude Opus 5.6"></div><div class="field"><label class="t-label">Replaces (optional)</label><select><option>Nothing: keep both</option></select></div></div><button class="btn primary sm">Add model</button>
+     <hr style="border:0;border-top:1px solid var(--line);margin:12px 0"><b>fal video model (a newer version of one you have)</b>
+     <div class="f2" style="margin-top:6px"><div class="field"><label class="t-label">Newer version of</label><select><option>Seedance 2</option></select></div><div class="field"><label class="t-label">Id</label><input type="text" placeholder="seedance-3-t2v-fal"></div><div class="field"><label class="t-label">Name</label><input type="text"></div><div class="field"><label class="t-label">Text-to-video path</label><input type="text"></div><div class="field"><label class="t-label">Image-to-video path</label><input type="text"></div><div class="field"><label class="t-label">Cost per second, USD (optional)</label><input type="text" placeholder="same as the older one"></div></div>
+     <label class="t-small"><input type="checkbox"> It replaces the older model (hide the older one, move my saved choices)</label>
+     <div class="row" style="margin-top:6px"><button class="btn primary sm">Add model</button><button class="btn sm">Restart now</button><span class="t-small">Restart now appears after saving and reloads the window.</span></div>
+     <div class="t-small" style="margin-top:6px"><b>Models you added:</b> Seedance 3 <button class="btn quiet sm">Remove</button></div><div class="t-small" role="status">A status message shows after each add.</div></div></details>
+    <details class="acc"><summary>Providers <span class="meta">38 registered</span></summary><div class="in"><table class="tbl"><tr><th>Provider</th><th>Kind</th><th>Media</th><th>Models</th><th>State</th></tr>
+     <tr><td>Google Gemini</td><td>hosted</td><td>text, image, video, voice</td><td>24</td><td><span class="badge ok">Key saved</span></td></tr>
+     <tr><td>fal.ai</td><td>hosted</td><td>image, video</td><td>31</td><td><span class="badge neutral">No key saved</span></td></tr>
+     <tr><td>Local ComfyUI</td><td>local</td><td>image, video</td><td>6</td><td><span class="badge warn">Needs local setup</span></td></tr>
+     <tr><td>Robbyant</td><td>planned</td><td>video</td><td>0</td><td><span class="badge neutral">Planned: no model runs through it yet</span></td></tr></table><div class="t-small">Other states: Integrated, Set up. Each row may carry notes.</div></div></details>
+    <div class="row" style="margin:10px 0"><div class="seg"><button class="on">All</button><button>Text</button><button>Image</button><button>Video</button><button>Voice &amp; audio</button><button>World &amp; 3D</button></div>
+     <input type="search" placeholder="Search models" style="max-width:220px"><select style="width:170px"><option>All providers</option><option>Google Gemini</option><option>fal.ai</option></select><label class="t-small"><input type="checkbox" checked> Include switched-off (4)</label></div>
+    <div class="t-small" style="margin-bottom:8px">42 of 186 models shown · empty: "No model matches."</div>
+    <h4 style="margin:10px 0 4px">Google Gemini <span class="badge neutral">24</span></h4>
+    <div class="kc"><div class="row"><b>Gemini 3 Pro · default</b><span class="badge neutral">text</span><span class="badge ok">Live verified</span><span class="badge ok">Available</span></div>
+     <div class="t-small">Tasks: planning, script, prompts · entry points: Script, Assistant · 3 routes: chat, JSON, vision · Checked 8 Dec 2026 · Script page · 5 checks passed</div><div class="t-small">Notes: reads images and audio.</div>
+     <div class="row" style="margin-top:8px"><label class="t-small"><input type="checkbox" checked> Show in pickers</label><button class="btn sm">Use for text and planning</button><span class="t-small">(or status "Used for text and planning")</span><button class="btn sm">Newer version…</button></div>
+     <div class="t-small">Newer version… opens "Choose the newer model" with "Replace" / "Cancel". A replaced model shows "Replaced by X" and "Undo".</div></div>
+    <div class="kc"><div class="row"><b>Nano Banana 2.1</b><span class="badge neutral">image</span><span class="badge info">Fixture tested</span></div><div class="row" style="margin-top:8px"><label class="t-small"><input type="checkbox" checked> Show in pickers</label><button class="btn sm">Make default</button><span class="t-small">Hidden when already the default; only for supported providers.</span></div></div>
+    <div class="t-small" style="margin-top:8px">Defaults apply where supported. Saved project choices and manual picks take priority. A provider must support the task; connecting a key alone does not add a model.</div>
+   </div>
+  </div>
+ </section>
+
+ <!-- =============== 2. ON THIS COMPUTER =============== -->
+ <section class="spane" id="sec-local">
+
+  <h3 class="t-section" style="font-size:20px">On this computer</h3>
+  <div class="t-muted" style="margin-bottom:12px">Models that run on your own computer: free, private and offline. Choose one for text in Defaults or under Agents.</div>
+  <div data-tabs>
+   <div class="tabs" role="tablist" aria-label="On this computer">
+    <button class="tab on" data-tab="txt">Text models <span class="t-small">Ollama · LM Studio</span></button>
+    <button class="tab" data-tab="img">Image &amp; video models <span class="t-small">ComfyUI · one-click downloads</span></button>
+    <button class="tab" data-tab="dt">Draw Things <span class="t-small">Apple silicon</span></button></div>
+
+   <!-- Text models -->
+   <div data-pane="txt" style="margin-top:14px">
+    <div class="hero"><h2 class="t-section">Text models</h2><div class="t-muted">Run the script, breakdown, prompt and assistant features on your own computer. Image, video and audio steps still use Gemini when a key is set.</div></div>
+    <div class="card" style="margin-bottom:12px">
+     <div class="row" style="align-items:flex-end"><div class="field" style="margin:0;width:230px"><label class="t-label">Server</label><select id="srv"><option>Ollama</option><option>LM Studio</option><option>Other (OpenAI-compatible)</option></select></div>
+      <div class="field" style="margin:0;flex:1;min-width:200px"><label class="t-label">Address</label><input type="text" id="adr" value="http://127.0.0.1:11434"></div>
+      <button class="btn" id="chk">Check</button></div>
+     <div class="t-small" style="margin-top:6px" id="sst">Ollama is running (v0.6.2).</div>
+     <div class="t-small">Other states: "Checking…" · Ollama not running: help with a link to ollama.com/download · LM Studio: "server is off", open Developer → Start server (port 1234) · "No server answers at &lt;url&gt;." Changing the server sets its default address and clears the model.</div></div>
+    <div class="card" style="margin-bottom:12px"><div class="card-h"><b class="t-section">Production pipeline connection</b></div>
+     <div class="t-muted" style="margin-bottom:8px">Current global choice: Qwen 3.5 9B (Ollama)</div>
+     <div class="field"><label class="t-label">Model</label><select><option>Choose a model…</option><option selected>qwen3.5:9b · 6.5 GB · vision</option><option>gemma4:4b · 3 GB · vision</option></select><span class="t-small">Empty list reads "No models installed yet".</span></div>
+     <div class="row"><button class="btn primary">Test</button><button class="btn">Use globally for text</button></div>
+     <div class="t-small" style="margin-top:6px">Test sends a short prompt to the local model, free ("Testing…"); disabled without a model, while testing or when the server is offline. The second button becomes "Selected globally". A message line shows the result.</div></div>
+    <div class="card" id="ollamaOnly" style="margin-bottom:12px"><div class="card-h"><b class="t-section">Download a model</b><span class="sp badge neutral">Ollama only</span></div>
+     <div class="t-small" style="margin:-4px 0 6px">Bigger models need more memory. "vision" means it can read pictures.</div>
+     <div class="mrow"><div class="tx"><b>Qwen 3.5 4B</b><span class="nt">qwen3.5:4b · ≈ 3 GB · 8 GB RAM · vision<br>Fast all-rounder for scripts, breakdowns and prompts; can read images.</span></div><button class="btn sm">Download</button></div>
+     <div class="mrow"><div class="tx"><b>Gemma 4 4B</b><span class="nt">gemma4:4b · ≈ 3 GB · 8 GB RAM · vision<br>Google's small multimodal model; good writing quality for its size.</span></div><button class="btn sm" disabled title="Server offline">Download</button></div>
+     <div class="mrow"><div class="tx"><b>Qwen 3.5 9B</b><span class="nt">qwen3.5:9b · ≈ 6.5 GB · 16 GB RAM · vision<br>Recommended default: reliable JSON for script analysis and shot lists.</span></div><button class="btn sm">In use</button><button class="btn quiet sm" title="Delete" aria-label="Delete">🗑</button></div>
+     <div class="mrow"><div class="tx"><b>Gemma 4 12B</b><span class="nt">gemma4:12b · ≈ 8 GB · 16 GB RAM · vision<br>Strong creative writing and dialogue; reads images and audio.</span><div class="pr"><i style="width:42%"></i></div></div><button class="btn sm">Cancel</button></div>
+     <div class="mrow"><div class="tx"><b>gpt-oss 20B</b><span class="nt">gpt-oss:20b · ≈ 14 GB · 24 GB RAM<br>OpenAI's open-weights reasoning model; good for planning and tool use.</span><span class="nt" style="color:var(--bad)">Error text shows here if a download fails.</span></div><button class="btn sm">Download</button></div>
+     <div class="mrow"><div class="tx"><b>Qwen 3.6 27B</b><span class="nt">qwen3.6:27b · ≈ 17 GB · 32 GB RAM · vision<br>Best quality here for long scripts and agent tasks; needs a big GPU or a Mac with 32 GB+.</span></div><button class="btn sm">Download</button></div>
+     <div class="t-small">Rows: Download (disabled when the server is offline) / Cancel while pulling / Use → "In use" plus a trash icon (confirm: "Delete &lt;id&gt; from Ollama?", button "Delete model").</div>
+     <div class="row" style="margin-top:10px"><input type="text" placeholder="e.g. qwen3-vl:8b" style="flex:1" aria-label="Any model from ollama.com/library"><button class="btn">Download</button></div><div class="t-small">Label: "Any model from ollama.com/library".</div></div>
+    <div class="callout info" style="margin-bottom:12px"><div><b>Getting models in LM Studio</b><div>Shown instead of the download card when the server is LM Studio: search and download models inside LM Studio, load one, then press Check here.</div></div></div>
+   </div>
+
+   <!-- Image & video models -->
+   <div data-pane="img" style="display:none;margin-top:14px">
+    <div class="hero"><h2 class="t-section">Image &amp; video models</h2><div class="t-muted">Download open-weights image and video models and run them with ComfyUI.</div></div>
+    <div class="callout warn" style="margin-bottom:12px">Browser build: "Downloading and running open-weights models needs the desktop app." (Only the hero and this note show there.)</div>
+    <div class="card" style="margin-bottom:12px">
+     <div class="row" style="align-items:flex-end"><div class="field" style="margin:0;flex:1;min-width:240px"><label class="t-label">ComfyUI models folder</label><input type="text" placeholder=".../ComfyUI/models" value="D:/ComfyUI/models"></div><button class="btn">Choose</button><button class="btn">Open</button></div>
+     <div class="t-small" style="margin-top:4px">Open only shows once a folder is set. Status: ComfyUI is running at http://127.0.0.1:8188. · "Checking ComfyUI…" · not running, with a link to ComfyUI Desktop.</div>
+     <div class="field" style="margin-top:10px"><label class="t-label">Hugging Face token (only for gated models such as FLUX.3 Klein)</label><input type="password" placeholder="hf_..."><span class="t-small">A read token is enough.</span></div></div>
+    <div class="card"><div class="card-h"><b class="t-section">Models</b><span class="sp t-small">Real list comes from the model catalog</span></div>
+     <div class="mrow"><span class="ic">▢</span><div class="tx"><b>FLUX.3 Klein <span class="t-small">· Black Forest Labs</span></b><span class="nt">Fast, high-quality image generation and editing.</span><div class="row" style="margin-top:4px"><span class="chip">image</span><span class="chip">12 GB VRAM</span><span class="chip">9 GB</span><span class="badge warn">Commercial use limited</span><span class="badge info">Needs HF token</span></div></div><button class="btn sm" disabled title="Choose the models folder first">Download</button></div>
+     <div class="mrow"><span class="ic">▶</span><div class="tx"><b>Wan 2.2 <span class="t-small">· Alibaba</span></b><span class="nt">Text and image to video.</span><div class="row" style="margin-top:4px"><span class="chip">video</span><span class="chip">16 GB VRAM</span><span class="chip">28 GB</span><span class="badge ok">Commercial use OK</span></div>
+       <label class="t-small" style="display:block;margin-top:6px"><input type="checkbox"> Also download the prompt enhancer (+2 GB): rewrites short prompts into detailed ones.</label>
+       <div class="pr"><i style="width:35%"></i></div><div class="t-small">File 2 of 4 · wan2.2_high.safetensors · 9.8 of 28 GB · 42 MB/s</div></div><button class="btn sm">Cancel</button></div>
+     <div class="mrow"><span class="ic">▶</span><div class="tx"><b>LTX-Video <span class="t-small">· Lightricks</span></b><span class="nt">Fast video on mid-range cards.</span><div class="row" style="margin-top:4px"><span class="chip">video</span><span class="chip">8 GB VRAM</span><span class="chip">6 GB</span><span class="badge bad">Non-commercial only</span></div></div><button class="btn sm">Installed</button><button class="btn quiet sm" title="Delete files" aria-label="Delete files">🗑</button></div>
+     <div class="t-small">Download reads "Resume" when partial; disabled without a folder (tooltip "Choose the models folder first"). Delete confirm: "Delete the &lt;model&gt; files from &lt;folder&gt;?" with button "Delete files". Licence chip colours: green Commercial use OK, amber limited, red Non-commercial only. Downloads also appear in the Task Center as "Download · &lt;model&gt;" and can be cancelled. Failed downloads show an error line; each model shows a licence note.</div></div>
+   </div>
+
+   <!-- Draw Things -->
+   <div data-pane="dt" style="display:none;margin-top:14px">
+    <div class="hero"><h2 class="t-section">Draw Things</h2><div class="t-muted">Use the Draw Things app on an Apple-silicon Mac as a free local image engine.</div></div>
+    <div class="card" style="margin-bottom:12px"><div class="row" style="align-items:flex-end"><div class="field" style="margin:0;flex:1"><label class="t-label">Address</label><input type="text" placeholder="http://127.0.0.1:7860"></div><button class="btn">Check</button></div>
+     <div class="t-small" style="margin-top:6px">Status: "Checking…" · "Draw Things is connected · model: sd_xl_base." · "Not connected." The address saves as you type.</div></div>
+    <div class="callout info"><div><b>Setup</b><ol style="margin:4px 0 0 18px;padding:0"><li>Open Draw Things on your Mac.</li><li>Turn on its HTTP API server in the settings.</li><li>Pick a model inside Draw Things.</li><li>Press Check here.</li></ol></div></div>
+   </div>
+  </div>
+  <div class="t-small" style="margin-top:14px">Everything here runs on your computer. Nothing is billed.</div>
+
+ </section>
+
+ <!-- =============== 3. 3D LIBRARIES =============== -->
+ <section class="spane" id="sec-libraries3d">
+  <h3 class="t-section" style="font-size:20px">3D libraries</h3>
+  <div class="t-muted" style="margin-bottom:12px">Free libraries for models and HDRIs. Keys stay on this computer and licences are stored with each download.</div>
+  <div class="kc"><div class="kh"><span class="d"></span><b>Sketchfab</b><span class="badge acc">Models</span><span class="badge ok">saved</span><a href="#">Get a key ↗</a></div>
+   <div class="pw"><input type="password" placeholder="Sketchfab API token"><button class="btn sm">👁</button></div>
+   <div class="t-small" style="margin-top:6px">Search works without a key; downloads need it. Saves on blur or Enter, not by the footer Save. · Licence: varies per model, stored with the download.</div></div>
+  <div class="kc"><div class="kh"><span class="d"></span><b>Poly Haven</b><span class="badge acc">Models</span><span class="badge acc">HDRIs</span><span class="badge neutral">no key needed</span><a href="#">polyhaven.com ↗</a></div>
+   <div class="t-small">Free CC0 HDRIs, textures and models. · Licence: CC0.</div></div>
+  <div class="kc"><div class="kh"><span class="d"></span><b>ambientCG</b><span class="badge acc">Models</span><span class="badge neutral">no key needed</span><a href="#">ambientcg.com ↗</a></div>
+   <div class="t-small">Free CC0 PBR materials. · Licence: CC0.</div></div>
+  <div class="t-small">The list comes from the library registry, so new providers show up here automatically.</div>
+ </section>
+
+ <!-- =============== 4. AGENTS =============== -->
+ <section class="spane" id="sec-agents">
+  <h3 class="t-section" style="font-size:20px">Agents</h3>
+  <div data-tabs style="margin-top:8px">
+   <div class="tabs" data-testid="agents-tabs"><button class="tab on" data-tab="run">Run inside the editor</button><button class="tab" data-tab="ext">Control from outside</button></div>
+   <div data-pane="run" style="margin-top:14px">
+    <div class="row" style="margin-bottom:8px"><div class="t-muted" style="flex:1">Claude Code and Codex run inside the editor with no extra key; they use your own subscription.</div><button class="btn sm">Refresh</button></div>
+    <div class="callout info" style="margin-bottom:10px">Local agents are available in the desktop app only. (Shown in the browser build.)</div>
+    <div class="card flat" style="margin-bottom:12px"><div class="f2">
+     <div class="field"><label class="t-label">Pipeline text provider</label><select><option>Gemini API · api-key</option><option>Local / OpenAI-compatible · local-server</option><option>Codex CLI · subscription-agent</option><option selected>Claude Code · subscription-agent</option><option>Gemini CLI · subscription-agent</option></select><span class="t-small">Codex, Gemini CLI and Claude Code are disabled when not installed.</span></div>
+     <div class="field"><label class="t-label">Picture checks</label><select><option>Gemini</option><option selected>Claude Code</option></select><span class="t-small">Claude Code is disabled when not installed. Applies to Check frames, the continuity review…</span></div></div>
+     <div class="t-small">A status line describes the choice, with a billing note. Alerts: availability reason when unavailable (info); "Codex not signed in" and "Gemini CLI no key found" (warn); Claude Code not signed in for picture checks (warn). Applies immediately to eligible text-only pipeline actions.</div></div>
+    <div class="kc"><div class="kh"><span class="d"></span><b>Claude Code</b><span class="badge neutral">v2.1</span><span class="badge ok">signed in</span><span class="badge info">running</span></div><div class="row"><button class="btn sm">Sign in again</button><button class="btn sm danger">Stop</button></div><div class="t-small" style="margin-top:4px">C:\Users\...\claude.exe</div></div>
+    <div class="kc"><div class="kh"><span class="d w"></span><b>Codex</b><span class="badge neutral">installed</span><span class="badge warn">not signed in</span></div><div class="row"><button class="btn sm">Sign in</button></div><div class="t-small" style="margin-top:4px">Run <code>codex login</code> in a terminal. Other chips: key found / login found / sign-in unknown / adapter missing.</div></div>
+    <div class="kc"><div class="kh"><span class="d n"></span><b>Gemini CLI</b><span class="badge neutral">not installed</span></div></div>
+    <div class="card flat"><h4>Permissions and folders</h4>
+     <div class="act"><div class="tx"><b>claude-code · project</b><span><span class="badge neutral">Asks first</span> or <span class="badge warn">Allows without asking</span></span></div><button class="btn sm danger">Allow without asking</button><button class="btn sm">Ask first again</button></div>
+     <div class="t-small">Allow shows a confirm ("Allow without asking?" / "Allow"). Empty: "No agent is running. Every session starts on Ask first."</div>
+     <div class="t-small" style="margin-top:6px">Approved folders:</div>
+     <div class="act"><div class="tx"><b>Open project: F:\Projects\The Jar That Lied</b></div></div><div class="act"><div class="tx"><b>Editor workspace: C:\Users\...\Studio</b></div></div><div class="act"><div class="tx"><b>D:\Reference art</b></div><button class="btn quiet sm">Remove</button></div>
+     <div class="row" style="margin-top:6px"><button class="btn sm">Add folder</button><button class="btn sm">Refresh log</button><button class="btn sm">Export log</button><span class="t-small">Exports agent-activity.jsonl; empty log: "The activity log is empty."</span></div>
+     <div class="callout warn" style="margin-top:8px">Agents can read and change files in approved folders.</div>
+     <details class="acc"><summary>Activity log <span class="meta">12 latest</span></summary><div class="in t-small">Path to the log file. Empty: "Nothing yet. Permission answers, policy changes and refused folders appear here." Otherwise a pre-formatted log.</div></details></div>
+    <div class="t-small" style="margin-top:8px">Pick the agent at the top of the Assistant panel.</div>
+   </div>
+   <div data-pane="ext" style="display:none;margin-top:14px">
+    <div class="callout info" style="margin-bottom:10px">Connecting Claude and Codex works in the desktop app only. (Browser build.)</div>
+    <h4 class="t-section">Claude &amp; Codex</h4><div class="t-muted">Let Claude or Codex run the editor's tools from outside.</div>
+    <div class="t-small" style="margin:6px 0 10px">Editor tools are available on this computer · 72 tools. (Or: "The tool server is not running. Restart the app.")</div>
+    <div class="kc"><div class="kh"><span class="d"></span><b>Claude Code</b><span class="badge ok">connected</span></div><div class="t-small">Lets Claude Code use the editor. Registered in C:\Users\...\.claude.json</div><button class="btn sm" style="margin-top:6px">Disconnect</button></div>
+    <div class="kc"><div class="kh"><span class="d n"></span><b>Codex</b><span class="badge neutral">not installed</span></div><button class="btn sm" disabled>Connect</button><div class="t-small" style="margin-top:4px">"Working…" while busy; disabled when not installed and not connected.</div></div>
+    <div class="kc"><div class="kh"><span class="d"></span><b>Claude Desktop</b><span class="badge neutral">not connected</span></div><button class="btn sm">Connect</button></div>
+    <div class="callout ok" style="margin:8px 0">Connected. (Notice: ok or error.)</div>
+    <div class="t-small">Then just ask, e.g. "Open my project and list the shots."</div>
+    <div class="card flat" style="margin:10px 0"><b>Recent agent actions</b><div class="act"><div class="tx"><b>list_shots · done</b><span>2 minutes ago</span></div></div><div class="act"><div class="tx"><b>generate_image · failed</b><span>14 minutes ago</span></div></div><div class="t-small">First 6 shown.</div></div>
+    <div class="card flat" style="margin-bottom:10px"><b>Check the connection</b><div class="row" style="margin-top:6px"><button class="btn sm">Test connection</button><span class="t-small">"Testing…", then a result alert.</span></div></div>
+    <div class="card flat" style="margin-bottom:10px"><b>Set up any other MCP client</b><div class="t-small">Paste this into the client's config.</div><pre class="cfg">{ "mcpServers": { "ai-video-studio": { "command": "node", "args": ["…/bridge.js"] } } }</pre><button class="btn sm">Copy config</button> <span class="t-small">"Copied"</span>
+     <div class="act"><div class="tx"><b>Bridge script</b><span>C:\...\mcp-bridge.js</span></div><button class="btn sm">Copy</button><button class="btn sm">Show in folder</button></div>
+     <div class="act"><div class="tx"><b>Connection file</b><span>C:\...\connection.json</span></div><button class="btn sm">Copy</button><button class="btn sm">Show in folder</button></div>
+     <div class="act"><div class="tx"><b>Runs with</b><span>node 22</span></div><button class="btn sm">Copy</button></div>
+     <div class="t-small">If the bridge is not installed a hint says so. The token is secret: do not share it.</div></div>
+    <details class="acc"><summary>Direct HTTP access for scripts (MCP URL / REST / token)</summary><div class="in"><div class="t-small">MCP URL: http://127.0.0.1:port/mcp · REST lines · Token ••••••••</div><div class="row" style="margin-top:6px"><button class="btn sm">Show</button><button class="btn sm">Copy</button><button class="btn sm">New token</button></div><pre class="cfg">curl -H "Authorization: Bearer …" http://127.0.0.1:port/…</pre><button class="btn sm">Copy</button></div></details>
+   </div>
+  </div>
+ </section>
+
+ <!-- =============== 5. CLOUD =============== -->
+ <section class="spane" id="sec-cloud">
+  <h3 class="t-section" style="font-size:20px">Cloud storage</h3>
+  <div class="t-muted" style="margin-bottom:12px">Paste an OAuth client ID, save, then connect. Files stay in your own account.</div>
+  <div class="kc"><div class="kh"><span class="d"></span><b>Dropbox</b><span class="badge ok">connected</span></div><div class="pw"><input type="text" placeholder="Dropbox OAuth client ID" value="a1b2c3d4e5"><button class="btn sm danger">Disconnect</button></div><div class="t-small" style="margin-top:4px">Redirect URI: <code>http://localhost:5173/oauth/dropbox</code></div></div>
+  <div class="kc"><div class="kh"><span class="d n"></span><b>Google Drive</b><span class="badge neutral">not connected</span><span class="badge acc">client id saved</span></div><div class="pw"><input type="text" placeholder="Google Drive OAuth client ID"><button class="btn primary sm" disabled>Connect</button></div><div class="t-small" style="margin-top:4px">Connect is disabled until the client ID has text. Redirect URI: <code>http://localhost:5173/oauth/gdrive</code></div></div>
+  <div class="callout bad">A connection error shows here (danger alert). Client IDs are saved with the footer Save, and when you press Connect.</div>
+ </section>
+
+ <!-- =============== 6. PUBLISHING =============== -->
+ <section class="spane" id="sec-publishing">
+  <h3 class="t-section" style="font-size:20px">Publishing accounts</h3>
+  <div class="t-muted" style="margin-bottom:10px">Nothing is posted yet: this only connects accounts. You need a developer app ID for each platform; secrets are encrypted by your operating system.</div>
+  <div class="t-small" style="margin-bottom:8px">Browser build: only "Publishing accounts need the desktop app." Loading: "Reading the accounts…". A load error shows as an alert.</div>
+  <div class="pa"><div class="row"><b>YouTube</b><span class="t-small">channel Pond Tales</span><span class="badge ok" style="margin-left:auto">connected</span></div><div class="row" style="margin-top:8px"><button class="btn sm danger">Disconnect</button><span class="t-small">"Removing…" while busy.</span></div></div>
+  <div class="pa"><div class="row"><b>TikTok</b><span class="badge neutral" style="margin-left:auto">not connected</span></div><div class="t-small">Redirect URI: http://127.0.0.1:port/callback (shown when not connected, OAuth platforms).</div>
+   <div class="f2" style="margin-top:8px"><div class="field"><input type="text" aria-label="TikTok client key" placeholder="Client key saved (paste a new one to replace it)"></div><div class="field"><input type="password" aria-label="TikTok client secret" placeholder="Client secret"></div></div>
+   <div class="row"><button class="btn sm" disabled>Save</button><button class="btn primary sm" disabled>Connect</button><span class="t-small">Save: "Saving…". Connect: "Waiting for the browser…", disabled until the id (and secret) are saved. YouTube checks that the id ends with .apps.googleusercontent.com.</span></div></div>
+  <div class="pa"><div class="row"><b>Telegram (token type)</b></div><div class="row" style="margin-top:8px"><input type="password" placeholder="Bot token" style="flex:1"><button class="btn primary sm" disabled>Connect</button></div><div class="t-small">Token platforms: one password box and Connect ("Checking…"), disabled when empty. Error alert under any card.</div></div>
+  <div class="card flat"><span class="t-muted">Export only, no sign-in (the app writes the package, you upload it): Snapchat, WhatsApp, WeChat, Bilibili, Rumble.</span></div>
+  <div class="t-small" style="margin-top:6px">The platform list comes from the app (YouTube first, then alphabetical), so more cards can appear.</div>
+ </section>
+
+ <!-- =============== 7. SHORTCUTS =============== -->
+ <section class="spane" id="sec-shortcuts">
+  <div class="row"><h3 class="t-section" style="font-size:20px">Keyboard shortcuts</h3><button class="btn sm" style="margin-left:auto">Reset to defaults</button></div>
+  <div class="t-muted" style="margin-bottom:10px">Format: mod+shift+p, ctrl+k, cmd+1. Leave a field empty to disable it. Saved as you type.</div>
+  <div class="card">
+   <div class="sc"><div><b>Toggle Pricing</b><div class="t-small">Open or close Pricing &amp; Usage</div></div><input type="text" value="mod+shift+p" placeholder="disabled" aria-label="Toggle Pricing shortcut"></div>
+   <div class="sc"><div><b>Open Settings</b><div class="t-small">API keys and studio settings</div></div><input type="text" value="mod+shift+s" placeholder="disabled"></div>
+   <div class="sc"><div><b>Open Design System</b><div class="t-small">UI utility sheet</div></div><input type="text" value="mod+shift+d" placeholder="disabled"></div>
+   <div class="sc"><div><b>Open About</b><div class="t-small">About &amp; Updates modal</div></div><input type="text" value="mod+shift+i" placeholder="disabled"></div>
+   <div class="sc"><div><b>Workspace: Project</b><div class="t-small">Switch to Project Hub</div></div><input type="text" value="mod+1" placeholder="disabled"></div>
+   <div class="sc"><div><b>Workspace: Edit</b><div class="t-small">Switch to Editor</div></div><input type="text" value="mod+2" placeholder="disabled"></div>
+   <div class="sc"><div><b>Workspace: Review</b><div class="t-small">Switch to Director Review</div></div><input type="text" value="mod+3" placeholder="disabled"></div>
+   <div class="sc"><div><b>Workspace: Requests</b><div class="t-small">Switch to Requests</div></div><input type="text" value="mod+4" placeholder="disabled"></div></div>
+ </section>
+
+ <!-- =============== 8. STARTUP =============== -->
+ <section class="spane" id="sec-startup">
+  <h3 class="t-section" style="font-size:20px">Startup &amp; assistant</h3>
+  <div class="t-muted" style="margin-bottom:12px">What you see first, and how much the assistant does on its own.</div>
+  <div class="card" style="margin-bottom:12px"><div class="field" style="max-width:300px"><label class="t-label">Open on launch</label><select><option>Project Hub</option><option>Images</option><option>Video</option><option>Moodboard</option><option>Edit timeline</option></select></div>
+   <div class="act"><label class="switch on"><i></i></label><div class="tx"><b>Open the assistant automatically</b><span>Shows the assistant panel when the app starts.</span></div></div></div>
+  <div class="card" style="margin-bottom:12px"><div class="field"><label class="t-label">Studio agent</label><div class="seg"><button class="on">Agent mode</button><button>Manual only</button></div></div>
+   <div class="field" style="margin:0"><label class="t-label">Ask before acting</label><div class="seg"><button class="on">Important decisions</button><button>Every action</button></div></div></div>
+  <div class="card flat" style="margin-bottom:12px"><div class="act"><div class="tx"><b>Welcome walkthrough</b><span>Replay the first-run tour any time.</span></div><button class="btn sm">Start again</button></div><div class="t-small">Clears the onboarding flag and closes Settings.</div></div>
+  <div class="card"><div class="card-h"><b class="t-section">Start</b><button class="btn sm sp">Play now</button></div><div class="t-small" style="margin:-6px 0 8px">The short logo animation when the app opens. Click or press Esc to skip it.</div>
+   <div class="act"><label class="switch on" id="swA"><i></i></label><div class="tx"><b>Start animation</b><span>Shown once per app start, never on workspace switches.</span></div></div>
+   <div class="act"><label class="switch on" id="swS"><i></i></label><div class="tx"><b>Start sound</b><span>A soft 60 Hz hum that opens into a chord.</span></div></div>
+   <div class="act"><div class="tx"><b>Volume</b></div><input type="range" min="0" max="100" step="5" value="40" style="accent-color:var(--acc);width:200px"><span>40%</span><button class="btn sm">Listen</button></div>
+   <div class="act"><div class="tx"><b>Style</b></div><div class="seg"><button class="on">Gold line</button><button>Green silhouette</button><button>Minimal</button></div></div>
+   <div class="act"><div class="tx"><b>Background</b></div><div class="seg"><button class="on">Follow theme</button><button>Black</button><button>Cream</button></div></div>
+   <div class="t-small">Start sound is disabled when the animation is off; Volume/Listen when the sound is off; Style and Background when the animation is off.</div></div>
+ </section>
+
+ <!-- =============== 9. AUTOSAVE =============== -->
+ <section class="spane" id="sec-autosave">
+  <h3 class="t-section" style="font-size:20px">Autosave</h3>
+  <div class="t-muted" style="margin-bottom:12px">Saves the project folder in the background after you stop editing.</div>
+  <div class="card" style="margin-bottom:12px"><div class="act"><label class="switch on" id="swAs"><i></i></label><div class="tx"><b>Autosave</b><span>Write changes to the project folder automatically.</span></div></div>
+   <div class="act"><label class="switch on"><i></i></label><div class="tx"><b>Offer recovery after a crash</b><span>Restores the last autosave after an unclean shutdown.</span></div></div></div>
+  <div class="card"><div class="f2"><div class="field"><label class="t-label">Wait after the last edit</label><div class="pw"><input type="number" min="3" max="180" value="20" id="n1"><span style="align-self:center">s</span></div><span class="t-small">3 to 180 seconds · default 20</span></div>
+   <div class="field"><label class="t-label">At most one save every</label><div class="pw"><input type="number" min="15" max="900" value="60" id="n2"><span style="align-self:center">s</span></div><span class="t-small">15 to 900 seconds · default 60</span></div></div><div class="t-small">Both numbers are disabled when Autosave is off.</div></div>
+ </section>
+
+ <!-- footer, all sections -->
+ <div class="sticky"><div class="t-muted" id="ftL">3 providers connected</div><div class="t-small">(An error line replaces this when something fails.)</div><span style="margin-left:auto" class="row"><span class="t-small">Keys, defaults, cloud IDs and the main video connection save with this button; everything else saves as you change it.</span><button class="btn primary">Save</button></span></div>
+ </div>
+</div>
+
+<details class="acc" style="margin-top:20px"><summary>Coverage notes</summary><div class="in t-muted">
+ <p><b>Inventory:</b> "Settings dialog inventory" in 04-shell-edit-review-export-help.md (sections 0-10), Template G. The nine sections are in the left list in the real order, with their live hints. Section switching is real; the footer Save is the one filled button.</p>
+ <p><b>Placed:</b> 0 shell (nav hints, Back/Close, footer text and Save / "Save &amp; start" note); 1 AI providers with all five tabs: Overview (search, tiles, task detail, Needs attention, three buttons), Connect (all six groups and all key placeholders, key chips, Test key, Fetch models, Google/Higgsfield/Midjourney extras, show more, providers without a card), Custom endpoints (main video connection with every field, endpoint cards, new/edit form with every field and mode-dependent options, import, AI generator, Quick add), Defaults (preferred provider, task map, text, images and video, voice/subtitles/music), Models (add or update, providers table, filters, model rows, actions, footer hint); 2 On this computer with its three sub-tabs; 3 3D libraries; 4 Agents with both tabs; 5 Cloud; 6 Publishing accounts; 7 Shortcuts (all 8); 8 Startup with splash settings; 9 Autosave.</p>
+ <p><b>Simple / Standard:</b> none, every section shows in every mode. No credits; only the AI generator in Custom endpoints is marked as possibly costing money.</p>
+ <p><b>Shortened:</b> the Connect tab lists a representative set of key cards in full and the rest of the 18 hidden providers as short cards; the task map shows four of nine workflows; the Models tab shows two sample models (186 routes in the real list). The "Other states" blocks show states that would otherwise need a second screen. Not placed: nothing known.</p></div></details>
+</template>
+<script>window.PAGE={slug:'settings',title:'Settings',crumb:'Shell'}</script>
+<script src="../shell.js"></script>
+<script>
+(function(){
+ function go(id){document.querySelectorAll('.spane').forEach(function(p){p.classList.toggle('on',p.id==='sec-'+id)});document.querySelectorAll('#secnav a[data-sec]').forEach(function(a){a.classList.toggle('on',a.dataset.sec===id)})}
+ document.querySelectorAll('#secnav a[data-sec]').forEach(function(a){a.addEventListener('click',function(){go(a.dataset.sec);history.replaceState(null,'','#'+a.dataset.sec)})});
+ var h=location.hash.slice(1);if(h&&document.getElementById('sec-'+h))go(h);
+ document.querySelectorAll('.switch').forEach(function(s){s.addEventListener('click',function(){s.classList.toggle('on')})});
+ document.querySelectorAll('.seg').forEach(function(g){g.querySelectorAll('button').forEach(function(b){b.addEventListener('click',function(){g.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b)})})})});
+ document.getElementById('swAs').addEventListener('click',function(){var on=this.classList.contains('on');['n1','n2'].forEach(function(i){document.getElementById(i).disabled=!on})});
+ var s=document.getElementById('srv');if(s){var u={'Ollama':'http://127.0.0.1:11434','LM Studio':'http://127.0.0.1:1234','Other (OpenAI-compatible)':'http://127.0.0.1:8080'};
+  s.addEventListener('change',function(){document.getElementById('adr').value=u[s.value];document.getElementById('sst').textContent='Checking…';document.getElementById('ollamaOnly').style.display=s.value==='Ollama'?'':'none'});
+  document.getElementById('chk').addEventListener('click',function(){document.getElementById('sst').textContent=s.value+' is running (v0.6.2).'})}
+})();
+</script>
+</body></html>

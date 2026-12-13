@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><title>Analysis</title>
+<link rel="stylesheet" href="../kit.css">
+<style>
+.dz{border:2px dashed var(--line2);border-radius:var(--r2);padding:26px 16px;text-align:center;background:var(--surface2);color:var(--fg2)}
+.dz .big{font-size:34px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+.stack>*+*{margin-top:14px}
+.vid{aspect-ratio:16/9;border-radius:var(--r1);background:linear-gradient(135deg,#2f6f6a,#1c2f55);display:grid;place-items:center;color:#fff;font-size:30px}
+.fb{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.fb .card{padding:12px}.fb .sc{font-size:20px;font-weight:700}
+.scene{border:1px solid var(--line);border-radius:var(--r1);padding:10px 12px;margin-top:8px;cursor:pointer;background:var(--surface)}.scene:hover{border-color:var(--acc)}
+.scene dl{display:grid;grid-template-columns:130px 1fr;gap:2px 10px;margin:8px 0 0;font-size:12px}.scene dt{color:var(--fg3)}.scene dd{margin:0;color:var(--fg2)}
+.mono{font-family:ui-monospace,Consolas,monospace}
+.mini{width:56px;height:34px;border-radius:5px;background:linear-gradient(135deg,#7c6cf0,#3b3a8f);display:inline-block;vertical-align:middle}
+.tbl textarea{min-height:44px;font-size:12px}
+.tbl td{vertical-align:top}
+.lbl{display:flex;justify-content:space-between;font-size:12px}
+</style></head>
+<body class="page">
+<div id="app"></div>
+<template id="page">
+<!-- Template: B (list/table) with G-style tool tabs. Review group, "Analysis" (Standard label "QC"). -->
+<div class="row" style="margin-bottom:12px"><div><div class="t-over">Review</div><div class="t-page">Analysis</div><div class="t-muted">Find pacing and quality issues. Each tool tells you who runs it; nothing is sent until a model is connected.</div></div>
+ <span style="margin-left:auto" class="row"><span class="badge neutral" title="Standard mode shows this page as QC">Standard label: QC</span><span class="badge info">Runs on Gemini · no app credits</span></span></div>
+
+<div data-tabs>
+<div class="tabs" role="tablist" aria-label="Analysis tools">
+ <div class="tab on" data-tab="vr" title="How viewers will react (Quick Scan, Deep Analysis, audio, audience)">Viewer reaction</div>
+ <div class="tab" data-tab="i2p" title="One generation prompt for each picture, as a table">Image to prompt</div>
+ <div class="tab" data-tab="vmp" title="One structured prompt from a few frames of a video">Video master prompt</div>
+ <div class="tab" data-tab="vb" title="A shot list from the cuts of a video">Video breakdown</div>
+</div>
+<div class="t-small" style="margin:6px 0 14px">A tab stays open in the background once you have used it, so your work is kept while you switch.</div>
+
+<!-- ============ TAB 1 ============ -->
+<div data-pane="vr">
+ <div class="callout warn" style="margin-bottom:14px"><span>⚠</span><div><b>No AI model is connected for Analysis yet.</b> Add a Gemini API key in Settings, or choose a local vision model in Local AI. Nothing is sent until one is connected. <a href="settings.html">Open Settings</a> · <a href="local-ai.html">Local AI</a><div class="t-small">Alternate text when only some work: "Some passes are not available with what is connected." followed by the reason for each pass.</div></div></div>
+
+ <div class="actionbar"><div><b>Neurocinematics Analysis</b><div class="t-small">mira_pond_market_cut3.mp4 · Duration: 2:14 · ✓ Script Context Loaded</div></div><span class="sp"></span>
+  <button class="btn" title="Runs on Gemini 3.1 Flash. Disabled while analyzing or when the Quick route is unavailable.">Quick Scan</button>
+  <button class="btn primary" title="Gemini only. Disabled while analyzing or when the Deep route is not ready.">Deep Analysis</button></div>
+
+ <div class="two">
+  <div class="stack">
+   <div class="card"><div class="card-h"><b class="t-section">Video</b><span class="sp badge neutral">drop a video, audio or .txt/.md anywhere on the page</span></div>
+    <div class="vid" title="Video player with controls">▶</div>
+    <div class="row" style="margin-top:10px"><span><b>mira_pond_market_cut3.mp4</b><div class="t-small">Duration: 2:14</div></span><span class="badge ok">✓ Script Context Loaded</span><span style="margin-left:auto" class="row"><button class="btn sm">Replace</button><button class="btn sm danger">Remove</button></span></div>
+    <div class="t-small" style="margin-top:6px">Quick Scan uses sampled frames for speed. Deep Analysis uses the full video. Replace and Remove are disabled while analyzing.</div>
+    <details class="acc" style="margin-top:10px"><summary>Empty state (no video yet)</summary><div class="in"><div class="dz"><div class="big">🧠</div><b>Drag &amp; Drop Video Here</b><div class="t-small">Optional: Drop a script file (.txt) alongside.</div><button class="btn sm" style="margin-top:8px">Select File</button><div class="t-small">accepts video/*</div></div></div></details></div>
+
+   <details class="acc" open><summary>Quick Scan Frames <span class="meta">6 frames · Auto upgrade on</span></summary><div class="in">
+    <div class="field"><div class="lbl"><label class="t-label">Frames</label><b>6 frames</b></div><input type="range" min="4" max="12" value="6"></div>
+    <div class="t-small">Sampling is scene-change aware, so frames land on real changes rather than at even gaps.</div>
+    <div class="row" style="margin-top:8px"><label class="switch on" onclick="this.classList.toggle('on')"><i></i>Auto Upgrade to Deep</label><span class="t-small">Default on. The label adds "(needs Gemini)" and the switch is disabled when no Gemini key is set.</span></div>
+    <div class="row" style="margin-top:8px"><label class="switch" onclick="this.classList.toggle('on');document.getElementById('focus').style.display=this.classList.contains('on')?'':'none'"><i></i>Focus Time Range</label><span class="t-small">Disabled until the duration is known. Default off.</span></div>
+    <div id="focus" style="display:none;margin-top:8px"><div class="lbl"><span>Start: 0:20</span><span>End: 1:05</span></div><input type="range" min="0" max="134" value="20"><input type="range" min="0" max="134" value="65"><div class="t-small">Applies to Quick Scan and Deep Analysis.</div></div>
+   </div></details>
+
+   <details class="acc"><summary>Analysis Models <span class="meta">saved on this computer</span></summary><div class="in">
+    <div class="field"><label class="t-label">Quick Scan</label><input type="text" placeholder="gemini-3.1-flash-preview" value="gemini-3.1-flash-preview"><span class="t-small">Runs on Gemini · locked and shows the local model or "Claude Code" when routed there</span></div>
+    <div class="field"><label class="t-label">Deep Analysis</label><input type="text" placeholder="gemini-3.1-pro-preview" value="gemini-3.1-pro-preview"><span class="t-small">Runs on Gemini</span></div>
+    <div class="field"><label class="t-label">Audio Pass</label><input type="text" placeholder="gemini-3.1-flash-preview" value=""><span style="color:var(--bad);font-size:12px">Not available yet</span></div>
+    <div class="t-small">Quick Scan and Audience Fit can run on a local model. Deep Analysis and Audio Pass need Gemini. (Optional warning line shows here.)</div>
+   </div></details>
+
+   <details class="acc"><summary>Context / Script</summary><div class="in"><textarea class="mono" rows="5" placeholder="Paste script or story context here to enhance analysis...">SCENE 2 - POND MARKET. Mira carries the jar past Pip's stall...</textarea></div></details>
+  </div>
+
+  <div class="stack">
+   <div class="card"><div class="card-h"><b class="t-section">Audio Quick Pass</b></div><div class="t-small" style="margin-bottom:8px">Psychoacoustics review without video upload.</div>
+    <div class="row"><button class="btn" style="background:var(--ok-soft);color:var(--ok);border-color:var(--ok)" title="Disabled without a file, while busy, or without a route">Analyze Audio</button><button class="btn">Upload Audio</button><span style="color:var(--ok);font-size:13px">market_ambience.wav</span><button class="btn sm danger">Remove</button></div>
+    <div class="t-small" style="margin-top:6px">Shows "No audio selected" before a file is chosen; the button reads "Analyzing..." while busy.</div></div>
+
+   <div class="card"><div class="card-h"><b class="t-section">Target Audience Fit</b></div>
+    <textarea rows="2" placeholder="Describe your target audience (e.g. Gen Z Gamers, Corporate Executives)...">Children 5 to 9 and the parents who watch with them</textarea>
+    <div class="t-small" style="margin:4px 0 8px">Saved to the story bible (targetAudience). Runs on Gemini 3.1 Flash.</div>
+    <button class="btn" style="width:100%" title="Needs a script, an audience and a route">Analyze Audience Fit</button>
+    <div class="t-small" style="margin-top:4px">Busy: "Analyzing Fit...". Error line: "Audience analysis error: ..."</div>
+    <div style="max-height:110px;overflow:auto;border:1px solid var(--line);border-radius:var(--r1);padding:8px;margin-top:8px;font-size:12px;background:var(--surface2)">Strong fit for ages 5-9. The jar mystery is clear, Fen's lines are slow enough for young listeners; the market chase may be too fast for under-6s. (Saved to storyBible.audienceAnalysis.)</div></div>
+
+   <div class="card"><div class="card-h"><b class="t-section">Results</b><span class="sp badge acc">Deep Analysis (full video)</span></div>
+    <div class="callout info" style="margin-bottom:8px"><span>⟳</span><div>Upgrading to Deep Analysis in the background... <button class="btn sm quiet">Cancel</button></div></div>
+    <div class="t-small" style="margin-bottom:8px">While running a rotating line shows: "Simulating Mirror Neurons...", "Checking Event Segmentation boundaries...", "Measuring Cognitive Load...", "Analyzing Kuleshov Effect semantic links...", "Evaluating Psychoacoustics...". With no result yet a full spinner shows. Errors: "Video analysis error: ..." / "Audio analysis error: ...". Quick result caption: "Quick Scan (sampled frames)".</div>
+    <div class="callout warn" style="margin-bottom:8px"><span>!</span><div>Partial result. The model left out: Deliberate Practice.</div></div>
+    <details class="acc"><summary>How This Analysis Works</summary><div class="in t-muted">Short explainer of the method and what each card means.</div></details>
+    <details class="acc" open><summary>Audio <span class="meta">overall 78</span></summary><div class="in t-small">Psychoacoustics, Mix Notes, Emotional Arc, Issues, Suggestions. Per segment: timestamp, observation, improvement. Example: 0:48 - market noise masks Fen's line; lower the crowd bed by 4 dB.</div></details>
+    <div class="fb" style="margin-top:8px">
+     <div class="card flat"><div class="t-label">Neurocinematics</div><div class="sc" style="color:var(--ok)">82</div><div class="t-small">Strong mirror-neuron pull in the jar close-ups.</div></div>
+     <div class="card flat"><div class="t-label">Kuleshov Effect</div><div class="sc" style="color:var(--ok)">76</div><div class="t-small">Cuts to Pip's face read as worry.</div></div>
+     <div class="card flat"><div class="t-label">Cognitive Load</div><div class="sc" style="color:var(--warn)">61</div><div class="t-small">Scene 3 adds three plot facts in 20 s.</div></div>
+     <div class="card flat"><div class="t-label">Sound Design</div><div class="sc" style="color:var(--ok)">80</div><div class="t-small">Pond ambience carries the space.</div></div>
+     <div class="card flat"><div class="t-label">Deliberate Practice</div><div class="sc" style="color:var(--warn)">58</div><div class="t-small">Retry beats are too few.</div></div>
+    </div>
+    <b class="t-section" style="display:block;margin-top:14px">Scene Analysis</b><div class="t-small">Click a scene to jump the video to it.</div>
+    <div class="scene"><div class="row"><span class="chip">0:42</span><b>Peak-end rule</b></div><div class="t-muted" style="font-size:13px;margin-top:4px">Mira lifts the jar and the market goes quiet.</div>
+     <dl><dt>Visual</dt><dd>Low angle, warm lantern light</dd><dt>Sound</dt><dd>Crowd drops to a hum</dd><dt>Mirror Neurons</dt><dd>Viewer mirrors Mira's held breath</dd><dt>Event Segmentation</dt><dd>Clear boundary at the lift</dd><dt>Kuleshov Effect</dt><dd>Jar then Fen's stare reads as suspicion</dd><dt>Cognitive Psychology</dt><dd>One focus point, low load</dd><dt>Psychoacoustics</dt><dd>Dip in the 2 kHz band draws attention</dd><dt>Deliberate Practice</dt><dd>Hold the silence a beat longer</dd></dl>
+     <div style="color:var(--ok);font-size:12px;margin-top:6px"><b>Recommendation:</b> add a 12-frame hold on Mira before the cut.</div></div>
+    <div class="empty" style="margin-top:10px;padding:14px">Empty state: Upload a video or audio to start analysis.</div>
+   </div>
+  </div>
+ </div>
+</div>
+
+<!-- ============ TAB 2 ============ -->
+<div data-pane="i2p" style="display:none">
+ <div class="t-section">Image to prompt</div>
+ <div class="t-muted" style="margin-bottom:10px">Drop pictures or a folder and get one generation prompt for each, in a table you can copy, export as a CSV, or send to the Bulk queue to make new pictures or clips from.</div>
+ <div class="callout info" style="margin-bottom:10px"><span>ⓘ</span><div><b>Rights and style.</b> Only use pictures you may use. Prompts describe the picture; they do not name real people. <b>Pictures are read by Gemini 3.1 Flash.</b> <a href="settings.html">Open Settings</a> <span class="t-small">(the link shows only when no route is available)</span></div></div>
+ <div class="dz"><b>Drop PNG, JPEG or WebP pictures, or a folder of them, here</b><div class="row" style="justify-content:center;margin-top:8px"><button class="btn">Choose pictures…</button><button class="btn">Choose a folder…</button></div><div class="t-small" style="margin-top:6px">Up to 200 pictures per run. Both buttons are disabled while loading or running. In a browser, choosing a folder is desktop only. Loading line: "Reading and checking the pictures…"</div></div>
+ <div class="callout warn" style="margin:10px 0"><span>!</span><div>Notice: 2 duplicates left out, 1 file skipped (not a picture).</div></div>
+ <div class="actionbar"><div><b>5 pictures · 3 done, 1 failed, 0 refused, 1 running, 0 waiting.</b><div class="t-small">Reads use Gemini; billed to your Gemini key, not app credits. When nothing is waiting: "Nothing is waiting to be read." Over 20 requests asks first (see dialog below).</div></div><span class="sp"></span>
+  <button class="btn sm">Retry failed (1)</button><button class="btn sm">Stop</button><button class="btn sm">Export CSV (5)</button><button class="btn sm">Copy all</button><button class="btn sm">All to image queue</button><button class="btn sm">All to video queue</button><button class="btn sm danger">Clear</button><button class="btn primary">Read 1 picture</button></div>
+ <div class="t-small" style="margin:-8px 0 8px">Primary reads "Read N picture(s)" or "Read N more"; it is disabled with nothing to read or no route. Stop shows "Stopping after the pictures being read…".</div>
+ <table class="tbl"><thead><tr><th>Picture</th><th>File</th><th>Status</th><th style="width:38%">Prompt</th><th>Actions</th></tr></thead><tbody>
+  <tr><td><span class="mini"></span></td><td>mira_jar_01.png<div class="t-small">482 KB</div></td><td><span class="badge ok">done</span></td><td><textarea>A fox girl in a green scarf lifts a glowing glass jar at dusk, pond market lanterns behind, soft rim light, storybook watercolor.</textarea></td><td><div class="row"><button class="btn sm quiet">Copy</button><button class="btn sm quiet">→ Image queue</button><button class="btn sm quiet">→ Video queue</button><button class="btn sm quiet">Retry</button><button class="btn sm quiet">Remove</button></div></td></tr>
+  <tr><td><span class="mini"></span></td><td>pip_stall.jpg<div class="t-small">310 KB</div></td><td><span class="badge ok">done</span> <span class="t-small">2 tries</span></td><td><textarea>An otter boy behind a reed stall of pickled fish, wide shot, warm lantern glow.</textarea></td><td><button class="btn sm quiet">Copy</button> <button class="btn sm quiet">⋯</button></td></tr>
+  <tr><td><span class="mini"></span></td><td>fen_heron.webp<div class="t-small">190 KB</div></td><td><span class="badge info">running</span></td><td class="t-muted">Reading…</td><td><button class="btn sm quiet">Remove</button></td></tr>
+  <tr><td><span class="mini"></span></td><td>nico_hedgehog.png<div class="t-small">620 KB</div></td><td><span class="badge bad">failed</span></td><td style="color:var(--bad)">The model did not answer. Try again.</td><td><button class="btn sm">Retry</button></td></tr>
+  <tr><td><span class="mini"></span></td><td>boru_shell.png<div class="t-small">400 KB</div></td><td><span class="badge neutral">waiting</span></td><td class="t-muted">Waiting <span class="t-small">(other states: "Stopped before this picture.", refused)</span></td><td><button class="btn sm quiet">Remove</button></td></tr>
+ </tbody></table>
+</div>
+
+<!-- ============ TAB 3 ============ -->
+<div data-pane="vmp" style="display:none">
+ <div class="t-section">Video master prompt</div>
+ <div class="t-muted" style="margin-bottom:10px">Pick a video file from your computer. The tool takes a few frames at even intervals, describes each one, and merges them into one structured prompt (subject, setting, camera, lighting, style, pacing).</div>
+ <div class="callout info" style="margin-bottom:10px"><span>ⓘ</span><div>Rights and style notes. Pictures are read by Gemini 3.1 Flash. <a href="settings.html">Open Settings</a> if no route.</div></div>
+ <div class="two">
+  <div class="stack">
+   <div class="card"><div class="card-h"><b class="t-section">Video</b></div>
+    <div class="dz" style="padding:14px"><b>Drop a video file here, or choose one</b><div><button class="btn sm" style="margin-top:6px">Choose a video…</button></div><div class="t-small">A local file only. Nothing is downloaded from a link.</div></div>
+    <div class="row" style="margin-top:10px"><b>pond_market_trailer.mp4</b><span style="margin-left:auto" class="row"><button class="btn sm">Replace</button><button class="btn sm danger">Remove</button></span></div>
+    <div class="t-small">0:48 long, 1920x1080, 24 fps, 62 MB. Read from your disk; nothing is uploaded except the frames you choose to send.</div>
+    <div class="callout warn" style="margin-top:8px"><span>!</span><div>Browser only: "The video tools read a video file with ffmpeg, so they work in the desktop app only." Over 8 GB: the file is refused with an error.</div></div></div>
+   <div class="card"><div class="field"><div class="lbl"><label class="t-label">Frames</label><b>5</b></div><input type="range" min="1" max="12" value="5"><span class="t-small">at 0:04, 0:13, 0:22, 0:31, 0:40</span></div>
+    <div class="t-small">Cost: 5 pictures are read by Gemini; billed to your key, no money figure shown.</div>
+    <div class="row" style="margin-top:10px"><button class="btn primary" title="Disabled if the route is not ready">Make the master prompt</button><button class="btn">Stop</button><span class="t-small">Phase: Taking the frames… / Describing the frames… / Writing the prompt…</span></div></div>
+   <div class="card"><b class="t-section">Frames</b><div class="two" style="margin-top:8px">
+    <div class="thumb"><div class="im"></div><small>0:04 <span class="badge ok">done</span></small><textarea rows="2" style="font-size:12px">Wide pond market at dusk, lanterns lit.</textarea></div>
+    <div class="thumb"><div class="im"></div><small>0:13 <span class="badge ok">done</span></small><textarea rows="2" style="font-size:12px">Mira in a green scarf holds the jar.</textarea></div>
+    <div class="thumb"><div class="im"></div><small>0:22 <span class="badge bad">failed</span></small><div style="color:var(--bad);font-size:12px">Could not describe this frame.</div><button class="btn sm">Retry this frame</button></div>
+   </div><button class="btn" style="margin-top:8px;width:100%">Merge the 2 described frames into a prompt</button><div class="t-small">Shown only while not yet merged. A merge failure shows an error box.</div></div>
+  </div>
+  <div class="card"><div class="card-h"><b class="t-section">Master prompt</b><span class="sp row"><button class="btn sm">Copy by section</button><button class="btn sm">Copy as one paragraph</button><button class="btn sm">Send to the video queue</button></span></div>
+   <div class="field"><label class="t-label">Subject</label><textarea rows="2">A fox girl in a green scarf holding a glowing jar</textarea></div>
+   <div class="field"><label class="t-label">Setting</label><textarea rows="2">A lantern-lit pond market at dusk</textarea></div>
+   <div class="field"><label class="t-label">Camera</label><textarea rows="2">Slow push-in, low angle, shallow depth of field</textarea></div>
+   <div class="field"><label class="t-label">Lighting</label><textarea rows="2">Warm lantern glow with cool blue rim light</textarea></div>
+   <div class="field"><label class="t-label">Style</label><textarea rows="2">Storybook watercolor, soft edges</textarea></div>
+   <div class="field"><label class="t-label">Pacing</label><textarea rows="2">Slow and hushed, one beat of silence</textarea></div>
+   <div class="field"><label class="t-label">Avoid</label><textarea rows="2">Text, logos, real people</textarea></div>
+   <div class="t-small">If a real person's name appears, a hint asks you to describe the look instead.</div>
+   <div class="act" style="margin-top:8px"><div class="tx"><b>Make a look from this</b><span>Saves camera, lighting and style to your Library of looks.</span></div><input type="text" placeholder="Name of the look" style="width:180px"><button class="btn sm">Make a look from this</button></div>
+  </div>
+ </div>
+</div>
+
+<!-- ============ TAB 4 ============ -->
+<div data-pane="vb" style="display:none">
+ <div class="t-section">Video breakdown</div>
+ <div class="t-muted" style="margin-bottom:10px">Pick a video file from your computer and get its shot list. Export it as a CSV, or send the shots to a project.</div>
+ <div class="card" style="margin-bottom:12px"><div class="row"><div class="dz" style="flex:1;padding:12px"><b>Drop a video file here, or choose one</b> <button class="btn sm">Choose a video…</button><div class="t-small">A local file only. Finding the cuts runs on your computer and is free. Same size, desktop-only and 8 GB rules as above.</div></div>
+  <div style="min-width:260px"><div class="t-small">pond_market_trailer.mp4 · 0:48 · 1920x1080 · 24 fps</div><div class="row" style="margin-top:6px"><button class="btn sm">Replace</button><button class="btn sm danger">Remove</button></div></div></div></div>
+ <div class="card" style="margin-bottom:12px">
+  <div class="row"><div class="field" style="margin:0;min-width:180px"><label class="t-label">Cut finder</label><select><option>Fewer cuts</option><option selected>Normal</option><option>More cuts</option></select></div>
+   <button class="btn">Find the cuts</button><span class="t-small">After a run it reads "Find the cuts again"; while running a Stop button and "Looking for cuts…" show.</span></div>
+  <hr style="border:0;border-top:1px solid var(--line);margin:12px 0">
+  <label class="switch on" onclick="this.classList.toggle('on')"><i></i>Ask the model to read each shot (size, angle, words on screen, a short description)</label>
+  <div class="t-small" style="margin:4px 0 8px">Cost note when ticked: 9 pictures read by Gemini, billed to your key.</div>
+  <div class="row"><button class="btn primary" title="Disabled when unticked, running or no route">Read the shots with the model</button><button class="btn">Stop</button><button class="btn">Retry the shots that failed</button><span class="t-small">Reading the shots…</span></div></div>
+ <div class="callout warn" style="margin-bottom:10px"><span>!</span><div>Error and notice banners show here: e.g. "9 cuts found. 1 shot was past the reading cap and was not read."</div></div>
+ <div class="actionbar"><b>9 shots</b><span class="sp"></span><button class="btn sm">Export CSV</button><button class="btn sm">Download 5_Shots.md</button><button class="btn sm">Copy the shots file</button><button class="btn sm" title="Add these shots to the open project's Storyboard (disabled: Open a project first / while running)">Send to project</button></div>
+ <table class="tbl"><thead><tr><th>#</th><th>Start</th><th>End</th><th>Length</th><th>Shot size</th><th>Angle</th><th>On-screen text</th><th>Description</th></tr></thead><tbody>
+  <tr><td>1</td><td>0:00</td><td>0:04</td><td>4.0 s</td><td><select><option>Wide</option><option>—</option><option>No camera shot</option><option>Failed</option><option>Not read (past the cap)</option></select></td><td>Eye level</td><td><input type="text" value="THE JAR THAT LIED"></td><td><input type="text" value="Pond market at dusk, lanterns lit"></td></tr>
+  <tr><td>2</td><td>0:04</td><td>0:09</td><td>5.2 s</td><td><select><option>Medium</option></select></td><td>Low</td><td><input type="text" value=""></td><td><input type="text" value="Mira lifts the jar"></td></tr>
+  <tr><td>3</td><td>0:09</td><td>0:12</td><td>3.1 s</td><td><select><option>Failed</option></select></td><td>—</td><td><input type="text"></td><td><input type="text"><div style="color:var(--bad);font-size:12px">Not read: the model did not answer.</div></td></tr>
+ </tbody></table>
+</div>
+</div>
+
+<!-- Confirm dialog -->
+<div class="row" style="margin-top:20px"><button class="btn sm" onclick="document.getElementById('cf').style.display=''">Show: run over 20 requests dialog</button></div>
+<div class="modal-bg" id="cf" style="display:none;margin-top:10px"><div class="modal"><b class="t-section">This run makes 42 requests</b><p class="t-muted">Gemini reads 42 pictures. They are billed to your Gemini key, not to the app. Continue?</p><div class="row" style="justify-content:flex-end"><button class="btn" onclick="document.getElementById('cf').style.display='none'">Cancel</button><button class="btn primary" onclick="document.getElementById('cf').style.display='none'">Read 42 pictures</button></div></div></div>
+
+<details class="acc" style="margin-top:20px"><summary>Coverage notes</summary><div class="in t-muted">
+<p><b>Inventory covered:</b> 04 file, "ANALYSIS" (all four tabs, shared tool chrome) and the Review group table (Standard label QC, hidden in Simple).</p>
+<ul><li>Tab 1 left column (video, Quick Scan Frames, Analysis Models, Context/Script) and right column (route banner, Audio Quick Pass, Target Audience Fit, results, scene cards, empty state) are all present; the model fields and frame settings are folded in accordions.</li>
+<li>Tabs 2 to 4: every button, column, status and error text kept. Tool chrome (rights and style notes, route note with Open Settings link, status badges queued/running/done/failed/stopped, over-20-requests confirm dialog) shown once and referenced.</li>
+<li>One filled button per view: Deep Analysis, Read N pictures, Make the master prompt, Read the shots with the model (Send to project is demoted to a normal button so each view has one filled button).</li>
+<li>No credit use: buttons have no cost badge; "Runs on provider" is shown instead, as in the app.</li>
+<li><b>Simple / Standard:</b> Simple hides this page. Standard calls it QC. Pro shown here.</li>
+<li>Drag-and-drop on the whole page, persisted model ids in localStorage and the all-words search are described, not built. Nothing left unplaced.</li></ul></div></details>
+</template>
+<script>window.PAGE={slug:'analysis',title:'Analysis',crumb:'Review'}</script>
+<script src="../shell.js"></script>
+</body></html>

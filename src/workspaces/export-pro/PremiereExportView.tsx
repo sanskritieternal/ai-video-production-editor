@@ -1,6 +1,6 @@
 /**
- * "Premiere" layout of the Export page (clean-room after an NLE export mode):
- * Destinations (left) | Settings of the selected destination (centre) | Preview with range (right),
+ * "Premiere" layout of the Export page (clean-room after an NLE export mode), preview first (plan 96):
+ * Preview with range (left, large) | Destinations over Settings of the selected destination (right),
  * bottom bar with queue chips, "Add to queue" and "Export".
  */
 import React from 'react';
@@ -73,8 +73,55 @@ const PremiereExportView: React.FC<{ vm: ExportViewModel }> = ({ vm }) => {
     return (
         <>
             <div className="xp-body xp-premiere">
+                {/* ─── Preview first: the picture is the biggest part, the settings sit beside and below it ─── */}
+                <section className="xp-panel xp-premiere__preview" aria-label="Preview">
+                    <div className="xp-panel__head">Preview <small>{vm.timelineName}</small></div>
+                    {vm.viewer}
+                    <div className="xp-preview-meta">
+                        <div className="xp-row2">
+                            <Field label="Range" stack>
+                                <Select
+                                    aid="export.range.mode"
+                                    value={settings.range.mode}
+                                    options={[
+                                        { value: 'full', label: 'Entire sequence' },
+                                        { value: 'workarea', label: 'Work area (not available)', disabled: true },
+                                        { value: 'inout', label: 'Sequence In/Out' },
+                                        { value: 'custom', label: 'Custom' },
+                                    ]}
+                                    onChange={(mode) => dispatch('export.range.set', { mode: mode as 'full' | 'inout' | 'custom' })}
+                                />
+                            </Field>
+                            <Field label="Scaling" stack>
+                                <Select
+                                    aid="export.preview.scaleMode"
+                                    value={v.scaleMode}
+                                    disabled={settings.engine === 'browser'}
+                                    options={[{ value: 'fit', label: 'Fit' }, { value: 'fill', label: 'Fill' }, { value: 'stretch', label: 'Stretch' }]}
+                                    onChange={(scaleMode) => dispatch('export.settings.patch', { section: 'video', patch: { scaleMode } })}
+                                />
+                            </Field>
+                        </div>
+                        <div className="xp-row2">
+                            <Field label="In" stack>
+                                <TimecodeInput aid="export.range.in" value={vm.range.start} fps={fps} disabled={settings.range.mode === 'full'} onChange={(inPoint) => dispatch('export.range.set', { mode: settings.range.mode === 'inout' ? 'inout' : 'custom', inPoint })} />
+                            </Field>
+                            <Field label="Out" stack>
+                                <TimecodeInput aid="export.range.out" value={vm.range.end} fps={fps} disabled={settings.range.mode === 'full'} onChange={(outPoint) => dispatch('export.range.set', { mode: settings.range.mode === 'inout' ? 'inout' : 'custom', outPoint })} />
+                            </Field>
+                        </div>
+                    </div>
+                    <dl className="xp-summary" data-automation-id="export.summary">
+                        <dt>Source</dt><dd>{vm.sourceInfo ? `${vm.sourceInfo.width} × ${vm.sourceInfo.height}` : 'unknown'}</dd>
+                        <dt>Output</dt><dd title={outputLabel}>{outputLabel}</dd>
+                        <dt>Duration</dt><dd>{kind === 'still' ? '1 frame' : formatTimecode(vm.range.duration, fps)}</dd>
+                        <dt>Estimated file size</dt><dd className="xp-summary__big" data-automation-id="export.estimate">{formatBytes(bytes)}</dd>
+                        {enabledKinds.length > 1 ? (<><dt>All destinations ({enabledKinds.length})</dt><dd>{formatBytes(totalBytes || null)}</dd></>) : null}
+                    </dl>
+                    <PreflightList items={vm.preflight} />
+                </section>
                 {/* ─── Ziele ─── */}
-                <section className="xp-panel" aria-label="Destinations">
+                <section className="xp-panel xp-premiere__dest" aria-label="Destinations">
                     <div className="xp-panel__head">Destinations</div>
                     <div className="xp-panel__scroll" role="listbox" aria-label="Export destinations">
                         <div className="xp-dest-group">File</div>
@@ -104,7 +151,7 @@ const PremiereExportView: React.FC<{ vm: ExportViewModel }> = ({ vm }) => {
                 </section>
 
                 {/* ─── Einstellungen ─── */}
-                <section className="xp-panel" aria-label="Settings">
+                <section className="xp-panel xp-premiere__settings" aria-label="Settings">
                     <div className="xp-panel__head">Settings <small>{DESTINATION_LABELS[kind]}</small></div>
                     <div className="xp-panel__scroll">
                         <Section id={`${kind}.file`} title="File name and location" summary={outputFileName(kind, settings, settings.interchange.formats[0])} open={open('file')} onToggle={toggle('file')}>
@@ -181,53 +228,6 @@ const PremiereExportView: React.FC<{ vm: ExportViewModel }> = ({ vm }) => {
                     </div>
                 </section>
 
-                {/* ─── Vorschau ─── */}
-                <section className="xp-panel" aria-label="Preview">
-                    <div className="xp-panel__head">Preview <small>{vm.timelineName}</small></div>
-                    {vm.viewer}
-                    <div className="xp-preview-meta">
-                        <div className="xp-row2">
-                            <Field label="Range" stack>
-                                <Select
-                                    aid="export.range.mode"
-                                    value={settings.range.mode}
-                                    options={[
-                                        { value: 'full', label: 'Entire sequence' },
-                                        { value: 'workarea', label: 'Work area (not available)', disabled: true },
-                                        { value: 'inout', label: 'Sequence In/Out' },
-                                        { value: 'custom', label: 'Custom' },
-                                    ]}
-                                    onChange={(mode) => dispatch('export.range.set', { mode: mode as 'full' | 'inout' | 'custom' })}
-                                />
-                            </Field>
-                            <Field label="Scaling" stack>
-                                <Select
-                                    aid="export.preview.scaleMode"
-                                    value={v.scaleMode}
-                                    disabled={settings.engine === 'browser'}
-                                    options={[{ value: 'fit', label: 'Fit' }, { value: 'fill', label: 'Fill' }, { value: 'stretch', label: 'Stretch' }]}
-                                    onChange={(scaleMode) => dispatch('export.settings.patch', { section: 'video', patch: { scaleMode } })}
-                                />
-                            </Field>
-                        </div>
-                        <div className="xp-row2">
-                            <Field label="In" stack>
-                                <TimecodeInput aid="export.range.in" value={vm.range.start} fps={fps} disabled={settings.range.mode === 'full'} onChange={(inPoint) => dispatch('export.range.set', { mode: settings.range.mode === 'inout' ? 'inout' : 'custom', inPoint })} />
-                            </Field>
-                            <Field label="Out" stack>
-                                <TimecodeInput aid="export.range.out" value={vm.range.end} fps={fps} disabled={settings.range.mode === 'full'} onChange={(outPoint) => dispatch('export.range.set', { mode: settings.range.mode === 'inout' ? 'inout' : 'custom', outPoint })} />
-                            </Field>
-                        </div>
-                    </div>
-                    <dl className="xp-summary" data-automation-id="export.summary">
-                        <dt>Source</dt><dd>{vm.sourceInfo ? `${vm.sourceInfo.width} × ${vm.sourceInfo.height}` : 'unknown'}</dd>
-                        <dt>Output</dt><dd title={outputLabel}>{outputLabel}</dd>
-                        <dt>Duration</dt><dd>{kind === 'still' ? '1 frame' : formatTimecode(vm.range.duration, fps)}</dd>
-                        <dt>Estimated file size</dt><dd className="xp-summary__big" data-automation-id="export.estimate">{formatBytes(bytes)}</dd>
-                        {enabledKinds.length > 1 ? (<><dt>All destinations ({enabledKinds.length})</dt><dd>{formatBytes(totalBytes || null)}</dd></>) : null}
-                    </dl>
-                    <PreflightList items={vm.preflight} />
-                </section>
             </div>
 
             {/* ─── Bottom bar ─── */}

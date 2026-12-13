@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><title>Review</title>
+<link rel="stylesheet" href="../kit.css">
+<style>
+/* page-only CSS, kit variables only */
+.split{grid-template-columns:minmax(0,1fr) 340px}
+.demo{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--fg3);margin:0 0 12px}
+a.btn{text-decoration:none;color:var(--fg)}
+.insp .act{flex-direction:column;align-items:flex-start;gap:6px}
+.note{font-size:12px;color:var(--fg2);background:var(--surface2);border:1px solid var(--line);border-radius:var(--r1);padding:6px 10px;margin:6px 0}
+.stat{border:1px solid var(--line);border-radius:var(--r2);padding:10px 16px;text-align:center;min-width:92px;background:var(--surface2)}
+.stat .l{font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--fg3)}.stat .v{font-size:22px;font-weight:800;margin-top:2px}
+.stat.ok{background:var(--ok-soft);border-color:transparent}.stat.ok .l,.stat.ok .v{color:var(--ok)}
+.stat.warn{background:var(--warn-soft);border-color:transparent}.stat.warn .l,.stat.warn .v{color:var(--warn)}
+.stat.bad{background:var(--bad-soft);border-color:transparent}.stat.bad .l,.stat.bad .v{color:var(--bad)}
+.qgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:14px}
+.qtile{border:1px solid var(--warn);border-radius:var(--r2);padding:10px 12px;background:var(--surface)}
+.res{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:16px;margin-top:16px;align-items:start}
+.ring{position:relative;display:inline-grid;place-items:center}.ring b{position:absolute;font-size:34px;font-weight:800}
+.ul{margin:4px 0 0 18px;padding:0;font-size:13px;color:var(--fg2)}.ul li{margin:3px 0}
+.srow{display:flex;gap:14px;padding:12px;border:1px solid var(--line);border-radius:var(--r1);background:var(--surface2);margin-bottom:12px}
+.sthumb{width:128px;height:80px;border-radius:6px;flex:none;position:relative;overflow:hidden;display:grid;place-items:center;font-size:11px;font-weight:700;color:var(--fg3);background:var(--sunken)}
+.sthumb i{position:absolute;right:5px;top:5px;width:8px;height:8px;border-radius:50%;background:var(--ok)}
+.pill{display:inline-flex;font-size:10px;font-weight:700;padding:1px 8px;border-radius:99px}
+.pill.ok{background:var(--ok-soft);color:var(--ok)}.pill.warn{background:var(--warn-soft);color:var(--warn)}.pill.bad{background:var(--bad-soft);color:var(--bad)}
+.strip2{font-size:11px;border-radius:6px;padding:4px 8px;margin-bottom:6px}.strip2.ok{background:var(--ok-soft);color:var(--ok)}.strip2.warn{background:var(--warn-soft);color:var(--warn)}.strip2.bad{background:var(--bad-soft);color:var(--bad)}
+.crit{font-size:12px;background:var(--acc-soft);color:var(--acc);padding:6px 8px;border-left:2px solid var(--acc);border-radius:4px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.spin{width:12px;height:12px;border:2px solid var(--line2);border-top-color:var(--acc);border-radius:50%;display:inline-block;animation:sp 1s linear infinite;vertical-align:-2px}@keyframes sp{to{transform:rotate(360deg)}}
+.toastbox{position:fixed;left:24px;bottom:20px;z-index:120;display:none}.toastbox.on{display:block}
+@media(max-width:1100px){.split{grid-template-columns:1fr}.res{grid-template-columns:1fr}}
+</style></head>
+<body class="page">
+<div id="app"></div>
+<template id="page">
+<!-- Template: A (pipeline step). Review = Step 6 of 9. Sources: inventory/01-pipeline-steps.md "Review" (Part D) + Hub shell step header + ReviewPhase.tsx -->
+
+<div class="row" style="margin-bottom:12px">
+ <div><div class="t-over">Step 6 of 9</div><div class="t-page">Review</div><div class="t-muted">Continuity check and approval</div></div>
+ <span style="margin-left:auto" class="row"><a class="btn" href="filming.html">‹ Filming</a><a class="btn" href="marketing.html">Next: Marketing →</a></span>
+</div>
+
+<div class="demo"><span>Preview of each state of this page:</span>
+ <div class="seg" id="st"><button data-s="nofilm">Nothing filmed yet</button><button data-s="empty" class="on">Filmed, not reviewed</button><button data-s="running">Review running</button><button data-s="reviewed">Continuity reviewed</button><button data-s="analyzed">Full analysis</button></div></div>
+
+<!-- ACTION BAR -->
+<div class="actionbar"><div><b style="font-size:15px">Project Review &amp; Analysis</b><div class="t-small" id="barSub">AI-powered continuity checks and quality assurance.</div></div><span class="sp"></span>
+ <span class="t-small"><span class="badge warn">credits</span> uses credits</span>
+ <button class="btn primary cost" id="bAnalyze" title="Reads the script, guidelines and shots and writes the score and per-shot critique">✦ Analyze Project</button></div>
+<div id="analyzing" style="display:none" class="callout info"><span class="spin"></span><span>Analyzing Project Draft for Consistency...</span></div>
+
+<div class="split"><div>
+ <!-- GEMINI CONTINUITY REVIEW CARD -->
+ <div class="card" style="border-color:var(--acc)">
+  <div class="card-h"><b class="t-section" style="color:var(--acc)">🧠 Gemini Continuity Review</b><span class="sp"></span>
+   <button class="btn sm cost" id="bRun" title="">Gemini Continuity Review</button></div>
+  <p class="t-muted" style="margin:0">Uses Gemini Embedding 2 after render to compare each filmed shot against start frames, prior shots, motion refs, concept anchors, moodboard and research context.</p>
+  <div id="cstatus" class="t-small" style="margin:8px 0"></div>
+  <div class="row" id="stats" style="gap:10px"></div>
+  <div id="queue"></div>
+  <div class="note" id="runNote" style="display:none"><span class="spin"></span> Reviewing... &nbsp; Shown in Activity as the task “Gemini Continuity Review” with a <b>Stop review</b> button.</div>
+ </div>
+
+ <!-- RESULT AREA -->
+ <div id="result"></div>
+</div>
+
+<aside class="card insp" style="top:76px">
+ <div class="card-h"><b class="t-section">Send the cut on</b></div>
+ <div class="act"><div class="tx"><b>Export to Timeline</b><span>Reads the clip lengths and hands the rough cut to Export and the Timeline.</span></div><button class="btn sm" id="bExp">Export to Timeline</button></div>
+ <div class="act"><div class="tx"><b>XML for Premiere</b><span>Downloads &lt;project&gt;_premiere.fcpxml</span></div><button class="btn sm" id="bPr">XML for Premiere</button></div>
+ <div class="act"><div class="tx"><b>XML for Resolve</b><span>Downloads &lt;project&gt;_resolve.fcpxml</span></div><button class="btn sm" id="bRe">XML for Resolve</button></div>
+ <div class="t-small" id="expNote" style="margin-top:6px"></div>
+ <div class="card-h" style="margin-top:16px"><b class="t-section">Fix drift</b></div>
+ <div class="act"><div class="tx"><b>Re-Film Drift Queue</b><span>Films the queued shots again, one new take each. Hidden unless filming generation is on.</span></div><button class="btn sm cost" id="bRef">Re-Film Drift Queue</button></div>
+ <div class="t-small" id="refNote"></div>
+ <details class="acc" style="margin-top:14px"><summary>Messages this page can show</summary><div class="in">
+  <div class="callout bad" style="margin-bottom:6px">Add a Gemini API key in Settings to enable Gemini Continuity Review.</div>
+  <div class="callout bad" style="margin-bottom:6px">No continuity-priority shots are ready for re-filming.<br><span class="t-small">(needs a frame, the voiceover if required, and a motion reference for Kling Motion)</span></div>
+  <div class="callout bad" style="margin-bottom:6px">No filmed content to export.</div>
+  <div class="callout bad">A filmed shot has no usable duration. Check its video before exporting.</div>
+  <div class="t-small" style="margin-top:6px">These show in the red error bar of the Project Hub (truncated at 400 characters, with a × to dismiss).</div></div></details>
+</aside></div>
+
+<details class="acc" style="margin-top:20px"><summary>Coverage notes</summary><div class="in t-muted">
+ <p><b>Template A (pipeline step).</b> Covers <code>inventory/01-pipeline-steps.md</code> Part D "Review" (A header bar, B Gemini Continuity Review card, C1 empty state, C2 result area) and the Hub shell step header ("Step 6 of 9", "‹ Filming" / "Next: Marketing →"; order after owner decision 2026-12-13: Filming, Review, Marketing, Publishing, Export; Director is a Storyboard tool, so Review no longer leads to it), checked against <code>ReviewPhase.tsx</code>.</p>
+ <ul>
+  <li><b>Header bar buttons (6):</b> Analyze Project is the one filled button in the sticky bar. Gemini Continuity Review moved into its own card (it is that card's action). Re-Film Drift Queue, Export to Timeline, XML for Premiere and XML for Resolve moved to the right column under "Fix drift" and "Send the cut on", each with its one-line reason. Disabled rules: continuity review off while running or with no picture or clip ("Nothing filmed yet" state); Re-Film Drift Queue off with an empty queue; the three export buttons off when no shot has a clip. Run Analysis (empty-state button) is the same action as Analyze Project and sits in the empty state.</li>
+  <li><b>Continuity card:</b> title, body text, status line (both variants), four read-only tiles (Average, Aligned, Watch, Drift), priority queue (first 3 only, each with Shot, Priority #, summary, Score and Queue). Tiles are not clickable, as in the app.</li>
+  <li><b>Result area:</b> empty state ("Ready for Review" + four chips + Run Analysis) and the result grid (Overall Quality Score ring with the 0 to 10 colour rule, quote, Critical Feedback with Strengths / Weaknesses / Continuity Issues incl. "None detected.", Shot-by-Shot Analysis list of every shot with thumb, NO IMG, green clip dot, pill, description, continuity strip, AI Critique / "No specific feedback."). Rows are read only.</li>
+  <li><b>Not on the page in the app, so not here:</b> ShotTakeReviewPanel, RankingWeightsPanel, AnimaticButton, CoverageReviewPanel, QaPanel (imported but not rendered). The page has no tabs, selects or inputs, and none were added.</li>
+  <li><b>Simple / Standard:</b> no mode differences in the inventory; same page in all modes. Features 'filming-generation' and 'review-analysis' can hide Re-Film Drift Queue and Analyze Project / Run Analysis (not drawn).</li>
+ </ul></div></details>
+<div class="toastbox" id="toastbox"><div class="toast" id="toast"></div></div>
+</template>
+
+<script>window.PAGE={slug:'pipeline-review',title:'Review',crumb:'Project work'}</script>
+<script src="../shell.js"></script>
+<script>
+(function(){
+const $=id=>document.getElementById(id);const qa=(s,r)=>Array.from((r||document).querySelectorAll(s));
+let tt;function say(m){const b=$('toastbox');$('toast').textContent=m;b.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>b.classList.remove('on'),3000)}
+const slugs=['EXT. POND MARKET – MORNING','INT. POND MARKET – STALL','EXT. POND BANK – MIDDAY','EXT. POND BANK – MIDDAY'];
+const desc=['Mira asks Pip which jar is the mint at the market stall.','Pip points at a jar whose label says MINT.','Fen the heron, the market keeper, speaks kindly.','Nico the hedgehog sniffs a jar and frowns.','Boru the old tortoise arrives and speaks wisely.'];
+const hue=[28,160,200,340,90];
+const shots=[];for(let i=0;i<20;i++){const s=Math.floor(i/5);shots.push({i,id:`${s+1}.${i%5+1}`,d:desc[i%5],h:(hue[i%5]+s*40)%360,img:i!==17,vid:i<19})}
+const reviews={4:['warn',72,'Fen\'s scarf colour changes between the start frame and the clip.',1,3],8:['bad',48,'Mira\'s glasses disappear for the last two seconds of the clip.',2,1],12:['warn',69,'The jar label reads MINT in the frame but blank in the clip.',3,2],1:['ok',91,'Matches the start frame and the previous shot.',0,0],2:['ok',88,'Matches the start frame and the previous shot.',0,0],6:['ok',93,'Matches the start frame and the previous shot.',0,0]};
+const crit={0:'Strong opening: the stall and the pond are clear in one frame.',3:'Nico\'s reaction lands, but the cut to the next shot is abrupt.',8:'Mira\'s glasses are missing in the second half. Re-film with a reference lock.',13:'Pacing drags: the line is long for the 8 s clip.'};
+let state='empty';
+function ring(score){const col=score>7?'var(--ok)':score>4?'var(--warn)':'var(--bad)';return `<span class="ring"><svg width="128" height="128" style="transform:rotate(-90deg)"><circle stroke="var(--line2)" stroke-width="8" fill="transparent" r="58" cx="64" cy="64"/><circle stroke="${col}" stroke-width="8" fill="transparent" r="58" cx="64" cy="64" stroke-dasharray="365" stroke-dashoffset="${365-365*score/10}" stroke-linecap="round"/></svg><b>${score}</b></span>`}
+function render(){
+  const noFilm=state==='nofilm', reviewed=state==='reviewed'||state==='analyzed', run=state==='running', analyzed=state==='analyzed';
+  const rv=Object.keys(reviews).length;
+  // buttons
+  $('bRun').disabled=run||noFilm;$('bRun').textContent=run?'Reviewing...':'Gemini Continuity Review';
+  $('bRun').title=noFilm?'Needs at least one shot with a picture or a clip':run?'A review is already running':'';
+  const queue=reviewed?[4,8,12].map((i,k)=>({i,rank:k+1})):[];
+  $('bRef').disabled=queue.length===0;$('bExp').disabled=noFilm;$('bPr').disabled=noFilm;$('bRe').disabled=noFilm;
+  $('expNote').textContent=noFilm?'Off: no shot has a clip yet.':'';
+  $('refNote').textContent=queue.length===0?'Off: the drift queue is empty. Run the continuity review first.':'3 shots are queued, worst drift first.';
+  $('cstatus').innerHTML=reviewed?`<span style="color:var(--acc)">Reviewed ${rv} shots. Last pass: 12/12/2026, 10:41:07 AM.</span>`:'Run the continuity review once you have rendered shots to surface drift and create a re-film priority queue.';
+  $('stats').innerHTML=`<div class="stat"><div class="l">Average</div><div class="v">${reviewed?76:'--'}</div></div><div class="stat ok"><div class="l">Aligned</div><div class="v">${reviewed?3:0}</div></div><div class="stat warn"><div class="l">Watch</div><div class="v">${reviewed?2:0}</div></div><div class="stat bad"><div class="l">Drift</div><div class="v">${reviewed?1:0}</div></div>`;
+  $('queue').innerHTML=queue.length?`<div class="qgrid">${queue.slice(0,3).map(q=>{const r=reviews[q.i];return `<div class="qtile"><div class="row"><b>Shot ${shots[q.i].id}</b><span style="margin-left:auto;color:var(--warn);font-size:10px;font-weight:700;text-transform:uppercase">Priority #${q.rank}</span></div><div style="font-size:12px;color:var(--warn);margin-top:6px">${r[2]}</div><div class="t-small" style="margin-top:6px">Score ${r[1]}% · Queue ${r[3]}</div></div>`}).join('')}</div><div class="t-small" style="margin-top:6px">Only the first 3 are shown, as in the app.</div>`:'';
+  $('runNote').style.display=run?'':'none';
+  $('analyzing').style.display='none';
+  $('barSub').textContent=analyzed?'Overall score 7.4 of 10 · analysis from 10:43':'AI-powered continuity checks and quality assurance.';
+  // result
+  if(!analyzed){
+    $('result').innerHTML=`<div class="empty" style="margin-top:16px;padding:44px 16px"><div style="font-size:30px">✨</div><h3 style="margin:6px 0 4px">Ready for Review</h3><p class="t-muted" style="max-width:440px;margin:0 auto 10px">Let the AI Producer analyze your project draft for continuity, pacing, and visual consistency before export.</p><div class="chips" style="margin-bottom:14px"><span class="chip" style="cursor:default">Continuity Check</span><span class="chip" style="cursor:default">Pacing Analysis</span><span class="chip" style="cursor:default">Visual Consistency</span><span class="chip" style="cursor:default">Shot-by-Shot Feedback</span></div><button class="btn cost" id="bRunA">Run Analysis</button></div>`;
+    $('bRunA').onclick=analyze;
+  }else{
+    $('result').innerHTML=`<div class="res"><div>
+      <div class="card" style="text-align:center"><div class="t-over" style="margin-bottom:6px">Overall Quality Score</div>${ring(7.4)}<p class="t-muted" style="font-style:italic;margin:10px 0 0">"A warm, clear story with a strong market setting. Pacing slows in scene 3 and two shots break continuity."</p></div>
+      <div class="card" style="margin-top:16px"><div class="card-h"><b class="t-section">✔ Critical Feedback</b></div>
+       <div><span class="t-over" style="color:var(--ok)">Strengths</span><ul class="ul"><li>The pond market is clear and consistent across scenes.</li><li>Each animal character has a distinct voice and silhouette.</li><li>The jar twist is set up early and pays off in scene 4.</li></ul></div>
+       <div style="margin-top:12px"><span class="t-over" style="color:var(--bad)">Weaknesses</span><ul class="ul"><li>Scene 3 repeats the same wide shot four times.</li><li>Several lines are too long for an 8 s clip.</li></ul></div>
+       <div style="margin-top:12px"><span class="t-over" style="color:var(--warn)">Continuity Issues</span><ul class="ul"><li>Fen's scarf changes colour in shot 1.5.</li><li>Mira's glasses are missing in shot 2.4.</li></ul><div class="t-small" style="margin-top:4px">With none it reads: <i>None detected.</i></div></div></div>
+     </div>
+     <div class="card" style="padding:0;overflow:hidden"><div style="padding:12px 16px;border-bottom:1px solid var(--line);background:var(--surface2)"><b class="t-section">Shot-by-Shot Analysis</b></div>
+      <div style="max-height:600px;overflow:auto;padding:14px">${shots.map(s=>{const r=reviews[s.i];const lab={ok:'Aligned',warn:'Watch',bad:'Drift'};return `<div class="srow"><div class="sthumb" style="${s.img?`background:linear-gradient(135deg,hsl(${s.h} 60% 55%),hsl(${(s.h+50)%360} 55% 35%))`:''}">${s.img?'':'NO IMG'}${s.vid?'<i></i>':''}</div><div style="flex:1;min-width:0"><div class="row" style="margin-bottom:2px"><b>Shot ${s.id}</b>${r?`<span class="pill ${r[0]}" style="margin-left:auto">${lab[r[0]]} ${r[1]}%</span>`:''}</div><div class="t-muted" style="font-size:12px;margin-bottom:6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${s.d}</div>${r?`<div class="strip2 ${r[0]}">${r[2]}</div>`:''}${crit[s.i]?`<div class="crit"><b>AI Critique:</b> ${crit[s.i]}</div>`:'<span class="t-small" style="font-style:italic">No specific feedback.</span>'}</div></div>`}).join('')}</div></div></div>`;
+  }
+}
+function analyze(){state='analyzed';render();$('analyzing').style.display='none';say('Analysis finished: overall score 7.4')}
+$('bAnalyze').addEventListener('click',()=>{$('analyzing').style.display='';setTimeout(()=>{state='analyzed';render()},900)});
+$('bRun').addEventListener('click',()=>{state='running';render();setTimeout(()=>{state='reviewed';render();qa('#st button').forEach(b=>b.classList.toggle('on',b.dataset.s===state))},1200)});
+$('bRef').addEventListener('click',()=>say('Re-filming 3 shots from the drift queue'));
+$('bExp').addEventListener('click',()=>say('Rough cut handed to Export and the Timeline: 19 clips'));
+$('bPr').addEventListener('click',()=>say('Downloaded The Jar That Lied_premiere.fcpxml'));
+$('bRe').addEventListener('click',()=>say('Downloaded The Jar That Lied_resolve.fcpxml'));
+qa('#st button').forEach(b=>b.addEventListener('click',()=>{state=b.dataset.s;qa('#st button').forEach(x=>x.classList.toggle('on',x===b));render()}));
+render();
+})();
+</script>
+</body></html>

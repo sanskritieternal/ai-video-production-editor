@@ -24,3 +24,5 @@ Microdrama helps you plan short vertical drama episodes. It has three tabs: "Scr
 - The checklist looks for certain words and text length. It is only a hint.
 - The prompt templates contain some fixed wording (the Kling one mentions rain, for example). Read the prompt before you use it.
 - The audio tab writes notes into the production guidelines. It does not process any sound.
+- A bar of three beats (Hook 0-15 s, Escalation 15-60 s, Freeze 60-90 s) sits above the screenplay. A beat is outlined in green when its checklist item passes, and pressing it jumps to its text box. A mark shows where the 40-second reversal belongs.
+- On "Video Prompt Formula" a 9:16 phone frame shows the lead character, the shot action, the subgenre, the engine and the lens. The dashed box is the safe area for captions.

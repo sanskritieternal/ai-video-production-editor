@@ -406,6 +406,8 @@ import { DEFAULT_RELIGHT_SETTINGS, RelightModal } from './RelightModal';
 import { ShotTile } from './ShotTile';
 import { StyleReferencePicker } from './StyleReferencePicker';
 import type { SceneWallState } from '../../types';
+import { ActionBar } from '../../components/calm/CalmParts';
+import './pipelineB.css';
 
 export type MarketingPhaseProps = {
   apiKeyReady: boolean;
@@ -437,6 +439,7 @@ const MarketingPhase: React.FC<MarketingPhaseProps> = ({
   storyBible,
 }) => (
 <div className="h-full overflow-y-auto">
+                                <ActionBar title="Marketing" hint="Publish details, the model for posters and thumbnails, and your promo assets." />
                                 <PublishPanel
                                     storyBible={storyBible}
                                     setStoryBible={setStoryBible}
@@ -473,7 +476,7 @@ const MarketingPhase: React.FC<MarketingPhaseProps> = ({
                                             </div>
                                         )}
                                     </div>
-                                    <div className="mt-3 flex flex-wrap gap-1.5 max-h-[80px] overflow-y-auto scrollbar-none">
+                                    <div className="pp-model-chips">
                                         {(
                                             [
                                                 'veo-studio-image',
@@ -507,9 +510,8 @@ const MarketingPhase: React.FC<MarketingPhaseProps> = ({
                                             <button
                                                 key={model}
                                                 onClick={() => setMarketingImageModel(model)}
-                                                className={`px-2.5 py-0.5 rounded-full border text-[10px] font-semibold transition-colors ${marketingImageModel === model
-                                                    ? 'bg-action border-accent text-white shadow-[0_0_0_1px_rgba(99,102,241,0.4)]'
-                                                    : 'border-line text-fg-muted hover:text-white hover:border-line-strong'}`}
+                                                className={`pp-model-chip${marketingImageModel === model ? ' pp-model-chip--on' : ''}`}
+                                                aria-pressed={marketingImageModel === model}
                                             >
                                                 {marketingModelName(model)}
                                             </button>
