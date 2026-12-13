@@ -10,6 +10,7 @@ import {
     type SourceInfo,
 } from './deliveryModel';
 import type { ExportJob, ExportPageState, JobStatus } from './exportState';
+import { canCheckDelivery, findingsSummary, splitFindings } from './deliveryFindings';
 import { Field, NumberInput, Select, type ExportDispatch } from './ExportFields';
 
 export type ExportViewModel = {
@@ -35,6 +36,9 @@ export type ExportViewModel = {
     mediaItems: MediaItem[];
     onSeek: (seconds: number) => void;
     onOpenOutput: (job: ExportJob) => void;
+    /** Check delivery: reads a finished video and lists what is wrong with the file. */
+    onCheckDelivery: (job: ExportJob) => void;
+    checkingJobId: string | null;
 };
 
 export const DESTINATION_ICONS: Record<DestinationKind, React.ReactNode> = {
@@ -108,6 +112,46 @@ export const PreflightList: React.FC<{ items: string[] }> = ({ items }) => (item
     </div>
 ));
 
+/** Check delivery (plan 97): problems of the finished file first, accepted ones second. It only warns; it never blocks an export. */
+const DeliveryCheck: React.FC<{ vm: ExportViewModel; job: ExportJob }> = ({ vm, job }) => {
+    const { open, accepted } = splitFindings(job.findings, job.acceptedFindings);
+    const checking = vm.checkingJobId === job.id;
+    const accept = (key: string, on: boolean) => vm.dispatch('export.queue.acceptFinding', { jobId: job.id, key, accepted: on });
+    return (
+        <div className="xp-check" data-automation-id={`export.queue.check.${job.id}`}>
+            <div className="xp-check__head">
+                <strong>Check delivery</strong>
+                <span className="xp-job__meta" data-automation-id={`export.queue.check.summary.${job.id}`}>{checking ? 'Reading the file…' : findingsSummary(job, job.acceptedFindings)}</span>
+                <span style={{ flex: 1 }} />
+                {vm.hasElectron ? (
+                    <button type="button" className="xp-btn xp-btn--sm" data-automation-id={`export.queue.check.run.${job.id}`} disabled={checking} onClick={() => vm.onCheckDelivery(job)}>{job.checkedAt ? 'Check again' : 'Check delivery'}</button>
+                ) : null}
+            </div>
+            {open.length ? (
+                <ul className="xp-check__list" data-automation-id={`export.queue.check.open.${job.id}`}>
+                    {open.map((finding) => (
+                        <li key={finding.key} className="xp-check__item" data-code={finding.code}>
+                            <span title={finding.evidence}>{finding.message}</span>
+                            <button type="button" className="xp-btn xp-btn--sm" data-automation-id={`export.queue.check.accept.${finding.key}`} title="This is intended. The mark stays with this file only." onClick={() => accept(finding.key, true)}>Accept</button>
+                        </li>
+                    ))}
+                </ul>
+            ) : null}
+            {accepted.length ? (
+                <ul className="xp-check__list xp-check__list--accepted" data-automation-id={`export.queue.check.accepted.${job.id}`}>
+                    {accepted.map((finding) => (
+                        <li key={finding.key} className="xp-check__item" data-code={finding.code}>
+                            <span title={finding.evidence}>Accepted: {finding.message}</span>
+                            <button type="button" className="xp-btn xp-btn--sm" data-automation-id={`export.queue.check.undo.${finding.key}`} onClick={() => accept(finding.key, false)}>Undo</button>
+                        </li>
+                    ))}
+                </ul>
+            ) : null}
+            {job.findingsSkipped?.length ? <div className="xp-job__meta">{job.findingsSkipped.join(' ')}</div> : null}
+        </div>
+    );
+};
+
 export const JobRow: React.FC<{ vm: ExportViewModel; job: ExportJob; compact?: boolean }> = ({ vm, job, compact }) => {
     const busy = vm.state.queue.some((entry) => entry.status === 'running');
     const pct = job.status === 'done' ? 100 : Math.round(job.progress);
@@ -137,6 +181,7 @@ export const JobRow: React.FC<{ vm: ExportViewModel; job: ExportJob; compact?: b
             {job.status === 'running' || job.progress > 0 ? <div className="xp-progress" data-status={job.status}><i style={{ width: `${pct}%` }} /></div> : null}
             {job.detail ? <div className="xp-job__meta" title={job.detail}>{job.detail}</div> : null}
             {job.outputPath ? <div className="xp-job__meta" title={job.outputPath}>→ {job.outputPath}</div> : null}
+            {canCheckDelivery(job) ? <DeliveryCheck vm={vm} job={job} /> : null}
             <div className="xp-job__actions">
                 {job.status !== 'running' ? (
                     <button type="button" className="xp-btn xp-btn--sm" data-automation-id={`export.queue.renderJob.${job.id}`} disabled={busy || Boolean(vm.exportBlockReason && job.kind !== 'interchange')} title={vm.exportBlockReason || 'Render this job'} onClick={() => vm.dispatch('export.queue.renderJob', { jobId: job.id })}>

@@ -37,6 +37,13 @@ const assertRoomForExport = (space, estimate, directory) => {
   }
 };
 
+/** The frame rate of the first video stream in the text `ffmpeg -i` prints ("29.97 fps"); null when it is not there. */
+const parseFrameRate = (text) => {
+  const line = /Stream #\d+:\d+[^\n]*: Video:[^\n]*/.exec(text);
+  const rate = line ? /(\d+(?:\.\d+)?)\s*fps/.exec(line[0]) : null;
+  return rate ? Number(rate[1]) : null;
+};
+
 const probeFile = (ffmpegPath, file) => new Promise((resolve) => {
   execFile(ffmpegPath, localOnlyInputs(['-hide_banner', '-i', file]), { windowsHide: true }, (_error, stdout, stderr) => {
     const text = `${stdout || ''}\n${stderr || ''}`;
@@ -45,6 +52,7 @@ const probeFile = (ffmpegPath, file) => new Promise((resolve) => {
       durationSeconds: time ? Number(time[1]) * 3600 + Number(time[2]) * 60 + Number(time[3]) : null,
       hasVideo: /Stream #\d+:\d+[^\n]*: Video:/.test(text),
       hasAudio: /Stream #\d+:\d+[^\n]*: Audio:/.test(text),
+      fps: parseFrameRate(text),
     });
   });
 });
@@ -77,4 +85,131 @@ const verifyExport = async ({ ffmpegPath, outputPath, outputKind, expectedSecond
   return warnings;
 };
 
-module.exports = { estimateExportBytes, assertRoomForExport, verifyExport, probeFile };
+// ---------------------------------------------------------------------------------------------------------------------------------
+// Check delivery (plan 97, stage 1): what is wrong inside the finished file. Deterministic, local, free: ffmpeg's own detectors, read
+// as text. A finding says what, where (seconds) and the evidence, and has a stable key so a person can mark it as intended later.
+
+const DETECTOR_DEFAULTS = { freezeSeconds: 1, blackSeconds: 0.5, silenceSeconds: 1, silenceDb: -50, peakDb: -0.1, loudnessToleranceLu: 2, fpsTolerance: 0.02 };
+
+const num = (text) => Number.parseFloat(text);
+const round3 = (value) => Math.round(value * 1000) / 1000;
+
+/** Intervals out of the lines of a detector: [{start, end}]. An interval left open at the end of the file ends with the file. */
+const intervalsFrom = (text, startPattern, endPattern, fileSeconds) => {
+  const events = [];
+  for (const match of text.matchAll(startPattern)) events.push({ at: Number(match.index), kind: 'start', time: num(match[1]) });
+  for (const match of text.matchAll(endPattern)) events.push({ at: Number(match.index), kind: 'end', time: num(match[1]) });
+  events.sort((a, b) => a.at - b.at);
+  const out = [];
+  let open = null;
+  for (const event of events) {
+    if (event.kind === 'start') open = event.time;
+    else if (open !== null) { out.push({ start: round3(open), end: round3(event.time) }); open = null; }
+  }
+  if (open !== null && Number.isFinite(fileSeconds) && fileSeconds > open) out.push({ start: round3(open), end: round3(fileSeconds) });
+  return out;
+};
+
+/** Reads the text ffmpeg prints with freezedetect, blackdetect, silencedetect and ebur128 on. */
+const parseDetectorOutput = (text, fileSeconds) => {
+  const black = [];
+  for (const match of text.matchAll(/black_start:\s*([\d.]+)\s+black_end:\s*([\d.]+)/g)) black.push({ start: round3(num(match[1])), end: round3(num(match[2])) });
+  const loudness = /Integrated loudness:\s*\n\s*I:\s*(-?[\d.]+|-inf)\s*LUFS/.exec(text);
+  const peak = /True peak:\s*\n\s*Peak:\s*(-?[\d.]+|-inf)\s*dBFS/.exec(text);
+  return {
+    freezes: intervalsFrom(text, /lavfi\.freezedetect\.freeze_start:\s*([\d.]+)/g, /lavfi\.freezedetect\.freeze_end:\s*([\d.]+)/g, fileSeconds),
+    blacks: black,
+    silences: intervalsFrom(text, /silence_start:\s*([\d.]+)/g, /silence_end:\s*([\d.]+)/g, fileSeconds),
+    integratedLufs: loudness && Number.isFinite(num(loudness[1])) ? num(loudness[1]) : null,
+    truePeakDb: peak && Number.isFinite(num(peak[1])) ? num(peak[1]) : null,
+  };
+};
+
+const clock = (seconds) => {
+  const whole = Math.max(0, seconds);
+  const minutes = Math.floor(whole / 60);
+  return `${minutes}:${(whole - minutes * 60).toFixed(2).padStart(5, '0')}`;
+};
+const range = (a, b) => `${clock(a)} to ${clock(b)}`;
+const covers = (outer, inner) => inner.start >= outer.start - 0.05 && inner.end <= outer.end + 0.05;
+
+/**
+ * Turns what the detectors found into findings: { code, severity, start, end, key, message, evidence }. `severity` is 'warning' or
+ * 'info'. A still picture inside a black stretch is reported once, as black. `expected` may carry { fps, loudnessLufs }.
+ */
+const findDeliveryFindings = ({ detected, info = {}, expected = {}, thresholds = {} }) => {
+  const t = { ...DETECTOR_DEFAULTS, ...thresholds };
+  const findings = [];
+  const add = (code, severity, start, end, message, evidence) => findings.push({
+    code, severity, start: start ?? null, end: end ?? null, message, evidence,
+    key: `${code}:${start === null || start === undefined ? '' : start.toFixed(2)}-${end === null || end === undefined ? '' : end.toFixed(2)}`,
+  });
+  const expectedFps = Number(expected.fps);
+  if (expectedFps > 0 && Number(info.fps) > 0 && Math.abs(info.fps - expectedFps) > t.fpsTolerance) {
+    add('frame-rate', 'warning', null, null, `The file runs at ${info.fps} fps; the project is set to ${expectedFps} fps.`, `ffmpeg reads ${info.fps} fps on the video stream.`);
+  }
+  for (const black of detected.blacks || []) {
+    if (black.end - black.start < t.blackSeconds) continue;
+    add('black-frames', 'warning', black.start, black.end, `The picture is black from ${range(black.start, black.end)}.`, `blackdetect: ${(black.end - black.start).toFixed(2)} s below the black level.`);
+  }
+  for (const freeze of detected.freezes || []) {
+    if (freeze.end - freeze.start < t.freezeSeconds) continue;
+    if ((detected.blacks || []).some((black) => covers(black, freeze))) continue;
+    add('frozen-frames', 'warning', freeze.start, freeze.end, `The picture does not move from ${range(freeze.start, freeze.end)}.`, `freezedetect: ${(freeze.end - freeze.start).toFixed(2)} s with no change between frames.`);
+  }
+  if (info.hasAudio) {
+    for (const silence of detected.silences || []) {
+      if (silence.end - silence.start < t.silenceSeconds) continue;
+      const whole = Number.isFinite(info.durationSeconds) && silence.start <= 0.05 && silence.end >= info.durationSeconds - 0.1;
+      add('silence', 'warning', silence.start, silence.end, whole ? 'The whole sound track is silent.' : `The sound is silent from ${range(silence.start, silence.end)}.`, `silencedetect: below ${t.silenceDb} dB for ${(silence.end - silence.start).toFixed(2)} s.`);
+    }
+    if (detected.truePeakDb !== null && detected.truePeakDb !== undefined && detected.truePeakDb >= t.peakDb) {
+      add('audio-clipping', 'warning', null, null, `The sound peaks at ${detected.truePeakDb.toFixed(1)} dB and may clip.`, `ebur128 true peak ${detected.truePeakDb.toFixed(1)} dBFS.`);
+    }
+    // No target set (null, undefined, empty) means no loudness check; Number(null) is 0 and must not become a target of 0 LUFS.
+    const wanted = expected.loudnessLufs;
+    const target = wanted === null || wanted === undefined || wanted === '' ? NaN : Number(wanted);
+    if (Number.isFinite(target) && detected.integratedLufs !== null && detected.integratedLufs !== undefined && Math.abs(detected.integratedLufs - target) > t.loudnessToleranceLu) {
+      add('loudness', 'warning', null, null, `The loudness is ${detected.integratedLufs.toFixed(1)} LUFS; the target is ${target} LUFS.`, `ebur128 integrated loudness ${detected.integratedLufs.toFixed(1)} LUFS.`);
+    }
+  }
+  return findings;
+};
+
+const runFfmpeg = (ffmpegPath, args, signal) => new Promise((resolve, reject) => {
+  execFile(ffmpegPath, localOnlyInputs(args), { windowsHide: true, maxBuffer: 64 * MB, signal }, (error, stdout, stderr) => {
+    const text = `${stdout || ''}\n${stderr || ''}`;
+    if (error && (error.name === 'AbortError' || error.code === 'ABORT_ERR')) reject(error);
+    else resolve({ ok: !error, text });
+  });
+});
+
+/**
+ * Reads the finished file with ffmpeg's detectors and returns { findings, skipped, info }. A pass that cannot run (a filter this
+ * ffmpeg lacks, a file it cannot decode) is named in `skipped` and never fails the export. Pass an AbortSignal to cancel.
+ */
+const inspectFinishedFile = async ({ ffmpegPath, outputPath, expected = {}, thresholds = {}, signal, run = runFfmpeg, probe = probeFile }) => {
+  const t = { ...DETECTOR_DEFAULTS, ...thresholds };
+  const info = await probe(ffmpegPath, outputPath);
+  const skipped = [];
+  const detected = { freezes: [], blacks: [], silences: [], integratedLufs: null, truePeakDb: null };
+  const seconds = info.durationSeconds ?? NaN;
+  if (info.hasVideo) {
+    const pass = await run(ffmpegPath, ['-hide_banner', '-nostats', '-i', outputPath, '-an', '-vf', `freezedetect=n=-60dB:d=${t.freezeSeconds},blackdetect=d=${t.blackSeconds}:pix_th=0.1`, '-f', 'null', '-'], signal);
+    if (pass.ok) {
+      const parsed = parseDetectorOutput(pass.text, seconds);
+      Object.assign(detected, { freezes: parsed.freezes, blacks: parsed.blacks });
+    }
+    else skipped.push('The picture could not be checked for frozen or black frames.');
+  }
+  if (info.hasAudio) {
+    const pass = await run(ffmpegPath, ['-hide_banner', '-nostats', '-i', outputPath, '-vn', '-af', `silencedetect=n=${t.silenceDb}dB:d=${t.silenceSeconds},ebur128=peak=true:framelog=quiet`, '-f', 'null', '-'], signal);
+    if (pass.ok) {
+      const parsed = parseDetectorOutput(pass.text, seconds);
+      Object.assign(detected, { silences: parsed.silences, integratedLufs: parsed.integratedLufs, truePeakDb: parsed.truePeakDb });
+    } else skipped.push('The sound could not be checked for silence or loudness.');
+  }
+  return { findings: findDeliveryFindings({ detected, info, expected, thresholds }), skipped, info };
+};
+
+module.exports = { estimateExportBytes, assertRoomForExport, verifyExport, probeFile, parseFrameRate, parseDetectorOutput, findDeliveryFindings, inspectFinishedFile, DETECTOR_DEFAULTS };

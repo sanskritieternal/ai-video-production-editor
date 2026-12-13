@@ -1951,6 +1951,30 @@ const renderDelivery = async (folderPath, project, settings, onProgress) => {
     const warnings = await exportGuard.verifyExport({ ffmpegPath: ffmpegBinaryPath, outputPath: target.resultPath, outputKind: options.outputKind, expectedSeconds, expectAudio });
     if (warnings.length && onProgress) onProgress({ stage: 'check', percent: 100, warnings, note: warnings.join(' '), jobId: options.jobId });
 
+    // Check delivery (plan 97, stage 1): the finished video is read for frozen or black frames, silence, loudness and frame rate.
+    // A finding is a warning only; it never fails or blocks the export, and a cancel (the same sentinel file) just ends the check.
+    if (options.outputKind === 'video') {
+        const checkController = new AbortController();
+        const watcher = sentinelPath ? setInterval(() => { if (fs.existsSync(sentinelPath)) checkController.abort(); }, 300) : null;
+        try {
+            const inspected = await exportGuard.inspectFinishedFile({
+                ffmpegPath: ffmpegBinaryPath,
+                outputPath: target.resultPath,
+                expected: { fps, loudnessLufs: options.audio.enabled ? options.audio.loudnessLufs : null },
+                signal: checkController.signal,
+            });
+            if (onProgress && (inspected.findings.length || inspected.skipped.length)) {
+                const messages = [...inspected.findings.map((finding) => finding.message), ...inspected.skipped];
+                onProgress({ stage: 'check', percent: 100, findings: inspected.findings, skipped: inspected.skipped, note: messages.join(' '), jobId: options.jobId });
+            }
+        } catch {
+            // Cancelled, or the file could not be read again: the export itself is finished and stays as it is.
+        } finally {
+            if (watcher) clearInterval(watcher);
+            if (sentinelPath) await safeUnlink(sentinelPath);
+        }
+    }
+
     return target.resultPath;
 };
 

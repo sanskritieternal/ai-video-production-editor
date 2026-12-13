@@ -36,6 +36,7 @@ import {
 } from './export-pro/deliveryModel';
 import { ffmpegNotes, ffmpegPreflight } from './export-pro/preflight';
 import { finishRun, nextRunnableJob, queueSummary, updateJob, type ExportJob } from './export-pro/exportState';
+import { canCheckDelivery, keepMarksFor, sanitizeFindings, sanitizeSkipped, type DeliveryFinding } from './export-pro/deliveryFindings';
 import { dispatchExportCommand, getExportState, setExportState, subscribeExportState } from './export-pro/exportStore';
 import { projectChanged, resetForProject, titleForFolderName } from './export-pro/projectReset';
 import type { ExportDispatch } from './export-pro/ExportFields';
@@ -61,7 +62,8 @@ interface ExportWorkspaceProps {
 
 const CANCELLED = 'Export cancelled.';
 type ElectronProject = {
-    exportVideo?: (payload: { folderPath: string; project: unknown; settings: unknown }) => Promise<{ ok: boolean; outputPath?: string; error?: string; warnings?: string[] }>;
+    exportVideo?: (payload: { folderPath: string; project: unknown; settings: unknown }) => Promise<{ ok: boolean; outputPath?: string; error?: string; warnings?: string[]; findings?: unknown[]; checkSkipped?: string[] }>;
+    checkDelivery?: (payload: { outputPath: string; fps?: number; loudnessLufs?: number | null }) => Promise<{ ok: boolean; error?: string; findings?: unknown[]; skipped?: string[] }>;
     onExportProgress?: (callback: (progress: Record<string, unknown>) => void) => void;
     removeExportProgressListener?: () => void;
     writeProjectFile?: (payload: { folderPath: string; relativePath: string; data: string; encoding?: 'utf8' | 'base64' }) => Promise<unknown>;
@@ -219,6 +221,10 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
     const currentJobRef = useRef<ExportJob | null>(null);
     /** What the check of the last FFmpeg export found wrong with the file. */
     const exportWarningsRef = useRef<string[]>([]);
+    /** Check delivery: what the file check of the last FFmpeg export found (plan 97). Kept on the finished job. */
+    const exportFindingsRef = useRef<{ findings: DeliveryFinding[]; skipped: string[] } | null>(null);
+    /** The job a manual Check delivery is reading now. */
+    const [checkingJobId, setCheckingJobId] = useState<string | null>(null);
     /** What the player shows during a browser recording when proxy-backed clips play their originals. */
     const [recordingMedia, setRecordingMedia] = useState<RecordingMedia | null>(null);
     const bakeCacheRef = useRef<{ key: string; project: { timelineClips: TimelineClip[]; timelineTracks: TimelineTrack[]; mediaItems: MediaItem[] } } | null>(null);
@@ -441,6 +447,7 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
             });
             if (!result.ok || !result.outputPath) throw new Error(result.error || 'Unknown error.');
             exportWarningsRef.current = result.warnings || [];
+            exportFindingsRef.current = { findings: sanitizeFindings(result.findings), skipped: sanitizeSkipped(result.checkSkipped) };
             return result.outputPath;
         } finally {
             ipc.removeExportProgressListener?.();
@@ -461,6 +468,7 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
             let outputPath: string;
             let detail = '';
             exportWarningsRef.current = [];
+            exportFindingsRef.current = null;
             if (job.kind === 'interchange') {
                 const done = await runInterchange(job);
                 detail = done.detail;
@@ -478,7 +486,9 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
             const warnings = job.kind === 'interchange' ? [] : exportWarningsRef.current;
             exportWarningsRef.current = [];
             if (warnings.length) detail = `Saved, but check the file. ${warnings.join(' ')}`;
-            patchJob(job.id, { status: 'done', progress: 100, detail, outputPath });
+            const checked = exportFindingsRef.current;
+            exportFindingsRef.current = null;
+            patchJob(job.id, { status: 'done', progress: 100, detail, outputPath, ...(checked ? { findings: checked.findings, findingsSkipped: checked.skipped, acceptedFindings: [], checkedAt: Date.now() } : {}) });
             task.complete(warnings.length ? `${detail} (${outputPath})` : `Saved: ${outputPath}`);
             setMessage(warnings.length ? { text: `${detail} ${outputPath}`, tone: 'error' } : { text: `Finished: ${outputPath}`, tone: 'info' });
         } catch (error) {
@@ -547,6 +557,24 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
         if (target === 'overlay') dispatch('export.settings.patch', { section: 'effects', patch: { imageOverlay: { ...fx.imageOverlay, path: file, enabled: true } } });
         else dispatch('export.settings.patch', { section: 'effects', patch: { outputLut: { ...fx.outputLut, path: file, enabled: true } } });
     }, [dispatch]);
+    /** Check delivery on a finished video, also one exported earlier. Reads the file; only warns. Marks of findings that are still there are kept. */
+    const checkDelivery = useCallback(async (job: ExportJob) => {
+        const ipc = electronProject();
+        if (!ipc?.checkDelivery || !canCheckDelivery(job) || !job.outputPath) return;
+        setCheckingJobId(job.id);
+        try {
+            const result = await ipc.checkDelivery({ outputPath: job.outputPath, fps: job.settings.video.fps, loudnessLufs: job.settings.audio.enabled ? (job.settings.audio.loudnessLufs ?? null) : null });
+            if (!result.ok) { setMessage({ text: result.error || 'The check could not run.', tone: 'error' }); return; }
+            const findings = sanitizeFindings(result.findings);
+            const current = getExportState().queue.find((entry) => entry.id === job.id);
+            patchJob(job.id, { findings, findingsSkipped: sanitizeSkipped(result.skipped), acceptedFindings: keepMarksFor(current?.acceptedFindings, findings), checkedAt: Date.now() });
+        } catch (error) {
+            setMessage({ text: error instanceof Error ? error.message : String(error), tone: 'error' });
+        } finally {
+            setCheckingJobId(null);
+        }
+    }, [patchJob]);
+
     const openOutput = useCallback((job: ExportJob) => {
         if (!job.outputPath) return;
         void electronProject()?.openFolder?.({ folderPath: job.kind === 'sequence' ? job.outputPath : dirname(job.outputPath) });
@@ -652,6 +680,8 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
         mediaItems,
         onSeek: seek,
         onOpenOutput: openOutput,
+        onCheckDelivery: checkDelivery,
+        checkingJobId,
     };
     const summary = queueSummary(state.queue);
 

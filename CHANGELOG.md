@@ -4,9 +4,19 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Added
+
+- Check delivery on the Export page (APP-811, plan 97): after an FFmpeg export the finished video is read again for a picture that does not move, a black picture, silence, a sound that may clip, a loudness that misses the target you set, and a frame rate that differs from the project. Each finished video job shows what was found, with the time in the file and the proof, and a way to read an older file again. **Accept** marks a problem as meant; the mark belongs to that one exported file. It only warns and never stops an export. The reading is tested with a real FFmpeg file; the panel itself has not been seen in the desktop app yet (O-253).
+
 ### Changed
 
 - Look (plan 96 leftovers): every page now has exactly one page heading for screen readers (the editors, Nodes, Set Design, Scene Map, 3D Previs, Export and the Script and World steps get a hidden one); Sound's Generate and Voice tab pills use the Sound accent instead of amber; the Loudness target and Dialogue preset lists in Sound have names for screen readers.
+
+### Fixed
+
+- Cost screen (APP-812, plan 98 stage 1): a model with no rate used to be added to the total as 0, so the total looked complete and quietly left it out. It now shows **Not priced**, the totals say **Partial: N lines not priced**, and the printed invoice and the JSON export say the same (`priced`, `unpricedLines`, `partial`). Adding the rate prices the line. Work on this computer (local) is still priced at 0 on purpose. Unit-tested; the screen has not been seen in the desktop app yet.
+- Cost screen (APP-812, plan 98 stage 3): a paid shot video or bulk-queue row that fails or is cancelled is now recorded as an attempt with no known charge, and the total says so (**Partial: N failed or cancelled attempts with no known charge**); it is not counted, because whether a provider bills a failure is not known. Filming a shot and the bulk queue also record which scene, shot, job and try each entry belongs to, only when one call is running alone (parallel calls are left unattributed rather than guessed). Nothing on screen shows the scene yet. Unit-tested; not seen in the desktop app.
+- Cost screen (APP-812, plan 98 stage 4): a **Cost by scene** table lists, for each scene, the paid entries, the retries, the failed attempts, the costliest shot and the cost, marks the highest scene, and keeps everything no tool tagged under **No scene**; it adds up to the same total as the lines above it. It appears once at least one entry has a scene, and the JSON export has the same data (`byScene`). There is no estimate beside it: estimates are not saved anywhere. Unit-tested; not seen in the desktop app.
 
 ## [3.2.259] - 2026-12-13
 

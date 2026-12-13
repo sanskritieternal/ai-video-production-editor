@@ -7,6 +7,7 @@ import { bulkFileName, getBulkQueue, patchBulkRow, resultExtension, type BulkRow
 import { getBulkRoute } from './bulkQueueRoutes.ts';
 import { runLimited } from './scriptFlow.ts';
 import { checkSpend, recordSpend } from './spendGuard.ts';
+import { knownUsageProvider, withUsageTag } from '../utils/usageTracker.ts';
 import { registerRunSignal } from './providerAbort.ts';
 import { beginBatchGuard } from './batchGuard.ts';
 import { classifyFailure, withProviderRetry, type FailureKind } from './providerFailure.ts';
@@ -126,7 +127,14 @@ export const runBulkQueue = async (hooks: BulkRunHooks, options: { ids?: string[
               recordSpend({ provider: row.route });
               patchBulkRow(row.id, { attempts: getBulkQueue().rows.find((entry) => entry.id === row.id)!.attempts + 1 });
             }
-            return generate(row, (message) => { progress = `Row ${row.number}: ${message}`; emit(); });
+            // The ledger entries this try records are claimed for this row afterwards (plan 98 stage 3). The attempt number counts every try of
+            // the row over all runs, so a later run of the same row is a new attempt and never a repeat of an old one.
+            const tryNumber = getBulkQueue().rows.find((entry) => entry.id === row.id)?.attempts ?? attempt;
+            return withUsageTag(
+              { jobId: `bulk:${row.id}`, attempt: tryNumber },
+              () => generate(row, (message) => { progress = `Row ${row.number}: ${message}`; emit(); }),
+              { provider: knownUsageProvider(row.route.split(':')[0]), model: row.route, kind: row.kind, unitLabel: row.kind === 'video' ? 'clip' : 'image' },
+            );
           }, {
             maxAttempts: retries + 1,
             signal: abortSignal,

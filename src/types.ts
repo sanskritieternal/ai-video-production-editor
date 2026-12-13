@@ -2327,6 +2327,17 @@ export type UsageEntry = {
   unitLabel: UsageUnit;
   createdAt: string;
   note?: string;
+  // Identity of one paid job (plan 98, stage 2). All optional: an old project, and every call that does not know them, stays as it was.
+  /** The scene and shot the job was for, when the route that started it knew. */
+  sceneNumber?: number;
+  shot?: number;
+  /** The provider's job id, or the app's own id for the request. With `attempt` it makes one row per job attempt. */
+  jobId?: string;
+  /** 1 for the first try; a retry is a new attempt of the same job and is a row of its own (it may be billed again). */
+  attempt?: number;
+  outcome?: 'succeeded' | 'failed' | 'cancelled';
+  /** Where the cost comes from: the app's own guess (the default) or a charge the provider reported. */
+  basis?: 'estimated' | 'confirmed';
 };
 
 export type UsageLedger = {

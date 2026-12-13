@@ -29,7 +29,8 @@ import { DOP_ENTRY, higgsfieldHostsVideoModel } from '../../services/higgsfieldS
 import { runLocalModel } from '../../services/localModelService';
 import { lockedVoiceFacts } from '../../services/lockedVoiceFacts';
 import { MACHGEN_VIDEO_MODELS, generateVideoWithMachgen } from '../../services/machgenService';
-import { isModelTaskSupported } from '../../services/modelCapabilityRegistry';
+import { findModelCapability, isModelTaskSupported } from '../../services/modelCapabilityRegistry';
+import { knownUsageProvider, withUsageTag } from '../../utils/usageTracker';
 import { applyMusicSourceToEffects, resolveMusicSource, getProjectMusicSources } from '../../services/musicSource';
 import { effectiveAudioPolicy } from '../../services/narrationClipSound';
 import { adaptPromptForModel, lockVideoPrompt, promptStyleGuide } from '../../services/promptStyle';
@@ -1325,6 +1326,8 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
 
             let promptText = shot.filmingContinuityRefinedPrompt?.trim() || originalMotionPrompt;
             let bestAttemptIndex = -1;
+            // One id for this filming run of the shot; each pass of the refine loop is an attempt of it (plan 98 stage 3).
+            const usageJobId = `shot-video:${shotNumber}:${Date.now().toString(36)}`;
             const totalAttempts = shouldAutoRefineFilmingContinuity ? FILMING_CONTINUITY_AUTO_REFINE_MAX_ATTEMPTS : 1;
 
             for (let attempt = 1; attempt <= totalAttempts; attempt += 1) {
@@ -1338,7 +1341,14 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
                     recordSpend({ provider: videoModel });
                 }
                 const ratioAwarePrompt = applyFilmingAspectRatioToPrompt(promptText, shot);
-                const renderedVideo = await renderVideoAttempt(ratioAwarePrompt);
+                // The ledger entries this pass records are claimed for this shot afterwards. With the model on Auto the provider is not known
+                // before the call, so a failed Auto pass leaves no ledger row; the others record it as a failed attempt with no known charge.
+                const usageProvider = videoModel === 'auto' ? undefined : knownUsageProvider(findModelCapability(videoModel)?.provider);
+                const renderedVideo = await withUsageTag(
+                    { sceneNumber: shot.sceneNumber, shot: shot.shot, jobId: usageJobId, attempt },
+                    () => renderVideoAttempt(ratioAwarePrompt),
+                    { provider: usageProvider, model: videoModel, kind: 'video', unitLabel: 'clip' },
+                );
                 const review = await reviewVideoAttempt(renderedVideo.url, ratioAwarePrompt);
                 attemptResults.push({
                     promptText: ratioAwarePrompt,

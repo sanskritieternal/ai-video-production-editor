@@ -69,6 +69,7 @@ contextBridge.exposeInMainWorld('electron', {
     openFolder: (payload) => ipcRenderer.invoke('project:openFolder', payload),
     listSystemFonts: () => ipcRenderer.invoke('project:listSystemFonts'),
     exportVideo: (payload) => ipcRenderer.invoke('project:exportVideo', payload),
+    checkDelivery: (payload) => ipcRenderer.invoke('project:checkDelivery', payload),
     exportStoryboardPdf: (payload) => ipcRenderer.invoke('project:exportStoryboardPdf', payload),
     onExportProgress: (callback) => ipcRenderer.on('export:progress', (_event, value) => callback(value)),
     removeExportProgressListener: () => ipcRenderer.removeAllListeners('export:progress'),

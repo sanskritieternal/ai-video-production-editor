@@ -261,7 +261,8 @@ declare global {
                 }>;
                 openFolder: (payload: { folderPath: string }) => Promise<{ ok: boolean; error: string | null }>;
                 listSystemFonts: () => Promise<{ fonts: string[]; error?: string }>;
-                exportVideo: (payload: { folderPath: string; project: any; settings: any }) => Promise<{ ok: boolean; outputPath?: string; error?: string; warnings?: string[] }>;
+                exportVideo: (payload: { folderPath: string; project: any; settings: any }) => Promise<{ ok: boolean; outputPath?: string; error?: string; warnings?: string[]; findings?: unknown[]; checkSkipped?: string[] }>;
+                checkDelivery: (payload: { outputPath: string; fps?: number; loudnessLufs?: number | null }) => Promise<{ ok: boolean; error?: string; findings?: unknown[]; skipped?: string[] }>;
                 exportStoryboardPdf: (payload: { folderPath?: string | null; defaultFileName?: string; html: string }) => Promise<{ ok: boolean; canceled?: boolean; outputPath?: string; error?: string }>;
                 onExportProgress: (callback: (progress: any) => void) => void;
                 removeExportProgressListener: () => void;

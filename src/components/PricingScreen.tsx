@@ -6,6 +6,7 @@ import { STRIPE_PLANS } from '../config/stripe';
 import { subscriptionService } from '../services/subscriptionService';
 import { printHtml } from '../utils/helpers';
 import { notify } from '../services/appDialogs';
+import { partialNote, summarizeByScene, summarizeUsage } from '../utils/usageCost';
 
 interface PricingScreenProps {
     onSelectPlan: (plan: SubscriptionPlan) => void;
@@ -82,53 +83,15 @@ const PricingScreen: React.FC<PricingScreenProps> = ({
     const fromDisplayCurrency = (displayValue: number) =>
         settings.currency === 'EUR' ? displayValue / fxRate : displayValue;
 
-    const summary = useMemo(() => {
-        const rateByModel = new Map<string, CostRate>();
-        const rateByProvider = new Map<string, CostRate>();
-        settings.rates.forEach((rate) => {
-            if (rate.model) {
-                rateByModel.set(`${rate.provider}:${rate.model}:${rate.kind}`, rate);
-            } else {
-                rateByProvider.set(`${rate.provider}:${rate.kind}`, rate);
-            }
-        });
-        const bucket = new Map<string, { provider: UsageProvider; kind: UsageKind; units: number; unitLabel: string; rate?: CostRate; model?: string }>();
-        entries.forEach((entry) => {
-            const modelKey = entry.model ? `${entry.provider}:${entry.model}:${entry.kind}` : null;
-            const rate = (modelKey && rateByModel.get(modelKey)) || rateByProvider.get(`${entry.provider}:${entry.kind}`);
-            const key = entry.model ? `model:${entry.model}:${entry.kind}` : `${entry.provider}:${entry.kind}`;
-            const existing = bucket.get(key);
-            if (!existing) {
-                bucket.set(key, {
-                    provider: entry.provider,
-                    kind: entry.kind,
-                    units: entry.units,
-                    unitLabel: entry.unitLabel,
-                    rate,
-                    model: entry.model,
-                });
-            } else {
-                existing.units += entry.units;
-            }
-        });
-        const lines = Array.from(bucket.values()).map((line) => {
-            const unitCost = line.rate?.unitCost || 0;
-            const cost = line.units * unitCost;
-            return {
-                ...line,
-                unitCost,
-                cost,
-                label: line.rate?.label || line.model || `${line.provider} ${line.kind}`,
-            };
-        });
-        const usageTotal = lines.reduce((sum, line) => sum + line.cost, 0);
-        return { lines, usageTotal };
-    }, [entries, settings.rates]);
+    // A line with no rate is "Not priced", never 0: the total is then partial and says so (plan 98, stage 1).
+    const summary = useMemo(() => summarizeUsage(entries, settings.rates), [entries, settings.rates]);
+    const partial = partialNote(summary);
+    const byScene = useMemo(() => summarizeByScene(entries, settings.rates), [entries, settings.rates]);
 
     const extraItems = settings.extraLineItems || [];
     const extrasTotal = extraItems.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
     const softwareTotal = settings.includeSoftwareFee ? settings.softwareFee : 0;
-    const grandTotal = summary.usageTotal + extrasTotal + softwareTotal;
+    const grandTotal = summary.pricedTotal + extrasTotal + softwareTotal;
     const canEdit = activeRole === 'director';
     const canSeeDetails = canView || canEdit;
 
@@ -200,8 +163,21 @@ const PricingScreen: React.FC<PricingScreenProps> = ({
                 model: line.model || null,
                 units: line.units,
                 unitLabel: line.unitLabel,
-                unitCost: toDisplayCurrency(line.unitCost),
-                total: toDisplayCurrency(line.cost),
+                priced: line.priced,
+                unitCost: line.unitCost === null ? null : toDisplayCurrency(line.unitCost),
+                total: line.cost === null ? null : toDisplayCurrency(line.cost),
+            })),
+            unpricedLines: summary.unpricedLines,
+            pendingAttempts: summary.pendingAttempts,
+            partial: summary.partial,
+            byScene: byScene.scenes.map((scene) => ({
+                scene: scene.scene,
+                entries: scene.entries,
+                retries: scene.retries,
+                pendingAttempts: scene.pendingAttempts,
+                unpriced: scene.unpriced,
+                cost: toDisplayCurrency(scene.cost),
+                topShot: scene.topShot ? { shot: scene.topShot.shot, cost: toDisplayCurrency(scene.topShot.cost) } : null,
             })),
             extras: extraItems.map((item) => ({ ...item, amount: toDisplayCurrency(Number(item.amount) || 0) })),
             softwareFee: settings.includeSoftwareFee
@@ -242,8 +218,9 @@ const PricingScreen: React.FC<PricingScreenProps> = ({
                 <tbody>
                   ${summary.lines
                 .map((line) => {
-                    const rateLabel = formatCurrency(toDisplayCurrency(line.unitCost), settings.currency);
-                    return `<tr><td>${escapeHtml(line.label)}</td><td>${line.units.toFixed(2)} ${escapeHtml(line.unitLabel)}</td><td>${rateLabel}</td><td>${formatCurrency(toDisplayCurrency(line.cost), settings.currency)}</td></tr>`;
+                    const rateLabel = line.unitCost === null ? 'Not priced' : formatCurrency(toDisplayCurrency(line.unitCost), settings.currency);
+                    const totalLabel = line.cost === null ? '-' : formatCurrency(toDisplayCurrency(line.cost), settings.currency);
+                    return `<tr><td>${escapeHtml(line.label)}</td><td>${line.units.toFixed(2)} ${escapeHtml(line.unitLabel)}</td><td>${rateLabel}</td><td>${totalLabel}</td></tr>`;
                 })
                 .join('')}
                   ${extraItems
@@ -255,6 +232,7 @@ const PricingScreen: React.FC<PricingScreenProps> = ({
                 </tbody>
               </table>
               <p class="total">Total: ${formatCurrency(toDisplayCurrency(grandTotal), settings.currency)}</p>
+              ${partial ? `<p>${escapeHtml(partial)}. The total does not include them.</p>` : ''}
               ${settings.invoiceNotes ? `<p>${escapeHtml(settings.invoiceNotes)}</p>` : ''}
             </body>
           </html>
@@ -414,22 +392,55 @@ const PricingScreen: React.FC<PricingScreenProps> = ({
                                                 <td className="py-2">{line.provider}</td>
                                                 <td className="py-2">{line.model || line.kind}</td>
                                                 <td className="py-2">{line.units.toFixed(2)} {line.unitLabel}</td>
-                                                <td className="py-2">{formatCurrency(toDisplayCurrency(line.unitCost), settings.currency)}</td>
-                                                <td className="py-2 text-right">{formatCurrency(toDisplayCurrency(line.cost), settings.currency)}</td>
+                                                <td className="py-2">{line.unitCost === null ? <span className="text-fg-subtle" title="No rate is set for this model. Add one under Rates; until then it is not in the total.">Not priced</span> : formatCurrency(toDisplayCurrency(line.unitCost), settings.currency)}</td>
+                                                <td className="py-2 text-right">{line.cost === null ? <span className="text-fg-subtle">-</span> : formatCurrency(toDisplayCurrency(line.cost), settings.currency)}</td>
                                             </tr>
                                         ))}
                                     </tbody>
                                 </table>
                             </div>
 
+                            {byScene.tagged ? (
+                                <div className="mt-4 overflow-x-auto" data-automation-id="pricing.byScene">
+                                    <table className="w-full text-xs text-fg-muted">
+                                        <caption className="text-left text-xs uppercase tracking-wider text-fg-subtle pb-2">Cost by scene</caption>
+                                        <thead>
+                                            <tr className="text-fg-subtle">
+                                                <th scope="col" className="text-left pb-2">Scene</th>
+                                                <th scope="col" className="text-left pb-2">Paid</th>
+                                                <th scope="col" className="text-left pb-2">Retries</th>
+                                                <th scope="col" className="text-left pb-2">Failed</th>
+                                                <th scope="col" className="text-left pb-2">Costliest shot</th>
+                                                <th scope="col" className="text-right pb-2">Cost</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {byScene.scenes.map((scene) => (
+                                                <tr key={scene.scene === null ? 'none' : scene.scene} className="border-t border-line" data-automation-id={`pricing.byScene.${scene.scene === null ? 'none' : scene.scene}`}>
+                                                    <td className="py-2">{scene.scene === null ? 'No scene' : `Scene ${scene.scene}`}{byScene.topScene && scene.scene === byScene.topScene.scene ? <span className="ml-2 text-fg-subtle">(highest)</span> : null}</td>
+                                                    <td className="py-2">{scene.entries}</td>
+                                                    <td className="py-2">{scene.retries}</td>
+                                                    <td className="py-2" title="Failed or cancelled attempts. The charge is not known, so they are not in the cost.">{scene.pendingAttempts}</td>
+                                                    <td className="py-2">{scene.topShot ? `Shot ${scene.topShot.shot} · ${formatCurrency(toDisplayCurrency(scene.topShot.cost), settings.currency)}` : '-'}</td>
+                                                    <td className="py-2 text-right">{formatCurrency(toDisplayCurrency(scene.cost), settings.currency)}{scene.unpriced ? <span className="ml-1 text-fg-subtle">+ {scene.unpriced} not priced</span> : null}</td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                    <p className="mt-2 text-[11px] text-fg-subtle">Only filming a shot and the bulk queue record the scene, and only while they run one at a time; parallel runs and other tools are under No scene. Failed attempts are not counted.</p>
+                                </div>
+                            ) : null}
+
                             <div className="mt-4 flex flex-wrap items-center justify-between gap-4 text-sm text-fg" aria-live="polite">
                                 <div>
                                     <div className="text-xs uppercase tracking-wider text-fg-subtle">Usage Total</div>
-                                    <div className="text-lg font-semibold">{formatCurrency(toDisplayCurrency(summary.usageTotal), settings.currency)}</div>
+                                    <div className="text-lg font-semibold">{formatCurrency(toDisplayCurrency(summary.pricedTotal), settings.currency)}</div>
+                                    {partial ? <div className="text-xs text-fg-subtle" data-automation-id="pricing.partial">{partial}</div> : null}
                                 </div>
                                 <div>
                                     <div className="text-xs uppercase tracking-wider text-fg-subtle">Grand Total</div>
                                     <div className="text-lg font-semibold">{formatCurrency(toDisplayCurrency(grandTotal), settings.currency)}</div>
+                                    {partial ? <div className="text-xs text-fg-subtle">{partial}</div> : null}
                                 </div>
                                 <div className="flex gap-2">
                                     <button
