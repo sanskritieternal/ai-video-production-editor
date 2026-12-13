@@ -414,7 +414,7 @@ import FilmingPhase from './FilmingPhase';
 import ScriptPhase from './ScriptPhase';
 import ConceptPhase from './ConceptPhase';
 import type { SceneWallState } from '../../types';
-import { ActionBar } from '../../components/calm/CalmParts';
+import { ActionBar, EmptyState } from '../../components/calm/CalmParts';
 import './pipelineB.css';
 
 export type SceneWallPhaseProps = {
@@ -492,17 +492,15 @@ const SceneWallPhase: React.FC<SceneWallPhaseProps> = ({
                                         Back to Storyboard
                                     </button>
                                 </ActionBar>
-                                <div className="pp-chips">
-                                    <span>Shots: {shotPrompts.length}</span>
-                                    <span>Characters: {sceneWallCharacterRefs.length}</span>
-                                    <span>Environments: {references.filter((ref) => ref.type === 'environment').length}</span>
-                                    <span>Script: {storyBible.script?.trim() ? 'Loaded' : 'Missing'}</span>
+                                <div className="pp-stats" aria-label="What the wall is built from">
+                                    <div className="pp-stat"><div className="pp-stat__label">Shots:</div><div className="pp-stat__value">{shotPrompts.length}</div></div>
+                                    <div className="pp-stat"><div className="pp-stat__label">Characters:</div><div className="pp-stat__value">{sceneWallCharacterRefs.length}</div></div>
+                                    <div className="pp-stat"><div className="pp-stat__label">Environments:</div><div className="pp-stat__value">{references.filter((ref) => ref.type === 'environment').length}</div></div>
+                                    <div className={`pp-stat ${storyBible.script?.trim() ? 'pp-stat--ok' : 'pp-stat--warn'}`}><div className="pp-stat__label">Script:</div><div className="pp-stat__value">{storyBible.script?.trim() ? 'Loaded' : 'Missing'}</div></div>
                                 </div>
 
                                 {!sceneWallEnabled && (
-                                    <div className="pp-note pp-note--warn">
-                                        Scene Wall is optional in Pro mode. Activate it to unlock reel/scene cards, drag-and-drop ordering, and script-context sync.
-                                    </div>
+                                    <EmptyState title="Scene Wall is off" text="Scene Wall is optional in Pro mode. Activate it to unlock reel/scene cards, drag-and-drop ordering, and script-context sync." />
                                 )}
 
                                 {sceneWallEnabled && (

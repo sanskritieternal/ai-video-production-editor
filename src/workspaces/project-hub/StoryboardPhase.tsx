@@ -402,7 +402,7 @@ import { endpointPickerSignature, endpointDurations, endpointFrames, endpointIma
 import { CameraAngleControl } from './CameraAngleControl';
 import { ReferenceCard } from './ReferenceCard';
 import { AspectRatioPicker } from './AspectRatioPicker';
-import { ActionBar } from '../../components/calm/CalmParts';
+import { ActionBar, SplitWithInspector } from '../../components/calm/CalmParts';
 import { PipelineSetup } from './PipelineSetup';
 import { FullResModal } from './FullResModal';
 import { LibraryPickerModal } from './LibraryPickerModal';
@@ -1077,13 +1077,15 @@ const StoryboardPhase: React.FC<StoryboardPhaseProps> = ({
 
                                 {shotPrompts.length > 0 ? (
                                     storyboardVisibleShots.length > 0 ? (
-                                        <div className="shot-page">
-                                            <WindowedGrid items={storyboardVisibleShots} className={`shot-page__grid ${isPortraitAspect(referenceAspectRatio) ? "shot-page__grid--portrait" : ""}`} renderItem={(shot) => (
-                                                    <ShotTile key={shot.shot} shot={shot} label={formatShotLabel(shot)} active={focusedStoryboardShot?.shot === shot.shot} mode="storyboard" aspect={aspectRatioToCss(resolveShotEffectiveAspectRatio(shot))} onSelect={() => setStoryboardFocusShot(shot.shot)} />
-                                                )} />
-                                            <aside className="shot-page__inspector">
-                                            <div className="shot-page__inspector-head">
-                                                <span>{focusedStoryboardShot ? `Shot ${formatShotLabel(focusedStoryboardShot)}` : 'Inspector'}</span>
+                                        <div className="pp-sb">
+                                        <div className="pp-sb__summary" aria-label="Board summary">
+                                            <strong>{storyboardVisibleShots.length} {storyboardVisibleShots.length === 1 ? 'shot' : 'shots'}</strong>
+                                            <span>{storyboardVisibleShots.filter((entry) => Boolean(entry.imageUrl || entry.sketchUrl)).length} with a frame</span>
+                                            <span>{storyboardVisibleShots.filter((entry) => !(entry.imageUrl || entry.sketchUrl)).length} still to make</span>
+                                        </div>
+                                        <SplitWithInspector inspectorTitle={focusedStoryboardShot ? `Shot ${formatShotLabel(focusedStoryboardShot)}` : 'Inspector'} inspector={<>
+                                            <div className="pp-insp-nav">
+                                                <span>{storyboardVisibleShots.findIndex((entry) => entry.shot === focusedStoryboardShot?.shot) + 1 || 0} of {storyboardVisibleShots.length}</span>
                                                 <span className="pk-actions">
                                                     <button type="button" className="edit-icon-btn" aria-label="Previous shot" title="Previous shot" disabled={!focusedStoryboardShot || storyboardVisibleShots.findIndex((entry) => entry.shot === focusedStoryboardShot.shot) <= 0} onClick={() => { const index = storyboardVisibleShots.findIndex((entry) => entry.shot === focusedStoryboardShot?.shot); if (index > 0) setStoryboardFocusShot(storyboardVisibleShots[index - 1].shot); }}>‹</button>
                                                     <button type="button" className="edit-icon-btn" aria-label="Next shot" title="Next shot" disabled={!focusedStoryboardShot || storyboardVisibleShots.findIndex((entry) => entry.shot === focusedStoryboardShot.shot) >= storyboardVisibleShots.length - 1} onClick={() => { const index = storyboardVisibleShots.findIndex((entry) => entry.shot === focusedStoryboardShot?.shot); if (index >= 0 && index < storyboardVisibleShots.length - 1) setStoryboardFocusShot(storyboardVisibleShots[index + 1].shot); }}>›</button>
@@ -2380,7 +2382,11 @@ const StoryboardPhase: React.FC<StoryboardPhaseProps> = ({
                                                     </div>
                                                 );
                                             })(focusedStoryboardShot) : null}
-                                            </aside>
+                                            </>}>
+                                            <WindowedGrid items={storyboardVisibleShots} className={`shot-page__grid ${isPortraitAspect(referenceAspectRatio) ? "shot-page__grid--portrait" : ""}`} renderItem={(shot) => (
+                                                    <ShotTile key={shot.shot} shot={shot} label={formatShotLabel(shot)} active={focusedStoryboardShot?.shot === shot.shot} mode="storyboard" aspect={aspectRatioToCss(resolveShotEffectiveAspectRatio(shot))} onSelect={() => setStoryboardFocusShot(shot.shot)} />
+                                                )} />
+                                        </SplitWithInspector>
                                         </div>
                                     ) : (
                                         <div className="flex flex-col items-center justify-center py-24 text-fg-subtle">
