@@ -25,7 +25,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Tracker rows (APP, GEN) | 30 |
 | Owner list (O-, L-) | 96 |
 | Plans in future-improvements/ | 8 of 79 |
-| Completed or closed tracker rows | 625 (listed at the end) |
+| Completed or closed tracker rows | 629 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -100,7 +100,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | L-04 | Later | AAF and Premiere XML export; FCPXML for several tracks | Premiere XML (xmeml) is built (O-12 asks you to open it in Premiere). FCPXML for several tracks is built, unit-tested o… |
 | L-13 | Later | Upstream features not ported: render cache, proxy toggle, dropped-frame meter, Fusion 3D and depth, Photo editor tools, SAM audio, 3D Previs, other provider rows | Done: dropped-frame meter (APP-351), video-prompt tools UP-007 (APP-359), SAM Audio and Mirelo SFX service and tools UP… |
 | L-14 | Later | Windows code signing, auto-update, macOS microphone entitlement; split the 22,000-line `ProjectHubWorkspace`; remove the unreachable root-level legacy folders; strict TypeScript | Platform and maintainability debt. 2026-12-05: macOS microphone permission added (APP-382). Left: code signing (needs y… |
-| L-15 | Later | The rest of the audit backlog (243 findings) | P2 to P5 items not listed above. 2026-12-05: a batch fixed (APP-371 to 381); next candidates in APP-394 |
+| L-15 | Later | The rest of the audit backlog (243 findings) | P2 to P5 items not listed above. 2026-12-05: a batch fixed (APP-371 to 381); next candidates in APP-394. 2026-12-13: B-… |
 | L-17 | Later | Node Space: link graph nodes to shots, store models as ids, make the Sampler node do something, give Tracker/Stabilize/Inpaint real processing | Bigger redesign of the node data model; typed ports, validation, resume and graph files are done; model ids and shot li… |
 | L-19 | Later | Windowed shot lists (only the visible tiles exist) and a split of `ProjectHubWorkspace.tsx` | Windowed tile grids done and seen live at 5,000 shots (APP-353). 2026-12-05: split out to `project-hub/` (APP-390). 202… |
 | L-20 | Later | Chunked shot requests for very long scripts (C-003, C-004, C-022), splitting `project.json`, memory numbers for large projects, and Release 8 differentiators (previs staging, animatic, AI rough-cut a… | Chunked shot requests built and unit-tested (APP-358). Memory measured 2026-12-05 (APP-383). 2026-12-09: splitting `pro… |
@@ -256,7 +256,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>625 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>629 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -839,6 +839,10 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-761 | Completed | Explainer stickman, chained clips: the ground drifts from pure white in clip 1 to light grey in clips 2 to 4 |
 | APP-780 | Completed | Offline transcripts kept before the repeat checks are not reused, and a clip can be read again |
 | APP-782 | Completed | The arrow in front of Reference in the Guide sidebar showed as garbled characters in the packaged 3.2.255 build |
+| APP-790 | Completed | The emotion-to-camera hint ignored a denied feeling: "she is not afraid" got the fear camera (audit B-007) |
+| APP-791 | Completed | A niche's "Checklist before finishing" was stored and shown in the Library but no AI prompt carried it (audit C-010) |
+| APP-792 | Completed | The app had no skip link for keyboard users (audit A-018) |
+| APP-793 | Completed | The Script Generator checker did not look at camera grammar (audit B-038) |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |
