@@ -8,9 +8,9 @@ const recorder = () => {
   const ctx: Draw2D & { path: number } = {
     fillStyle: '#000000',
     path: 0,
-    fillRect(x, y, w, h) { calls.push({ colour: this.fillStyle, x, y, w, h }); },
+    fillRect(x, y, w, h) { calls.push({ colour: String(this.fillStyle), x, y, w, h }); },
     beginPath() { this.path += 1; },
-    arc(x, y, r) { this.path += 0; calls.push({ arc: [x, y, r], colour: this.fillStyle }); },
+    arc(x, y, r) { this.path += 0; calls.push({ arc: [x, y, r], colour: String(this.fillStyle) }); },
     fill() {},
   };
   return { ctx, calls };

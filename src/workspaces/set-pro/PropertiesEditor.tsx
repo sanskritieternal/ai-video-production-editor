@@ -12,7 +12,7 @@ import { describeCamera, horizontalFovDeg, LENS_PRESETS_MM, SENSOR_PRESETS } fro
 import { findSceneObject, getActiveCamera, type SceneObjectRef } from '../../setdesign/sceneModel.ts';
 import { kelvinToHex } from '../../setdesign/sceneBuilder.ts';
 import { setDesignBus } from '../../setdesign/bus.ts';
-import { DEFAULT_REPEAT, MAX_REPEAT, MIN_REPEAT, TEXTURE_PRESETS, drawTexture, normalizeTexture, secondColour, type TexturePreset } from '../../setdesign/sceneTextures.ts';
+import { DEFAULT_REPEAT, DEFAULT_SURFACE_COLOUR, MAX_REPEAT, MIN_REPEAT, TEXTURE_PRESETS, drawTexture, normalizeTexture, secondColour, type TexturePreset } from '../../setdesign/sceneTextures.ts';
 import { NumberField, ObjectIcon, Panel, Prop, runCommand } from './ui.tsx';
 
 type Tab = 'output' | 'scene' | 'world' | 'object' | 'data' | 'material';
@@ -340,14 +340,14 @@ const MaterialTab: React.FC<{ objectRef: Extract<SceneObjectRef, { kind: 'asset'
           <button type="button" className={`sdx-texture-tile${texture ? '' : ' is-on'}`} title="No pattern" onClick={() => setTexture({ preset: 'none' })} data-automation-id="setdesign-texture-none"><span>None</span></button>
           {TEXTURE_PRESETS.map((preset) => (
             <button key={preset.id} type="button" className={`sdx-texture-tile${texture?.preset === preset.id ? ' is-on' : ''}`} title={preset.hint} onClick={() => setTexture({ preset: preset.id })} style={{ position: 'relative' }} data-automation-id={`setdesign-texture-${preset.id}`}>
-              <TexturePreview preset={preset.id} base={material.color || '#b4b4b8'} color2={texture?.color2} />
+              <TexturePreview preset={preset.id} base={material.color || DEFAULT_SURFACE_COLOUR} color2={texture?.color2} />
               <span style={{ position: 'relative' }}>{preset.label}</span>
             </button>
           ))}
         </div>
         {texture && (
           <>
-            <Prop label="Second color"><input aria-label="Second pattern color" type="color" value={texture.color2 || secondColour(material.color || '#b4b4b8', texture)} onChange={(event) => setTexture({ preset: texture.preset, color2: event.target.value })} style={{ width: '100%', height: 22 }} data-automation-id="setdesign-texture-color2" /></Prop>
+            <Prop label="Second color"><input aria-label="Second pattern color" type="color" value={texture.color2 || secondColour(material.color || DEFAULT_SURFACE_COLOUR, texture)} onChange={(event) => setTexture({ preset: texture.preset, color2: event.target.value })} style={{ width: '100%', height: 22 }} data-automation-id="setdesign-texture-color2" /></Prop>
             <Prop label="Repeat"><NumberField value={texture.repeat ?? DEFAULT_REPEAT} digits={0} step={1} min={MIN_REPEAT} max={MAX_REPEAT} {...edit('Pattern')} onChange={(v) => setTexture({ preset: texture.preset, repeat: Math.round(v) })} automationId="setdesign-texture-repeat" /></Prop>
           </>
         )}

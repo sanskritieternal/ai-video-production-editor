@@ -24,10 +24,12 @@ export const MIN_REPEAT = 1;
 export const MAX_REPEAT = 32;
 export const DEFAULT_REPEAT = 4;
 export const TEXTURE_SIZE = 256;
+/** The grey a mesh has when no colour is set. */
+export const DEFAULT_SURFACE_COLOUR = '#b4b4b8';
 
 /** The part of a 2D canvas context the patterns need. */
 export type Draw2D = {
-  fillStyle: string;
+  fillStyle: string | CanvasGradient | CanvasPattern;
   fillRect: (x: number, y: number, w: number, h: number) => void;
   beginPath: () => void;
   arc: (x: number, y: number, r: number, a0: number, a1: number) => void;
