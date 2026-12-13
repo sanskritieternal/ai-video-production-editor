@@ -25,7 +25,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Tracker rows (APP, GEN) | 30 |
 | Owner list (O-, L-) | 95 |
 | Plans in future-improvements/ | 8 of 79 |
-| Completed or closed tracker rows | 624 (listed at the end) |
+| Completed or closed tracker rows | 625 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -254,7 +254,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>624 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>625 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -836,6 +836,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-760 | Completed | Explainer stickman clips: when the video model says the account has no access (HTTP 403), the page still sends the request for every other… |
 | APP-761 | Completed | Explainer stickman, chained clips: the ground drifts from pure white in clip 1 to light grey in clips 2 to 4 |
 | APP-780 | Completed | Offline transcripts kept before the repeat checks are not reused, and a clip can be read again |
+| APP-782 | Completed | The arrow in front of Reference in the Guide sidebar showed as garbled characters in the packaged 3.2.255 build |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |

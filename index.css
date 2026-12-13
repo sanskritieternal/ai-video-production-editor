@@ -8715,8 +8715,8 @@ body[data-style="vivid"][data-hue] .app-button.app-primary svg { color: inherit;
 .guide-nav__details > summary { cursor: pointer; list-style: none; }
 .guide-nav__details > summary::-webkit-details-marker { display: none; }
 .guide-nav__details > summary h3 { display: inline; margin: 0; font-size: 0.8rem; font-weight: 650; }
-.guide-nav__details > summary h3::before { content: 'B8 a0'; }
-.guide-nav__details[open] > summary h3::before { content: 'BE a0'; }
+.guide-nav__details > summary h3::before { content: '▸'; margin-right: 0.35em; }
+.guide-nav__details[open] > summary h3::before { content: '▾'; margin-right: 0.35em; }
 .guide-nav__details > .guide-nav__group { margin-top: 0.25rem; }
 .guide-sync-controls { display: grid; gap: 0.3rem; justify-items: start; }
 .guide-sync-controls .guide-copy:disabled { opacity: 0.6; cursor: progress; }

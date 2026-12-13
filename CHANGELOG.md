@@ -15,6 +15,7 @@ Checked and not checked: unit-tested only (the cleaning, the request, the limits
 
 ### Fixed
 
+- Guide: the arrow in front of **Reference** in the Guide sidebar showed as garbled characters in the packaged app; it is now a plain arrow (APP-782). A test now fails when `index.css` contains a control character.
 - Plain web browser: calls to fal, Replicate, Runway, xAI and the moodboard web reader no longer go through the third-party service corsproxy.io, which could see your API key (APP-720). In a plain browser they now stop at once and say the provider needs the desktop app; the key goes nowhere except the provider's own address. The desktop app is not changed.
 - Filming: a project drawn in a painted, illustrated or cartoon style (for example "Bright 2D cartoon") is no longer asked for a photoreal clip (APP-731, plan 52). The video prompt now names the art style at its start and its end, carries the looks of the shot's characters and place from Concept, and leaves out photo words (photorealistic, cinematic, lens, bokeh, film grain) and the lens preset. The motion-prompt writer is told the style too. Projects with a photographic style get the same prompts as before.
 - Filming: the line asking the model to keep the look of the reference pictures says "characters" instead of "people", and is left out when no picture is sent with the clip.
