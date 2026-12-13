@@ -8,6 +8,7 @@ import { createNode } from './compModel.ts';
 import { uniqueNodeName } from './compModelExt.ts';
 import type { FxStack } from '../../fx/types.ts';
 import { CLASS_PARAM, type CompNodeClass } from './nodeClass.ts';
+import { NK_TOOL_ENTRIES, type NkToolEntry } from './nk/registry.ts';
 
 export type FxKind = 'grade' | 'blur' | 'any';
 
@@ -34,11 +35,13 @@ export type ToolDef = {
   fx?: FxKind;
   /** Mask tools attach to a merge's mask input instead of the main pipe. */
   mask?: boolean;
+  /** Float (nk) node category for menus (Image, Color, Merge, …). */
+  category?: string;
 };
 
 const tool = (def: ToolDef) => def;
 
-/** Fusion-page tool set (names follow the Fusion vocabulary, descriptions German). */
+/** Fusion-page tool set (names follow the Fusion vocabulary, descriptions in English). */
 export const FUSION_TOOLS: ToolDef[] = [
   tool({ id: 'Background', label: 'Background', short: 'Bg', nameBase: 'Background', type: 'solid', cls: 'solid', keywords: ['color', 'surface', 'solid', 'background'], description: 'Color background' }),
   tool({ id: 'TextPlus', label: 'Text+', short: 'Txt+', nameBase: 'Text', type: 'text', cls: 'text', keywords: ['text', 'titel', 'title', 'schrift'], description: 'Text generator' }),
@@ -53,20 +56,46 @@ export const FUSION_TOOLS: ToolDef[] = [
   tool({ id: 'MediaOut', label: 'MediaOut', short: 'MO', nameBase: 'MediaOut', type: 'output', cls: 'output', keywords: ['saver', 'output', 'write'], description: 'Composition output' }),
 ];
 
-/** Nuke-view node classes (Nuke vocabulary; Grade = colour page primary grade). */
-export const NUKE_TOOLS: ToolDef[] = [
+/** Float (nk) classes as tools: one compModel type, the class in params.op. */
+const nkTool = (entry: NkToolEntry): ToolDef => ({
+  id: entry.id,
+  label: entry.label,
+  short: entry.id === 'Merge2' ? 'M' : entry.id === 'Grade' ? 'G' : entry.id === 'Blur' ? 'B' : entry.id === 'Transform' ? 'T' : entry.label.slice(0, 4),
+  nameBase: entry.op === 'Merge2' ? 'Merge' : entry.op,
+  type: 'nk',
+  cls: 'nk',
+  keywords: [...entry.keywords, entry.cat.toLowerCase(), 'nuke', 'float'],
+  description: entry.description,
+  params: entry.params as CompNode['params'],
+  category: entry.cat,
+});
+
+export const NK_TOOLS: ToolDef[] = NK_TOOL_ENTRIES.map(nkTool);
+
+/** Classes that win ties in the Tab menu (Nuke muscle memory: gr → Grade, m → Merge). */
+const NK_FIRST = ['Grade', 'Merge2', 'Blur', 'Transform', 'Shuffle', 'Copy', 'Premult', 'Unpremult', 'ColorCorrect', 'Keyer', 'Defocus', 'Dilate', 'Crop', 'Reformat', 'Lens'];
+
+/** Legacy layer/GPU classes of the Nuke view (8-bit canvas pipeline). */
+const NUKE_LEGACY_TOOLS: ToolDef[] = [
   tool({ id: 'Read', label: 'Read', short: 'R', nameBase: 'Read', type: 'media', cls: 'media', keywords: ['loader', 'mediain', 'clip', 'footage', 'media'], description: 'Read media' }),
-  tool({ id: 'Constant', label: 'Constant', short: 'Const', nameBase: 'Constant', type: 'solid', cls: 'solid', keywords: ['solid', 'background', 'color'], description: 'Constant color' }),
+  tool({ id: 'ConstantLayer', label: 'Constant (Layer)', short: 'Const', nameBase: 'Constant', type: 'solid', cls: 'solid', keywords: ['solid', 'background', 'color'], description: 'Constant color' }),
   tool({ id: 'Text', label: 'Text', short: 'Txt', nameBase: 'Text', type: 'text', cls: 'text', keywords: ['titel', 'title', 'schrift'], description: 'Text' }),
-  tool({ id: 'Merge', label: 'Merge', short: 'M', nameBase: 'Merge', type: 'merge', cls: 'merge', keywords: ['over', 'composite', 'plus', 'screen', 'mix'], description: 'A over B' }),
-  tool({ id: 'Transform', label: 'Transform', short: 'T', nameBase: 'Transform', type: 'transform', cls: 'transform', keywords: ['translate', 'scale', 'rotate', 'position'], description: 'Transform' }),
-  tool({ id: 'Grade', label: 'Grade', short: 'G', nameBase: 'Grade', type: 'fx', cls: 'grade', keywords: ['color', 'lift', 'gamma', 'gain', 'primary'], description: 'Color correction (GPU)', fx: 'grade', params: { [CLASS_PARAM]: 'grade' } }),
-  tool({ id: 'Blur', label: 'Blur', short: 'B', nameBase: 'Blur', type: 'fx', cls: 'blur', keywords: ['blur', 'defocus', 'gaussian', 'soft'], description: 'Blur (GPU)', fx: 'blur', params: { [CLASS_PARAM]: 'blur' } }),
-  tool({ id: 'Radial', label: 'Radial', short: 'Rad', nameBase: 'Radial', type: 'mask', cls: 'mask', keywords: ['roto', 'mask', 'ellipse', 'maske', 'kreis'], description: 'Elliptical mask', params: { shape: 'ellipse' }, mask: true }),
-  tool({ id: 'Rectangle', label: 'Rectangle', short: 'Rect', nameBase: 'Rectangle', type: 'mask', cls: 'mask', keywords: ['roto', 'mask', 'maske', 'box'], description: 'Rectangular mask', params: { shape: 'rectangle', w: 0.6, h: 0.4 }, mask: true }),
+  tool({ id: 'Merge', label: 'Merge (Layer)', short: 'ML', nameBase: 'Merge', type: 'merge', cls: 'merge', keywords: ['over', 'composite', 'layer', 'blend mode'], description: 'Layer merge (8 bit, blend modes)' }),
+  tool({ id: 'TransformLayer', label: 'Transform (Layer)', short: 'TL', nameBase: 'Transform', type: 'transform', cls: 'transform', keywords: ['translate', 'scale', 'rotate', 'position', 'layer'], description: 'Layer transform (8 bit)' }),
+  tool({ id: 'GradeGPU', label: 'Grade (GPU)', short: 'GG', nameBase: 'GradeGPU', type: 'fx', cls: 'grade', keywords: ['color', 'primary', 'color page'], description: 'Color page primary grade (GPU)', fx: 'grade', params: { [CLASS_PARAM]: 'grade' } }),
+  tool({ id: 'BlurGPU', label: 'Blur (GPU)', short: 'BG', nameBase: 'BlurGPU', type: 'fx', cls: 'blur', keywords: ['blur', 'gpu', 'soft'], description: 'Blur (GPU)', fx: 'blur', params: { [CLASS_PARAM]: 'blur' } }),
+  tool({ id: 'RotoRadial', label: 'Roto Radial', short: 'O', nameBase: 'Roto', type: 'mask', cls: 'mask', keywords: ['roto', 'mask', 'ellipse', 'maske', 'kreis'], description: 'Elliptical mask', params: { shape: 'ellipse' }, mask: true }),
+  tool({ id: 'RotoRectangle', label: 'Roto Rectangle', short: 'RR', nameBase: 'Roto', type: 'mask', cls: 'mask', keywords: ['roto', 'mask', 'maske', 'box'], description: 'Rectangular mask', params: { shape: 'rectangle', w: 0.6, h: 0.4 }, mask: true }),
   tool({ id: 'OFX', label: 'GPU Effect', short: 'FX', nameBase: 'Effect', type: 'fx', cls: 'fx', keywords: ['ofx', 'plugin', 'effect', 'effekt', 'Buckswood Post Plugins', 'lens', 'film'], description: 'Any GPU effect', fx: 'any' }),
   tool({ id: 'Dot', label: 'Dot', short: '.', nameBase: 'Dot', type: 'fx', cls: 'dot', keywords: ['route', 'elbow', 'punkt', 'umleiten'], description: 'Routing point', params: { [CLASS_PARAM]: 'dot' } }),
   tool({ id: 'Write', label: 'Write', short: 'W', nameBase: 'Write', type: 'output', cls: 'output', keywords: ['output', 'saver', 'mediaout', 'render'], description: 'Composition output' }),
+];
+
+/** Nuke-view node classes: Read/Write and 3D from the layer pipeline, everything else as float (nk) nodes. */
+export const NUKE_TOOLS: ToolDef[] = [
+  ...NK_FIRST.map((id) => NK_TOOLS.find((def) => def.id === id)!).filter(Boolean),
+  ...NUKE_LEGACY_TOOLS,
+  ...NK_TOOLS.filter((def) => !NK_FIRST.includes(def.id)),
 ];
 
 /** Builds the node for a tool. Output tools return null (one output per comp). */

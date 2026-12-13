@@ -15,6 +15,7 @@ import { selectableFx } from '../fusion-shared/compFx';
 import { createFxInstance, getFxDefinition, resolveParams } from '../../fx/registry';
 import type { FxInstance, FxParamDef } from '../../fx/types';
 import { blendToNukeOp, nukeOpToBlend, NUKE_OPERATIONS } from '../fusion-nuke/nukeModel';
+import NkParams from './NkParams';
 
 export type ParamEditorProps = {
   comp: Composition;
@@ -358,7 +359,8 @@ const ParamEditor: React.FC<ParamEditorProps> = ({ comp, node, time, mediaItems,
           <FxStackEditor node={node} onNodeChange={onNodeChange} automationId={id} />
         </div>
       )}
-      {cls === 'dot' && <p className="pe-hint">Dot – routing point with no parameters.</p>}
+      {cls === 'dot' && <p className="pe-hint">Dot - routing point with no parameters.</p>}
+      {node.type === 'nk' && <NkParams node={node} time={time} onNodeChange={onNodeChange} onTimeChange={onTimeChange} automationId={automationId} />}
       {node.type === 'output' && <CompSettings comp={comp} onCompChange={onCompChange} automationId={id} />}
     </div>
   );

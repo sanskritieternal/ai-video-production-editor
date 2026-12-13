@@ -11,6 +11,7 @@ Use this page to combine several pictures or clips into one shot. The bottom bar
 - Duplicate or delete compositions, and undo or redo changes.
 - Open **Tools** for Node Studio, Merge, Keyer, Relight, Pose & Replace, Reframe and Kling Bridge.
 - Send the result back to your media with **Render → Media**.
+- In the **Nuke** view, press **Tab** to add one of about 99 float nodes (Grade, Merge, Keyer, Blur, Lens looks and more). They work in 32-bit float, so bright values above white are kept between nodes. The viewer has exposure and gamma sliders, a clipping warning and a pixel readout. The **Learn** tab has nine exercises that check your graph.
 
 ## Steps
 1. Press **New composition from clip** (it needs a suitable clip), or **Empty composition**.

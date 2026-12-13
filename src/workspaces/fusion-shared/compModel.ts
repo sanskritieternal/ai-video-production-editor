@@ -15,7 +15,7 @@ export type CompParamValue = number | string | boolean;
 export type CompEasing = 'linear' | 'ease-in' | 'ease-out' | 'ease-in-out' | 'hold';
 export type CompKeyframe = { time: number; value: number; easing?: CompEasing };
 
-export type CompNodeType = 'media' | 'solid' | 'text' | 'transform' | 'merge' | 'fx' | 'mask' | 'output';
+export type CompNodeType = 'media' | 'solid' | 'text' | 'transform' | 'merge' | 'fx' | 'mask' | 'output' | 'nk';
 
 export type CompBlendMode = 'normal' | 'screen' | 'multiply' | 'overlay' | 'soft-light' | 'add' | 'lighten' | 'darken' | 'difference';
 
@@ -64,6 +64,7 @@ export const NODE_PORTS: Record<CompNodeType, string[]> = {
   fx: ['input'],
   mask: ['input'],
   output: ['input'],
+  nk: ['input', 'a', 'mask'],
 };
 
 /** Default params per node type (layer transform lives on the layer's merge/transform). */
@@ -76,6 +77,7 @@ export const NODE_DEFAULTS: Record<CompNodeType, Record<string, CompParamValue>>
   fx: {},
   mask: { shape: 'ellipse', cx: 0.5, cy: 0.5, w: 0.5, h: 0.5, feather: 0.05, invert: false },
   output: {},
+  nk: { op: 'Grade' },
 };
 
 let counter = 0;
