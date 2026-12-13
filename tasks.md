@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 46 |
-| Owner list (O-, L-) | 101 |
+| Tracker rows (APP, GEN) | 40 |
+| Owner list (O-, L-) | 102 |
 | Plans in future-improvements/ | 8 of 79 |
-| Completed or closed tracker rows | 629 (listed at the end) |
+| Completed or closed tracker rows | 635 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -50,19 +50,13 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-718 | App | Suggestion | Upstream 3D: agentic 3D builder, 3D Previs (storyboard to animated 3D, Mixamo), Set Design animation, MAGI-2 | Pending | Done 2026-12-10 (3.2.247): 3D Previs page and the free 3D libraries (models and HDRI). Libraries use the app's own request bridge, not upstream's separate down… |
 | APP-781 | App | Improvement | A calmer look and one sidebar, built page by page from the 54 design mockups | Pending | Stages 1 to 9 built on branch claude/plan96-redesign-mockups (2026-12-13), unit-tested and typechecked, not yet seen in the desktop app; stage 10 done 2026-12-… |
 | APP-794 | App | Bug | Frame-accurate editing breaks outside 24 fps: the timeline TimecodeField, Trim deltas and MCP timeline tools use a constant 24 (review 01 / HIGH) | Pending | — |
-| APP-795 | App | Bug | A failed export changes the last good publishing package (review 02 / HIGH) | Pending | — |
-| APP-796 | App | Bug | A successful re-export keeps obsolete deliverables (review 03 / HIGH) | Pending | — |
-| APP-797 | App | Bug | A replacement video appears uploaded (review 04 / HIGH) | Pending | — |
-| APP-798 | App | Bug | A ready caption can exceed its limit: readiness counts the description only (review 05 / MEDIUM) | Pending | — |
 | APP-799 | App | Issue | Five FX test suites read unrelated bytes on Node 24 (review 06 / MEDIUM) | Pending | — |
 | APP-800 | App | Issue | Old entry points and broken relative links cause maintenance errors (review 07 / MEDIUM) | Pending | — |
-| APP-801 | App | Bug | Package instructions can name a nonexistent file: the readme names café.mp4 while the file is copied as caf_.mp4 (review 08 / MEDIUM) | Pending | — |
 | APP-802 | App | Bug | Two lighting choices (Cinematic Warm, Fantasy / Ethereal) share one preview picture (review 10 / LOW) | Pending | — |
 | APP-803 | App | Improvement | Review snapshots duplicate large files: layout-playful-review.html and layout-white-scroll-review.html are identical, 43,536,966 bytes each (review 11 / LOW) | Pending | — |
 | APP-804 | App | Bug | Bold Hindi captions extend outside their background box in a Linux render test (review 12 / HIGH) | Pending | — |
 | APP-805 | App | Issue | ProRes colour metadata is lost on FFmpeg 7.1.5 (review 13 / MEDIUM) | Pending | — |
 | APP-806 | App | Issue | Caption sweep test loses its colour signal (review 14 / MEDIUM) | Pending | — |
-| APP-807 | App | Improvement | Delivery review: file list, final caption, measured duration, missing facts and changes since last export in the publishing panel (review roadmap 01) | Pending | — |
 | APP-808 | App | Improvement | Edit and recovery diagnostic: one offline command over a tiny synthetic colour-bar and click-track project (review roadmap 02) | Pending | — |
 | APP-809 | App | Improvement | Model evidence and cost history in the existing model status controls (review roadmap 03) | Pending | — |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
@@ -187,6 +181,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-226 | Open | APP-713 float nodes: merge the branch, look at the Nuke view, and decide on 3D/depth | 1) Merge worktree-agent-a0d10148e76191fa6 (not pushed, no PR). 2) In the desktop app open Composite, Nuke view, press T… |
 | L-30 | Later | Engineering review of 2026-12-13 (v3.2.254): which of its findings to take first, and the transcript-quality item | The review (review.pdf, 14 findings, 5 high) is now tracker rows APP-794 to APP-809. Its own ids APP-781 to 797 clashed… |
 | O-227 | Open | 3.2.256 was superseded by 3.2.257 and never released; the QA copy still holds my 3.2.256 build | On 2026-12-13 I built 3.2.256 (the first build with the guide sync, APP-735, and the arrow fix, APP-782): full suite 55… |
+| O-228 | Open | Publishing batch (APP-795 to 798, 801, 807): look at it in the running editor and confirm two choices | 1) Branch claude/batch1-publishing-delivery (not pushed, no PR): in the desktop app open a saved project, Publishing st… |
 
 ## 3. Plans in future-improvements/
 
@@ -276,7 +271,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>629 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>635 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -863,6 +858,12 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-791 | Completed | A niche's "Checklist before finishing" was stored and shown in the Library but no AI prompt carried it (audit C-010) |
 | APP-792 | Completed | The app had no skip link for keyboard users (audit A-018) |
 | APP-793 | Completed | The Script Generator checker did not look at camera grammar (audit B-038) |
+| APP-795 | Completed | A failed export changes the last good publishing package (review 02 / HIGH) |
+| APP-796 | Completed | A successful re-export keeps obsolete deliverables (review 03 / HIGH) |
+| APP-797 | Completed | A replacement video appears uploaded (review 04 / HIGH) |
+| APP-798 | Completed | A ready caption can exceed its limit: readiness counts the description only (review 05 / MEDIUM) |
+| APP-801 | Completed | Package instructions can name a nonexistent file: the readme names café.mp4 while the file is copied as caf_.mp4 (review 08 / MEDIUM) |
+| APP-807 | Completed | Delivery review: file list, final caption, measured duration, missing facts and changes since last export in the publishing panel (review r… |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |
