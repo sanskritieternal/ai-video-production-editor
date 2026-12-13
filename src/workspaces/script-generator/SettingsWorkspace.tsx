@@ -6,6 +6,8 @@ import CheckFolderCard from './CheckFolderCard';
 import { AiRouteCard, StorageCard } from './SettingsAiStorage';
 import { getScriptGenStore, notifyLibraryChanged, useLibrary } from './useLibrary';
 import { StatusLine } from './StatusLine';
+import { ActionBar } from '../../components/calm/CalmParts';
+import '../generatorsCalm.css';
 
 const ScriptGeneratorSettingsWorkspace: React.FC = () => {
   const library = useLibrary();
@@ -52,12 +54,7 @@ const ScriptGeneratorSettingsWorkspace: React.FC = () => {
   const b = read?.bundle;
   return (
     <div className="sg-page">
-      <header className="sg-page__head">
-        <div>
-          <h1>Generator settings</h1>
-          <p className="sg-hint">The Library lives in the app, on this computer. The old generator folder is read once, here; after that you edit in the Library and the folder is not read again.</p>
-        </div>
-      </header>
+      <ActionBar title="Generator settings" hint="The Library lives in the app, on this computer. The old generator folder is read once, here; after that you edit in the Library and the folder is not read again." />
       <div className="sg-page__body sg-settings">
         <AiRouteCard library={library} />
 

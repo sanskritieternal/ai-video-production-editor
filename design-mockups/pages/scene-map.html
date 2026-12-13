@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><title>Scene Map</title>
+<link rel="stylesheet" href="../kit.css">
+<style>
+.st{margin:-20px -28px 0;height:calc(100vh - 56px);display:flex;flex-direction:column;overflow:hidden;background:var(--bg)}
+.st-bar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:7px 14px;background:var(--surface);border-bottom:1px solid var(--line);position:relative}
+.st-bar .sp{margin-left:auto}
+.view{flex:1;min-height:0;display:flex;flex-direction:column}
+.cols{flex:1;min-height:0;display:grid;grid-template-columns:230px minmax(0,1fr) 320px}
+.pane{background:var(--surface);overflow:auto;min-height:0;min-width:0}.pane.l{border-right:1px solid var(--line)}.pane.r{border-left:1px solid var(--line)}
+.ph{position:sticky;top:0;z-index:3;background:var(--surface);padding:9px 12px;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:center}
+.pb{padding:10px 12px}.sub{margin:12px 0 6px}
+.hide{display:none !important}
+.scene-tabs{display:flex;gap:2px;align-items:center;padding:6px 14px 0;background:var(--surface);border-bottom:1px solid var(--line)}
+.scene-tabs .t{padding:7px 14px;border:1px solid transparent;border-bottom:0;border-radius:var(--r1) var(--r1) 0 0;cursor:pointer;color:var(--fg2);font-weight:500}.scene-tabs .t.on{background:var(--bg);border-color:var(--line);color:var(--acc);font-weight:600}
+.scene-tabs .add{color:var(--acc);cursor:pointer;padding:7px 12px}
+.tb{display:flex;gap:4px;align-items:center;flex-wrap:wrap;padding:6px 12px;background:var(--surface);border-bottom:1px solid var(--line);position:relative}
+.tb .b{border:1px solid var(--line2);background:var(--surface);border-radius:var(--r1);padding:4px 9px;cursor:pointer;font-size:13px;white-space:nowrap}.tb .b:hover{background:var(--sunken)}.tb .b.on{background:var(--acc-soft);border-color:var(--acc);color:var(--acc)}.tb .b[disabled]{opacity:.45;cursor:not-allowed}
+.tb .b.p{background:var(--acc);color:var(--acc-fg);border-color:var(--acc);font-weight:600}
+.tb .sep{width:1px;height:20px;background:var(--line2);margin:0 4px}
+.menu{position:absolute;top:40px;z-index:30;background:var(--surface);border:1px solid var(--line2);border-radius:var(--r1);box-shadow:var(--sh);padding:4px;display:none;max-height:360px;overflow:auto}.menu.on{display:block}
+.menu .mi{display:block;width:100%;text-align:left;border:0;background:transparent;border-radius:6px;padding:6px 10px;cursor:pointer}.menu .mi:hover{background:var(--sunken)}.menu .mi small{display:block;color:var(--fg3);font-size:11px}
+.menu.lib{width:300px}.menu.lib.on{display:grid;grid-template-columns:1fr 1fr;gap:2px}.lib .mi{display:flex;gap:8px;align-items:center}
+.sw{width:14px;height:10px;border-radius:2px;display:inline-block;flex:none}
+.canvas{position:relative;background:var(--sunken);overflow:hidden;min-width:0;min-height:0}
+.canvas svg{position:absolute;inset:0;width:100%;height:100%}
+.hud{position:absolute;left:10px;bottom:10px;display:flex;gap:6px}.hud span{background:var(--surface);border:1px solid var(--line2);border-radius:99px;padding:2px 10px;font-size:11px;color:var(--fg2)}
+.hint{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:var(--fg);color:var(--bg);border-radius:var(--r1);padding:4px 12px;font-size:12px}
+.emptycard{position:absolute;inset:0;display:grid;place-items:center;background:var(--sunken)}.emptycard .card{max-width:420px;text-align:center}
+.tile{border:1px solid var(--line);background:var(--surface);border-radius:var(--r1);padding:7px 8px;cursor:pointer;font-size:12px;display:flex;gap:8px;align-items:center}.tile:hover,.tile.on{border-color:var(--acc);background:var(--acc-soft)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.kv{display:grid;grid-template-columns:96px 1fr;gap:6px 10px;align-items:center;font-size:13px}.kv .k{color:var(--fg3);font-size:12px}
+.bot{height:230px;flex:none;border-top:1px solid var(--line);background:var(--surface);display:flex;flex-direction:column}
+.bot .bb{flex:1;overflow:auto}
+.tl{display:grid;grid-template-columns:150px minmax(0,1fr)}.tl .nm{padding:5px 10px;border-bottom:1px solid var(--line);font-size:12px;display:flex;gap:6px;align-items:center}.tl .ln{position:relative;border-bottom:1px solid var(--line);height:28px}.tl .ln i{position:absolute;top:8px;width:10px;height:10px;transform:rotate(45deg);background:var(--acc)}.tl .ln u{position:absolute;top:12px;height:3px;background:var(--acc);opacity:.4;text-decoration:none}
+.ruler{height:22px;border-bottom:1px solid var(--line);position:relative;font-size:10px;color:var(--fg3)}.ruler span{position:absolute;top:4px;border-left:1px solid var(--line2);padding-left:3px;height:18px}
+.playhead{position:absolute;top:0;bottom:0;width:2px;background:var(--bad)}
+.viewfinder{aspect-ratio:16/9;border-radius:var(--r1);background:linear-gradient(#bcd9f2,#e6d9b8 58%,#9a8a6a);position:relative;overflow:hidden;border:1px solid var(--line2)}
+.viewfinder i{position:absolute;bottom:14%;width:9%;height:44%;border-radius:40% 40% 8% 8%}
+.blk3d{position:relative;flex:1;background:linear-gradient(#232338,#14141f);overflow:hidden;color:var(--rail-fg)}
+.blk3d .fl{position:absolute;left:-20%;right:-20%;bottom:-8%;height:70%;transform:perspective(700px) rotateX(62deg);transform-origin:50% 100%;background-image:linear-gradient(#ffffff22 1px,transparent 1px),linear-gradient(90deg,#ffffff22 1px,transparent 1px);background-size:44px 44px}
+.blk3d .bx{position:absolute;border-radius:4px;display:grid;place-items:center;font-size:11px;color:#fff}
+table.tbl td,table.tbl th{padding:6px 8px;font-size:12px}
+.sel-row td{background:var(--acc-soft) !important}
+input[type=color]{padding:0;height:30px}
+@media(max-width:1280px){.cols,.cols[style]{grid-template-columns:190px minmax(0,1fr) 250px !important}.hud{flex-wrap:wrap;justify-content:center}.hud span{white-space:nowrap}}
+</style></head>
+<body class="page">
+<div id="app"></div>
+<template id="page">
+<!-- Template: D (studio/editor). Scene tabs + three views (Camera plan, 2D plan, 3D blockout); canvas full-bleed. -->
+<div class="st">
+ <div class="scene-tabs" id="stabs"><span class="t on">1 · Pond market stall</span><span class="t">2 · Jar on the shelf</span><span class="t">3 · Fen's tower</span><span class="t">4 · Night at the pond</span><span class="add" id="addScene">+ New Scene</span>
+  <span style="margin-left:auto;padding-bottom:6px" class="row"><span class="t-label">View</span>
+   <span class="seg toolbar-segmented" id="vseg" role="radiogroup" aria-label="View"><button data-v="plan" class="on" role="radio" data-testid="scene-map-view-plan">Camera plan</button><button data-v="map" role="radio">2D plan</button><button data-v="d3" role="radio">3D blockout</button></span></span>
+ </div>
+
+ <!-- ===== CAMERA PLAN ===== -->
+ <div class="view" id="v-plan">
+  <div class="tb" role="toolbar" aria-label="Camera Plan" id="ptb">
+   <button class="b on" data-tool="Select" title="Select (V)">⌖ Select</button><button class="b" data-tool="Hand" title="Hand (H)">✋ Hand</button><button class="b" data-tool="Wall" title="Wall (W)">▥ Wall</button>
+   <button class="b" data-menu="mLib">▢ Object ▾</button>
+   <button class="b" data-tool="Character" title="Character (F)">☺ Character</button><button class="b" data-tool="Camera" title="Camera (C)">🎥 Camera</button>
+   <span class="sep"></span>
+   <button class="b" title="Undo (⌘Z)">↶</button><button class="b" title="Redo (⇧⌘Z)" disabled>↷</button><button class="b" title="Duplicate (⌘D)">⧉</button><button class="b" title="Delete (Del)">🗑</button>
+   <span class="sep"></span>
+   <button class="b on tg" data-tg="cones" title="View Cones">👁</button><button class="b on tg" data-tg="paths" title="Motion Paths">↝</button><button class="b on tg" data-tg="grid" title="Grid">▦</button><button class="b on tg" data-tg="labels" title="Labels">🏷</button><button class="b tg" data-tg="frames" title="Storyboard Frames in Plan">▭</button>
+   <button class="b" title="Show All (0)">⛶</button>
+   <span class="sep"></span>
+   <button class="b" data-menu="mTpl">Template ▾</button>
+   <button class="b" title="Import elements from the classic overview">⇩ From Overview</button>
+   <label class="b" title="Floor plan drawing as background">🖼 Background<input type="file" accept="image/*" hidden></label>
+   <button class="b" title="Freeze current state">❄</button>
+   <span style="flex:1"></span>
+   <button class="b" id="play">▶ 0.0 s</button>
+   <button class="b" id="emptyBtn" title="Preview the empty state">Empty state</button>
+   <button class="b p" data-menu="mExp">⇩ Export ▾</button>
+   <div class="menu lib" id="mLib" style="left:330px"></div>
+   <div class="menu" id="mTpl" style="left:620px;width:320px">
+    <button class="mi">Two-person dialogue<small>Two characters facing each other, a master plus two over-the-shoulder shots, and a 180° line.</small></button>
+    <button class="mi">Walk &amp; Talk<small>Two characters walk side by side while the camera tracks backward in front of them.</small></button>
+    <button class="mi">Three at a table<small>Three characters around a table, with a master and three singles.</small></button>
+    <button class="mi">Interview<small>One person, a medium-close A camera, and a long side-angle B camera.</small></button></div>
+   <div class="menu" id="mExp" style="right:14px;width:260px">
+    <button class="mi">PDF<small>Floor plan, shot list, and storyboard</small></button><button class="mi">PNG<small>Floor plan as image</small></button><button class="mi">SVG<small>Floor plan as vector graphic</small></button><button class="mi">Excel<small>Shot list</small></button><button class="mi">CSV<small>Shot list</small></button><button class="mi">JSON<small>Complete scene</small></button></div>
+  </div>
+  <div class="cols">
+   <aside class="pane l">
+    <div class="ph"><b class="t-section">Set elements</b></div>
+    <div class="pb"><div class="tiles" id="pal"></div>
+     <div class="t-over sub">Cast</div>
+     <div class="tile" style="margin-bottom:4px" onclick="pick('Mira')"><span class="sw" style="background:#f76b15;width:10px;height:10px;border-radius:50%"></span><span style="flex:1">Mira</span><span class="badge acc">im Plan</span></div>
+     <div class="tile" style="margin-bottom:4px" onclick="pick('Pip')"><span class="sw" style="background:#3a86ff;width:10px;height:10px;border-radius:50%"></span><span style="flex:1">Pip</span><span class="badge acc">im Plan</span></div>
+     <div class="tile" style="margin-bottom:4px"><span class="sw" style="background:#2d6a4f;width:10px;height:10px;border-radius:50%"></span><span style="flex:1">Fen</span></div>
+     <div class="t-small">Empty state: "No characters in the project. Place one freely with Character (F)." Click a name to place; "im Plan" marks a placed one.</div>
+    </div>
+   </aside>
+   <div class="canvas" id="pcan">
+    <svg viewBox="0 0 800 520" preserveAspectRatio="xMidYMid meet" id="plansvg">
+     <defs><pattern id="gp" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" style="fill:none;stroke:var(--line2);stroke-width:1"/></pattern></defs>
+     <rect id="gridR" width="800" height="520" fill="url(#gp)"/>
+     <g id="room"><rect x="120" y="80" width="560" height="360" style="fill:var(--surface);stroke:var(--fg2);stroke-width:6" data-sel="room"/><rect x="560" y="76" width="90" height="8" style="fill:var(--bg);stroke:none"/></g>
+     <g data-sel="el" id="elStall"><rect x="270" y="130" width="160" height="50" rx="3" style="fill:#a47551;stroke:var(--fg2)"/><text id="lb1" x="350" y="160" text-anchor="middle" style="font-size:12px;fill:#fff" class="lab">Jar stall counter</text></g>
+     <g data-sel="el"><rect x="500" y="300" width="60" height="60" rx="3" style="fill:#c8a165;stroke:var(--fg2)"/><text x="530" y="335" text-anchor="middle" style="font-size:11px;fill:#fff" class="lab">Crates</text></g>
+     <g class="paths"><path d="M240 330 C300 300 330 260 360 240" style="fill:none;stroke:var(--acc);stroke-width:2;stroke-dasharray:6 4"/></g>
+     <g class="cones"><path d="M180 400 L340 300 L300 360 Z" style="fill:var(--acc);opacity:.18"/><path d="M620 380 L420 260 L470 330 Z" style="fill:var(--warn);opacity:.18"/></g>
+     <g data-sel="chr" id="chrMira"><circle cx="360" cy="240" r="16" style="fill:#f76b15;stroke:#fff;stroke-width:3"/><text x="360" y="218" text-anchor="middle" class="lab" style="font-size:12px;fill:var(--fg)">Mira</text></g>
+     <g data-sel="chr"><circle cx="420" cy="280" r="16" style="fill:#3a86ff;stroke:#fff;stroke-width:3"/><text x="420" y="316" text-anchor="middle" class="lab" style="font-size:12px;fill:var(--fg)">Pip</text></g>
+     <g data-sel="cam" id="camA"><path d="M170 410 l20 -30 l20 30 z" style="fill:#e5484d;stroke:#fff;stroke-width:2"/><text x="190" y="436" text-anchor="middle" class="lab" style="font-size:11px;fill:var(--fg)">A</text></g>
+     <g data-sel="cam"><path d="M610 390 l20 -30 l20 30 z" style="fill:#e5a548;stroke:#fff;stroke-width:2"/><text x="630" y="416" text-anchor="middle" class="lab" style="font-size:11px;fill:var(--fg)">B</text></g>
+     <g class="frames" style="display:none"><rect x="120" y="445" width="64" height="36" rx="3" style="fill:var(--info-soft);stroke:var(--info)"/><rect x="190" y="445" width="64" height="36" rx="3" style="fill:var(--info-soft);stroke:var(--info)"/></g>
+    </svg>
+    <div class="hint" id="hint" style="display:none"></div>
+    <div class="emptycard hide" id="emptyCard"><div class="card"><b class="t-section">Camera Plan</b><p class="t-muted">Draw the floor plan, place characters and cameras, and key movement over time. The shot list is created automatically, and the same set appears in 3D Set Design.</p>
+     <div class="row" style="justify-content:center"><button class="btn primary" onclick="el('emptyCard').classList.add('hide')">Create Room</button><button class="btn" onclick="el('emptyCard').classList.add('hide')">Example: Two-Person Dialogue</button><button class="btn" onclick="el('emptyCard').classList.add('hide')">Import from Overview</button></div></div></div>
+    <div class="hud"><span id="hcoord">Wheel: Zoom · Space: Play</span><span>62 px/m</span><span>4 shots · 2 cameras</span></div>
+   </div>
+   <aside class="pane r">
+    <div class="ph"><b class="t-section">Inspector</b><span class="badge neutral" id="selBadge" style="margin-left:auto">Mira</span></div>
+    <div class="pb">
+     <div class="t-over">Viewfinder · Camera A</div>
+     <div class="viewfinder" style="margin-top:6px"><i style="left:38%;background:#f76b15"></i><i style="left:52%;background:#3a86ff;height:36%"></i></div>
+     <div class="row" style="justify-content:space-between;margin:6px 0 4px"><span class="t-small">35 mm · 54.4° · 1.60 m</span><span class="row"><button class="btn sm">Set active</button><button class="btn sm" title="Save the viewfinder image as the shot’s storyboard frame">Save frame</button></span></div>
+     <div class="t-small">Empty state: "No camera yet. Place one with Camera (C)."</div>
+     <div data-sp="chr"><details class="acc" open><summary>Figure</summary><div class="in kv"><span class="k">Name</span><input type="text" value="Mira"><span class="k">Cast</span><select><option>Mira</option><option>– none –</option></select><span class="k">Position x / z</span><span class="row"><input type="number" value="3.2" style="width:46%"><input type="number" value="1.4" style="width:46%"></span><span class="k">Facing</span><input type="number" value="150"><span class="k">Height</span><input type="number" value="1.1"><span class="k">Posture</span><select><option>standing</option><option>sitting</option><option>lying</option></select><span class="k">Color</span><input type="color" value="#f76b15"><span class="k">180° Line</span><select><option>— none —</option><option>to Pip</option></select></div></details></div>
+     <div data-sp="cam" class="hide"><details class="acc" open><summary>Camera</summary><div class="in kv"><span class="k">Name</span><input type="text" value="A"><span class="k">Focal length</span><input type="number" value="35"><span class="k">Sensor</span><select><option>Super 35</option></select><span class="k">Position x / z</span><span class="row"><input type="number" value="0.5" style="width:46%"><input type="number" value="4.1" style="width:46%"></span><span class="k">Height</span><input type="number" value="1.6"><span class="k">Pan</span><input type="number" value="20"><span class="k">Tilt</span><input type="number" value="0"><span class="k">Follows</span><select><option>– nobody –</option><option>Mira</option></select></div></details></div>
+     <div data-sp="el" class="hide"><details class="acc" open><summary>Table</summary><div class="in kv"><span class="k">Label</span><input type="text" value="Jar stall counter"><span class="k">Position x / z</span><span class="row"><input type="number" value="2.4" style="width:46%"><input type="number" value="-1.1" style="width:46%"></span><span class="k">Width / Depth</span><span class="row"><input type="number" value="1.6" style="width:46%"><input type="number" value="0.9" style="width:46%"></span><span class="k">Height</span><input type="number" value="0.75"><span class="k">Rotation</span><input type="number" value="0"><span class="k">Color</span><input type="color" value="#a47551"></div></details></div>
+     <div data-sp="room" class="hide"><details class="acc" open><summary>Scene</summary><div class="in kv"><span class="k">Duration</span><input type="number" value="12"><span class="k">Aspect ratio</span><select><option>16:9</option><option>2.39:1</option><option>9:16</option><option>1:1</option></select><span class="k">Plan scale</span><input type="number" value="1"><span class="k">Opacity</span><input type="number" value="0.5"></div><button class="btn sm danger" style="margin-top:6px">Remove background</button></details>
+      <div class="t-over sub">Snapshots</div><div class="row"><span class="t-small">Frozen 14:05</span><button class="btn sm">Restore</button></div></div>
+     <details class="acc" open><summary>Motion <span class="meta">Mira · 2 keys</span></summary><div class="in kv"><span class="k">Key interpolation</span><select><option>smooth</option><option>linear</option><option>hold</option></select><span class="k">Marker Time</span><input type="number" value="4.0"></div><div class="row" style="margin-top:6px"><button class="btn sm" title="Delete key">Delete key</button><button class="btn sm">Remove motion</button></div></details>
+     <details class="acc"><summary>Keyboard</summary><div class="in t-small">V Select · W Wall · F Character · C Camera · K Save Position · R Rotate · L Aim Camera · S Shot Version · Arrow keys nudge · , . Previous/next key · Space Play</div></details>
+    </div>
+   </aside>
+  </div>
+  <div class="bot">
+   <div class="tabs" id="btabs"><span class="tab on" data-b="tl">Blocking timeline</span><span class="tab" data-b="sl">Shot List (4)</span></div>
+   <div class="bb">
+    <div id="b-tl">
+     <div class="row" style="padding:6px 12px"><button class="btn sm" title="Previous key (,)">⏮</button><button class="btn sm">▶</button><button class="btn sm" title="Next key (.)">⏭</button><span style="font-variant-numeric:tabular-nums">0.00 / 12.0 s</span><select style="width:80px"><option>0.25×</option><option>0.5×</option><option selected>1×</option><option>2×</option></select><span class="t-small">Select an object, place the playhead, and drag. Save Position (K) adds a key.</span></div>
+     <div class="tl"><div><div class="ruler"></div><div class="nm"><span class="sw" style="background:#f76b15"></span>Mira</div><div class="nm"><span class="sw" style="background:#3a86ff"></span>Pip</div><div class="nm"><span class="sw" style="background:#e5484d"></span>Camera A</div></div>
+      <div style="position:relative"><div class="ruler"><span style="left:0">0s</span><span style="left:20%">3s</span><span style="left:40%">6s</span><span style="left:60%">9s</span><span style="left:80%">12s</span></div>
+       <div class="ln"><u style="left:10%;width:30%"></u><i style="left:10%"></i><i style="left:40%"></i></div><div class="ln"><i style="left:5%"></i></div><div class="ln"><u style="left:30%;width:40%"></u><i style="left:30%"></i><i style="left:70%"></i></div><div class="playhead" style="left:0"></div></div></div>
+    </div>
+    <div id="b-sl" class="hide">
+     <div class="row" style="padding:6px 12px"><span class="t-small">Shots follow the cameras in the plan.</span><button class="btn sm" style="margin-left:auto">Send all to storyboard</button></div>
+     <table class="tbl"><thead><tr><th>#</th><th>Frame</th><th>Shot</th><th>Size</th><th>mm</th><th>Movement</th><th>Characters</th><th>Time</th><th style="width:26%">Description</th><th>Storyboard</th><th></th></tr></thead><tbody>
+      <tr class="sel-row"><td><button class="btn sm" title="Shoot earlier" disabled>▲</button><button class="btn sm" title="Shoot later">▼</button></td><td><div class="thumb" style="width:60px;padding:2px"><div class="im"></div></div></td><td>1A<div class="t-small" style="color:var(--bad)"></div></td><td><select><option>Wide shot (auto)</option><option>Close-up</option></select></td><td>35</td><td><select><option>Static (auto)</option><option>Push in</option></select></td><td>Mira, Pip</td><td>0.0–4.0</td><td><input type="text" value="Mira spots the jar"></td><td><select><option>– link –</option><option>Shot 2 (Mira finds the jar)</option></select></td><td><button class="btn sm" title="Detach shot so it remains if the camera is deleted">⛓</button><button class="btn sm" title="Delete shot">🗑</button></td></tr>
+      <tr><td><button class="btn sm">▲</button><button class="btn sm">▼</button></td><td><div class="thumb" style="width:60px;padding:2px"><div class="im" style="background:linear-gradient(135deg,#f0a35e,#8f3b3b)"></div></div></td><td>1B<div class="t-small" style="color:var(--bad)">Axis crossing</div></td><td><select><option>Close-up (auto)</option></select></td><td>85</td><td><select><option>Static (auto)</option></select></td><td>Pip</td><td>4.0–8.0</td><td><input type="text" value="Pip reacts"></td><td><select><option>– link –</option></select></td><td><button class="btn sm">⛓</button><button class="btn sm">🗑</button></td></tr>
+     </tbody></table>
+    </div>
+   </div>
+  </div>
+ </div>
+
+ <!-- ===== 2D PLAN (overview) ===== -->
+ <div class="view hide" id="v-map">
+  <div class="cols" style="grid-template-columns:250px minmax(0,1fr) 300px">
+   <aside class="pane l"><div class="ph"><b class="t-section">Elements</b></div><div class="pb">
+    <div class="t-over">Add Elements</div><div class="tiles" style="margin-top:6px"><div class="tile">☺ Character</div><div class="tile">▣ Prop</div><div class="tile">🎥 Camera</div><div class="tile">💡 Light</div><div class="tile">🌳 Environment</div><div class="tile">▭ Area</div></div>
+    <div class="t-small" style="margin-top:4px">Drag a tile onto the plan or click to add.</div>
+    <div class="t-over sub">Characters</div><div class="tile" style="margin-bottom:4px">Mira the fox girl</div><div class="tile" style="margin-bottom:4px">Pip the otter boy</div><div class="tile" style="margin-bottom:4px">Fen the heron</div>
+    <div class="t-over sub">Props</div><div class="tile" style="margin-bottom:4px">The jar</div>
+    <div class="t-over sub">Environments</div><div class="tile">Pond market</div>
+   </div></aside>
+   <div class="canvas"><svg viewBox="0 0 800 520" preserveAspectRatio="xMidYMid meet"><defs><pattern id="gp2" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" style="fill:none;stroke:var(--line2);stroke-width:1"/></pattern></defs><rect width="800" height="520" fill="url(#gp2)"/>
+    <rect x="80" y="70" width="640" height="360" rx="6" style="fill:var(--info-soft);stroke:var(--info);stroke-dasharray:6 4"/><text x="100" y="95" style="font-size:12px;fill:var(--info)">Pond market (area)</text>
+    <circle cx="300" cy="250" r="18" style="fill:#f76b15"/><text x="300" y="285" text-anchor="middle" style="font-size:12px;fill:var(--fg)">Mira</text>
+    <circle cx="380" cy="270" r="18" style="fill:#3a86ff"/><text x="380" y="305" text-anchor="middle" style="font-size:12px;fill:var(--fg)">Pip</text>
+    <rect x="470" y="200" width="46" height="46" rx="4" style="fill:var(--ok);stroke:var(--acc);stroke-width:3"/><text x="493" y="262" text-anchor="middle" style="font-size:12px;fill:var(--fg)">Jar</text></svg>
+    <div class="hud"><span class="zoom-indicator">100%</span><span>grid 1 m</span></div></div>
+   <aside class="pane r"><div class="ph"><b class="t-section">Properties</b></div><div class="pb">
+    <div class="t-small" style="margin-bottom:8px">With nothing selected: "Select an element to edit its properties". Selected: Jar</div>
+    <div class="kv"><span class="k">Label</span><input type="text" value="Jar"><span class="k">Position</span><span class="row"><label class="t-small" style="width:46%">Position X<input type="number" aria-label="Position X" value="12" style="width:100%"></label><label class="t-small" style="width:46%">Position Y<input type="number" aria-label="Position Y" value="7" style="width:100%"></label></span><span class="k">Size</span><span class="row"><input type="number" value="1" style="width:46%"><input type="number" value="1" style="width:46%"></span><span class="k">Rotation</span><input type="number" value="0"><span class="k">Color</span><input type="color" value="#12805c"></div>
+    <div class="t-over sub">Linked Shots</div><div class="row" style="gap:5px"><span class="chip on">Shot 2</span><span class="chip">Shot 3</span><span class="chip on">Shot 5</span><span class="chip">Shot 8</span></div>
+    <button class="btn danger" style="margin-top:14px;width:100%">Delete Element</button>
+   </div></aside>
+  </div>
+ </div>
+
+ <!-- ===== 3D BLOCKOUT ===== -->
+ <div class="view hide" id="v-d3">
+  <div class="blk3d"><div class="fl"></div>
+   <div class="bx" style="left:30%;top:42%;width:240px;height:70px;background:#6d597a">Market wall</div>
+   <div class="bx" style="left:38%;top:58%;width:130px;height:40px;background:#a47551">Stall</div>
+   <div class="bx" style="left:49%;top:46%;width:30px;height:84px;background:#f76b15">Mira</div>
+   <div class="bx" style="left:56%;top:50%;width:30px;height:70px;background:#3a86ff">Pip</div>
+   <div class="hud"><span>3D blockout of this scene (SceneMap3DView): orbit with the mouse, placed elements as boxes</span></div></div>
+ </div>
+</div>
+
+<details class="acc" style="margin:20px 28px"><summary>Coverage notes</summary><div class="in t-muted">
+ <p><b>Inventory section:</b> 03 SCENE_MAP, plus the real ScenePlanEditor and ScenePlanPanels code (toolbar, menus, inspector, bottom panel).</p>
+ <ul>
+  <li><b>Scene tabs</b> with "+ New Scene" (adds a tab) and the View segmented control (Camera plan / 2D plan / 3D blockout). In the real page the default is 2D plan, and Camera plan only appears when the host passes the set-design hook; the mockup opens on Camera plan.</li>
+  <li><b>Camera plan toolbar</b>: Select, Hand, Wall, Object ▾ (22 element types), Character, Camera, Undo, Redo, Duplicate, Delete, five view toggles, Show All, Template ▾ (4 templates), From Overview, Background upload, Freeze, Play, Export ▾ (PDF, PNG, SVG, Excel, CSV, JSON; the one primary button). Empty state card is behind the "Empty state" button. Tools show their hint on the canvas.</li>
+  <li><b>Left</b>: Set elements, Cast with "im Plan" badge. <b>Right</b>: Viewfinder, then the inspector for the selected thing (click a character, camera, table or the room): Figure, Camera, element, Scene (with background and snapshots), Motion, Keyboard. <b>Bottom</b>: Blocking timeline and Shot List (all columns, Send all to storyboard, axis-crossing warning).</li>
+  <li><b>Gap pass 2:</b> the 2D plan Properties now name both position fields, "Position X" and "Position Y".</li>
+  <li><b>2D plan</b>: Elements palette, project groups, grid canvas, zoom indicator, Properties with Linked Shots and Delete Element.</li>
+  <li><b>Not covered:</b> the 3D blockout view has no control inventory (only that it exists); the mockup shows a stand-in picture. The two-way link to Set Design is named in the empty-state text only. Exact PLAN_LIBRARY dimensions appear only as tooltips in the real list.</li>
+  <li><b>Simple:</b> page hidden. <b>Standard / Pro:</b> identical.</li>
+ </ul></div></details>
+</template>
+<script>window.PAGE={slug:'scene-map',title:'Scene Map',crumb:'Create'}</script>
+<script src="../shell.js"></script>
+<script>
+(function(){
+ var $=function(s,r){return (r||document).querySelector(s)},$$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+ window.el=function(i){return document.getElementById(i)};
+ var LIB=[['Door','#b08d57'],['Window','#8ecae6'],['Table','#a47551'],['Chair','#7f5539'],['Sofa','#6d597a'],['Bed','#b5838d'],['Desk','#8d6e63'],['Counter','#795548'],['Shelf','#8b6f47'],['Cabinet','#6f5b4b'],['Screen','#37474f'],['Floor Lamp','#e9c46a'],['Plant','#52b788'],['Tree','#2d6a4f'],['Car','#457b9d'],['Stairs','#a8a29e'],['Column','#bdbdbd'],['Rug','#c9ada7'],['Bathtub','#e0e0e0'],['Box','#c8a165'],['Spotlight','#ffd166'],['Camera Track','#adb5bd']];
+ el('mLib').innerHTML=LIB.map(function(l){return '<button class="mi" data-el="'+l[0]+'"><span class="sw" style="background:'+l[1]+'"></span>'+l[0]+'</button>'}).join('');
+ el('pal').innerHTML=[['Wall','#9aa0a6']].concat(LIB).map(function(l){return '<div class="tile" data-el="'+l[0]+'"><span class="sw" style="background:'+l[1]+'"></span>'+l[0]+'</div>'}).join('');
+ function hint(t){var h=el('hint');if(!t){h.style.display='none';return}h.textContent=t;h.style.display=''}
+ var HINTS={Wall:'Click to set the wall start (Shift = without grid)',Character:'Click to place a character',Camera:'Click to place a camera; it points toward the nearest character'};
+ $$('#ptb [data-tool]').forEach(function(b){b.addEventListener('click',function(){$$('#ptb [data-tool]').forEach(function(x){x.classList.toggle('on',x===b)});hint(HINTS[b.dataset.tool])})});
+ $$('[data-el]').forEach(function(b){b.addEventListener('click',function(){$$('#ptb [data-tool]').forEach(function(x){x.classList.remove('on')});hint('Click to place: '+b.dataset.el);$$('.menu').forEach(function(m){m.classList.remove('on')})})});
+ window.pick=function(n){hint('Click to place a character: '+n)};
+ $$('[data-menu]').forEach(function(b){b.addEventListener('click',function(e){e.stopPropagation();var m=el(b.dataset.menu),was=m.classList.contains('on');$$('.menu').forEach(function(x){x.classList.remove('on')});if(!was)m.classList.add('on')})});
+ document.addEventListener('click',function(e){if(!e.target.closest('.menu'))$$('.menu').forEach(function(x){x.classList.remove('on')})});
+ $$('#ptb .tg').forEach(function(b){b.addEventListener('click',function(){b.classList.toggle('on');var on=b.classList.contains('on'),k=b.dataset.tg;
+  if(k==='cones')$('.cones').style.display=on?'':'none';if(k==='paths')$('.paths').style.display=on?'':'none';if(k==='grid')el('gridR').style.display=on?'':'none';if(k==='frames')$('.frames').style.display=on?'':'none';
+  if(k==='labels')$$('.lab').forEach(function(t){t.style.display=on?'':'none'})})});
+ el('emptyBtn').addEventListener('click',function(){el('emptyCard').classList.toggle('hide')});
+ var playing=false,t=0,iv;el('play').addEventListener('click',function(){playing=!playing;this.textContent=(playing?'⏸ ':'▶ ')+t.toFixed(1)+' s';clearInterval(iv);if(playing)iv=setInterval(function(){t=(t+0.2)%12;el('play').textContent='⏸ '+t.toFixed(1)+' s';$('.playhead').style.left=(t/12*100)+'%'},200)});
+ $$('[data-sel]').forEach(function(g){g.style.cursor='pointer';g.addEventListener('click',function(e){e.stopPropagation();var k=g.dataset.sel;$$('[data-sp]').forEach(function(p){p.classList.toggle('hide',p.dataset.sp!==k)});
+  var n=$('text',g);el('selBadge').textContent=k==='room'?'Scene':(n?n.textContent:k)})});
+ el('plansvg').addEventListener('mousemove',function(e){var r=this.getBoundingClientRect();el('hcoord').textContent='x '+((e.clientX-r.left)/r.width*13).toFixed(2)+' · z '+((e.clientY-r.top)/r.height*8.5).toFixed(2)+' m'});
+ el('plansvg').addEventListener('mouseleave',function(){el('hcoord').textContent='Wheel: Zoom · Space: Play'});
+ $$('#btabs .tab').forEach(function(b){b.addEventListener('click',function(){$$('#btabs .tab').forEach(function(x){x.classList.toggle('on',x===b)});el('b-tl').classList.toggle('hide',b.dataset.b!=='tl');el('b-sl').classList.toggle('hide',b.dataset.b!=='sl')})});
+ $$('#vseg button').forEach(function(b){b.addEventListener('click',function(){$$('#vseg button').forEach(function(x){x.classList.toggle('on',x===b)});['plan','map','d3'].forEach(function(v){el('v-'+v).classList.toggle('hide',v!==b.dataset.v)})})});
+ var sc=$$('#stabs .t');sc.forEach(function(s){s.addEventListener('click',function(){$$('#stabs .t').forEach(function(x){x.classList.toggle('on',x===s)})})});
+ el('addScene').addEventListener('click',function(){var s=document.createElement('span');s.className='t';s.textContent=($$('#stabs .t').length+1)+' · New scene';s.addEventListener('click',function(){$$('#stabs .t').forEach(function(x){x.classList.toggle('on',x===s)})});this.parentNode.insertBefore(s,this)});
+})();
+</script>
+</body></html>

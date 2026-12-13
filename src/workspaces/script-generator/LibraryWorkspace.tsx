@@ -9,6 +9,8 @@ import StylesTab from './StylesTab';
 import { setCurrentRunId } from './currentRun';
 import { useLibrary } from './useLibrary';
 import { StatusLine } from './StatusLine';
+import { ActionBar } from '../../components/calm/CalmParts';
+import '../generatorsCalm.css';
 import { REIMPORT_KINDS, type ReimportKind } from '../../scriptgen/folderReimport.ts';
 
 type TabKey = 'niches' | 'structures' | 'styles' | 'presets' | 'music' | 'extras';
@@ -30,11 +32,7 @@ const ScriptGeneratorLibraryWorkspace: React.FC<{ onOpenWizard?: () => void }> =
   const empty = library.loaded && library.niches.length + library.structures.length + library.styles.length + library.extras.length === 0;
   return (
     <div className="sg-page">
-      <header className="sg-page__head">
-        <div>
-          <h1>Script Generator Library</h1>
-          <p className="sg-hint">The rules the generator works from. Everything here is kept in the app on this computer; nothing is read from files while you work.</p>
-        </div>
+      <ActionBar title="Script Generator Library" hint="The rules the generator works from. Everything here is kept in the app on this computer; nothing is read from files while you work.">
         <div className="sg-tabs" role="tablist" aria-label="Library">
           {tabs.map((entry) => (
             <button key={entry.key} type="button" role="tab" aria-selected={tab === entry.key} className={`sg-tab ${tab === entry.key ? 'is-active' : ''}`} onClick={() => { setTab(entry.key); setImportOpen(false); }}>
@@ -43,7 +41,7 @@ const ScriptGeneratorLibraryWorkspace: React.FC<{ onOpenWizard?: () => void }> =
           ))}
         </div>
         {importKind && <button type="button" className="app-button app-secondary" aria-expanded={importOpen} onClick={() => setImportOpen((open) => !open)}>Import from D:</button>}
-      </header>
+      </ActionBar>
       {library.error && <p className="sg-warning" role="alert">The Library could not be read: {library.error}</p>}
       {empty && <p className="sg-notice" role="status">The Library is empty. Use <strong>Generator settings</strong> to import the old generator folder once, or add items here by hand.</p>}
       <div className="sg-page__body">

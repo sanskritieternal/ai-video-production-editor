@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><title>Set Design</title>
+<link rel="stylesheet" href="../kit.css">
+<style>
+.st{margin:-20px -28px 0;height:calc(100vh - 56px);display:flex;flex-direction:column;overflow:hidden;background:var(--bg)}
+.st-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 14px;background:var(--surface);border-bottom:1px solid var(--line)}
+.st-bar .sp{margin-left:auto}
+.st-body{flex:1;min-height:0;display:grid;grid-template-columns:292px minmax(0,1fr) 330px}
+.st-body.nol{grid-template-columns:minmax(0,1fr) 330px}
+.st-body.max{grid-template-columns:minmax(0,1fr)}
+.st-pane{background:var(--surface);overflow:auto;min-height:0;min-width:0}
+.st-pane.l{border-right:1px solid var(--line)}.st-pane.r{border-left:1px solid var(--line)}
+.st-pane .pb{padding:10px 12px}
+.ph{position:sticky;top:0;z-index:3;background:var(--surface);padding:9px 12px;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:center}
+.sub{margin:14px 0 6px}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.tiles.two{grid-template-columns:repeat(2,1fr)}
+.tile{border:1px solid var(--line);background:var(--surface);border-radius:var(--r1);padding:8px 4px;text-align:center;cursor:pointer;font-size:12px}.tile:hover{border-color:var(--acc);background:var(--acc-soft)}.tile i{display:block;font-style:normal;font-size:18px}
+.cams .row2{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:var(--r1);padding:6px 10px;margin-bottom:4px;cursor:pointer}.row2.sel{border-color:var(--acc);background:var(--acc-soft)}.row2 .sp{margin-left:auto}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.kv{display:grid;grid-template-columns:100px 1fr;gap:6px 10px;align-items:center;font-size:13px}.kv .k{color:var(--fg3);font-size:12px}
+/* viewport */
+.mid{display:flex;flex-direction:column;min-width:0;min-height:0}
+.vh{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 10px;background:var(--surface);border-bottom:1px solid var(--line);position:relative}
+.vh .menu{padding:3px 9px;border-radius:6px;cursor:pointer;color:var(--fg2)}.vh .menu:hover{background:var(--sunken)}
+.pop{position:absolute;top:36px;z-index:20;background:var(--surface);border:1px solid var(--line2);border-radius:var(--r1);box-shadow:var(--sh);padding:8px 12px;display:none;min-width:200px}.pop.on{display:block}.pop label{display:flex;gap:8px;align-items:center;padding:3px 0;font-size:13px}
+.vp{position:relative;flex:1;min-height:0;overflow:hidden;background:linear-gradient(#232338,#14141f 58%,#1a1a2c);color:var(--rail-fg)}
+.vp .floor{position:absolute;left:-30%;right:-30%;bottom:-6%;height:62%;transform:perspective(600px) rotateX(62deg);transform-origin:50% 100%;background-image:linear-gradient(#ffffff22 1px,transparent 1px),linear-gradient(90deg,#ffffff22 1px,transparent 1px);background-size:44px 44px}
+.vp.wire .floor{background-image:linear-gradient(#8b83ff66 1px,transparent 1px),linear-gradient(90deg,#8b83ff66 1px,transparent 1px)}
+.obj{position:absolute;border-radius:6px;cursor:pointer;display:grid;place-items:center;font-size:11px;color:#fff;border:2px solid transparent}
+.obj.sel{border-color:#ffb020;box-shadow:0 0 0 2px #ffb02055}
+.vp.wire .obj{background:transparent !important;border:1px solid #8b83ff;color:#8b83ff}
+.vp.mat .obj,.vp.ren .obj{box-shadow:inset -8px -8px 16px #0006}
+.vp.ren .obj{filter:saturate(1.15)}
+.vp .cam3d{position:absolute;left:62%;top:20%;color:#9fe3ff;font-size:22px;cursor:pointer}
+.vp .sun{position:absolute;left:12%;top:12%;font-size:24px;color:#ffd166}
+.frame{position:absolute;left:14%;right:14%;top:12%;bottom:18%;border:1px solid #ffffff55;pointer-events:none}
+.frame.thirds{background-image:linear-gradient(90deg,transparent 33%,#ffffff33 33%,#ffffff33 33.3%,transparent 33.3%,transparent 66.6%,#ffffff33 66.6%,#ffffff33 66.9%,transparent 66.9%),linear-gradient(transparent 33%,#ffffff33 33%,#ffffff33 33.3%,transparent 33.3%,transparent 66.6%,#ffffff33 66.6%,#ffffff33 66.9%,transparent 66.9%)}
+.frame.safe::after{content:"";position:absolute;inset:8%;border:1px dashed #ffffff55}
+.toolcol{position:absolute;left:10px;top:10px;display:flex;flex-direction:column;gap:4px;background:#000a;border-radius:var(--r1);padding:4px}
+.toolcol button{width:34px;height:34px;border:0;border-radius:6px;background:transparent;color:#ddd;cursor:pointer;font-size:15px}.toolcol button:hover{background:#ffffff22}.toolcol button.on{background:var(--acc);color:#fff}.toolcol hr{border:0;border-top:1px solid #fff3;margin:2px 0;width:100%}
+.nsb{position:absolute;right:10px;top:10px;width:190px;background:#000b;color:#eee;border-radius:var(--r1);padding:10px;font-size:12px;display:none}.nsb.on{display:block}.nsb label{display:flex;gap:6px;align-items:center;margin-top:6px}.nsb input[type=number]{background:#fff2;border:1px solid #fff4;color:#fff;padding:2px 6px}
+.gizmo{position:absolute;right:16px;bottom:16px;width:64px;height:64px;border-radius:50%;border:1px solid #fff3;display:grid;place-items:center;font-size:11px;color:#fff9}
+.vtoast{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);background:#000c;color:#fff;border-radius:var(--r1);padding:6px 12px;font-size:12px;display:none}.vtoast.on{display:block}
+.ctx{position:absolute;z-index:15;background:var(--surface);color:var(--fg);border:1px solid var(--line2);border-radius:var(--r1);box-shadow:var(--sh);padding:4px;display:none;min-width:150px}.ctx.on{display:block}.ctx div{padding:5px 10px;border-radius:6px;cursor:pointer;font-size:13px}.ctx div:hover{background:var(--sunken)}
+.status{display:flex;gap:14px;padding:5px 14px;background:var(--surface);border-top:1px solid var(--line);font-size:12px;color:var(--fg3)}.status .sp{margin-left:auto}
+/* outliner */
+.out{padding:6px 10px}.out .o{display:flex;gap:8px;align-items:center;padding:4px 8px;border-radius:6px;cursor:pointer;font-size:13px}.out .o:hover{background:var(--sunken)}.out .o.sel{background:var(--acc-soft);color:var(--acc)}.out .o.ind{margin-left:16px}
+.prop-tabs{display:flex;flex-wrap:wrap;gap:2px;padding:6px 8px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.prop-tabs button{border:0;background:transparent;border-radius:6px;padding:4px 9px;cursor:pointer;color:var(--fg2);font-size:12px}.prop-tabs button.on{background:var(--acc-soft);color:var(--acc);font-weight:600}
+.hide{display:none !important}
+.cls{flex:1;overflow:auto;padding:16px 20px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-content:start}
+.cls .span3{grid-column:1/-1}
+button.tab{background:transparent;border:0;border-bottom:2px solid transparent;font:inherit}
+/* gap pass */
+.pop{max-height:340px;overflow:auto}
+.pop .sd2-h{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--fg3);padding:5px 0 1px}
+.pop .sd2-sc{margin-left:auto;padding-left:14px;color:var(--fg3);font-size:11px}
+.tile small{display:block;font-size:10px;color:var(--fg3);margin-top:2px}
+.sd2-nav{position:absolute;right:16px;bottom:90px;display:flex;flex-direction:column;gap:4px}
+.sd2-nav button{width:30px;height:30px;border:0;border-radius:50%;background:#000a;color:#ddd;cursor:pointer}.sd2-nav button.on{background:var(--acc);color:#fff}
+.sd2-num{display:flex;align-items:center;border:1px solid var(--line2);border-radius:var(--r1);overflow:hidden}.sd2-num button{border:0;background:var(--sunken);width:24px;height:28px;cursor:pointer;color:var(--fg2)}.sd2-num input{border:0;text-align:center;flex:1;min-width:0}
+.sd2-eng{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}.sd2-eng button{text-align:left;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:var(--r1);padding:6px 8px;cursor:pointer;font-size:12px}.sd2-eng button.on{border-color:var(--acc);background:var(--acc-soft)}.sd2-eng small{display:block;color:var(--fg3);font-size:10px}
+.sd2-drop{border:1px dashed var(--line2);border-radius:var(--r1);height:84px;display:grid;place-items:center;font-size:12px;color:var(--fg3);cursor:pointer;text-align:center}
+.sd2-thumb{display:block;width:100%;height:60px;border-radius:var(--r1);background:linear-gradient(135deg,#9fc4e8,#52b788);border:1px solid var(--line);margin-top:6px}
+.sd2-lib{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:var(--r1);padding:6px 8px;margin-top:6px;font-size:12px}.sd2-lib a{margin-left:auto}
+.sd2-msg{border:1px solid var(--line);border-radius:var(--r1);padding:6px 10px;font-size:12px;margin-top:6px;background:var(--sunken)}
+</style></head>
+<body class="page">
+<div id="app"></div>
+<template id="page">
+<!-- Template: D (studio/editor). 3D viewport full-bleed, left tool panel per tab, outliner + properties right, status bar bottom. -->
+<div class="st" id="sdx">
+ <div class="st-bar">
+  <span style="font-size:20px">▦</span><b class="t-section">Set Design</b><span class="badge acc">Pro</span>
+  <div class="tabs" style="border:0" id="mainTabs"><button class="tab on" data-go="layout">Layout</button><button class="tab" data-go="camera">Camera</button><button class="tab" data-go="lighting">Lighting</button><button class="tab" data-go="assets">Assets</button><button class="tab" data-go="classic">Classic</button></div>
+  <span class="sp"></span>
+  <span id="topTools" class="row">
+   <button class="btn quiet sm" title="Undo: Move Wall">↶</button><button class="btn quiet sm" title="Redo" disabled>↷</button>
+   <span class="chip"><span class="k">Frame</span> <span id="wh">1920 × 1080</span></span>
+   <button class="btn primary sm" id="capTop" title="Save the active camera as a reference frame in Media (F12)">Capture</button>
+  </span>
+ </div>
+
+ <div class="st-body nol" id="sbody">
+  <!-- LEFT (hidden on Layout and when the viewport is maximised) -->
+  <aside class="st-pane l hide" id="left">
+   <!-- Camera -->
+   <div data-pn="camera" class="hide">
+    <div class="ph"><b class="t-section">Cameras</b><span class="sp" style="margin-left:auto"></span><button class="btn sm">From view</button><button class="btn sm" title="Ctrl+Alt+Num0">Align to view</button></div>
+    <div class="pb">
+     <div class="cams">
+      <div class="row2 sel"><span>🎥</span><b>Cam 1 · Pond wide</b><span class="sp badge ok">active</span></div>
+      <div class="row2"><span>🎥</span><b>Cam 2 · Mira close</b></div>
+     </div>
+     <div class="t-over sub">Active camera</div>
+     <div class="field"><label class="t-label">Focal length (mm)</label><input type="number" value="35"></div>
+     <div class="row" style="gap:5px;margin-bottom:12px"><span class="chip">14</span><span class="chip">24</span><span class="chip on">35</span><span class="chip">50</span><span class="chip">85</span><span class="chip">135</span><span class="t-small">lens presets, all in the real list</span></div>
+     <div class="field"><label class="t-label">Sensor</label><select><option>Super 35 (24.89 × 18.66 mm)</option><option>Full frame (36 × 24 mm)</option><option>Micro 4/3</option></select></div>
+     <div class="field"><label class="t-label">Format</label><select id="fmt"><option value="1920 × 1080">16:9 · 1920×1080</option><option value="3840 × 2160">16:9 · 3840×2160 UHD</option><option value="2048 × 858">2.39:1 · 2048×858</option><option value="1998 × 1080">1.85:1 · 1998×1080</option><option value="1440 × 1080">4:3 · 1440×1080</option><option value="1080 × 1080">1:1 · 1080×1080</option><option value="1080 × 1350">4:5 · 1080×1350</option><option value="1080 × 1920">9:16 · 1080×1920</option></select></div>
+     <label class="switch on" onclick="this.classList.toggle('on')"><i></i>Lock camera to view</label>
+     <div class="t-small" style="margin:4px 0 10px">When locked, orbit, pan, zoom, and walk (Shift+`) move the camera itself.</div>
+     <details class="acc"><summary>Frame</summary><div class="in"><div class="field"><label class="t-label">Passepartout</label><input type="range" value="40"></div></div></details>
+     <details class="acc" open><summary>Reference frame</summary><div class="in">
+      <div class="seg" id="passes" style="margin-bottom:8px"><button data-testid="setdesign-capture-pass-view" title="View">View</button><button data-testid="setdesign-capture-pass-rendered" class="on">Rendered</button><button>Clay</button><button>Depth</button></div>
+      <div class="field"><label class="t-label">Storyboard</label><select aria-label="Storyboard"><option>No shot</option><option>Shot 1 · Pond market wide</option><option>Shot 2 · Mira finds the jar</option></select></div>
+      <div class="field"><label class="t-label">Reference</label><select><option>New reference</option><option>Pond market set</option></select></div>
+      <div class="row"><button class="btn" id="capLeft">Capture reference frame</button><button class="btn quiet sm" title="Copy camera prompt line">⧉</button></div><img class="sd2-thumb" alt="Last reference frame" src="data:image/svg+xml;utf8,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%271%27 height=%271%27/%3E">
+      <div class="t-small" style="margin-top:6px">Renders the active camera to Media without grids or icons. Clay uses neutral gray; in Depth, brighter means nearer, useful as a structure guide for image and editing models.</div>
+     </div></details>
+    </div>
+   </div>
+   <!-- Lighting -->
+   <div data-pn="lighting" class="hide">
+    <div class="ph"><b class="t-section">Lighting</b></div>
+    <div class="pb">
+     <div class="t-over">Place lights</div>
+     <div class="tiles two" style="margin-top:6px"><div class="tile"><i>☀</i>Daylight (sun)</div><div class="tile"><i>▭</i>Window light<small>Area 2 × 1.5 m, 6500 K</small></div><div class="tile"><i>◉</i>Fresnel 1 kW<small>Spot 30°, 3200 K</small></div><div class="tile"><i>💡</i>Practical<small>Point, 2700 K, 60 W</small></div><div class="tile"><i>◌</i>Fill light<small>Area 1 × 1 m, 5600 K</small></div></div>
+     <div class="t-over sub">Lights in set</div>
+     <div class="row2" style="display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:var(--r1);padding:6px 10px"><span>☀</span><b>Daylight</b><span style="margin-left:auto"><input type="number" value="5600" style="width:78px"> K</span></div>
+     <div class="t-small" style="margin-top:4px">Empty state: "No lights yet."</div>
+     <details class="acc" open style="margin-top:12px"><summary>World</summary><div class="in"><div class="field"><label class="t-label">Environment strength</label><input type="range" value="55"></div></div></details>
+     <div class="callout info"><span>ⓘ</span><span>The Light tab switches to Rendered mode, showing shadows and light colors as they appear in the reference frame.</span></div>
+    </div>
+   </div>
+   <!-- Assets -->
+   <div data-pn="assets" class="hide">
+    <div class="ph"><b class="t-section">Assets</b></div>
+    <div class="pb">
+     <div class="t-over">Import</div>
+     <button class="btn" style="width:100%;margin:6px 0">File (GLB, glTF, OBJ, FBX)</button>
+     <div class="field"><input type="text" placeholder="https://…/modell.glb"></div><button class="btn sm">Add model from URL</button>
+     <div class="t-over sub">Primitives</div>
+     <div class="tiles"><div class="tile"><i>▣</i>Cube</div><div class="tile"><i>▱</i>Plane</div><div class="tile"><i>●</i>Sphere</div><div class="tile"><i>▮</i>Cylinder</div><div class="tile"><i>▲</i>Cone</div><div class="tile"><i>◎</i>Torus</div><div class="tile"><i>▥</i>Wall</div><div class="tile"><i>☺</i>Stand-in</div><div class="tile"><i>✦</i>Point Light</div></div>
+     <div class="t-over sub">Library</div>
+     <div class="empty" style="padding:14px">No 3D models in the library.</div>
+     <details class="acc" open style="margin-top:10px"><summary>Library browser <span class="meta">Poly Haven style</span></summary><div class="in"><div class="row" style="margin-bottom:6px"><b>3D libraries</b><span class="t-small">Poly Haven, ambientCG, Sketchfab, Smithsonian</span><button class="btn quiet sm" style="margin-left:auto" title="Library API keys">🔑</button></div>
+      <input type="search" placeholder="Search…">
+      <div class="row" style="margin:8px 0"><button class="btn sm">Enter key</button><button class="btn sm">Settings</button></div>
+      <div class="sd2-lib"><span>▣</span><b>Market stall (CC0)</b><a href="#" title="Library page" onclick="return false">↗</a></div><div class="t-small" style="margin-top:6px">States: "Searching …" while loading · "Nothing found." when empty.</div>
+     </div></details>
+     <details class="acc"><summary>AI tools</summary><div class="in t-small">Image to mesh, Blender Bridge and the World Model provider live in the Classic tab.<div style="margin-top:8px"><button class="btn sm" onclick="go('classic')">Open Classic</button></div></div></details>
+    </div>
+   </div>
+  </aside>
+
+  <!-- CENTRE: viewport -->
+  <section class="mid" id="mid">
+   <div class="vh">
+    <b>Object Mode</b>
+    <span class="menu" data-pop="mView">View</span><span class="menu" data-pop="mSel">Select</span><span class="menu" data-pop="mAdd">Add</span><span class="menu" data-pop="mObj">Object</span>
+    <span class="menu" data-pop="mOv">Overlays ▾</span>
+    <div class="pop" id="mView" style="left:110px"><label>Frame all (Home)</label><label>Frame selected (Num .)</label><label>Camera view (Num 0)</label><label>Sidebar (N)</label>
+     <div class="sd2-h">More View items</div>
+     <label>Look Through Camera <span class="sd2-sc">Num0</span></label><label>Align Active Camera to View <span class="sd2-sc">Ctrl+Alt+Num0</span></label><label>Add Camera from View</label>
+     <label>Front <span class="sd2-sc">Num1</span></label><label>Back <span class="sd2-sc">Ctrl+Num1</span></label><label>Right <span class="sd2-sc">Num3</span></label><label>Left <span class="sd2-sc">Ctrl+Num3</span></label><label>Top <span class="sd2-sc">Num7</span></label><label>Bottom <span class="sd2-sc">Ctrl+Num7</span></label>
+     <label>Perspective/Orthographic <span class="sd2-sc">Num5</span></label><label>Walk <span class="sd2-sc">Shift+`</span></label><label>Export as Blender script…</label><label>Toolbar <span class="sd2-sc">T</span></label><label>Maximize viewport <span class="sd2-sc">Ctrl+Space</span></label></div>
+    <div class="pop" id="mSel" style="left:150px"><label>All <span class="sd2-sc">A</span></label><label>None <span class="sd2-sc">Alt+A</span></label><div class="sd2-h">By type</div><label>Cameras</label><label>Lights</label><label>Objects</label></div>
+    <div class="pop" id="mAdd" style="left:200px"><label>Cube</label><label>Plane</label><label>Sphere</label><label>Camera</label><label>Light</label>
+     <div class="sd2-h">Camera</div><label>Camera from View</label><div class="sd2-h">Light</div><label>Point</label><label>Sun</label><label>Spot</label><label>Area</label>
+     <label>Import 3D model… <span class="sd2-sc">GLB, OBJ, FBX</span></label></div>
+    <div class="pop" id="mObj" style="left:250px"><label>Duplicate (Shift D)</label><label>Delete (X)</label><label>Snap to floor</label>
+     <div class="sd2-h">More Object items</div>
+     <label>Move <span class="sd2-sc">G</span></label><label>Rotate <span class="sd2-sc">R</span></label><label>Scale <span class="sd2-sc">S</span></label><label>Rename <span class="sd2-sc">F2</span></label><label>Hide <span class="sd2-sc">H</span></label><label>Show all <span class="sd2-sc">Alt+H</span></label>
+     <label>Reset position <span class="sd2-sc">Alt+G</span></label><label>Reset rotation <span class="sd2-sc">Alt+R</span></label><label>Set as active camera <span class="sd2-sc">Ctrl+Num0</span></label><label>Align to selection center</label></div>
+    <div class="pop" id="mOv" style="left:320px"><label><input type="checkbox" checked data-ov="grid"> Floor grid</label><label><input type="checkbox" checked> Camera icons</label><label><input type="checkbox" data-ov="thirds"> Thirds (camera)</label><label><input type="checkbox" data-ov="safe"> Safe areas (camera)</label></div>
+    <span style="margin-left:auto" class="row">
+     <span class="t-small">Gizmo orientation</span><div class="seg"><button class="on" aria-label="Global">Global</button><button aria-label="Local">Local</button></div>
+     <button class="btn sm" id="snap" title="Snap (hold Ctrl while dragging to invert)">🧲 Snap</button>
+     <div class="seg" id="shade" title="Shading (Z)"><button data-s="wire">Wireframe</button><button data-s="solid" class="on">Solid</button><button data-s="mat">Material Preview</button><button data-s="ren">Rendered</button></div>
+     <button class="btn quiet sm" id="maxBtn" title="Maximise viewport">⤢</button>
+    </span>
+   </div>
+   <div class="vp" id="vp">
+    <div class="floor"></div>
+    <div class="frame thirds safe" id="frame" style="display:none"></div>
+    <div class="sun">☀</div>
+    <div class="obj" data-n="Pond market wall" style="left:20%;top:38%;width:180px;height:70px;background:#6d597a">Wall</div>
+    <div class="obj sel" data-n="Jar (prop)" style="left:44%;top:50%;width:58px;height:76px;background:#52b788">Jar</div>
+    <div class="obj" data-n="Stand-in Mira" style="left:54%;top:46%;width:34px;height:92px;background:#f76b15">Mira</div>
+    <div class="obj" data-n="Stall table" style="left:30%;top:58%;width:130px;height:44px;background:#a47551">Table</div>
+    <div class="cam3d" data-n="Cam 1 · Pond wide">🎥</div>
+    <div class="toolcol">
+     <button class="on" title="Select (W)">⌖</button><button title="Move (G)">✥</button><button title="Rotate (R)">⟳</button><button title="Scale (S)">⤡</button><button title="Transform">⛶</button><hr>
+     <button title="Add camera from view" onclick="toast('Camera added from view')">🎥</button><button title="Walk (Shift+`)">🚶</button><button title="Sidebar (N)" id="nBtn">N</button>
+    </div>
+    <div class="nsb" id="nsb"><b>View</b><label title="Free-view focal length (full frame, 16:9)">Focal length <input type="number" value="35" style="width:60px" aria-label="Free-view focal length (full frame, 16:9)"></label><label><input type="checkbox" checked> Lock camera to view</label><label><input type="checkbox"> Number row as Numpad</label></div>
+    <div class="sd2-nav"><button title="Zoom (drag)">🔍</button><button title="Pan (drag)">✋</button><button title="Look through camera (Num0)">🎥</button><button title="Perspective/Orthographic (Num5)">◫</button></div><div class="gizmo">X Y Z</div>
+    <div class="vtoast" id="vtoast">Saved</div>
+    <div class="ctx" id="ctx"><div>Duplicate</div><div>Delete</div><div>Move to camera</div><div>Hide</div></div>
+   </div>
+   <div class="status"><span id="hint">G: Move</span><span class="sp" id="sinfo">4 objects · Cam 1 35 mm · Last: Move Wall</span></div>
+  </section>
+
+  <!-- RIGHT -->
+  <aside class="st-pane r" id="right">
+   <div class="ph"><b class="t-section">Outliner</b></div>
+   <div class="out" id="outl">
+    <div class="o" style="font-weight:600">▾ Scene Collection</div>
+    <div class="o ind" data-n="Pond market wall">▥ Pond market wall</div>
+    <div class="o ind sel" data-n="Jar (prop)">▣ Jar (prop)</div>
+    <div class="o ind" data-n="Stand-in Mira">☺ Stand-in Mira <span class="t-small">double-click to rename</span> <input type="text" value="Stand-in Mira" aria-label="Object name" style="width:110px;margin-left:auto" onclick="event.stopPropagation()"></div>
+    <div class="o ind" data-n="Stall table">▭ Stall table</div>
+    <div class="o ind" data-n="Cam 1 · Pond wide">🎥 Cam 1 · Pond wide <button class="btn quiet sm" style="margin-left:auto" title="Active camera" disabled>●</button></div><div class="o ind" data-n="Cam 2 · Mira close">🎥 Cam 2 · Mira close <button class="btn quiet sm" style="margin-left:auto" title="Set as active camera" onclick="event.stopPropagation()">○</button></div>
+    <div class="o ind" data-n="Daylight">☀ Daylight</div>
+   </div>
+   <div class="prop-tabs" id="pt"><button class="on" data-pp="out">Output</button><button data-pp="scene">Scene</button><button data-pp="world">World</button><button data-pp="obj">Object</button><button data-pp="cam">Camera data</button><button data-pp="light">Light data</button><button data-pp="mat">Material</button></div>
+   <div class="pb" id="pp">
+    <div data-pg="out"><details class="acc" open><summary>Format</summary><div class="in"><div class="field"><label class="t-label">Resolution</label><select><option>1920 × 1080</option><option>3840 × 2160</option><option value="">Custom size</option></select></div><div class="field"><label class="t-label">Custom size (X × Y px)</label><div class="row"><div class="sd2-num"><button aria-label="Decrease">‹</button><input type="text" value="1920 px"><button aria-label="Increase">›</button></div><div class="sd2-num"><button aria-label="Decrease">‹</button><input type="text" value="1080 px"><button aria-label="Increase">›</button></div></div></div><div class="t-small">Aspect ratio 1.78:1 — determines the camera frame and reference-frame size.</div></div></details></div>
+    <div data-pg="scene" class="hide"><details class="acc" open><summary>Scene</summary><div class="in"><div class="field"><label class="t-label">Active camera</label><select><option>Cam 1 · Pond wide</option><option>Cam 2 · Mira close</option></select></div><div class="field"><label class="t-label">Units</label><span class="t-small">Meters, Z up (like Blender)</span></div></div></details><details class="acc"><summary>View</summary><div class="in"><div class="field"><label class="t-label">Clip start / end (m)</label><input type="text" value="0.1 / 100"></div></div></details></div>
+    <div data-pg="world" class="hide"><details class="acc" open><summary>World</summary><div class="in"><div class="field"><label class="t-label">Background</label><input type="text" value="#9fc4e8"></div><div class="field"><label class="t-label">Color</label><input type="color" value="#9fc4e8" aria-label="World color"></div><div class="field"><label class="t-label">Strength</label><input type="range" value="60"></div><div class="t-small">Background and ambient light in the "Rendered", Clay and Depth shading modes.</div><div class="field" style="margin-top:8px"><label class="t-label">HDRI</label><input type="text" placeholder="https://…/studio.hdr" value="https://example.test/pond-morning.hdr"></div><label class="switch" onclick="this.classList.toggle('on')"><i></i>HDRI as Background</label><div class="field" style="margin-top:8px"><label class="t-label">HDRI strength</label><input type="range" value="10"></div></div></details><details class="acc"><summary>Ambient Light</summary><div class="in"><input type="range" value="40"><div class="t-small">Legacy ambient light from older projects. New sets use World strength.</div></div></details></div>
+    <div data-pg="obj" class="hide"><details class="acc" open><summary>Transformation</summary><div class="in kv"><span class="k">Location</span><span>1.2, 0.0, -0.4 m</span><span class="k">Rotation</span><span>0, 35, 0°</span><span class="k">Scale</span><span>1, 1, 1</span></div></details><details class="acc"><summary>Object</summary><div class="in kv"><span class="k">Name</span><input type="text" value="Jar (prop)" aria-label="Object name"><span class="k">Visible</span><span>yes</span></div></details></div>
+    <div data-pg="cam" class="hide"><button class="btn primary sm" style="width:100%;margin-bottom:6px" disabled title="Cam 1 is already the active camera">Set as active camera</button><details class="acc" open><summary>Lens</summary><div class="in kv"><span class="k">Focal length</span><span>35 mm</span><span class="k">Clip</span><span>0.1 / 100 m</span></div></details><details class="acc"><summary>Camera (Sensor)</summary><div class="in"><div class="field"><label class="t-label">Format</label><select aria-label="Sensor format"><option>Super 35</option><option>Full frame</option><option>Micro 4/3</option><option value="">Custom size</option></select></div><div class="field"><label class="t-label">Fit</label><select aria-label="Sensor fit"><option>Automatic</option><option>Horizontal</option><option>Vertical</option></select></div><div class="field"><label class="t-label">Size</label><div class="row"><label class="t-small">Width <input type="text" value="24.89 mm" style="width:84px"></label><label class="t-small">Height <input type="text" value="18.66 mm" style="width:84px"></label></div></div></div></details><details class="acc"><summary>Depth of field</summary><div class="in kv"><span class="k">Focus distance</span><span>3.2 m</span><span class="k">f-stop</span><span>2.8</span><span class="k">Aperture</span><span>2.8</span></div></details><details class="acc"><summary>Setup as text <span class="meta">⧉ copy prompt line</span></summary><div class="in t-small">Wide 35 mm camera, eye level, 3.2 m from the jar, low sun from the left.</div></details></div>
+    <div data-pg="light" class="hide"><details class="acc" open><summary>Light</summary><div class="in kv"><span class="k">Type</span><span>Sun</span><span class="k">Temperature</span><span>5600 K</span><span class="k">Strength</span><span>3.0</span><span class="k">Color Temperature</span><label class="switch on" onclick="this.classList.toggle('on')"><i></i>on</label><span class="k">Softness</span><span>0.150 (Spot lights only)</span></div></details></div>
+    <div data-pg="mat" class="hide"><details class="acc" open><summary>Surface</summary><div class="in kv"><span class="k">Color</span><span>#52b788</span><span class="k">Base Color</span><input type="color" value="#52b788" aria-label="Base Color"><span class="k">Roughness</span><span>0.4</span></div></details></div>
+   </div>
+  </aside>
+ </div>
+
+ <!-- CLASSIC (secondary page kept as a tab) -->
+ <div class="cls hide" id="classic" style="flex:1">
+  <div class="card span3"><div class="row"><div><b class="t-section">Set Design</b><div class="t-muted">Build 3D scenes, place assets, and capture snapshots for storyboards.</div></div><span style="margin-left:auto" class="row"><button class="btn primary">Import Model</button><button class="btn">Capture Snapshot</button></span></div></div>
+  <div class="card span3"><div class="card-h"><b class="t-section">AI Director (Copilot)</b></div><textarea rows="2" placeholder="Ask the director to change the set…"></textarea><textarea rows="1" placeholder="E.g. &quot;Add a large red sphere in the center&quot;, &quot;Move the light up&quot;, &quot;Create a sci-fi crate&quot;" style="margin-top:6px"></textarea><div class="sd2-msg">Director error.</div><div class="t-small" style="margin-top:6px">The director will reply with what changed and ask for clarifications.</div></div>
+
+  <div class="card"><div class="card-h"><b class="t-section">Assets and models</b></div>
+   <div class="act"><div class="tx"><b>Import Assets</b><span>GLB, glTF, OBJ, FBX files</span></div><button class="btn sm">Import</button></div>
+   <div class="act"><div class="tx"><b>Library 3D Assets</b><span>No 3D assets found in library yet.</span></div></div>
+   <div class="act"><div class="tx"><b>3D Blockout from Reference / Image → mesh</b><span>Hunyuan3D, Trellis or Rodin from one picture. Paid.</span></div><button class="btn sm cost">Make mesh</button></div>
+   <div class="act"><div class="tx"><b>From this project</b><span>Use project references as stand-ins</span></div><button class="btn sm">Pick</button></div>
+   <details class="acc"><summary>Import options and blockout engines</summary><div class="in">
+    <button class="btn" style="width:100%">Upload GLB/OBJ/FBX</button>
+    <div class="row" style="margin:6px 0"><input type="text" placeholder="Paste model URL..." style="flex:1"><button class="btn sm">Add</button></div>
+    <div class="row" style="gap:6px"><button class="btn sm">Add Box</button><button class="btn sm">Add Sphere</button><button class="btn sm">Add Plane</button></div>
+    <div class="t-over sub">3D Blockout engine</div>
+    <div class="sd2-eng" id="eng"><button class="on"><b>Hunyuan3D v3</b><small>via fal.ai</small></button><button><b>Trellis 2</b><small>via fal.ai</small></button><button><b>Rodin 2.5</b><small>via fal.ai</small></button><button><b>Rodin (Replicate)</b><small>via Replicate</small></button></div>
+    <div class="t-small" id="engHint" style="margin-top:6px">Fast, clean geometry. Best default for blockouts.</div>
+    <div class="t-small">Trellis 2: Microsoft research model, strong on hard-surface props. · Rodin 2.5: Highest fidelity, PBR textures, slower. · Rodin (Replicate): Legacy route via your Replicate key.</div>
+    <div class="sd2-drop" style="margin-top:8px">Drop or upload a reference image</div>
+    <div class="row" style="margin-top:6px"><img alt="Blockout reference" class="sd2-thumb" style="margin:0;flex:1" src="data:image/svg+xml;utf8,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%271%27 height=%271%27/%3E"><button class="btn sm">Clear</button></div>
+    <div class="t-small" style="margin-top:4px">The drop zone shows until a picture is set; then the picture and Clear replace it.</div>
+   </div></details>
+  </div>
+  <div class="card"><div class="card-h"><b class="t-section">Camera and render</b></div>
+   <div class="field"><label class="t-label">Storyboard Camera</label><select><option>Pick a shot</option><option>Shot 1</option></select></div>
+   <div class="field"><label class="t-label">Free Camera FOV (deg)</label><input type="number" value="50"></div>
+   <div class="field"><label class="t-label">Camera Move</label><div class="row"><div class="seg"><button class="on">Smooth</button><button>Linear</button></div><button class="btn sm">Add keyframe</button></div></div>
+   <div class="field"><label class="t-label">Render Engine · Quality</label><select><option>Realtime</option><option>Cinematic Preview</option><option>Final Still</option></select></div>
+   <div class="field"><label class="t-label">Exposure</label><input type="range" value="50"></div>
+  </div>
+  <div class="card"><div class="card-h"><b class="t-section">Light, grid and scene</b></div>
+   <div class="field"><label class="t-label">Sun · Azimuth / Elevation / Sun power</label><div class="row"><input type="number" value="120" style="width:30%"><input type="number" value="35" style="width:30%"><input type="number" value="3" style="width:30%"></div></div>
+   <div class="field"><label class="t-label">Grid &amp; Snap · Size / Div / Snap</label><div class="row"><input type="number" value="10" style="width:30%"><input type="number" value="10" style="width:30%"><label class="switch on"><i></i>Snap</label></div></div>
+   <div class="row" style="gap:6px"><span class="chip">HDRI Packs</span><span class="chip">Render Presets</span><span class="chip">Material Presets</span><span class="chip">Lights</span></div>
+  </div>
+  <div class="card"><div class="card-h"><b class="t-section">Scene Assets</b></div><div class="empty">Add a model or primitive to get started.</div></div>
+  <div class="card"><div class="card-h"><b class="t-section">Selected Asset</b></div><div class="empty" style="padding:14px">Select an asset to edit.</div>
+   <details class="acc"><summary>Material</summary><div class="in"><div class="kv"><span class="k">Color</span><input type="text" value="#52b788"><span class="k">Roughness</span><input type="range" value="40"><span class="k">Metalness</span><input type="range" value="0"><span class="k">Opacity</span><input type="range" value="100"></div><div class="t-small" style="margin-top:6px">Attribution: shown for downloaded library models.</div></div></details></div>
+  <div class="card"><div class="card-h"><b class="t-section">Connections</b></div>
+   <div class="act"><div class="tx"><b>Blender Bridge</b><span>Send the set to Blender and back</span></div><button class="btn sm">Connect</button></div>
+   <div class="act"><div class="tx"><b>World Model Provider</b><span>Model</span></div><select style="width:120px"><option>World Labs</option></select></div>
+   <div class="callout warn"><span>⚠</span><span>Add your World Labs API key in Settings.</span></div>
+   <div class="act"><div class="tx"><b>Sketchfab Integration</b><span>API Token</span></div><input type="text" style="width:120px" placeholder="token"></div>
+  </div>
+ </div>
+</div>
+
+<details class="acc" style="margin:20px 28px"><summary>Coverage notes</summary><div class="in t-muted">
+ <p><b>Inventory section:</b> 03 SET_DESIGN (Pro only). Real code checked: set-pro/*.</p>
+ <ul>
+  <li><b>Top bar</b>: title, five tabs (Layout, Camera, Lighting, Assets, Classic), Undo / Redo, W × H readout, one primary Capture button (F12 tooltip). Choose Format in the Camera tab to see the readout change.</li>
+  <li><b>Left panel</b>: hidden on Layout (as in the real page) and when the viewport is maximised; Camera, Lighting and Assets contents follow the inventory item by item. The Reference frame capture button is not filled, because the top-bar Capture is the one primary action.</li>
+  <li><b>Viewport</b>: header menus (View, Add, Object, Overlays with 4 toggles), Gizmo orientation, Snap, shading segmented (Wireframe / Solid / Material Preview / Rendered; click to see the change), tool column with N-panel, toast (click Add camera), right-click menu on an object, floating mini gizmo. Menu contents under View / Add / Object are examples; the real lists are longer.</li>
+  <li><b>Right column</b>: Outliner (Scene Collection, rename hint) over Properties with all 7 tabs. Only one or two panels per tab are filled with sample values; the full field lists (Resolution, Background, Lens, Surface…) are named but not every number.</li>
+  <li><b>Classic tab</b>: all cards of the old page regrouped into 7 cards (assets and models, camera and render, light grid and scene, Scene Assets, Selected Asset, connections). Merged on purpose to reduce crowding.</li>
+  <li><b>Not placed:</b> the exact LENS_PRESETS_MM and sensor lists (examples shown), library browser result grid, and the per-light row beyond temperature.</li>
+  <li><b>Gap pass:</b> 71 strings added, 4 judged noise (code fragments: the Math.round snap line, the two Math.abs / Math.hypot lines, one more Math.hypot). Added: the full View, Select, Add and Object menus (open them in the viewport header) with shortcuts; light preset hints on the tiles; View / Rendered / Clay / Depth capture pass, "No shot", last reference frame picture and the Copy camera prompt line button; zoom / pan / look through camera / perspective buttons by the gizmo; Output Custom size with arrows (Decrease / Increase); Scene Units; World colour, strength, HDRI, HDRI as Background, HDRI strength, legacy ambient note; Camera tab Set as active camera, Sensor format, Fit, Width, Height, Aperture; Light Color Temperature and Softness; Material Base Color; Outliner Object name field and Set as active camera; 3D libraries header, Library API keys and Library page; Classic tab: Upload GLB/OBJ/FBX, Paste model URL..., Add Box / Sphere / Plane, the four blockout engines with their hints, Blockout reference with Clear, the reference drop zone, the director example prompt and the "Director error." reply. Nothing real left unplaced.</li>
+  <li><b>Simple / Standard:</b> page does not exist in Simple or Standard (Pro only).</li>
+ </ul></div></details>
+</template>
+<script>window.PAGE={slug:'set-design',title:'Set Design',crumb:'Create'}</script>
+<script src="../shell.js"></script>
+<script>
+(function(){
+ var $=function(s,r){return (r||document).querySelector(s)},$$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+ var cur='layout';
+ window.go=function(t){cur=t;
+  $$('#mainTabs .tab').forEach(function(b){b.classList.toggle('on',b.dataset.go===t)});
+  var cl=t==='classic',hasL=(t==='camera'||t==='lighting'||t==='assets');
+  $('#sbody').classList.toggle('hide',cl);$('#classic').classList.toggle('hide',!cl);$('#topTools').classList.toggle('hide',cl);
+  $('#left').classList.toggle('hide',!hasL);$('#sbody').classList.toggle('nol',!hasL);
+  $$('[data-pn]').forEach(function(p){p.classList.toggle('hide',p.dataset.pn!==t)});
+  if(t==='lighting')setShade('ren');
+ };
+ $$('#mainTabs .tab').forEach(function(b){b.addEventListener('click',function(){go(b.dataset.go)})});
+ function setShade(s){$('#vp').className='vp '+s;$$('#shade button').forEach(function(b){b.classList.toggle('on',b.dataset.s===s)})}
+ $$('#shade button').forEach(function(b){b.addEventListener('click',function(){setShade(b.dataset.s)})});
+ $$('.menu[data-pop]').forEach(function(m){m.addEventListener('click',function(e){e.stopPropagation();var p=document.getElementById(m.dataset.pop),was=p.classList.contains('on');$$('.pop').forEach(function(x){x.classList.remove('on')});if(!was)p.classList.add('on')})});
+ document.addEventListener('click',function(){$$('.pop').forEach(function(x){x.classList.remove('on')});$('#ctx').classList.remove('on')});
+ $$('[data-ov]').forEach(function(c){c.addEventListener('change',function(){var f=$('#frame');
+  if(c.dataset.ov==='grid')$('.floor').style.display=c.checked?'':'none';
+  else{f.classList.toggle('thirds',$('[data-ov=thirds]').checked);f.classList.toggle('safe',$('[data-ov=safe]').checked);f.style.display=($('[data-ov=thirds]').checked||$('[data-ov=safe]').checked)?'':'none'}})});
+ $('#snap').addEventListener('click',function(){this.classList.toggle('primary')});
+ $('#nBtn').addEventListener('click',function(){$('#nsb').classList.toggle('on')});
+ var mx=false;$('#maxBtn').addEventListener('click',function(){mx=!mx;$('#sbody').classList.toggle('max',mx);$('#right').classList.toggle('hide',mx);if(mx)$('#left').classList.add('hide');else go(cur)});
+ window.toast=function(t){var e=$('#vtoast');e.textContent=t;e.classList.add('on');setTimeout(function(){e.classList.remove('on')},1600)};
+ function selectObj(n){$$('.obj').forEach(function(o){o.classList.toggle('sel',o.dataset.n===n)});$$('#outl .o[data-n]').forEach(function(o){o.classList.toggle('sel',o.dataset.n===n)});$('#sinfo').textContent='4 objects · Cam 1 35 mm · Selected: '+n}
+ $$('.obj,.cam3d').forEach(function(o){o.addEventListener('click',function(e){e.stopPropagation();selectObj(o.dataset.n)});
+  o.addEventListener('contextmenu',function(e){e.preventDefault();e.stopPropagation();selectObj(o.dataset.n);var c=$('#ctx'),r=$('#vp').getBoundingClientRect();c.style.left=(e.clientX-r.left)+'px';c.style.top=(e.clientY-r.top)+'px';c.classList.add('on')})});
+ $$('#outl .o[data-n]').forEach(function(o){o.addEventListener('click',function(){selectObj(o.dataset.n)})});
+ $$('#pt button').forEach(function(b){b.addEventListener('click',function(){$$('#pt button').forEach(function(x){x.classList.toggle('on',x===b)});$$('[data-pg]').forEach(function(p){p.classList.toggle('hide',p.dataset.pg!==b.dataset.pp)})})});
+ $('#fmt').addEventListener('change',function(){$('#wh').textContent=this.value});
+ $$('#passes button').forEach(function(b){b.addEventListener('click',function(){$$('#passes button').forEach(function(x){x.classList.toggle('on',x===b)})})});
+ $$('.cams .row2').forEach(function(r){r.addEventListener('click',function(){$$('.cams .row2').forEach(function(x){x.classList.toggle('sel',x===r)})})});
+ $('#capTop').addEventListener('click',function(){toast('Reference frame saved to Media')});$('#capLeft').addEventListener('click',function(){toast('Reference frame saved to Media')});
+ $$('.tile').forEach(function(t){t.addEventListener('click',function(){toast('Added '+t.textContent.trim())})});
+ var HINTS=['Fast, clean geometry. Best default for blockouts.','Microsoft research model, strong on hard-surface props.','Highest fidelity, PBR textures, slower.','Legacy route via your Replicate key.'];
+ $$('#eng button').forEach(function(b,i){b.addEventListener('click',function(){$$('#eng button').forEach(function(x){x.classList.toggle('on',x===b)});$('#engHint').textContent=HINTS[i]})});
+ $$('.sd2-nav button').forEach(function(b){b.addEventListener('click',function(){b.classList.toggle('on')})});
+ go('layout');
+})();
+</script>
+</body></html>

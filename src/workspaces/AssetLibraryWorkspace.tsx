@@ -22,6 +22,8 @@ import {
   type UnsplashOrientation,
   type UnsplashStockAsset,
 } from '../services/unsplashService';
+import { ActionBar, EmptyState } from '../components/calm/CalmParts';
+import './calmPages.css';
 import { BoxIcon, ImageIcon, VideoIcon, MusicNoteIcon, TagIcon, SearchIcon, DownloadIcon, EditIcon, UploadIcon, XIcon, GridIcon, ListIcon } from '../components/icons';
 
 /**
@@ -537,15 +539,13 @@ const AssetLibraryWorkspace: React.FC<AssetLibraryWorkspaceProps> = ({
       </aside>
 
       <div className="lib-main">
-        <div className="lib-toolbar">
-          <div className="lib-toolbar__title">
-            {collection === 'stock' ? 'Unsplash stock' : collection === 'packs' ? 'Asset packs' : collections.find((c) => c.id === collection)?.label}
-            <span className="lib-toolbar__count">{collection === 'stock' ? stockResults.length : collection === 'packs' ? assetPacks.length : filteredAssets.length}</span>
-          </div>
-          <div className="lib-toolbar__controls">
+        <ActionBar
+          title={`${collection === 'stock' ? 'Unsplash stock' : collection === 'packs' ? 'Asset packs' : collections.find((c) => c.id === collection)?.label} · ${collection === 'stock' ? stockResults.length : collection === 'packs' ? assetPacks.length : filteredAssets.length}`}
+          hint="Reusable media and packs from this project and your recent projects."
+        >
             {onAddMedia && collection !== 'stock' && collection !== 'packs' && (<>
               <input ref={mediaUploadInputRef} type="file" multiple accept="image/*,video/*,audio/*,.mkv,.mov,.avi,.wav,.flac,.aac,.m4a,.otio" className="hidden" onChange={(e) => void handleUploadFiles(e)} />
-              <button type="button" className="app-button app-secondary text-xs" onClick={() => mediaUploadInputRef.current?.click()}><UploadIcon className="w-3.5 h-3.5" /> Upload files</button>
+              <button type="button" className="app-button app-primary text-xs" onClick={() => mediaUploadInputRef.current?.click()}><UploadIcon className="w-3.5 h-3.5" /> Upload files</button>
             </>)}
             {collection !== 'stock' && collection !== 'packs' && (
               <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="app-select app-select--compact" aria-label="Sort">
@@ -561,18 +561,13 @@ const AssetLibraryWorkspace: React.FC<AssetLibraryWorkspaceProps> = ({
                 </button>
               ))}
             </div>
-          </div>
-        </div>
+        </ActionBar>
 
         <div className="lib-content" ref={gridRef} tabIndex={0}>
           {collection === 'stock' ? renderStock() : collection === 'packs' ? renderPacks() : (
             <>
               {filteredAssets.length === 0 ? (
-                <div className="lib-empty">
-                  <ImageIcon className="w-8 h-8 app-muted" />
-                  <p className="font-semibold">Nothing here yet</p>
-                  <p className="app-muted text-sm">{search ? 'No assets match your search.' : 'Generate or import media and it shows up here automatically.'}</p>
-                </div>
+                <EmptyState title="Nothing here yet" text={search ? 'No assets match your search.' : 'Generate or import media and it shows up here automatically.'} />
               ) : (
                 <div className={`lib-grid lib-grid--${density}`}>
                   {filteredAssets.map((asset) => {

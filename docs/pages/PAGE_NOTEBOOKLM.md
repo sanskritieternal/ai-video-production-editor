@@ -26,3 +26,4 @@ Research gathers source material for your project. It has three tabs: "Internal 
 - Link addresses must start with http or https.
 - The NotebookLM tab needs a local MCP server to be running. Press "Connect to NotebookLM", then pick a notebook and ask a question.
 - Do not treat search results as verified facts until you have read the source.
+- The three views (Internal Research, Knowledge Graph, NotebookLM MCP) are chips in the bar at the top of the page.

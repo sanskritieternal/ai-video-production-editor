@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><title>Projects</title>
+<link rel="stylesheet" href="../kit.css">
+<style>
+.dotc{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+.st-pending{color:var(--fg3)}.st-pending .dotc{background:var(--fg3)}.st-active{color:var(--acc)}.st-active .dotc{background:var(--acc)}.st-paused{color:var(--warn)}.st-paused .dotc{background:var(--warn)}.st-completed{color:var(--ok)}.st-completed .dotc{background:var(--ok)}
+.cur{color:var(--acc);font-size:12px;font-weight:600;margin-left:4px}
+.fold{max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg3);font-size:12px}
+.pn{max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.grp{font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--fg3)}
+.rowact{display:flex;gap:6px;align-items:center;justify-content:flex-end}
+.conf{display:none;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}tr.del .conf{display:flex}tr.del .rowact{display:none}
+.rn{display:none;gap:6px;align-items:center}tr.ren .rn{display:flex}tr.ren .nmv{display:none}
+.runbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.hint{font-size:12px;color:var(--fg3)}
+.s-wait{color:var(--fg3)}.s-run{color:var(--acc)}.s-done{color:var(--ok)}.s-need{color:var(--bad)}
+.modalwrap{position:fixed;inset:0;z-index:60;display:none}.modalwrap.open{display:grid;place-items:center;background:#0008}
+</style></head>
+<body class="page">
+<div id="app"></div>
+<template id="page">
+<!-- Template: B (list/table). Table with filters, autonomous run, New project modal. -->
+<div class="row" style="margin-bottom:14px"><div><div class="t-over">Workspace</div><div class="t-page">Projects</div><div class="t-muted">Open a saved workspace or switch to a different project folder.</div></div>
+ <span style="margin-left:auto" class="row"><button class="btn" id="newBtn">+ New Project</button><button class="btn primary">📁 Open Project Folder</button></span></div>
+
+<div class="row" style="margin-bottom:12px" id="filters">
+ <button class="chip on" data-f="all">All 8</button><button class="chip" data-f="pending">Pending 1</button><button class="chip" data-f="active">Active 4</button><button class="chip" data-f="paused">Paused 2</button><button class="chip" data-f="completed">Completed 1</button>
+ <span style="margin-left:auto;min-width:240px"><input type="search" id="q" placeholder="🔍 Search projects" title="Matches name or path"></span></div>
+<div class="t-small" style="margin:-4px 0 12px">Status is worked out, not stored. Pending: no summary, 0 references or 0 shots. Completed: all shots filmed. Paused: last touched 14 or more days ago. Active: everything else.</div>
+
+<div class="callout info" id="runbar" style="margin-bottom:12px"><div class="runbar" style="width:100%"><b id="runtext">Autonomous run: running</b><span class="t-muted" id="runwhy"></span>
+ <span style="margin-left:auto" class="row"><button class="btn sm" id="bPause">Pause</button><button class="btn sm primary" id="bResume" style="display:none">Resume</button><button class="btn sm quiet" id="bStop">Stop</button></span></div></div>
+<div class="t-small" style="margin:-6px 0 12px">The run bar only shows when an autonomous run exists and is not idle. Wording by state: "running", "pausing after the current step…", "paused", "stopped", "finished", plus " - <pause reason>". Pause shows while running; Resume while paused or pausing; Stop while running, pausing or paused. Click Pause above to see it change.</div>
+
+<div class="card flat" id="selbar" style="display:none;margin-bottom:12px"><div class="row"><b id="selN">2 selected</b><button class="btn sm quiet" id="clr">Clear</button>
+ <button class="btn sm primary cost" style="margin-left:auto" title="Import each project's script folder and generate everything, one project after another, until you pause. A project that fails waits for you and the next one starts.">Run autonomous</button></div>
+ <div class="t-small" style="margin-top:6px">The only action here that can start paid generation. Shown only when the editor offers it. Hover for the full explanation.</div></div>
+
+<div class="card" id="autolist" style="margin-bottom:14px"><div class="card-h"><b class="t-section">Autonomous list</b><span class="badge neutral">4</span><span class="t-small sp">only when the run has entries</span></div>
+ <table class="tbl"><thead><tr><th>No.</th><th>Project</th><th>Status</th><th>Details</th><th style="text-align:right">Actions</th></tr></thead><tbody>
+  <tr><td>1</td><td>The Jar That Lied</td><td class="s-done">Done</td><td class="t-small">Saved to the Output folder next to the script</td><td style="text-align:right"><button class="btn sm">Open</button></td></tr>
+  <tr><td>2</td><td>Lantern Night</td><td class="s-run">Running</td><td class="t-small">Working on it now</td><td style="text-align:right"><button class="btn sm">Open</button></td></tr>
+  <tr><td>3</td><td>Moss Orchestra</td><td class="s-need">Needs you</td><td class="t-small" style="color:var(--bad)">Script folder not found.</td><td style="text-align:right"><div class="rowact"><button class="btn sm">Retry</button><button class="btn sm">Change script folder</button><button class="btn sm">Open</button></div></td></tr>
+  <tr><td>4</td><td>The Tide Clock</td><td class="s-wait">Waiting</td><td class="t-small"></td><td style="text-align:right"><button class="btn sm">Open</button></td></tr></tbody></table></div>
+
+<div class="card" style="padding:0;overflow:auto" id="tcard"><div id="delerr" class="callout bad" style="display:none;margin:12px">Could not delete this project.</div>
+<table class="tbl" id="tbl"><thead><tr><th><input type="checkbox" id="all" aria-label="Select all shown projects"></th><th>No.</th><th>Project</th><th>Status</th><th>Shots</th><th>Last saved</th><th>Folder</th><th style="text-align:right">Actions</th></tr></thead><tbody>
+ <tr data-s="active" data-n="the jar that lied f:\films\jar-that-lied"><td><input type="checkbox" class="sel"></td><td>1</td>
+  <td><div class="nmv"><span class="pn" style="display:inline-block;vertical-align:middle">The Jar That Lied</span><span class="cur">(current)</span> <button class="btn quiet sm" disabled title="Close this project before renaming it" aria-label="Rename The Jar That Lied">✎</button></div><div class="grp">Series · Pond Tales</div></td>
+  <td class="st-active"><span class="dotc"></span>Active<div class="t-small">In the autonomous list below</div></td><td>12 / 20 filmed</td><td>just now</td><td class="fold" title="F:\Films\jar-that-lied">F:\Films\jar-that-lied</td>
+  <td><div class="rowact"><button class="btn quiet sm" data-del title="Delete this project (it is closed first)" aria-label="Delete The Jar That Lied">🗑</button><button class="btn sm">Open</button></div><div class="conf"><b style="color:var(--bad)">Close and delete?</b><button class="btn sm" data-cancel>Cancel</button><button class="btn sm" title="Take it off this list. The folder and its files stay on disk.">Remove from list</button><button class="btn sm danger" title="Remove the project folder too. It is moved to the app's DeletedProjects recovery folder, not erased.">Delete files too</button></div></td></tr>
+ <tr data-s="active" data-n="lantern night f:\films\lantern-night"><td><input type="checkbox" class="sel"></td><td>2</td>
+  <td><div class="nmv"><span class="pn" style="display:inline-block;vertical-align:middle">Lantern Night</span> <button class="btn quiet sm" data-ren title="Rename" aria-label="Rename Lantern Night">✎</button></div><div class="rn"><input type="text" value="Lantern Night" style="width:170px" autofocus><button class="btn sm" data-save title="Save name" aria-label="Save name">✓</button><button class="btn sm quiet" data-rc title="Cancel rename" aria-label="Cancel rename">✕</button></div><div class="grp">Series · Pond Tales</div></td>
+  <td class="st-active"><span class="dotc"></span>Active<div class="t-small">In the autonomous list below</div></td><td>8 / 14 filmed</td><td>3h ago</td><td class="fold" title="F:\Films\lantern-night">F:\Films\lantern-night</td>
+  <td><div class="rowact"><button class="btn quiet sm" data-del title="Delete project" aria-label="Delete Lantern Night">🗑</button><button class="btn sm">Open</button></div><div class="conf"><b style="color:var(--bad)">Delete?</b><button class="btn sm" data-cancel>Cancel</button><button class="btn sm" title="Take it off this list. The folder and its files stay on disk.">Remove from list</button><button class="btn sm danger" title="Remove the project folder too. It is moved to the app's DeletedProjects recovery folder, not erased.">Delete files too</button></div></td></tr>
+ <tr data-s="active" data-n="moss orchestra f:\films\moss-orchestra"><td><input type="checkbox" class="sel"></td><td>3</td>
+  <td><div class="nmv"><span class="pn" style="display:inline-block;vertical-align:middle">Moss Orchestra</span> <button class="btn quiet sm" data-ren title="Rename" aria-label="Rename Moss Orchestra">✎</button></div><div class="rn"><input type="text" value="Moss Orchestra" style="width:170px"><button class="btn sm" data-save title="Save name">✓</button><button class="btn sm quiet" data-rc title="Cancel rename">✕</button></div></td>
+  <td class="st-active"><span class="dotc"></span>Active<div class="t-small">In the autonomous list below</div></td><td>3 / 22 filmed</td><td>2d ago</td><td class="fold" title="F:\Films\moss-orchestra">F:\Films\moss-orchestra</td>
+  <td><div class="rowact"><button class="btn quiet sm" data-del title="Delete project" aria-label="Delete Moss Orchestra">🗑</button><button class="btn sm">Open</button></div><div class="conf"><b style="color:var(--bad)">Delete?</b><button class="btn sm" data-cancel>Cancel</button><button class="btn sm">Remove from list</button><button class="btn sm danger">Delete files too</button></div></td></tr>
+ <tr data-s="active" data-n="the tide clock f:\films\tide-clock"><td><input type="checkbox" class="sel"></td><td>4</td>
+  <td><div class="nmv"><span class="pn" style="display:inline-block;vertical-align:middle">The Tide Clock</span> <button class="btn quiet sm" data-ren title="Rename" aria-label="Rename The Tide Clock">✎</button></div><div class="rn"><input type="text" value="The Tide Clock" style="width:170px"><button class="btn sm" data-save title="Save name">✓</button><button class="btn sm quiet" data-rc title="Cancel rename">✕</button></div><div class="grp">Project</div></td>
+  <td class="st-active"><span class="dotc"></span>Active<div class="t-small">In the autonomous list below</div></td><td>6 / 10 filmed</td><td>5d ago</td><td class="fold" title="F:\Films\tide-clock">F:\Films\tide-clock</td>
+  <td><div class="rowact"><button class="btn quiet sm" data-del title="Delete project" aria-label="Delete The Tide Clock">🗑</button><button class="btn sm">Open</button></div><div class="conf"><b style="color:var(--bad)">Delete?</b><button class="btn sm" data-cancel>Cancel</button><button class="btn sm">Remove from list</button><button class="btn sm danger">Delete files too</button></div></td></tr>
+ <tr data-s="paused" data-n="river lanterns f:\films\river-lanterns"><td><input type="checkbox" class="sel"></td><td>5</td>
+  <td><div class="nmv"><span class="pn" style="display:inline-block;vertical-align:middle">River Lanterns</span> <button class="btn quiet sm" data-ren title="Rename" aria-label="Rename River Lanterns">✎</button></div><div class="rn"><input type="text" value="River Lanterns" style="width:170px"><button class="btn sm" data-save title="Save name">✓</button><button class="btn sm quiet" data-rc title="Cancel rename">✕</button></div></td>
+  <td class="st-paused"><span class="dotc"></span>Paused</td><td>5 / 18 filmed</td><td>21d ago</td><td class="fold">F:\Films\river-lanterns</td>
+  <td><div class="rowact"><button class="btn quiet sm" data-del aria-label="Delete River Lanterns" title="Delete project">🗑</button><button class="btn sm">Open</button></div><div class="conf"><b style="color:var(--bad)">Delete?</b><button class="btn sm" data-cancel>Cancel</button><button class="btn sm">Remove from list</button><button class="btn sm danger">Delete files too</button></div></td></tr>
+ <tr data-s="paused" data-n="heron hours f:\films\heron-hours"><td><input type="checkbox" class="sel"></td><td>6</td>
+  <td><div class="nmv"><span class="pn" style="display:inline-block;vertical-align:middle">Heron Hours</span> <button class="btn quiet sm" data-ren title="Rename" aria-label="Rename Heron Hours">✎</button></div><div class="rn"><input type="text" value="Heron Hours" style="width:170px"><button class="btn sm" data-save title="Save name">✓</button><button class="btn sm quiet" data-rc title="Cancel rename">✕</button></div></td>
+  <td class="st-paused"><span class="dotc"></span>Paused</td><td>2 / 9 filmed</td><td>40d ago</td><td class="fold">F:\Films\heron-hours</td>
+  <td><div class="rowact"><button class="btn quiet sm" data-del aria-label="Delete Heron Hours" title="Delete project">🗑</button><button class="btn sm">Open</button></div><div class="conf"><b style="color:var(--bad)">Delete?</b><button class="btn sm" data-cancel>Cancel</button><button class="btn sm">Remove from list</button><button class="btn sm danger">Delete files too</button></div></td></tr>
+ <tr data-s="completed" data-n="pip's first market f:\films\pip-market"><td><input type="checkbox" class="sel"></td><td>7</td>
+  <td><div class="nmv"><span class="pn" style="display:inline-block;vertical-align:middle">Pip's First Market</span> <button class="btn quiet sm" data-ren title="Rename" aria-label="Rename Pip's First Market">✎</button></div><div class="rn"><input type="text" value="Pip's First Market" style="width:170px"><button class="btn sm" data-save title="Save name">✓</button><button class="btn sm quiet" data-rc title="Cancel rename">✕</button></div><div class="grp">Series · Pond Tales</div></td>
+  <td class="st-completed"><span class="dotc"></span>Completed</td><td>12 / 12 filmed</td><td>9d ago</td><td class="fold">F:\Films\pip-market</td>
+  <td><div class="rowact"><button class="btn quiet sm" data-del aria-label="Delete Pip's First Market" title="Delete project">🗑</button><button class="btn sm">Open</button></div><div class="conf"><b style="color:var(--bad)">Delete?</b><button class="btn sm" data-cancel>Cancel</button><button class="btn sm">Remove from list</button><button class="btn sm danger">Delete files too</button></div></td></tr>
+ <tr data-s="pending" data-n="untitled project f:\films\untitled"><td><input type="checkbox" class="sel"></td><td>8</td>
+  <td><div class="nmv"><span class="pn" style="display:inline-block;vertical-align:middle">Untitled Project</span> <button class="btn quiet sm" data-ren title="Rename" aria-label="Rename Untitled Project">✎</button></div><div class="rn"><input type="text" value="Untitled Project" style="width:170px"><button class="btn sm" data-save title="Save name">✓</button><button class="btn sm quiet" data-rc title="Cancel rename">✕</button></div></td>
+  <td class="st-pending"><span class="dotc"></span>Pending</td><td>-</td><td>never</td><td class="fold">F:\Films\untitled</td>
+  <td><div class="rowact"><button class="btn quiet sm" data-del aria-label="Delete Untitled Project" title="Delete project">🗑</button><button class="btn sm">Open</button></div><div class="conf"><b style="color:var(--bad)">Delete?</b><button class="btn sm" data-cancel>Cancel</button><button class="btn sm">Remove from list</button><button class="btn sm danger">Delete files too</button></div></td></tr>
+</tbody></table>
+<div id="nomatch" class="empty" style="display:none;margin:12px">No projects match this filter.</div></div>
+<div class="t-small" style="margin-top:8px">Rename: pencil, type, Enter saves, Esc cancels (try it). Empty name shows "Enter a name first". The open project cannot be renamed ("Close this project before renaming it") and its delete reads "Close and delete?". Project name falls back to the folder name.</div>
+
+<details class="acc" style="margin-top:12px"><summary>Empty state, rename error</summary><div class="in">
+ <div class="empty">📁<br><b>No recent projects yet.</b><br>Save a project to see it here.</div>
+ <div class="callout bad" style="margin-top:8px">Enter a name first</div></div></details>
+
+<!-- New project modal -->
+<div class="modalwrap" id="mw"><div class="modal" style="width:480px">
+ <div class="t-section" style="margin-bottom:2px">New project</div><div class="t-muted" style="margin-bottom:12px">Name it, then choose where to save it.</div>
+ <div class="field"><input type="text" placeholder="Untitled Project" autofocus></div>
+ <div class="field"><label class="t-label">Start in</label><select><option>Project Space - script to storyboard to video</option><option>Microdrama - 9:16 vertical series</option><option>Nodes - build an AI workflow graph</option></select><span class="hint">You'll be asked to pick or create a folder to save it in.</span></div>
+ <label class="switch" style="margin-bottom:12px" id="swAuto"><i></i><span><b style="font-size:13px">Run autonomous</b><br><span class="hint">Add it to the autonomous list now. You choose its script folder next, then it runs on its own until you pause.</span></span></label>
+ <div class="field"><label class="t-label">Narrator voice</label><select><option>Ask me when the first clip is made</option><option>Record once, film clips silent (same voice in every shot)</option><option>Video model speaks (free, the voice can change between clips)</option></select><span class="hint">Applies to shots that have narration. You can change it later in the project's Filming page.</span></div>
+ <div class="callout bad" id="cerr" style="display:none;margin-bottom:10px">Could not create the project.</div>
+ <div class="row" style="justify-content:flex-end"><button class="btn" id="mc">Cancel</button><button class="btn primary" id="mok">Choose folder &amp; create</button></div>
+ <div class="t-small" style="margin-top:8px">Opens a folder picker, then creates. No credits. The "Run autonomous" row only shows when autonomous runs are supported; default off. Button reads "Creating…" and is disabled while working. A click outside closes the dialog unless it is creating.</div>
+</div></div>
+
+<details class="acc" style="margin-top:20px"><summary>Coverage notes</summary><div class="in t-muted">
+<p><b>Inventory:</b> 02 PROJECTS (header, filters, autonomous run bar, selection bar, autonomous list, table, rename, delete confirm, empty states, New project modal).</p>
+<p><b>Where things went:</b> everything is on the page. Filters and search work on the sample rows; the run bar buttons toggle states; the selection bar appears when you tick a row; trash switches the row to the confirm choice; pencil opens inline rename; "+ New Project" opens the modal. Empty states and the rename error are in a folded accordion.</p>
+<p><b>Merged:</b> the five tick-box states of the run bar are described in a caption rather than drawn one by one.</p>
+<p><b>Simple / Standard:</b> no difference between modes. Rename/delete only exist when the editor passes handlers (always).</p>
+<p><b>Not placed:</b> nothing known.</p></div></details>
+</template>
+<script>window.PAGE={slug:'projects',title:'Projects',crumb:'Workspace'}</script>
+<script src="../shell.js"></script>
+<script>
+(function(){
+ var rows=[].slice.call(document.querySelectorAll('#tbl tbody tr'));var f='all';
+ function apply(){var q=document.getElementById('q').value.toLowerCase(),n=0;rows.forEach(function(r){var ok=(f==='all'||r.dataset.s===f)&&(!q||r.dataset.n.indexOf(q)>-1);r.style.display=ok?'':'none';if(ok)n++});document.getElementById('nomatch').style.display=n?'none':'';}
+ document.querySelectorAll('#filters .chip').forEach(function(c){c.addEventListener('click',function(){f=c.dataset.f;document.querySelectorAll('#filters .chip').forEach(function(x){x.classList.toggle('on',x===c)});apply()})});
+ document.getElementById('q').addEventListener('input',apply);
+ function sel(){var n=document.querySelectorAll('.sel:checked').length;document.getElementById('selbar').style.display=n?'':'none';document.getElementById('selN').textContent=n+' selected'}
+ document.querySelectorAll('.sel').forEach(function(c){c.addEventListener('change',sel)});
+ document.getElementById('all').addEventListener('change',function(e){rows.forEach(function(r){if(r.style.display!=='none')r.querySelector('.sel').checked=e.target.checked});sel()});
+ document.getElementById('clr').addEventListener('click',function(){document.querySelectorAll('.sel,#all').forEach(function(c){c.checked=false});sel()});
+ document.querySelectorAll('[data-del]').forEach(function(b){b.addEventListener('click',function(){b.closest('tr').classList.add('del')})});
+ document.querySelectorAll('[data-cancel]').forEach(function(b){b.addEventListener('click',function(){b.closest('tr').classList.remove('del')})});
+ document.querySelectorAll('[data-ren]').forEach(function(b){b.addEventListener('click',function(){b.closest('tr').classList.add('ren')})});
+ document.querySelectorAll('[data-save],[data-rc]').forEach(function(b){b.addEventListener('click',function(){b.closest('tr').classList.remove('ren')})});
+ document.querySelectorAll('.rn input').forEach(function(i){i.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key==='Escape')i.closest('tr').classList.remove('ren')})});
+ var st='running';
+ function run(){var t=document.getElementById('runtext'),w=document.getElementById('runwhy');
+  t.textContent='Autonomous run: '+(st==='pausing'?'pausing after the current step…':st);w.textContent=st==='paused'?' - You paused the run':'';
+  document.getElementById('bPause').style.display=st==='running'?'':'none';document.getElementById('bResume').style.display=(st==='paused'||st==='pausing')?'':'none';document.getElementById('bStop').style.display=(st==='running'||st==='pausing'||st==='paused')?'':'none';
+  document.getElementById('runbar').style.display=st==='idle'?'none':'';}
+ document.getElementById('bPause').addEventListener('click',function(){st='pausing';run();setTimeout(function(){if(st==='pausing'){st='paused';run()}},1200)});
+ document.getElementById('bResume').addEventListener('click',function(){st='running';run()});
+ document.getElementById('bStop').addEventListener('click',function(){st='stopped';run();document.getElementById('bStop').style.display='none'});
+ run();
+ var mw=document.getElementById('mw');
+ document.getElementById('newBtn').addEventListener('click',function(){mw.classList.add('open')});
+ document.getElementById('mc').addEventListener('click',function(){mw.classList.remove('open')});
+ mw.addEventListener('click',function(e){if(e.target===mw)mw.classList.remove('open')});
+ document.getElementById('swAuto').addEventListener('click',function(){this.classList.toggle('on')});
+ document.getElementById('mok').addEventListener('click',function(){var b=this;b.textContent='Creating…';b.disabled=true;setTimeout(function(){b.textContent='Choose folder & create';b.disabled=false;mw.classList.remove('open')},1200)});
+})();
+</script>
+</body></html>

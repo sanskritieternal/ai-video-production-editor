@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><title>Video</title>
+<link rel="stylesheet" href="../kit.css">
+<style>
+.e3{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr) 290px;gap:16px;align-items:start}
+@media(max-width:1300px){.e3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.e3 .colR{grid-column:1/-1}}
+@media(max-width:1150px){.e3{grid-template-columns:minmax(0,1fr)}}
+.stack>*+*{margin-top:12px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:0 12px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.tile{background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);padding:10px 12px}.tile .t-over{display:block}.tile b{font-size:15px}
+.pv{background:var(--sunken);border:1px dashed var(--line2);border-radius:var(--r1);padding:8px 10px;font-size:12px;color:var(--fg2)}
+.ph{aspect-ratio:16/9;border-radius:8px;background:linear-gradient(135deg,#f59e6c,#7c6cf0 60%,#2f2e72);position:relative}.ph.b{background:linear-gradient(135deg,#6ccfa5,#2c7a7b 60%,#173f4a)}.ph.c{background:linear-gradient(135deg,#f7d774,#c2410c 60%,#4a1d12)}
+.ph.play::after{content:"▶";position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:26px;text-shadow:0 1px 6px #0008}
+.ratio{display:flex;gap:6px;flex-wrap:wrap}.ratio button,.resb button{border:1px solid var(--line2);background:var(--surface);border-radius:var(--r1);padding:4px 11px;cursor:pointer}.ratio button.on,.resb button.on{background:var(--acc-soft);border-color:var(--acc);color:var(--acc)}.resb button.dim{opacity:.4}
+.resb{display:flex;gap:6px;flex-wrap:wrap}
+.sub{background:var(--surface2);border:1px solid var(--line);border-radius:var(--r2);padding:12px;margin-top:10px}
+.sub>.t-over{display:block;margin-bottom:8px}
+.drop{border:1px dashed var(--line2);border-radius:var(--r1);padding:12px;display:flex;gap:10px;align-items:center}
+.drop .ph{width:90px}
+.rd{display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:13px}.rd:first-child{border-top:0}
+.rd i{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:11px;background:var(--ok-soft);color:var(--ok)}.rd.need i{background:var(--bad-soft);color:var(--bad)}.rd.opt i{background:var(--sunken);color:var(--fg3)}
+.lib{display:grid;grid-template-columns:1fr 1fr;gap:8px}.lib>div{cursor:pointer;border:2px solid transparent;border-radius:10px;padding:3px;background:var(--surface)}.lib>div.sel{border-color:var(--acc)}.lib small{display:block;font-size:11px;color:var(--fg2);padding:3px}
+.pill{display:inline-flex;border:1px solid var(--line2);border-radius:99px;padding:2px 12px;font-size:12px;cursor:pointer;background:var(--surface)}.pill.on{background:var(--acc-soft);border-color:var(--acc);color:var(--acc)}
+.lib>div{min-width:0}.lib .btn{white-space:normal}
+.tag{opacity:.6;font-size:11px;border:1px solid var(--line2);border-radius:99px;padding:0 7px}
+</style></head>
+<body class="page">
+<div id="app"></div>
+<template id="page">
+<!-- Template: E (generator: prompt + options left, results middle, library right). Pro version; model-dependent panels switch with the engine select. -->
+<div class="row" style="margin-bottom:12px"><div><div class="t-over">Create · Video · AI video generation</div><div class="t-page">Create Videos</div><div class="t-muted">Compose the scene, choose the engine, then add only the guides the model needs.</div></div>
+ <span style="margin-left:auto" class="row"><span class="badge info">Sidebar label: Simple "Make Video" · Standard "Vid Gen" · Pro "Video"</span></span></div>
+
+<div class="tiles" style="margin-bottom:14px">
+ <div class="tile"><span class="t-over">Engine</span><b id="tEng">✨ Auto (best for the shot)</b></div>
+ <div class="tile"><span class="t-over">Duration</span><b>6s</b></div>
+ <div class="tile"><span class="t-over">Format</span><b>16:9</b></div>
+ <div class="tile"><span class="t-over">Readiness</span><b id="tReady">Ready</b></div></div>
+
+<div class="actionbar" style="position:sticky">
+ <div><b id="abTitle">Generation readiness: ready</b><div class="t-small" id="abSub">Estimated cost: 6 credits · Hosted</div></div><span class="sp"></span>
+ <button class="btn" id="stopBtn" style="display:none">Stop waiting</button>
+ <span class="badge acc">Hosted</span>
+ <button class="btn primary cost lg" id="genBtn">Generate Video</button></div>
+
+<div class="e3">
+<!-- ================= LEFT ================= -->
+<div class="colL stack">
+ <div class="card"><div class="card-h"><b class="t-section">Main Idea</b><span class="sp t-small">Write what should happen in the clip. This should be enough for a first result.</span></div>
+  <label class="switch" id="burstSw" data-toggle="#burstPanel" style="margin-bottom:10px"><i></i><span>Burst Frame (Phil Langer): 20 settings from one start image</span></label>
+  <div class="sub" id="burstPanel" style="display:none;margin-top:0;margin-bottom:12px"><span class="t-over">Burst Frame · 5 seconds, 20 hard-cut compositions from the start frame</span>
+   <div class="seg" style="margin-bottom:10px"><button class="on">Consistent with start frame</button><button>References only</button></div>
+   <div class="g2"><div class="field"><label class="t-label">Subject</label><select><option>Person</option><option>Animal</option><option>Object</option><option>Place</option></select></div>
+    <div class="field"><label class="t-label">Lighting</label><select><option>Continuous</option><option>Time-of-day variants (shots 18-20)</option></select></div></div>
+   <div class="field"><label class="t-label">Describe the start frame</label><textarea rows="2" placeholder="e.g. woman in a red wool coat seated on a grey sofa, hands folded, brass lamp to her left, beige living room with tall window"></textarea></div>
+   <div class="field"><label class="t-label">Look</label><input type="text" placeholder="e.g. Soft window light from camera left, muted palette, shallow depth of field, photorealistic."></div>
+   <div class="callout warn" style="font-size:12px"><span>Choose at least one reference image. (References-only mode)</span><button class="btn sm" style="margin-left:auto">Choose Seedance 2.5 Omni</button></div>
+   <div class="row" style="margin-top:8px"><button class="btn sm primary">Apply to prompt</button><span class="t-small">Builds the prompt and sets format and duration; any model with a start frame works. "Choose &lt;model&gt;" buttons appear when the current model cannot take the frame.</span></div></div>
+  <div class="field"><label class="t-label">What Should The Video Show?</label><textarea rows="3" placeholder="Describe the action, subject, mood, and camera feel...">Mira lifts the glowing jar; the lantern light ripples across the pond as Pip looks up from the stall.</textarea></div>
+  <details class="acc"><summary>Camera: shot type, lens, movement <span class="meta">(set)</span></summary><div class="in">
+   <div class="t-small" style="margin-bottom:8px">These add the same camera words the Filming page of a project writes. Leave them on Auto to write the camera yourself.</div>
+   <div class="g3"><div class="field"><label class="t-label">Shot type</label><select><option>Auto</option><option>Wide</option><option>Medium</option><option selected>Close-up</option></select></div><div class="field"><label class="t-label">Lens</label><select><option>Auto</option><option selected>35 mm</option><option>85 mm</option></select></div><div class="field"><label class="t-label">Movement</label><select><option>Auto</option><option>Static</option><option selected>Slow push in</option><option>Pan left</option></select></div></div></div></details>
+  <div class="act"><div class="tx"><b>Project film look</b><span>Adds the look chosen on the Filming page of this project.</span></div><span class="switch on"><i></i></span></div>
+  <div class="pv"><b>Final prompt</b>: Mira lifts the glowing jar; the lantern light ripples across the pond as Pip looks up from the stall. Camera: close-up, 35 mm, slow push in. Look: storybook watercolour.</div>
+ </div>
+
+ <div class="card"><div class="card-h"><b class="t-section">Quick Setup</b><span class="sp t-small">Choose the engine, clip format, and duration. Model-specific controls stay below.</span></div>
+  <div class="field"><label class="t-label">Video Engine</label><select id="eng" aria-label="Video Engine"></select><span class="t-small">All ~50 models in the real list, grouped by provider; custom endpoints get their own groups.</span></div>
+  <div class="card flat" style="padding:10px 12px;margin-bottom:12px"><div class="t-over">Selected model</div>
+   <div class="row" style="justify-content:space-between"><b id="mName">✨ Auto (best for the shot)</b><span class="badge ok" id="mStatus">Ready to use</span></div>
+   <div class="row" style="margin-top:4px"><span class="badge neutral" id="mCost">6 credits est.</span><span id="mTags" class="row"></span></div>
+   <div class="t-small" id="mGuide" style="margin-top:6px">Picks the best engine for the shot from what you attached.</div></div>
+  <div class="field"><label class="t-label">Format</label><div class="ratio" data-radio><button class="on">16:9</button><button>9:16</button><button>1:1</button><button>4:3</button><button>21:9</button></div><span class="t-small">Only ratios accepted by this model are shown. · Models that follow the start picture show "Source or provider controlled".</span></div>
+  <div class="g2"><div class="field"><label class="t-label">Duration</label><select><option>4s</option><option>5s</option><option selected>6s</option><option>8s</option><option>10s</option></select><span class="t-small" id="mDur">Adjustable for this model. (Fixed models: "Fixed by provider (uses 5s).")</span></div>
+   <div class="field"><label class="t-label">Resolution</label><div class="resb" data-radio id="resb"><button>480p</button><button class="on">720p</button><button>1080p</button><button class="dim" title="This model does not make 4K">4K</button></div><span class="t-small">Unsupported sizes are dimmed with a tooltip. "Set by the engine Auto picks" / "Fixed by this engine (720p)".</span></div></div>
+  <div class="callout info" style="font-size:12px"><span>Need 8K? Make the clip at the highest size above, then use the Upscale page.</span></div>
+  <div class="card flat" style="padding:10px 12px;margin-top:10px"><div class="t-over">Request that will be sent</div>
+   <table class="tbl" style="font-size:12px"><tr><td>Duration</td><td>6s</td><td>Format</td><td>16:9</td></tr><tr><td>Resolution</td><td id="rqRes">720p</td><td>Frame rate</td><td>24 fps</td></tr><tr><td>Audio</td><td id="rqAud">Model default</td><td>References</td><td id="rqRef">None</td></tr></table></div>
+  <div class="t-small" style="margin-top:8px"><b id="costLine">Estimated cost: 6 credits</b> (BYOK keys show "Estimated provider cost: $0.40").</div>
+ </div>
+
+ <details class="acc" open><summary>Guides, References &amp; Advanced Controls <span class="meta"><span class="badge warn" id="guideStat">0 needed</span> frames, elements, motion, model-specific settings</span></summary><div class="in">
+  <div class="callout info" style="margin:6px 0 10px;font-size:12px"><span>In the real page this drawer is closed until you open it and its chip says "needed" or "ready". Here it is open so you can switch the engine above and see the panel change. Only the blocks the chosen model uses are shown.</span></div>
+
+  <div class="sub" data-for="elements"><span class="t-over">Elements</span><div class="row" style="flex-wrap:nowrap"><input type="text" placeholder="Add element (e.g., neon signs, rain)" style="flex:1"><button class="btn sm">Add</button></div>
+   <div class="row" style="margin-top:6px"><span class="chip">lanterns <span class="k">×</span></span><span class="chip">rain <span class="k">×</span></span></div>
+   <div class="t-over" style="margin:10px 0 6px">Element References</div><div class="drop"><div class="ph c"></div><div class="tx"><b>Glowing jar</b><div class="t-small">Image reference for element 1</div></div><button class="btn sm quiet">Remove</button></div><button class="btn sm" style="margin-top:8px">+ Add element reference</button></div>
+
+  <div class="sub" data-for="klingadv"><span class="t-over">Kling Advanced</span>
+   <div class="g2"><div class="field"><label class="t-label">Shot Type</label><select aria-label="Shot Type"><option>dynamic</option><option>static</option><option>customize</option><option>intelligent</option></select></div><label class="switch on" style="margin-top:22px"><i></i><span>Generate audio</span></label></div>
+   <textarea rows="2" placeholder="Multi-shot (optional): one segment per line, e.g. 2|Push in to subject"></textarea>
+   <label class="switch" style="margin-top:8px" data-for="klingo3"><i></i><span>Use motion reference video in O3 reference mode</span></label>
+   <div class="g3" style="margin-top:8px" data-for="klingv3"><div class="field"><label class="t-label">Negative prompt</label><input type="text" placeholder="Negative prompt"></div><div class="field"><label class="t-label">CFG scale</label><input type="number" min="0" max="1" step="0.05" placeholder="CFG scale"></div><div class="field"><label class="t-label">Voice IDs</label><input type="text" placeholder="Voice IDs (comma-separated)"></div></div></div>
+
+  <div class="sub" data-for="storyboard"><span class="t-over">Storyboard References</span>
+   <div class="t-small" id="sbNote" style="margin-bottom:8px">Add multiple library frames to auto-build a storyboard collage for Seedance multi-shot prompting.</div>
+   <div class="empty" style="margin-bottom:8px;padding:10px">Add image or reference assets from the library to build the storyboard stack. (empty stack)</div>
+   <div class="row"><div class="ph" style="width:90px"></div><div class="ph b" style="width:90px"></div><div class="ph c" style="width:90px"></div><button class="btn sm">+ Add frame</button></div>
+   <div class="t-small" style="margin-top:6px">Seedance Omni: start frame, storyboard frames, optional reference video and optional audio go in as native references. PixVerse C1: the first image becomes the subject; extra frames are background anchors.</div></div>
+
+  <div class="sub" data-for="ltx23"><span class="t-over">LTX 2.3 Controls</span>
+   <div class="g3"><div class="field"><label class="t-label">FPS</label><select aria-label="FPS"><option>24</option><option>25</option><option>48</option><option>50</option></select></div><div class="field" data-for="ltx23pro"><label class="t-label">Camera Motion</label><select aria-label="Camera Motion"><option>None</option><option>Low</option><option>Medium</option><option>High</option></select></div><label class="switch" style="margin-top:22px" data-for="ltx23pro"><i></i><span>Generate audio</span></label></div>
+   <div class="t-small" id="ltxNote">LTX 2.3 Pro can switch between text, image, and audio-driven generation based on the inputs you provide. (Fast: "supports start and end frame guidance with higher frame-rate control.")</div></div>
+
+  <div class="sub" data-for="ltxaudio"><span class="t-over">Audio-to-Video Controls</span><div class="t-small">Add an audio track, optionally add a start frame, and the model will drive motion from the sound.</div></div>
+
+  <div class="sub" data-for="pvideo"><span class="t-over">P-Video Controls</span>
+   <div class="g3"><div class="field"><label class="t-label">FPS</label><select aria-label="FPS"><option>24</option><option>48</option></select></div><label class="switch" style="margin-top:22px"><i></i><span>Draft mode</span></label><label class="switch" style="margin-top:22px"><i></i><span>Prompt upsampling</span></label></div>
+   <div class="t-small">P-Video can run text-only, image-conditioned, or audio-conditioned generations.</div></div>
+
+  <div class="sub" data-for="s25t2v"><span class="t-over">Seedance 2.5 Text-to-Video</span><label class="switch on"><i></i><span>Generate synced audio</span></label><div class="t-small" style="margin-top:6px">Native 4-30s single-shot generation from text only. Pick an aspect ratio above; audio is generated in sync.</div></div>
+
+  <div class="sub" data-for="seedi2v"><span class="t-over" id="sdTitle">Seedance 2.5 Controls</span><label class="switch on"><i></i><span>Generate synced audio</span></label><div class="t-small" style="margin-top:6px" id="sdNote">FAL Seedance 2.5 image-to-video: start frame, optional end frame, 4-30s single shot with synced audio, up to 1080p. (2.0: 4-15s, fixed 720p.)</div></div>
+
+  <div class="sub" data-for="seedomni"><span class="t-over">Seedance 2.5 Omni</span><label class="switch on"><i></i><span>Generate synced audio</span></label><div class="t-small" style="margin-top:6px">Native reference-to-video flow. Seedance 2.5 accepts up to 30 image refs, reference videos, and audio cues for 4-30s shots. (2.0 Omni: up to 9 image refs plus an optional reference video and audio cue.)</div></div>
+
+  <div class="sub" data-for="pixc1"><span class="t-over">PixVerse C1 Reference</span><label class="switch on"><i></i><span>Generate model audio</span></label><div class="t-small" style="margin-top:6px">Needs at least one image reference.</div></div>
+
+  <div class="g2">
+   <div class="sub" data-for="start"><span class="t-over">Start Frame</span><div class="drop"><div class="ph"></div><div class="tx"><div class="t-small" id="sfNote">Optional: add a start frame for composition.</div></div></div><div class="row" style="margin-top:8px"><button class="btn sm">Upload start frame</button><button class="btn sm">From library</button><button class="btn sm quiet">Clear start frame</button></div></div>
+   <div class="sub" data-for="end"><span class="t-over">End Frame</span><div class="drop"><div class="ph b"></div><div class="tx"><div class="t-small">Optional ending composition for this model.</div></div></div><div class="row" style="margin-top:8px"><button class="btn sm">Upload end frame</button><button class="btn sm">From library</button><button class="btn sm quiet">Clear end frame</button></div></div></div>
+
+  <div class="sub" data-for="motion"><span class="t-over" id="mvTitle">Motion Reference Video</span><div class="drop"><div class="ph play" style="width:90px"></div><div class="tx"><div class="t-small" id="mvNote">Optional for Kling O3. Enable "Use motion reference video" above to require it. Seedance Omni: "Optional: Seedance Omni can use one extra video reference alongside the storyboard images."</div></div></div><div class="row" style="margin-top:8px"><button class="btn sm">Upload</button><button class="btn sm">From library</button></div></div>
+
+  <div class="sub" data-for="audio"><span class="t-over">Audio Track</span><div class="drop"><div style="width:90px;height:50px;border-radius:8px;background:repeating-linear-gradient(90deg,var(--acc) 0 3px,transparent 3px 7px)"></div><div class="tx"><div class="t-small" id="auNote">Optional: add audio to drive timing, sync, or motion when the model supports it. (Required models: "&lt;model&gt; requires an audio track.")</div></div></div><div class="row" style="margin-top:8px"><button class="btn sm">Upload audio</button><button class="btn sm">From library</button><button class="btn sm quiet">Clear audio</button></div></div>
+
+  <div class="empty" data-for="none" style="margin-top:10px">This engine needs no guides. Write the prompt and press Generate Video.</div>
+ </div></details>
+
+ <details class="acc"><summary>Generation readiness <span class="meta" id="rdMeta">Ready</span></summary><div class="in" id="rdList"></div></details>
+ <details class="acc"><summary>Cost, resume and status <span class="meta">Estimated Cost · Hosted</span></summary><div class="in">
+  <div class="card flat" style="padding:10px 12px"><div class="row" style="justify-content:space-between"><b>Estimated Cost</b><span class="badge acc">Hosted</span></div>
+   <div class="t-small" style="margin-top:4px">This generation: 6 credits ($0.60) · BYOK shows "Provider price: $0.40" · "Price estimate unavailable for this model."</div></div>
+  <div class="field" style="margin-top:10px"><label class="t-label">Resume an existing VEO job (optional)</label><input type="text" placeholder="job_… (leave empty for a new video)"><span class="t-small">Only for a custom VEO endpoint.</span></div>
+  <div class="pv">Status: Waiting for the provider… (polling every 5 s)</div>
+  <div class="t-small" style="margin-top:6px">While generating, "Stop waiting" replaces Generate Video in the action bar. Button states: "Complete N item(s)" (disabled) · "Generate Video" · "Retry Generation" (disabled until it can start).</div></div></details>
+</div>
+
+<!-- ================= MIDDLE ================= -->
+<div class="colM stack">
+ <div class="card"><div class="card-h"><b class="t-section">Latest results</b></div>
+  <div class="ph play"></div><div class="row" style="margin-top:8px;justify-content:space-between"><div><b>Mira lifts the jar</b><div class="t-small">Generated by Seedance 2.5 I2V · 6s</div></div><span class="row"><button class="btn sm quiet">Download</button><button class="btn sm">Send to Upscale</button></span></div>
+  <div class="ph b play" style="margin-top:12px"></div><div class="row" style="margin-top:8px;justify-content:space-between"><div><b>Pip at the stall</b><div class="t-small">Generated by Kling 2.6 · 5s</div></div><span class="row"><button class="btn sm quiet">Download</button><button class="btn sm">Send to Upscale</button></span></div>
+  <div class="empty" style="margin-top:12px;padding:14px">Generate a video to see previews here. (empty state)</div></div>
+</div>
+
+<!-- ================= RIGHT ================= -->
+<div class="colR stack">
+ <div class="card"><div class="card-h"><b class="t-section">Library assets</b></div>
+  <div class="row" style="gap:6px;margin-bottom:8px" data-pillgroup><span class="pill on">Use as Start</span><span class="pill">Use as End</span></div>
+  <input type="search" placeholder="Search library assets..." style="margin-bottom:8px">
+  <div class="lib" data-pick><div class="sel"><div class="ph"></div><small>pond-market-dusk.png</small><div class="row" style="padding:0 3px 3px;gap:4px;flex-wrap:wrap"><button class="btn sm">Add as Element Ref</button><button class="btn sm quiet">Download</button></div></div><div><div class="ph c"></div><small>mira-with-jar.png</small><div class="row" style="padding:0 3px 3px;gap:4px;flex-wrap:wrap"><button class="btn sm">Add as Element Ref</button><button class="btn sm quiet">Download</button></div></div><div><div class="ph b"></div><small>fen-heron.mp4 <span class="badge warn">Not compatible</span></small><div class="row" style="padding:0 3px 3px;gap:4px;flex-wrap:wrap"><button class="btn sm quiet">Download</button></div></div><div><div class="ph"></div><small>boru-slow-walk.png</small></div></div>
+  <div class="t-small" style="margin-top:6px">Video and image only. "Loading library assets..." · "No library assets found." "Add as Element Ref" shows only for models with Element References (disabled once the limit is reached); Download is on every asset.</div></div>
+</div>
+</div>
+
+<details class="acc" style="margin-top:20px"><summary>Coverage notes</summary><div class="in t-muted">
+<p><b>Covers:</b> inventory 03 section VIDEO_GEN plus the per-model blocks read from VideoGenerationWorkspace.tsx (Kling Advanced, LTX 2.3, Audio-to-Video, P-Video, Seedance 2.0/2.5, Omni, PixVerse C1, frames, motion video, audio track, Burst Frame).</p>
+<p><b>Where things went:</b> hero tiles are live (they follow the engine select). Main Idea (Burst Frame switch and panel, prompt, folded Camera, film look, final prompt) and Quick Setup (engine, selected-model box, format, duration, resolution, request box, cost) are the first two cards. The sticky action bar holds readiness, hosted/BYOK chip, Stop waiting and Generate Video (it turns into "Complete N item(s)" when something is missing: pick Kling O3 Pro or LTX Audio-to-Video to see it). The old "Generation readiness" list and the cost, resume-job and status box are in two folded cards. Latest results are in the middle; Library assets (Use as Start / Use as End) on the right.</p>
+<p><b>Model-dependent panel:</b> the Guides drawer shows only the blocks the selected engine uses (change "Video Engine"). Shown open here so it can be reviewed; in the app it is closed with a status chip.</p>
+<p><b>Mode differences:</b> none inside the page; Simple "Make Video", Standard "Vid Gen" change only the sidebar label.</p>
+<p><b>Gap pass:</b> 43 strings added, 2 judged noise (two code fragments about a size-matching helper and a Promise return type). Added: the other 31 models of the real list (the Video Engine select now lists every model, grouped by provider with new xAI and MachGen groups; their cost and panel details are generic); exact button labels Upload start frame, Clear start frame, Upload end frame, Clear end frame, Upload audio, Clear audio; Generate model audio (PixVerse C1); the storyboard empty state; the "Frame guide" readiness row; Download on results and library assets; Add as Element Ref on library assets; Search library assets... Real items not placed: none.</p>
+<p><b>Not exact:</b> the model list now holds every model name, but per-model options for the 31 added ones are generic (start, end and audio inputs only). Per-model cost numbers, and which models get Elements, Kling Advanced and motion reference blocks, are approximations of the code. Burst Frame field labels beyond those in the inventory (Subject, Lighting, Look) are guesses at its real form; the project film look switch label is also a guess. Per-clip preview "name" and "generatedBy" are shown as sample text.</p>
+</div></details>
+</template>
+<script>window.PAGE={slug:'video',title:'Video',crumb:'Create'}</script>
+<script src="../shell.js"></script>
+<script>
+(function(){
+ var M={
+  auto:{n:'✨ Auto (best for the shot)',p:'Studio',c:'6 credits est.',g:['start','end','audio'],need:[],tags:[],guide:'Picks the best engine for the shot from what you attach.',res:'Set by the engine Auto picks'},
+  gemini:{n:'Gemini Omni Flash',p:'Google',c:'5 credits est.',g:['start'],need:[],tags:[],guide:'Fast Google model; optional start frame.'},
+  veofast:{n:'Veo 3.1 Fast (Replicate)',p:'Replicate',c:'9 credits est.',g:['start'],need:[],tags:[],guide:'Fast Veo, text or start frame.'},
+  kling26:{n:'Kling 2.6',p:'Replicate',c:'8 credits est.',g:['start'],need:[],tags:[],guide:'Text or image to video.'},
+  kling25:{n:'Kling 2.5 Turbo',p:'Replicate',c:'7 credits est.',g:['start'],need:['Start frame'],tags:['Start frame required'],guide:'Needs a start picture.'},
+  klingo3:{n:'Kling O3 Pro',p:'FAL',c:'18 credits est.',g:['start','elements','klingadv','klingo3','motion'],need:['Start frame'],tags:['Start frame required'],guide:'Reference mode with elements and optional motion video.'},
+  klingv3i2v:{n:'Kling v3 Pro (Image-to-Video)',p:'FAL',c:'16 credits est.',g:['start','elements','klingadv','klingv3'],need:['Start frame'],tags:['Start frame required'],guide:'Image to video with negative prompt, CFG and voice ids.'},
+  klingv3t2v:{n:'Kling v3 Pro (Text-to-Video)',p:'FAL',c:'16 credits est.',g:['klingadv','klingv3'],need:[],tags:[],guide:'Text only.'},
+  ltx23fast:{n:'LTX 2.3 Fast',p:'Replicate',c:'4 credits est.',g:['start','end','ltx23'],need:[],tags:['End frame'],guide:'Start and end frame guidance, higher frame rates.'},
+  ltx23pro:{n:'LTX 2.3 Pro',p:'Replicate',c:'10 credits est.',g:['start','end','audio','ltx23','ltx23pro'],need:[],tags:['End frame'],guide:'Text, image or audio driven.'},
+  ltxaudio:{n:'LTX Audio-to-Video',p:'Replicate',c:'8 credits est.',g:['start','audio','ltxaudio'],need:['Audio'],tags:['Audio required'],guide:'Motion is driven by the sound.',au:'LTX Audio-to-Video requires an audio track.'},
+  pvideo:{n:'P-Video',p:'Replicate',c:'5 credits est.',g:['start','audio','pvideo'],need:[],tags:[],guide:'Text-only, image or audio conditioned.'},
+  s20i2v:{n:'Seedance 2.0 I2V',p:'FAL',c:'12 credits est.',g:['start','end','seedi2v'],need:['Start frame'],tags:['Start frame required','End frame'],guide:'4-15s, fixed 720p.',res:'Fixed by this engine (720p)',sd:'Seedance 2.0 Controls'},
+  s25t2v:{n:'Seedance 2.5 T2V',p:'FAL',c:'14 credits est.',g:['s25t2v'],need:[],tags:[],guide:'Text only, 4-30s with synced audio.'},
+  s25i2v:{n:'Seedance 2.5 I2V',p:'FAL',c:'14 credits est.',g:['start','end','seedi2v'],need:['Start frame'],tags:['Start frame required','End frame'],guide:'4-30s single shot, up to 1080p.',sd:'Seedance 2.5 Controls'},
+  s25omni:{n:'Seedance 2.5 Omni',p:'FAL',c:'20 credits est.',g:['start','audio','motion','storyboard','seedomni'],need:[],tags:[],guide:'Native reference-to-video.',mv:'Reference Video'},
+  pixc1:{n:'PixVerse C1 Reference',p:'FAL',c:'11 credits est.',g:['start','storyboard','pixc1'],need:['Reference'],tags:['Reference required'],guide:'Subject plus background anchors.'},
+  wan22:{n:'Wan 2.2 I2V Fast',p:'Replicate',c:'3 credits est.',g:['start'],need:['Start frame'],tags:['Start frame required'],guide:'Fast image to video.'},
+  local5b:{n:'Wan 2.2 5B (Local)',p:'Local',c:'Free (runs on your PC)',g:['start'],need:[],tags:[],guide:'Runs on this computer.'},
+  custom:{n:'My VEO server (your endpoint)',p:'Custom endpoints',c:'Price estimate unavailable for this model.',g:['start'],need:[],tags:[],guide:'Your own server; paste a job id below to resume.'}
+ };
+ [["custom-video","Custom self-hosted video","Local","1","0","0"],["veo","Veo 3.1 (Replicate)","Replicate","1","0","0"],["grok-video","Grok Imagine Video","xAI","0","0","0"],["seedance","Seedance 1.5 Pro","Replicate","1","0","0"],["s20omni","Seedance 2.0 Omni","FAL","1","1","0"],["mmh3ref","MiniMax H3 Reference (FAL)","FAL","2","0","0"],["wan27t2v","WAN 2.7 (Text-to-Video)","FAL","0","1","0"],["wan27i2v","WAN 2.7 (Image-to-Video)","FAL","2","1","1"],["wan30","Wan 3.0 (FAL)","FAL","1","0","1"],["flux3t2v","FLUX.3 Video (Text-to-Video)","FAL","0","0","0"],["flux3i2v","FLUX.3 Video (Image-to-Video)","FAL","2","0","0"],["mgh3turbo","MiniMax H3 Turbo (MachGen, fast, audio)","MachGen","1","0","1"],["mgh3","MiniMax H3 (MachGen, audio)","MachGen","1","0","1"],["mmh3","MiniMax H3 (FAL)","FAL","1","0","1"],["hailuo23","MiniMax Hailuo 2.3 (FAL)","FAL","1","0","0"],["mgltx23","LTX-2.3 Pro 1080p (MachGen, audio)","MachGen","1","0","1"],["mgvidu","Vidu Q3 Turbo (MachGen, audio)","MachGen","1","0","1"],["mgwan22","Wan 2.2 A14B (MachGen)","MachGen","1","0","0"],["ltx23local","LTX-2.3 with audio (Local)","Local","1","0","0"],["ltx25local","LTX-2.5 with audio (Local)","Local","1","0","0"],["hht2v","Happy Horse 1.0 (Text-to-Video)","FAL","0","0","0"],["hhi2v","Happy Horse 1.0 (Image-to-Video)","FAL","2","0","0"],["grokimgi2v","Grok Imagine (Image-to-Video)","FAL","2","0","0"],["aurora","Creatify Aurora (Avatar)","FAL","2","1","0"],["klingmotion","Kling 2.6 Motion Control","Replicate","2","0","0"],["ltx2fast","LTX 2 Fast","Replicate","1","0","0"],["kling3std","Kling 3.0 Standard (FAL)","FAL","1","0","1"],["kling34k","Kling 3.0 4K (FAL)","FAL","1","0","1"],["pixv6","PixVerse 6 (FAL)","FAL","1","0","0"],["ltx25pro","LTX 2.5 Pro (FAL)","FAL","1","0","1"],["wan30prime","Wan 3.0 Prime (FAL)","FAL","1","0","1"]].forEach(function(r){var g=[];if(r[3]!=='0')g.push('start');if(r[5]==='1')g.push('end');if(r[4]==='1'){g.push('audio')}var need=[],tags=[];if(r[3]==='2'){need=['Start frame'];tags=['Start frame required']}if(r[5]==='1')tags.push('End frame');if(r[1].indexOf('Local')>=0&&r[2]==='Local'||r[2]==='Local'&&r[0]!=='custom-video')r[6]=1;M[r[0]]={n:r[1],p:r[2],c:r[2]==='Local'?'Free (runs on your PC)':'Price estimate unavailable for this model.',g:g,need:need,tags:tags,guide:r[3]==='0'?'Text only.':r[3]==='2'?'Needs a start picture.':'Text or start frame.'}});
+ var sel=document.getElementById('eng');var groups={};
+ Object.keys(M).forEach(function(k){(groups[M[k].p]=groups[M[k].p]||[]).push(k)});
+ Object.keys(groups).forEach(function(p){var og=document.createElement('optgroup');og.label=p;groups[p].forEach(function(k){var o=document.createElement('option');o.value=k;o.textContent=M[k].n;og.appendChild(o)});sel.appendChild(og)});
+ var fixedAudio={};
+ function apply(){
+  var k=sel.value||'auto',m=M[k];
+  document.getElementById('tEng').textContent=m.n;document.getElementById('mName').textContent=m.n;
+  document.getElementById('mCost').textContent=m.c;document.getElementById('mGuide').textContent=m.guide;
+  document.getElementById('mTags').innerHTML=m.tags.map(function(t){return '<span class="badge info">'+t+'</span>'}).join('');
+  document.getElementById('mStatus').textContent=m.p==='Local'?'Needs local setup':m.p==='Custom endpoints'?'Custom endpoint':'Ready to use';
+  document.getElementById('costLine').textContent=m.c.indexOf('credits')>0?'Estimated cost: '+m.c.replace(' est.',''):m.c;
+  document.getElementById('abSub').textContent=document.getElementById('costLine').textContent+' · Hosted';
+  document.getElementById('rqRes').textContent=m.res||'720p';
+  document.getElementById('rqAud').textContent=m.g.indexOf('audio')>=0?'Track or synced':'Model default';
+  document.getElementById('rqRef').textContent=m.need.length?m.need.join(', ')+' needed':'None';
+  document.getElementById('mDur').textContent=k==='s20i2v'?'Fixed by provider (uses 5s).':'Adjustable for this model.';
+  var any=false;
+  document.querySelectorAll('[data-for]').forEach(function(el){
+   var f=el.getAttribute('data-for');if(f==='none')return;
+   var show=m.g.indexOf(f)>=0;
+   if(f==='klingo3'||f==='klingv3'||f==='ltx23pro')show=m.g.indexOf(f)>=0;
+   el.style.display=show?'':'none';
+  });
+  m.g.forEach(function(x){if(['elements','klingadv','storyboard','ltx23','ltxaudio','pvideo','s25t2v','seedi2v','seedomni','pixc1','motion','audio','start','end'].indexOf(x)>=0)any=true});
+  document.querySelector('[data-for="none"]').style.display=any?'none':'';
+  document.getElementById('sdTitle').textContent=m.sd||'Seedance 2.5 Controls';
+  document.getElementById('mvTitle').textContent=m.mv||'Motion Reference Video';
+  document.getElementById('auNote').textContent=m.au||'Optional: add audio to drive timing, sync, or motion when the model supports it.';
+  document.getElementById('sfNote').textContent=m.need.indexOf('Start frame')>=0?'This model requires a start frame.':'Optional: add a start frame for composition.';
+  // readiness
+  var rows=[['Prompt',true,'Written']];
+  ['Start frame','Audio','Reference'].forEach(function(r){if(m.need.indexOf(r)>=0)rows.push([r,false,'Needed by this model'])});
+  if(m.need.indexOf('Start frame')<0&&m.need.indexOf('Reference')<0)rows.push(['Frame guide',null,m.g.indexOf('start')>=0?'Optional':'Not used by this engine']);
+  if(m.g.indexOf('end')>=0)rows.push(['End frame',null,'Optional']);
+  var needN=rows.filter(function(r){return r[1]===false}).length;
+  document.getElementById('rdList').innerHTML=rows.map(function(r){return '<div class="rd '+(r[1]===false?'need':r[1]===null?'opt':'')+'"><i>'+(r[1]===false?'!':r[1]===null?'–':'✓')+'</i><b>'+r[0]+'</b><span class="t-small" style="margin-left:auto">'+r[2]+'</span></div>'}).join('');
+  var txt=needN?needN+' item'+(needN>1?'(s)':'')+' needed':'Ready';
+  document.getElementById('rdMeta').textContent=txt;document.getElementById('tReady').textContent=needN?needN+' needed':'Ready';
+  document.getElementById('guideStat').textContent=needN?needN+' needed':'ready';document.getElementById('guideStat').className='badge '+(needN?'warn':'ok');
+  var gb=document.getElementById('genBtn');gb.disabled=needN>0;gb.textContent=needN?'Complete '+needN+' item(s)':'Generate Video';
+  gb.classList.toggle('cost',!needN);
+  document.getElementById('abTitle').textContent='Generation readiness: '+txt.toLowerCase();
+ }
+ sel.addEventListener('change',apply);sel.value='auto';apply();
+ document.getElementById('genBtn').addEventListener('click',function(){var s=document.getElementById('stopBtn');if(this.disabled)return;s.style.display=s.style.display==='none'?'':'none';this.style.display=s.style.display==='none'?'':'none'});
+ document.getElementById('stopBtn').addEventListener('click',function(){this.style.display='none';document.getElementById('genBtn').style.display=''});
+ document.addEventListener('click',function(e){
+  var o=e.target.closest('[data-toggle]');if(o){var el=document.querySelector(o.getAttribute('data-toggle'));if(el)el.style.display=el.style.display==='none'?'':'none';}
+  var sw=e.target.closest('.switch');if(sw)sw.classList.toggle('on');
+  var rd=e.target.closest('[data-radio] button');if(rd&&!rd.classList.contains('dim')){rd.parentNode.querySelectorAll('button').forEach(function(b){b.classList.toggle('on',b===rd)});}
+  var sg=e.target.closest('.seg button');if(sg&&sg.closest('.content')){sg.parentNode.querySelectorAll('button').forEach(function(b){b.classList.toggle('on',b===sg)});}
+  var pl=e.target.closest('[data-pillgroup] .pill');if(pl){pl.parentNode.querySelectorAll('.pill').forEach(function(b){b.classList.toggle('on',b===pl)});}
+  var pk=e.target.closest('[data-pick] > *');if(pk){pk.parentNode.querySelectorAll(':scope > *').forEach(function(b){b.classList.toggle('sel',b===pk)});}
+ });
+})();
+</script>
+</body></html>

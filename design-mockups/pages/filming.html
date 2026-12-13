@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><title>Filming</title>
+<link rel="stylesheet" href="../kit.css">
+<style>
+/* page-only CSS, kit variables only */
+.split{grid-template-columns:minmax(0,1fr) 400px}
+.insp{max-height:calc(100vh - 132px);overflow:auto;top:84px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px}
+.cols3{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.note{font-size:12px;color:var(--fg2);background:var(--surface2);border:1px solid var(--line);border-radius:var(--r1);padding:6px 10px;margin:6px 0}
+.warnbox{font-size:12px;background:var(--warn-soft);color:var(--fg);border-radius:var(--r1);padding:7px 10px;margin:6px 0}
+.badbox{font-size:12px;background:var(--bad-soft);color:var(--fg);border-radius:var(--r1);padding:7px 10px;margin:6px 0}
+.h4{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--fg3);margin:0 0 8px}
+.lbl{font-size:12px;color:var(--fg2)}
+.chk{display:flex;gap:8px;align-items:center;font-size:13px;margin:6px 0}
+.chk input{width:auto}
+.chip.ro{cursor:default}
+a.btn{text-decoration:none;color:var(--fg)}
+.vid .btn{color:var(--fg)}.vid .btn.primary{color:var(--acc-fg)}
+.row2{display:flex;gap:10px}.row2>*{flex:1;min-width:0}
+a.lk{color:var(--acc);font-size:12px;cursor:pointer;text-decoration:none}
+/* menus */
+.menu{position:relative;display:inline-block}
+.menu>.list{display:none;position:absolute;right:0;top:calc(100% + 4px);min-width:300px;z-index:40;background:var(--surface);border:1px solid var(--line2);border-radius:var(--r1);box-shadow:var(--sh);padding:4px}
+.menu.open>.list{display:block}
+.menu.left>.list{right:auto;left:0}
+.mi{display:flex;flex-direction:column;align-items:flex-start;width:100%;text-align:left;border:0;background:transparent;padding:7px 10px;border-radius:6px;cursor:pointer;gap:0}
+.mi:hover{background:var(--sunken)}.mi small{color:var(--fg3);font-size:11px}.mi[disabled]{opacity:.45;cursor:not-allowed}
+.splitbtn{display:inline-flex}
+.splitbtn>.btn{border-top-right-radius:0;border-bottom-right-radius:0}
+.splitbtn .menu>.btn{border-top-left-radius:0;border-bottom-left-radius:0;border-left:1px solid #ffffff55;padding-left:10px;padding-right:10px}
+.mfail{padding:6px 10px;font-size:12px;border-top:1px solid var(--line)}.mfail:first-child{border-top:0}.mfail span{display:block;color:var(--fg3)}
+/* overlays */
+.ovl{position:fixed;inset:0;z-index:100;display:none;background:#0009;place-items:center;padding:24px}
+.ovl.open{display:grid}
+.dlg{width:560px;max-width:100%;max-height:88vh;overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);box-shadow:var(--sh);padding:20px}
+.dlg.wide{width:min(1180px,96vw)}
+.dlg h3{font-size:17px}
+.dlg .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+.plist{max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:var(--r1);margin-top:10px}
+.pg{display:flex;align-items:center;padding:6px 12px;background:var(--surface2);font-size:12px;font-weight:600;border-bottom:1px solid var(--line)}
+.pg button{margin-left:auto;border:0;background:transparent;color:var(--acc);cursor:pointer;font-size:12px}
+.pr{display:flex;gap:10px;align-items:center;padding:6px 12px;border-bottom:1px solid var(--line);font-size:13px;cursor:pointer}
+.pr input{width:auto}.pr .st{margin-left:auto;font-size:11px;color:var(--fg3)}.pr .st.f{color:var(--bad)}.pr .st.d{color:var(--ok)}.pr.blk{opacity:.5;cursor:not-allowed}
+/* scenes + shots */
+.scenes{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.shotgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.tile{cursor:pointer;border:2px solid transparent;border-radius:12px;padding:4px;background:var(--surface);text-align:left}
+.tile.sel{border-color:var(--acc)}
+.th{position:relative;aspect-ratio:16/9;border-radius:9px;overflow:hidden}
+.th .no{position:absolute;left:6px;top:6px;background:#000b;color:#fff;font-size:11px;font-weight:700;padding:1px 7px;border-radius:99px}
+.th .tags{position:absolute;left:6px;right:6px;bottom:6px;display:flex;gap:4px;flex-wrap:wrap}
+.tg{background:#000b;color:#fff;font-size:10px;padding:1px 7px;border-radius:99px}.tg.w{background:var(--warn)}.tg.b{background:var(--bad)}.tg.a{background:var(--acc)}.tg.g{background:var(--ok)}
+.tile b{display:block;font-size:12px;margin:5px 4px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile small{display:block;margin:0 4px 4px;color:var(--fg3);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vid{aspect-ratio:16/9;border-radius:10px;display:grid;place-items:center;color:#fff;font-weight:600;position:relative;margin-bottom:8px;overflow:hidden}
+.vid .rec{position:absolute;right:8px;top:8px;background:var(--bad);color:#fff;font-size:10px;font-weight:700;padding:1px 7px;border-radius:5px}
+.vid .re{position:absolute;right:8px;bottom:8px}
+.vid .ver{position:absolute;left:8px;top:8px;display:flex;gap:4px;align-items:center;background:#000a;border-radius:6px;padding:2px 4px;font-size:11px}
+.vid .ver button{border:0;background:transparent;color:#fff;cursor:pointer}
+.frames{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.frame{border:1px dashed var(--line2);border-radius:var(--r1);padding:10px 8px;text-align:center;color:var(--fg3);font-size:12px}
+.frame .pic{height:54px;border-radius:6px;margin-bottom:6px}
+.dotc{width:9px;height:9px;border-radius:50%;display:inline-block}
+.sbar{height:6px;border-radius:9px;background:var(--line);overflow:hidden;flex:1}.sbar i{display:block;height:100%;background:var(--ok)}
+.score{display:flex;gap:8px;align-items:center;font-size:12px;margin:3px 0}.score span:first-child{width:130px;color:var(--fg2)}
+.scene{border:1px solid var(--line);border-radius:var(--r1);margin-bottom:8px;overflow:hidden}
+.scene>header{display:flex;gap:10px;align-items:center;padding:8px 12px;background:var(--surface2);cursor:pointer;flex-wrap:wrap}
+.scene .body{display:none;padding:4px 12px 10px}.scene.open .body{display:block}.scene .car{color:var(--fg3);transition:.15s}.scene.open .car{transform:rotate(90deg)}
+.shotl{display:grid;grid-template-columns:54px 96px 1fr;gap:10px;padding:5px 0;border-top:1px solid var(--line);align-items:baseline;font-size:13px}.shotl.f{border-top:0}
+.av{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--acc-soft);color:var(--acc);font-size:11px;margin-right:6px}
+.mlist{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30;max-height:300px;overflow:auto;background:var(--surface);border:1px solid var(--line2);border-radius:var(--r1);box-shadow:var(--sh);display:none}
+.mlist.open{display:block}
+.mo{padding:8px 10px;border-bottom:1px solid var(--line);cursor:pointer}.mo:hover{background:var(--sunken)}.mo.on{background:var(--acc-soft)}.mo b{font-size:12px}.mo small{display:block;color:var(--fg3);font-size:11px}
+.mpick{position:relative}
+.mbtn{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:1px solid var(--line2);background:var(--surface);border-radius:var(--r1);padding:8px 11px;cursor:pointer}
+.mg{display:none}.mg.on{display:block}
+.takehead{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.grid-cell{border:2px solid var(--line2);border-radius:8px;overflow:hidden;cursor:pointer;background:transparent;padding:0;text-align:left}
+.grid-cell .gi{aspect-ratio:16/9;display:grid;place-items:center;font-size:11px;color:#fff}
+.grid-cell .gf{display:flex;justify-content:space-between;padding:4px 6px;font-size:11px}
+.toastbox{position:fixed;left:24px;bottom:20px;z-index:120;display:none}.toastbox.on{display:block}
+.demo{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--fg3);margin:0 0 12px}
+@media(max-width:1100px){.split{grid-template-columns:1fr}.insp{position:static;max-height:none}}
+/*darktags*/[data-theme=dark] .tg.g,[data-theme=dark] .tg.w{color:#0d1a14}</style></head>
+<body class="page">
+<div id="app"></div>
+<template id="page">
+<!-- Template: A (pipeline step). Filming = Step 5 of 9. Sources: approved filming-full-page-mockup + FilmingPhase.tsx, BatchControls, AudioPolicyPanel, MusicSourcePanel, CuePlanPanel, QaPanel, DialogueRoutePanel, NarratorPanel, ShotReviewGrid, ShotTakeReviewPanel, FrameChainControls, ShotTile. -->
+
+<div class="row" style="margin-bottom:12px">
+ <div><div class="t-over">Step 5 of 9</div><div class="t-page">Filming</div><div class="t-muted">Film the frames, scene by scene. Turn your storyboard visuals into video clips using Veo, Grok (text), Seedance, Wan, Kling, or LTX.</div></div>
+ <span style="margin-left:auto" class="row"><a class="btn" href="storyboard.html">‹ Storyboard</a><a class="btn" href="pipeline-review.html">Next: Review →</a></span>
+</div>
+
+<div class="demo"><span>Preview of the film bar in each batch state:</span>
+ <div class="seg" id="modeSeg"><button data-m="done" class="on">All filmed</button><button data-m="partial">Some left</button><button data-m="running">Running</button><button data-m="paused">Paused</button><button data-m="unfinished">Unfinished batch</button><button data-m="failed">Some failed</button><button data-m="locked">Locked</button></div></div>
+
+<!-- STICKY FILM BAR -->
+<div class="actionbar" id="filmbar"></div>
+<div id="batchNote"></div>
+<details class="acc" style="margin:-6px 0 12px"><summary>Film bar wording in the other batch states <span class="meta">running, unfinished, failed</span></summary><div class="in">
+ <div class="t-small" style="margin-bottom:8px">The buttons and status texts of the batch controls, shown still. The film bar above switches between these states live.</div>
+ <div class="cols">
+  <div class="card flat"><div class="h4">While a batch runs</div>
+   <div class="row" role="group" aria-label="Batch progress"><span class="t-small" role="status">Filming 10 of 20 · about 22 min left</span>
+    <button class="btn sm" title="Finish the item being made, then wait">⏸ Pause</button><button class="btn sm">▶ Resume</button><button class="btn sm" title="End the batch. Finished items are kept.">✕ Stop</button></div>
+   <div class="t-small" style="margin-top:6px">Pause shows while running; Resume replaces it while paused. Stop is gone once the batch is stopping.</div></div>
+  <div class="card flat"><div class="h4">When no batch runs</div>
+   <div class="row" role="group" aria-label="Batch controls">
+    <span class="t-small" role="status" title="Expected time, disk space and cost for the remaining items">≈ 24 min · about 144 MB · 8 clips</span>
+    <div class="menu left"><button class="btn sm" data-menu title="Show which items failed and why">2 failed ▾</button><div class="list" style="min-width:340px"><div role="list" aria-label="Failed items"><div class="mfail"><b>Shot 2.1</b><span>The model refused the picture (content filter). Try another start frame.</span></div><div class="mfail"><b>Shot 2.5</b><span>No reason was reported.</span></div></div></div></div>
+    <button class="btn sm cost" title="Run only the items that failed in the last batch">↻ Retry 2 failed</button></div>
+   <div class="callout info" role="status" style="margin-top:8px"><span>An unfinished batch was found: 11 done, 9 left.</span><span style="margin-left:auto" class="row"><button class="btn sm">Resume it</button><button class="btn sm">Discard</button></span></div></div>
+ </div></div></details>
+
+<!-- SETUP STRIP -->
+<div class="row" id="strip" style="margin-bottom:14px"></div>
+
+<!-- SETUP & TOOLS DRAWER -->
+<div class="card" id="drawer" style="display:none;margin-bottom:16px" data-tabs>
+ <div class="tabs" style="margin:-4px -16px 14px;padding:0 16px">
+  <div class="tab on" data-tab="t0">Model &amp; frames</div>
+  <div class="tab" data-tab="t1">Voice &amp; dialogue<span class="badge info">19</span></div>
+  <div class="tab" data-tab="t2">Sound &amp; music<span class="badge info">17</span></div>
+  <div class="tab" data-tab="t3">Checks<span class="badge warn" id="flagBadge">2</span></div>
+ </div>
+
+ <!-- TAB 0: MODEL & FRAMES -->
+ <div data-pane="t0"><div class="cols">
+  <div>
+   <div class="field"><label class="t-label">Video Model</label>
+    <div class="mpick" id="mpick"><button class="mbtn" id="mbtn" type="button"><b id="mname">Veo 3.1 Lite (VEO Studio hosted)</b><span class="badge neutral" id="mstat">Output not yet verified</span><span class="sp" style="margin-left:auto;color:var(--fg3)">▼</span></button>
+     <div class="mlist" id="mlist"></div></div>
+    <div class="row" style="margin-top:6px" id="mchips"></div>
+    <div class="t-small" style="margin-top:4px">Showing 12 of the real list (all options in the real list, filtered by the models you switched on under Models).</div>
+   </div>
+   <div class="row2"><div class="field"><label class="t-label">Seconds</label><select id="secSel"><option>8s</option><option>6s</option><option>4s</option></select><span class="t-small" id="secFixed" style="display:none">fixed</span></div>
+    <div class="field" style="flex:2"><label class="t-label">Resolution (project)</label><select aria-label="Project video resolution"><option>Engine default (720p)</option><option>1080p</option><option>480p</option></select></div></div>
+   <div class="t-small" style="margin-top:-6px;margin-bottom:10px">Every shot, unless it has its own. Each shot can change it below the film.</div>
+   <div class="field"><label class="t-label">Frame mode</label><div class="seg" id="frameSeg" style="align-self:flex-start"><button class="on" data-f="manual">Manual</button><button data-f="auto-chain">Auto-chain</button></div><div class="t-small" id="frameHint">Each shot starts from its own storyboard frame or uploaded start frame.</div></div>
+  </div>
+  <div>
+   <div class="field"><label class="t-label">Voice source for this project</label><select id="vsrc" aria-label="Voice source for this project"><option>Automatic</option><option>Video model speaks</option><option>Recorded voiceover</option><option>No voice</option></select></div>
+   <div class="note" id="vhint">A shot with a recorded voiceover uses the recording (a character on screen moves their mouth to it on a model that takes a recording); any other shot has its line spoken by the video model. A shot can choose its own under its voiceover text.</div>
+   <div class="field"><label class="t-label">Characters on screen (dialogue voice)</label><select aria-label="Dialogue voice for this project"><option>Automatic</option><option>Recorded voice into the model</option><option>Change the voice afterwards</option><option>Video model speaks</option></select></div>
+   <div class="note">Automatic: a model that takes a recording gets the character's recorded voice. Any other speaking model says the line and its voice is then changed to the character's locked ElevenLabs voice, where there is one.</div>
+  </div>
+ </div>
+
+ <details class="acc" style="margin-top:14px"><summary>Model options <span class="meta" id="moptMeta">Veo 3.1 Lite</span></summary><div class="in">
+   <div class="note">Only the options of the chosen model show. Pick another model above to see the Kling, LTX or P-Video set.</div>
+   <div class="field"><label class="t-label">Persona (filters the grid)</label><select id="persona"><option>All Personas</option><option>Warm Adventure</option><option>Classic Suspense</option></select></div>
+   <div class="mg on" data-g="veo"><div class="card flat"><div class="t-over">Veo Elements</div>
+     <label class="chk"><input type="checkbox"> Bind Concept Refs (max 3)</label>
+     <div class="field"><label class="t-label">Elements</label><textarea rows="2" placeholder="Elements: one per line or comma-separated (e.g. red umbrella, neon sign, wet asphalt)"></textarea></div></div></div>
+   <div class="mg" data-g="kling"><div class="card flat"><div class="t-over">Kling</div>
+     <div class="cols3"><select><option>16:9</option><option>9:16</option><option>1:1</option></select><select><option>dynamic</option><option>static</option><option>customize</option><option>intelligent</option></select></div>
+     <label class="chk"><input type="checkbox" checked> Audio</label><label class="chk"><input type="checkbox"> Bind Elements</label><label class="chk" data-o3><input type="checkbox"> Use Reference Video <span class="t-small">(Kling O3 Pro only)</span></label>
+     <div class="field"><textarea rows="2" placeholder="Multi-shot: one line per segment (optional), e.g. 2|Close-up tracking left"></textarea></div>
+     <div class="t-small">Kling V3 only:</div>
+     <div class="field"><input type="text" placeholder="Negative prompt (V3)"></div>
+     <div class="row2"><div class="field"><label class="t-label">CFG scale (0 to 1)</label><input type="number" value="0.5" step="0.05" min="0" max="1" title="CFG scale (V3)"></div><div class="field"><input type="text" placeholder="Voice IDs (comma-separated, V3 optional)" style="margin-top:20px"></div></div></div></div>
+   <div class="mg" data-g="ltx"><div class="card flat"><div class="t-over">LTX 2.3</div>
+     <div class="cols3"><select><option>16:9</option><option>9:16</option></select><select><option>24fps</option><option>25fps</option><option>48fps</option><option>50fps</option></select><select><option>No camera motion</option><option>Low motion</option><option>Medium motion</option><option>High motion</option></select></div>
+     <label class="chk"><input type="checkbox"> Audio <span class="t-small">(LTX 2.3 Pro only; camera motion too)</span></label></div></div>
+   <div class="mg" data-g="ltxaudio"><div class="card flat"><div class="t-over">LTX Audio</div><div class="t-small">Driven by the voiceover; no extra options.</div></div></div>
+   <div class="mg" data-g="pvideo"><div class="card flat"><div class="t-over">P-Video</div>
+     <div class="cols3"><select><option>16:9</option><option>9:16</option><option>4:3</option><option>3:4</option><option>3:2</option><option>2:3</option><option>1:1</option></select><select><option>24fps</option><option>48fps</option></select></div>
+     <label class="chk"><input type="checkbox"> Draft</label><label class="chk"><input type="checkbox"> Upsample Prompt</label></div></div>
+ </div></details>
+
+ <details class="acc"><summary>Continuity &amp; context memory <span class="meta" id="ctxMeta">off</span></summary><div class="in">
+   <div class="field"><label class="t-label">Ranking model</label><select aria-label="Reference ranking model for this project"><option>Follow default: Gemini embeddings</option><option>Gemini embeddings only</option><option>Gemini 2.5 Flash</option><option>Gemini 2.5 Pro</option><option>OpenAI gpt-5-nano</option><option>Claude Haiku 5.5</option><option>Claude Sonnet 5.5</option><option>DeepSeek Chat</option><option>Kimi K2</option></select>
+    <div class="row" style="margin-top:6px"><button class="btn sm" disabled>Use as default for all projects</button><span class="t-small">Enabled once you pick a model of your own.</span></div>
+    <div class="t-small" style="margin-top:4px">Chosen: Gemini embeddings. Picks which references go into a shot. A large library is narrowed by Gemini embeddings first when a Gemini key is set; if the model cannot answer, references are matched by name.</div></div>
+   <details class="acc"><summary>Ranking weights <span class="meta">default</span></summary><div class="in"><div class="cols">
+     <div class="field"><label class="t-label" title="How much the model's own score counts.">Model score weight</label><input type="number" value="1"></div>
+     <div class="field"><label class="t-label" title="0 ignores approved and locked.">Approval weight</label><input type="number" value="1"></div>
+     <div class="field"><label class="t-label" title="0 ignores the 1 to 5 priority.">Priority weight</label><input type="number" value="1"></div>
+     <div class="field"><label class="t-label" title="Lower references are left out.">Minimum score</label><input type="number" value="0"></div>
+     <div class="field"><label class="t-label" title="The list is cut here.">Most references per shot</label><input type="number" value="3"></div>
+     <div class="field"><label class="t-label" title="With more pictures than this, Gemini embeddings and name matches narrow the list first.">Narrow the library above</label><input type="number" value="40"></div></div>
+     <button class="btn sm" disabled>Back to defaults</button></div></details>
+   <div class="field"><label class="t-label">Review model (each review is a paid call)</label><select aria-label="Vision review model for this project"><option>Follow default: Gemini</option><option>Gemini embeddings only</option><option>Gemini 2.5 Flash</option><option>Gemini 2.5 Pro</option><option>OpenAI gpt-5-nano</option><option>Claude Haiku 5.5</option></select>
+    <div class="row" style="margin-top:6px"><button class="btn sm" disabled>Use as default for all projects</button></div>
+    <div class="t-small" style="margin-top:4px">Chosen: Gemini. A clip saved in the project folder is checked by its own frames with this model; if the model cannot be reached, the still picture is checked instead. Each review is a paid call.</div></div>
+   <div class="card flat"><div class="t-over">Gemini Context Memory</div>
+    <label class="chk"><input type="checkbox" id="ctxA"> Auto-rank filming refs</label>
+    <label class="chk"><input type="checkbox" id="ctxB" disabled> Self-refine filmed continuity (up to 2 extra films per shot) <span class="badge warn">credits</span></label>
+    <div class="t-small" id="ctxHelp">Add a Gemini API key in Settings to enable multimodal filming context. (With a key: ranks start frame, prior shots, motion refs, research and moodboard before render. Optional self-refine retries drifted renders up to two extra passes and keeps the best take; each extra pass spends video credits and a Gemini review. The self-refine box needs the first one ticked.)</div>
+    <div class="row" style="margin-top:6px"><button class="btn sm" id="ctxKey">Pretend a Gemini key is set</button></div></div>
+ </div></details>
+ </div>
+
+ <!-- TAB 1: VOICE & DIALOGUE -->
+ <div data-pane="t1" style="display:none"><div class="cols">
+  <div>
+   <div class="h4">Narrator</div>
+   <div class="warnbox">19 clips will be spoken by the video model, each generated alone, so the voice can differ from clip to clip. For one steady voice, record the narration once and film the clips silent.</div>
+   <div class="field"><label class="t-label">Narrator</label><select id="narSrc" aria-label="Narrator voice source"><option value="own">Its own voice</option><option value="character">A character's voice</option></select></div>
+   <div id="narChar" style="display:none"><div class="field"><label class="t-label">Narrator character</label><select><option>Fen</option><option>Boru</option><option>Mira</option><option>Pip</option><option>Nico</option></select></div><div class="t-small">Fen has no voice chosen yet. Choose one on the Character Sheet, in Concept. <i>(or, with a voice: its voice summary, e.g. "ElevenLabs · Adam, steady")</i></div></div>
+   <div id="narOwn">
+    <div class="field"><label class="t-label">Voice engine</label><select><option>Edge neural voices (free)</option><option>Gemini voices</option><option>ElevenLabs (paid)</option><option>OpenAI voices</option><option>Local engine</option><option>A custom endpoint</option></select></div>
+    <div class="field"><label class="t-label">Voice</label><select><option>en-US-GuyNeural</option><option>en-GB-RyanNeural</option><option>en-US-AriaNeural</option></select><div class="row" style="margin-top:6px"><button class="btn sm">Load voices</button><button class="btn sm">Test voice</button><span class="t-small">Rate, pitch and volume sliders sit under the voice in the real picker. All engines in the real list.</span></div></div>
+    <div class="note" id="sug">Suggested for this film: Edge · Guy. Free, no key needed. <button class="btn sm" style="margin-left:6px" id="useSug">Use it</button></div>
+   </div>
+   <div class="field"><label class="t-label">Clip sound under the narration</label><select aria-label="Clip sound under the narration" id="csnd"><option value="a">Ambience only</option><option value="s">Silent</option><option value="l">Leave as it is</option></select></div>
+   <div class="t-small" id="csndHint">The video model keeps room sound and effects but no voice and no music. It cannot be forced to make no music, so some clips may still have some. A scene or shot can have its own Sound policy.</div>
+   <div class="note" style="margin-top:8px">17 of 19 narrated lines fit the 8 s clip; 2 are too long. <i>(When every line fits it reads: "All 19 narrated lines fit the 8 s clip.")</i>
+    <details style="margin-top:4px"><summary style="cursor:pointer">Show the 2 lines that need attention</summary>
+     <div style="margin-top:4px">Shot 6: about 9 s (estimated from the words) for a 8 s clip, too long, the clip would play again. <a class="lk">Edit the line</a></div>
+     <div>Shot 14: about 8.6 s (recorded) for a 8 s clip, the clip would be slowed. <a class="lk">Edit the line</a></div></details>
+    <div style="margin-top:6px">A 10 s clip would fit 19 of 19 lines. Every clip would be filmed 2 s longer. <button class="btn sm" style="margin-left:6px">Use 10 s clips</button></div></div>
+   <label class="chk"><input type="checkbox" id="nmus"> Add music and lower it under the narration</label>
+   <div class="field" id="nmusSel" style="display:none"><label class="t-label">Music for the rough cut</label><select aria-label="Music for the rough cut"><option>Pond Market Theme.mp3</option><option>Soft Morning Score.wav</option></select></div>
+   <div class="t-small">Music comes from the Media Bin (not a narration). With none there, it reads: "There is no music in the Media Bin yet. Add a music file, or build the soundtrack from the music cues, then tick this."</div>
+   <div class="row" style="margin-top:10px" id="narBtns"><button class="btn cost" data-ask="rec-nar" title="Record every spoken line with this one voice">Record narrator (19 left)</button><button class="btn" disabled title="Record all lines again with the voice above">Redo all 19</button><button class="btn" disabled title="Lay each recording on the Timeline at the start of its shot">Place voiceovers on Timeline</button><button class="btn" data-say="Rough cut assembled on the Timeline: 20 clips, 19 voiceovers, subtitles, 0.5 s cross-fades.">Assemble rough cut</button></div>
+   <div class="row" id="narBusy" style="display:none"><button class="btn" data-stop="narBusy,narBtns">Recording line 3 of 19 · Stop</button></div>
+   <div class="t-small" style="margin-top:4px">Shown only when at least one shot has voiceover text; with none the whole panel is hidden. Redo all and Place voiceovers are off until something is recorded ("Nothing recorded yet").</div>
+  </div>
+  <div>
+   <div class="h4">Dialogue by scene</div>
+   <div class="warnbox">Shot 1: Mira's voice is on Edge, and only an ElevenLabs voice can replace a clip's voice, so the model's voice was kept (shots 1, 3, 5). <button class="btn sm" data-say="Set to Automatic for all 19 shots.">Use Automatic for all 19</button> <span class="t-small">(19 identical lines are grouped into one)</span></div>
+   <div class="note">Shot 12: One speaker per shot is needed; this line has two. <button class="btn sm" onclick="location.href='storyboard.html'">Edit the shot</button></div>
+   <div class="note">19 speaking shots on Veo 3.1 Lite take the character's recorded voice (0 recorded, 19 to go). The clip is 8 s, so each line has to fit it.</div>
+   <div class="warnbox">2 lines are too long for Veo 3.1 Lite:
+    <div>Shot 7: about 9 s for an 8 s clip. <a class="lk">Edit the line</a></div><div>Shot 9: about 8.8 s for an 8 s clip. <a class="lk">Edit the line</a></div></div>
+   <div class="row" style="margin-bottom:8px" role="group" aria-label="Speaking characters"><span class="chip ro">Speaking shots 19</span><span style="margin-left:auto" class="row"><button class="btn sm" id="expAll">Expand all</button><button class="btn sm" id="colAll">Collapse all</button></span></div>
+   <div id="dlg"></div>
+   <div class="act" title="Record each speaking shot with its character's locked voice, in shot order"><div class="tx"><b>Record the speaking shots (19 left)</b><span>Each with its character's locked voice, in shot order. Paid if the engine is ElevenLabs or an endpoint.</span></div><button class="btn sm cost" data-ask="rec-dlg">Record</button><button class="btn sm" disabled title="Record every speaking shot again">Redo all 19</button></div>
+   <div class="act" title="Change the voice of each filmed clip to its character's locked ElevenLabs voice"><div class="tx"><b>Change the voices (19)</b><span>The model's voice on filmed clips changes into each character's locked ElevenLabs voice. Needs an ElevenLabs key. Paid service.</span></div><button class="btn sm cost" data-ask="chg">Change (19)</button></div>
+   <div class="note">Shot 4 keeps the model's voice: Nico has no locked ElevenLabs voice.</div>
+   <div class="t-small">This whole group is hidden when nothing needs attention and no shot goes the recording route.</div>
+  </div>
+ </div></div>
+
+ <!-- TAB 2: SOUND & MUSIC -->
+ <div data-pane="t2" style="display:none"><div class="cols">
+  <div>
+   <div class="h4">Sound policy</div>
+   <div class="field"><label class="t-label">Whole film</label><select aria-label="Sound policy for the whole film" id="apol"><option>Automatic (as the shot needs)</option><option>Narration only</option><option>Ambience only (may still contain some music)</option><option>Dialogue only</option><option>No music</option><option>Silent</option><option>Model sound on</option></select></div>
+   <div class="t-small">Automatic: keeps today's behaviour; the model makes sound where the model setting says so. With Recorded voiceover, it follows "Clip sound under the narration".</div>
+   <details class="acc"><summary>Per scene <span class="meta">all like the whole film</span></summary><div class="in"><div class="cols3">
+     <div class="field"><label class="t-label">Scene 1</label><select><option>Like the whole film</option><option>Narration only</option><option>Silent</option></select></div>
+     <div class="field"><label class="t-label">Scene 2</label><select><option>Like the whole film</option><option>Narration only</option><option>Silent</option></select></div>
+     <div class="field"><label class="t-label">Scene 3</label><select><option>Like the whole film</option><option>Narration only</option><option>Silent</option></select></div>
+     <div class="field"><label class="t-label">Scene 4</label><select><option>Like the whole film</option><option>Narration only</option><option>Silent</option></select></div></div>
+     <div class="t-small">Same seven choices per scene (all 7 in the real list).</div></div></details>
+   <div class="t-small" style="margin:6px 0 16px">The most specific setting wins: shot, then scene, then the whole film. It decides whether the video model may make sound and adds a line about music to the prompt.</div>
+   <div class="h4">Music</div>
+   <div class="field"><label class="t-label">Whole film</label><select aria-label="Music for the whole film"><option>Model's own music</option><option>Build from my cues</option><option>No music</option></select></div>
+   <details class="acc"><summary>Per scene <span class="meta">all like the whole film</span></summary><div class="in"><div class="cols3">
+     <div class="field"><label class="t-label">Scene 1</label><select><option>Like the whole film</option><option>Model's own music</option><option>Build from my cues</option><option>No music</option></select></div>
+     <div class="field"><label class="t-label">Scene 2</label><select><option>Like the whole film</option><option>Model's own music</option><option>Build from my cues</option><option>No music</option></select></div>
+     <div class="field"><label class="t-label">Scene 3</label><select><option>Like the whole film</option><option>Model's own music</option><option>Build from my cues</option><option>No music</option></select></div>
+     <div class="field"><label class="t-label">Scene 4</label><select><option>Like the whole film</option><option>Model's own music</option><option>Build from my cues</option><option>No music</option></select></div></div></div></details>
+   <label class="chk" title="When every shot has been filmed, put the clips on the Timeline by themselves so the soundtrack can be built. Off: you put them there yourself (Export to Timeline, or Assemble rough cut), and a notice reminds you."><input type="checkbox"> Put the clips on the Timeline when filming finishes</label>
+   <div class="note"><b>Build from my cues</b> asks the video model for no music, so the music you build later does not play on top of its own. It changes the prompt for clips filmed after you set it. When filming finishes, shots set to it have their music and sound effects made by themselves (each spends credits) and the planned transitions are set; stop it from the task list. Choosing it the first time asks you to confirm the cost.</div>
+  </div>
+  <div>
+   <div class="h4">Cues, cards and transitions</div>
+   <div role="group" aria-label="Soundtrack and transitions from the planned cues">
+   <div class="note" role="status">0 text cards · Planned: 0 music cues, 0 sound effects, 0 transitions</div>
+   <div class="act"><div class="tx"><b>Remove clip sound (17)</b><span>Takes the model's own speech, ambience and music off every clip so a recorded voiceover or soundtrack does not double up. The original is kept as .with-audio.</span></div><button class="btn sm" data-ask="strip">Remove (17)</button></div>
+   <div class="act" title="Generate music and sound effects from the cues and place them on the Timeline"><div class="tx"><b>Build soundtrack from cues</b><span>Generates music and sound effects from the cues and places them on the Timeline.</span></div><button class="btn sm cost" disabled title="No shot has a music or sound-effect cue">Build</button></div>
+   <div class="act" title="Draw each title and chapter card's exact words as a text clip held for the whole shot"><div class="tx"><b>Place text cards (0)</b><span>Draws each title and chapter card's exact words as a text clip held for the whole shot.</span></div><button class="btn sm" disabled title="No shot has a text card">Place (0)</button></div>
+   <div class="act" title="Set each shot's planned transition on its Timeline clip"><div class="tx"><b>Apply planned transitions</b><span>Sets each shot's planned transition on its Timeline clip. No transitions are planned.</span></div><button class="btn sm" disabled title="No shot has a planned transition">Apply</button></div></div>
+   <div class="row" style="margin-top:8px"><span class="t-small">While one of these runs, its button becomes "Removing sound 3 of 17 · Stop".</span></div>
+   <div class="t-small" style="margin-top:6px">Shown only when there are cues, text cards or clips that still carry model sound. Related dialogs: Remove the model sound from every clip? (Remove from 17); Title may already be in the picture (Skip them / Draw all cards).</div>
+   <div class="row" style="margin-top:8px"><button class="btn sm" data-ask="strip">Preview the Remove-sound dialog</button><button class="btn sm" data-ask="title">Preview the title-in-picture dialog</button></div>
+  </div>
+ </div></div>
+
+ <!-- TAB 3: CHECKS -->
+ <div data-pane="t3" style="display:none"><div class="cols">
+  <div>
+   <div class="h4">Quality checks</div>
+   <div role="group" aria-label="Checks on frames and clips">
+   <div class="note" role="status" id="qaStatus">2 shots flagged</div>
+   <div class="act"><div class="tx"><b>Review grid</b><span>See every shot as a thumbnail with its progress, and compare a frame with its clip. Free.</span></div><button class="btn sm" id="bGrid2" title="See every shot as a thumbnail, with its progress, and compare a frame with its clip">Open Review grid</button></div>
+   <div class="act"><div class="tx"><b>Check sound (17)</b><span>Free. Measures each clip's sound for loud peaks and unplanned sound. Needs the desktop app and a saved project.</span></div><button class="btn sm" data-say="Sound checked on 17 clips.">Check (17)</button></div>
+   <div class="act" title="Uses credits. A vision model reads text and the apparent age in each frame."><div class="tx"><b>Check frames (20)</b><span>A vision model reads text and the apparent age in each frame, one request each.</span></div><button class="btn sm cost" data-ask="frames">Check (20)</button></div>
+   <div class="act"><div class="tx"><b>Run Continuity Review</b><span>Gemini compares frames and clips. Off while it runs ("Reviewing...") or when no shot has a picture or clip.</span></div><button class="btn sm cost" data-say="Continuity review finished: 17 aligned, 2 watch, 1 drift.">Run Continuity Review</button></div>
+   <div class="act"><div class="tx"><b>Review all takes</b><span>Gemini watches every filmed take with sound, scores it and picks the best take per shot. Shows "Watching takes…" while it runs.</span></div><button class="btn sm cost" data-say="Take review finished for 20 shots.">Review all takes</button></div>
+   <div class="act"><div class="tx"><b>Re-Film Drift Queue</b><span>Re-films shots that drifted. Needs a continuity review first; hidden if filming generation is off.</span></div><button class="btn sm cost" disabled title="No shot is in the drift queue">Re-Film Drift Queue</button></div>
+   </div>
+   <div class="t-small">While a check runs its button reads "Checking sound 4 of 17 · Stop".</div>
+  </div>
+  <div>
+   <div class="h4">Flagged shots</div>
+   <div style="max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:var(--r1)" id="flagList">
+    <div class="mfail"><b>Shot 6</b><span>Loud peak: the clip's sound reaches -2 dB. Unplanned music is probably still in the clip.</span></div>
+    <div class="mfail"><b>Shot 11</b><span>The frame shows the word "MINT" but the script expects "MINT TEA". Mira looks older than her set age (child).</span></div></div>
+   <div class="t-small" style="margin-top:6px">Empty: "No flags". A flag lists "Shot N" and the message. The whole panel hides when no shot has a frame or a clip.</div>
+  </div>
+ </div></div>
+</div>
+
+<!-- SCENES + GRID + INSPECTOR -->
+<div class="split">
+ <div>
+  <div class="scenes" id="scenes"></div>
+  <div class="shotgrid" id="grid"></div>
+  <details class="acc" style="margin-top:16px"><summary>Empty states (shown instead of the grid)</summary><div class="in">
+    <div class="empty" style="margin-bottom:8px"><div style="font-size:22px">🎞</div><b>No shots match this persona filter.</b><div class="t-small">Switch to "All Personas" to see the full list.</div></div>
+    <div class="empty"><div style="font-size:22px">🎞</div><b>No storyboard shots available.</b><div class="t-small">Complete the storyboard phase first.</div></div>
+    <div class="t-small" style="margin-top:6px">When filming generation is switched off for this integration, every Film / Re-Film / batch button is hidden and only the preview, take review and uploads remain.</div></div></details>
+  <details class="acc"><summary>Shot panel in its other states <span class="meta">before filming, while filming, per model</span></summary><div class="in">
+    <div class="cols">
+     <div class="card flat"><div class="h4">Picture area</div>
+      <div class="vid" style="background:var(--sunken);color:var(--fg2)"><button class="btn lg cost" disabled title="Missing required inputs">📷 Film Shot</button></div>
+      <div class="vid" style="background:var(--sunken);color:var(--acc)"><div>⟳ Generative Video Rendering...</div></div>
+      <div class="t-small">Top: before filming ("Missing required inputs" while a frame or motion reference is missing). Bottom: while this shot renders.</div></div>
+     <div class="card flat"><div class="h4">Text states</div>
+      <div class="t-small" style="color:var(--warn)">Generating motion prompt...</div>
+      <div class="callout warn" style="margin:8px 0;font-size:12px;flex-direction:column;gap:2px"><div class="row"><b style="text-transform:uppercase;font-size:11px">Gemini Continuity Review</b><b style="margin-left:auto">Watch 72%</b></div><div>Fen's scarf colour changes between the start frame and the clip.</div><b>Re-film priority #1</b></div>
+      <div class="row" style="justify-content:space-between"><span class="t-label">Frame Guides</span><span class="t-small">Not used by this model</span></div>
+      <div class="t-small">The last one shows on models that take no frame guides (for example LTX Audio-to-Video).</div></div>
+    </div>
+    <div class="h4" style="margin-top:12px">Chips under the model picker</div>
+    <div class="row"><span class="chip ro on">Audio optional</span><span class="chip ro" style="color:var(--warn);border-color:var(--warn)">Motion ref required</span><span class="chip ro on">O3 ref video enabled</span><span class="chip ro" style="color:var(--warn);border-color:var(--warn)">Voiceover required</span></div>
+    <div class="t-small" style="margin-top:4px">Kling 2.6 Motion Control: Motion ref required. Kling O3 Pro: O3 ref video enabled. LTX Audio-to-Video: Voiceover required. Seedance Omni, Veo 3.1 Lite and P-Video: Audio optional. Pick the model above to see its own chip.</div>
+    <div class="h4" style="margin-top:12px">Frame chain (Auto-chain mode)</div>
+    <div class="card flat" style="padding:10px"><div class="row"><span class="t-small">This shot</span><select style="width:auto;margin-left:auto"><option>Auto (continue the chain)</option><option>Continue from the scene before</option><option>Off (own frame)</option><option>Pin this picture</option></select></div>
+     <div class="t-small" style="margin-top:4px;color:var(--warn)">Out of date: the clip before it has changed. Film this shot again.</div><button class="btn sm quiet" style="margin-top:4px;color:var(--acc)">Reset to storyboard</button></div>
+    <div class="h4" style="margin-top:12px">Review grid, a shot picked</div>
+    <div class="row"><span class="t-small">No frame yet.</span><button class="btn sm cost">Make this one again</button></div>
+    <div class="h4" style="margin-top:12px">Take review list</div>
+    <button class="btn sm" title="Select this take"><b>v2</b> 8.5 Best</button> <span class="t-small">Click a take in the list to make it the shot's video.</span>
+    <div class="h4" style="margin-top:12px">Pickers</div>
+    <p class="t-muted" style="margin:0">Nothing matches.</p><div class="t-small">Shown in "Choose shots to regenerate" and "Choose where to start" when the search finds no shot.</div></div></details>
+  <details class="acc"><summary>Confirmation dialogs <span class="meta">click one to preview</span></summary><div class="in"><div class="row">
+    <button class="btn sm cost" data-ask="rec-nar">Record the narrator?</button><button class="btn sm cost" data-ask="rec-dlg">Record the speaking shots?</button><button class="btn sm cost" data-ask="chg">Change the voices?</button><button class="btn sm" data-ask="strip">Remove the model sound from every clip?</button><button class="btn sm cost" data-ask="frames">Check frames with a vision model?</button><button class="btn sm" data-ask="title">Title may already be in the picture</button></div>
+    <div class="t-small" style="margin-top:6px">Every question that comes before credits are spent or files are changed. The dialog titles are the real ones.</div></div></details>
+ </div>
+ <aside class="card insp" id="insp"></aside>
+</div>
+
+<details class="acc" style="margin-top:20px"><summary>Coverage notes</summary><div class="in t-muted">
+ <p><b>Template A (pipeline step).</b> Covers the Filming part of <code>inventory/01-pipeline-steps.md</code> (Hub shell: step header and phase-nav; Filming points to FilmingPhase.tsx, so the controls come from the real code and its child components BatchControls, AudioPolicyPanel, MusicSourcePanel, CuePlanPanel, QaPanel, DialogueRoutePanel, NarratorPanel, ShotReviewGrid, ShotTakeReviewPanel, FrameChainControls, ShotTile).</p>
+ <p><b>Gap pass:</b> 53 strings added (batch states: Pause, Resume, Stop, Resume it, Discard, failed list and estimate; shot panel states: Film Shot, Generative Video Rendering, Generating motion prompt, Gemini Continuity Review, Not used by this model; model chips; CFG scale (V3); tooltips of the narrator, dialogue, cue and check buttons; Review grid hint; confirmation dialog titles; "Nothing matches."), 3 judged noise (code fragments ", shotNumber: number, patch: Partial", "(null), useRef", "new Promise"). Nothing real left unplaced.</p>
+ <ul>
+  <li><b>Sticky film bar:</b> progress, "Principal Photography", Director persona + Edit, batch status/estimate, checkpoint banner, "N failed" list, Retry N failed, Redo N out of date, Regenerate menu, Film remaining split menu. Seven demo states are switchable above the bar (done, some left, running, paused, unfinished batch, some failed, locked by an autonomous run).</li>
+  <li><b>Moved (requested):</b> Review grid is no longer in the film bar; it is the first tool in the Checks tab of Setup &amp; tools.</li>
+  <li><b>Dialogs and menus (clickable):</b> Choose shots to regenerate, Choose where to start, Price per item, Review grid ("Filming review") and the confirm dialogs for Record narrator, Record speaking shots, Change voices, Remove clip sound, Check frames, Title already in picture.</li>
+  <li><b>Setup chips + drawer</b> with four tabs: Model &amp; frames (model picker with badges, status chips, seconds, resolution, frame mode, voice source, dialogue voice, persona filter, model-specific options for Veo / Kling / LTX / P-Video, continuity and context memory, ranking and review models and weights); Voice &amp; dialogue (NarratorPanel, DialogueRoutePanel); Sound &amp; music (AudioPolicyPanel, MusicSourcePanel, CuePlanPanel); Checks (QaPanel + the three review buttons).</li>
+  <li><b>Scene strip, shot tiles (all chips), inspector</b> with the full per-shot control set: persona override, notes, continuity review box, prompt, motion prompt, final-prompt preview, cinematic preset, lens and framing, resolution, camera movement (+ second movement, My movements), camera advice, camera feel, frame guides, frame chain, multi-shot panel builder, reference video, attach existing clip, take review.</li>
+  <li><b>Moved:</b> "Next: Review" is a plain link in the header (one filled button per view: Film remaining). The old "Run Continuity Review / Review all takes / Re-Film Drift Queue" buttons moved from the Continuity accordion into the Checks tab.</li>
+  <li><b>Simple / Standard:</b> the real page does not change by mode; the Pro view is shown. In Simple and Standard the drawer would start closed with the same chips (no control removed).</li>
+  <li><b>Not placeable as a picture:</b> CinematicPresetPicker, ShotLookPanel, CameraFeelControls, CameraAdviceNotes, MyMovementsControl and CharacterVoicePicker are separate components whose source I did not read in full; their labels here come from the approved earlier mockup. Option lists marked "all N options in the real list" are subsets. The 3-frame clip preview in the Review grid is drawn with colour blocks.</li>
+ </ul></div></details>
+
+<!-- OVERLAYS -->
+<div class="ovl" id="o-sel"><div class="dlg" role="dialog" aria-modal="true">
+ <div class="row"><h3 id="selTitle">Choose shots to regenerate</h3><button class="btn quiet sm" style="margin-left:auto" data-close>×</button></div>
+ <p class="t-muted" id="selLead">Each chosen item gets a new version. The current one stays in its version list.</p>
+ <div class="row"><input type="search" id="selSearch" placeholder="Search" aria-label="Search items" style="flex:1;min-width:160px">
+  <span id="selQuick" class="row"><button class="btn sm" data-q="all">All</button><button class="btn sm" data-q="none">None</button><button class="btn sm" data-q="with">With a result</button><button class="btn sm" data-q="without">Without a result</button><button class="btn sm" data-q="failed" id="qFailed">Failed last time</button></span></div>
+ <div class="plist" id="selList"></div>
+ <label class="chk" id="selRedo" style="display:none;margin-top:10px"><input type="checkbox"> Also redo items that already have a result (a new version is added)</label>
+ <div class="acts"><button class="btn" data-close>Cancel</button><button class="btn primary cost" id="selGo" disabled>Regenerate 0 selected</button></div>
+</div></div>
+
+<div class="ovl" id="o-price"><div class="dlg" style="width:460px" role="dialog" aria-modal="true" aria-label="Price per item">
+ <h3>Price per item: VEO Studio</h3>
+ <p class="t-muted">The app cannot know what VEO Studio charges. Type what one item costs you (credits or money, any unit you track) and the start dialog will show the total. Leave empty to hide the cost.</p>
+ <input type="number" min="0" step="any" value="" aria-label="Price per item">
+ <div class="acts"><button class="btn" data-close>Cancel</button><button class="btn primary" data-close>Save</button></div>
+</div></div>
+
+<div class="ovl" id="o-confirm"><div class="dlg" style="width:480px" role="dialog" aria-modal="true">
+ <h3 id="cfTitle"></h3><p class="t-muted" id="cfMsg" style="white-space:pre-line"></p>
+ <div class="acts"><button class="btn" data-close id="cfNo">Cancel</button><button class="btn primary" id="cfYes">OK</button></div>
+</div></div>
+
+<div class="ovl" id="o-grid"><div class="dlg wide" role="dialog" aria-modal="true" aria-label="Filming review">
+ <div class="row"><h3>Filming review</h3><span class="t-small" role="status" id="gSum"></span><span style="margin-left:auto" class="row">
+  <select aria-label="Show frames or clips" id="gMode" style="width:auto"><option value="frames">Frames</option><option value="clips">Clips</option></select>
+  <select aria-label="Scene" id="gScene" style="width:auto"><option value="">All scenes</option><option>Scene 1</option><option>Scene 2</option><option>Scene 3</option><option>Scene 4</option></select>
+  <button class="btn" data-close>Close</button></span></div>
+ <div class="t-small" style="margin-top:8px">Click a shot: Frame on the left, the clip's start, middle and end on the right.</div>
+ <div id="gPick" class="card flat" style="display:none;margin:12px 0"></div>
+ <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-top:12px" id="gGrid"></div>
+</div></div>
+
+<div class="toastbox" id="toastbox"><div class="toast" id="toast"></div></div>
+</template>
+
+<script>window.PAGE={slug:'filming',title:'Filming',crumb:'Project work'}</script>
+<script src="../shell.js"></script>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const q=(s,r)=> (r||document).querySelector(s), qa=(s,r)=>Array.from((r||document).querySelectorAll(s));
+/* ---------- toast + overlays ---------- */
+let tt;function say(m){const b=$('toastbox');$('toast').textContent=m;b.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>b.classList.remove('on'),3200)}
+function open(id){$(id).classList.add('open')}
+function closeAll(){qa('.ovl').forEach(o=>o.classList.remove('open'))}
+document.addEventListener('click',e=>{
+  const t=e.target;
+  if(t.closest('[data-close]')){closeAll();return}
+  if(t.classList&&t.classList.contains('ovl')){closeAll();return}
+  const s=t.closest('[data-say]');if(s){say(s.dataset.say)}
+  const a=t.closest('[data-ask]');if(a)ask(a.dataset.ask);
+  const st=t.closest('[data-stop]');if(st){const [x,y]=st.dataset.stop.split(',');$(x).style.display='none';$(y).style.display='';say('Stopped. What was finished is kept.')}
+  if(!t.closest('.menu'))qa('.menu.open').forEach(m=>m.classList.remove('open'));
+  if(!t.closest('#mpick'))$('mlist').classList.remove('open');
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeAll();qa('.menu.open').forEach(m=>m.classList.remove('open'))}});
+const ASK={
+ 'rec-nar':['Record the narrator?','19 lines will be recorded with Edge · en-US-GuyNeural, the same voice for every one.\n\nAfterwards the project is set to "Recorded voiceover", so the voice stays the same in every shot. Clips are filmed with room sound and effects, but no voice, unless a scene or shot has its own Sound policy.','Record 19',()=>{$('narBtns').style.display='none';$('narBusy').style.display='';say('Recording line 1 of 19')}],
+ 'rec-dlg':['Record the speaking shots?','19 lines will be recorded in shot order: 6 with Mira (Edge · Aria), 5 with Pip (Edge · Guy), 8 with others.\n\nThe recording is then given to Veo 3.1 Lite, which moves the character\'s mouth to it.','Record 19',()=>say('Recording shot 1 (1 of 19)')],
+ 'chg':['Change the voices?','The sound of 19 filmed clips is sent to ElevenLabs\' voice changer, one request each, and changed into Mira, Pip, Fen\'s locked voice. The words, timing and delivery stay; the voice changes. This uses ElevenLabs credits.\n\nThe model\'s own sound is then taken off each clip (the original is kept next to it).\n\n1 shot keeps the model\'s voice.','Change 19',()=>say('Changing the voice of shot 1 (1 of 19)')],
+ 'strip':['Remove the model sound from every clip?','17 clips will have the video model\'s own sound (speech, ambience, any music) removed. The picture is not re-encoded and each original is kept next to it as .with-audio.\n\nDo this before adding a recorded voiceover or a soundtrack, so they do not play on top of the model\'s sound. Clips already on the Timeline may need to be reloaded.','Remove from 17',()=>say('Removing sound 1 of 17')],
+ 'frames':['Check frames with a vision model?','20 frames will be read by a vision model, one request each, to find extra or missing text and a character who looks the wrong age. Each request spends provider credits.','Check 20',()=>say('Checking frame 1 of 20')],
+ 'title':['Title may already be in the picture','Shots 1, 12 already have a picture or clip that may show the title words (it was made from the prompt as written). Drawing the card on top would show the title twice.\n\nSkip those shots and draw only the other cards?','Skip them',()=>say('Cards drawn; 2 shots skipped.')]
+};
+function ask(k){const a=ASK[k];if(!a)return;$('cfTitle').textContent=a[0];$('cfMsg').textContent=a[1];$('cfYes').textContent=a[2];$('cfYes').onclick=()=>{closeAll();a[3]()};$('cfNo').textContent=k==='title'?'Draw all cards':'Cancel';open('o-confirm')}
+
+/* ---------- shots ---------- */
+const slugs=['EXT. POND MARKET – MORNING','INT. POND MARKET – STALL','EXT. POND BANK – MIDDAY','EXT. POND BANK – MIDDAY'];
+const desc=['Mira asks Pip which jar is the mint at the market stall.','Pip points at a jar whose label says MINT.','Fen the heron, the market keeper, speaks kindly.','Nico the hedgehog sniffs a jar and frowns.','Boru the old tortoise arrives and speaks wisely.'];
+const hue=[28,160,200,340,90];
+let mode='done',sel=0,scene=0,frameMode='manual',modelId='veo-lite';
+const shots=[];for(let i=0;i<20;i++){const s=Math.floor(i/5);shots.push({i,id:`${s+1}.${i%5+1}`,sc:s+1,slug:slugs[s],d:desc[i%5],h:(hue[i%5]+s*40)%360})}
+function stateOf(i){
+  const o={video:false,frame:true,busy:false,failed:false,stale:false,chained:false,drift:false,score:null,blocked:null,versions:1};
+  if(mode==='done'){o.video=true;if(i%3===0)o.score=[8.5,7.1,9.0,6.4,8.0,7.7,8.8][(i/3)|0];if(i===2||i===3)o.stale=true;if(i===0)o.versions=2}
+  if(mode==='partial'){o.video=i<12;if(i===12){o.frame=false;o.blocked='Needs a storyboard frame'}if(i>=7&&i<=11){o.chained=true;if(i===11)o.drift=true}if(i===0)o.versions=2;if(i<12&&i%4===0)o.score=8.2;if(i===19||i===18)o.noScene=true}
+  if(mode==='running'||mode==='paused'||mode==='locked'){o.video=i<9;if(mode==='running'&&i===9)o.busy=true;if(mode==='locked'){o.video=i<12}}
+  if(mode==='unfinished'){o.video=i<11}
+  if(mode==='failed'){o.video=i<14&&i!==5&&i!==9;o.failed=i===5||i===9}
+  return o}
+function nVideo(){return shots.filter((s,i)=>stateOf(i).video).length}
+const hsl=s=>`background:linear-gradient(135deg,hsl(${s.h} 60% 55%),hsl(${(s.h+50)%360} 55% 35%))`;
+const sceneOf=i=>stateOf(i).noScene?0:shots[i].sc;
+
+/* ---------- film bar ---------- */
+function bar(){
+  const done=nVideo(),total=20,rem=total-done-(shots.filter((s,i)=>stateOf(i).blocked).length);
+  const blocked=shots.filter((s,i)=>stateOf(i).blocked).length;
+  const stale=shots.filter((s,i)=>stateOf(i).stale).length, failedN=shots.filter((s,i)=>stateOf(i).failed).length;
+  const running=mode==='running'||mode==='paused', locked=mode==='locked';
+  let right='';
+  const left=`<div><b style="font-size:15px">Principal Photography · ${done} of ${total} done</b><div class="t-small">Director: <span class="badge acc">None</span> <a class="lk" href="pipeline-director.html">Edit</a></div><div class="prog" style="margin-top:6px;width:260px"><i style="width:${done*5}%"></i></div></div>`;
+  const legend=`<span class="t-small" title="Buttons with this tag spend credits"><span class="badge warn">credits</span> uses credits</span>`;
+  const failMenu=failedN?`<div class="menu left"><button class="btn" data-menu title="Show which items failed and why">${failedN} failed ▾</button><div class="list" style="min-width:340px"><div role="list" aria-label="Failed items"><div class="mfail"><b>Shot 2.1</b><span>The model refused the picture (content filter). Try another start frame.</span></div><div class="mfail"><b>Shot 2.5</b><span>No reason was reported.</span></div></div></div></div>`:'';
+  if(running){
+    const held=mode==='paused';
+    right=`<span class="row" role="group" aria-label="Batch progress"><span class="t-small" role="status">${held?'':'<span class="dotc" style="background:var(--acc)"></span> '}${held?'Paused · ':''}Filming ${done+1} of ${total} · about 22 min left</span>${failMenu}${held?'<button class="btn primary" data-act="resume">▶ Resume</button>':'<button class="btn" data-act="pause" title="Finish the item being made, then wait">⏸ Pause</button>'}<button class="btn" data-act="stop" title="End the batch. Finished items are kept.">✕ Stop</button></span>`;
+    $('batchNote').innerHTML='<div class="t-small" style="margin:-6px 0 10px">While running: "Pausing after the current item…", "Stopping after the current item…" replace the status text; Pause becomes Resume (the one filled button).</div>';
+  }else{
+    const dis=locked;
+    const est=rem>0&&!locked?`<span class="t-small" role="status" title="Expected time, disk space and cost for the remaining items">≈ ${rem*3} min · about ${rem*18} MB · ${rem} clips</span>`:(rem===0&&blocked===0&&!locked?`<span class="t-small" role="status">${done} of ${total} done</span>`:'');
+    right=`${legend}${failMenu}${est}
+     ${failedN?`<button class="btn cost" data-say="Retrying ${failedN} failed shots" ${dis?'disabled':''}>↻ Retry ${failedN} failed</button>`:''}
+     ${stale?`<button class="btn cost" title="${stale} shots no longer match what you changed (prompt, camera, cast, place or motion). Makes new versions of just those; the current ones are kept." data-say="Redoing ${stale} out-of-date shots" ${dis?'disabled':''}>↻ Redo ${stale} out of date</button>`:''}
+     <div class="menu"><button class="btn cost" data-menu ${dis?'disabled':''} title="${dis?'Locked while an automatic run is working':'Make new versions of items that already have a result'}">↻ Regenerate ▾</button><div class="list" role="menu"><button class="mi" data-all>All ${20-blocked}<small>New versions; current ones are kept</small></button><button class="mi" data-pick="selected">Selected…<small>Tick the ones to redo</small></button></div></div>
+     <span class="splitbtn"><button class="btn primary cost" id="bFilm" ${dis||rem===0?'disabled':''} title="${dis?'Locked while an automatic run is working':rem===0?'Every shot already has a result':`Run the ${rem} without a result, in order`}">▶ Film remaining (${rem})</button><span class="menu"><button class="btn primary" data-menu ${dis?'disabled':''} aria-label="More ways to start" title="More ways to start">▾</button><div class="list" role="menu"><button class="mi" ${rem===0?'disabled':''} data-all="rem">Remaining (${rem})<small>Skips the ones already made</small></button><button class="mi" data-all>From the first, one by one (${20-blocked})<small>${done?`Redoes the ${done} already made`:'Every item, in order'}</small></button><button class="mi" data-pick="from">From a chosen item…<small>Pick the starting item</small></button><button class="mi" data-price>Set price per item…<small>Shows cost before a batch</small></button></div></span></span>`;
+    let note='';
+    if(mode==='unfinished')note=`<div class="callout info" role="status" style="margin-bottom:12px"><span>An unfinished batch was found: ${done} done, ${total-done} left.</span><span style="margin-left:auto" class="row"><button class="btn sm primary" data-say="Resuming the unfinished batch">Resume it</button><button class="btn sm" data-say="Unfinished batch discarded">Discard</button></span></div>`;
+    if(locked)note=`<div class="callout warn" role="status" style="margin-bottom:12px">Film remaining, Regenerate and Retry are off while an automatic run is working on this project. The app shows the reason on hover.</div>`;
+    if(mode==='done')note=`<div class="t-small" style="margin:-6px 0 10px">Film remaining is off because every shot already has a result ("Every shot already has a result"). "Out of date" shots still offer Redo.</div>`;
+    if(mode==='partial')note=`<div class="t-small" style="margin:-6px 0 10px">Shot 4.3 cannot be filmed yet: it has no storyboard frame (it shows in the lists as blocked).</div>`;
+    $('batchNote').innerHTML=note;
+  }
+  $('filmbar').innerHTML=left+'<span class="sp"></span>'+right;
+  wireBar();
+}
+function wireBar(){
+  qa('#filmbar [data-menu]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();const m=b.closest('.menu');const was=m.classList.contains('open');qa('.menu.open').forEach(x=>x.classList.remove('open'));if(!was)m.classList.add('open')}));
+  qa('#filmbar [data-all]').forEach(b=>b.addEventListener('click',()=>{say(b.dataset.all==='rem'?'Filming the remaining shots, in order':'Starting every shot again, one by one; current versions are kept');qa('.menu.open').forEach(m=>m.classList.remove('open'))}));
+  qa('#filmbar [data-pick]').forEach(b=>b.addEventListener('click',()=>{qa('.menu.open').forEach(m=>m.classList.remove('open'));openPicker(b.dataset.pick)}));
+  qa('#filmbar [data-price]').forEach(b=>b.addEventListener('click',()=>{qa('.menu.open').forEach(m=>m.classList.remove('open'));open('o-price')}));
+  const g=$('bGrid');if(g)g.addEventListener('click',openGrid);
+  const f=$('bFilm');if(f)f.addEventListener('click',()=>say('Filming the remaining shots, in order'));
+  qa('#filmbar [data-act]').forEach(b=>b.addEventListener('click',()=>{const a=b.dataset.act;if(a==='pause'){mode='paused'}else if(a==='resume'){mode='running'}else{mode='partial'}setSeg();all()}));
+}
+function setSeg(){qa('#modeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.m===mode))}
+qa('#modeSeg button').forEach(b=>b.addEventListener('click',()=>{mode=b.dataset.m;setSeg();all()}));
+
+/* ---------- picker dialogs ---------- */
+let pickMode='selected',picked=new Set(),fromId='';
+function openPicker(m){pickMode=m;picked=new Set();fromId='';$('selSearch').value='';
+  $('selTitle').textContent=m==='selected'?'Choose shots to regenerate':'Choose where to start';
+  $('selLead').textContent=m==='selected'?'Each chosen item gets a new version. The current one stays in its version list.':'The batch runs from the item you pick to the last one, in order.';
+  $('selQuick').style.display=m==='selected'?'':'none';$('selRedo').style.display=m==='from'?'':'none';$('qFailed').style.display=shots.some((s,i)=>stateOf(i).failed)?'':'none';
+  renderPick();open('o-sel')}
+function renderPick(){
+  const term=$('selSearch').value.trim().toLowerCase();let html='',any=false;
+  for(const sc of [1,2,3,4,0]){
+    const list=shots.filter((s,i)=>sceneOf(i)===sc&&(!term||(`shot ${s.id} scene ${sc}`).includes(term)));if(!list.length)continue;any=true;
+    const open_=list.filter(s=>!stateOf(s.i).blocked);const allOn=open_.length&&open_.every(s=>picked.has(s.i));
+    html+=`<section><div class="pg"><span>${sc?`Scene ${sc} · ${slugs[sc-1]}`:'No scene'}</span>${pickMode==='selected'&&open_.length>1?`<button data-grp="${sc}">${allOn?'Clear':'Select'} ${open_.length}</button>`:''}</div>`;
+    list.forEach(s=>{const o=stateOf(s.i);const st=o.blocked?o.blocked:o.failed?'Failed last time':o.video?'Has a result':'Not made yet';const cl=o.blocked?'':o.failed?'f':o.video?'d':'';
+      html+=`<label class="pr ${o.blocked?'blk':''}" title="${o.blocked||''}">${pickMode==='selected'?`<input type="checkbox" data-i="${s.i}" ${picked.has(s.i)?'checked':''} ${o.blocked?'disabled':''}>`:`<input type="radio" name="from" data-i="${s.i}" ${fromId===String(s.i)?'checked':''} ${o.blocked?'disabled':''}>`}<span>Shot ${o.noScene?s.i+1:s.id}</span><span class="st ${cl}">${st}</span></label>`});
+    html+='</section>'}
+  $('selList').innerHTML=any?html:'<p class="t-muted" style="padding:12px">Nothing matches.</p>';
+  qa('#selList input').forEach(inp=>inp.addEventListener('change',()=>{const i=+inp.dataset.i;if(pickMode==='selected'){inp.checked?picked.add(i):picked.delete(i)}else fromId=String(i);upd()}));
+  qa('#selList [data-grp]').forEach(b=>b.addEventListener('click',()=>{const sc=+b.dataset.grp;const l=shots.filter((s,i)=>sceneOf(i)===sc&&!stateOf(i).blocked);const allOn=l.every(s=>picked.has(s.i));l.forEach(s=>allOn?picked.delete(s.i):picked.add(s.i));renderPick();upd()}));
+  upd()}
+function upd(){const go=$('selGo');
+  if(pickMode==='selected'){const n=picked.size;go.textContent=`Regenerate ${n} selected`;go.disabled=n===0}
+  else{const redo=q('#selRedo input').checked;const idx=fromId===''?-1:+fromId;const n=idx<0?0:shots.filter((s,i)=>i>=idx&&!stateOf(i).blocked&&(redo||!stateOf(i).video)).length;go.textContent=`Film ${n} from here`;go.disabled=n===0}}
+$('selSearch').addEventListener('input',renderPick);q('#selRedo input').addEventListener('change',upd);
+qa('#selQuick [data-q]').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.q;const ok=s=>!stateOf(s.i).blocked;
+  picked=new Set(shots.filter(s=>ok(s)&&(k==='all'||(k==='with'&&stateOf(s.i).video)||(k==='without'&&!stateOf(s.i).video)||(k==='failed'&&stateOf(s.i).failed))).map(s=>s.i));renderPick()}));
+$('selGo').addEventListener('click',()=>{closeAll();say(pickMode==='selected'?`Making new versions of ${picked.size} selected shots`:'Filming from the chosen shot')});
+
+/* ---------- review grid ---------- */
+let gSel=null;
+function cellState(i){const o=stateOf(i);return o.failed?'failed':o.busy?'active':o.video?'done':(mode==='running'||mode==='paused'||mode==='unfinished'||mode==='partial')&&o.frame?'pending':'empty'}
+const SL={done:'Done',active:'Running',pending:'Waiting',failed:'Failed',empty:'Not made'};const SC={done:'var(--ok)',active:'var(--info)',pending:'var(--fg3)',failed:'var(--bad)',empty:'var(--line2)'};
+function openGrid(){gSel=null;renderGrid();open('o-grid')}
+(function(){var g2=document.getElementById('bGrid2');if(g2)g2.addEventListener('click',openGrid)})();
+function renderGrid(){
+  const clips=$('gMode').value==='clips';const cs=shots.map(s=>cellState(s.i));
+  $('gSum').textContent=`${cs.filter(x=>x==='done').length} done · ${cs.filter(x=>x==='active').length} running · ${cs.filter(x=>x==='pending').length} waiting · ${cs.filter(x=>x==='failed').length} failed · ${cs.filter(x=>x==='empty').length} not made`;
+  $('gGrid').innerHTML=shots.map(s=>{const c=cs[s.i];return `<button class="grid-cell" data-g="${s.i}" title="${SL[c]}" style="border-color:${gSel===s.i?'var(--fg)':SC[c]}"><div class="gi" style="${c==='done'||c==='active'?hsl(s):'background:var(--sunken);color:var(--fg3)'}">${c==='done'?(clips?'▶ clip':'frame'):SL[c]}</div><div class="gf"><span>Shot ${s.id}</span><span style="color:${SC[c]}">${stateOf(s.i).stale?'⚠ ':''}${SL[c]}</span></div></button>`}).join('');
+  qa('#gGrid [data-g]').forEach(b=>b.addEventListener('click',()=>{gSel=+b.dataset.g;renderGrid()}));
+  const p=$('gPick');
+  if(gSel===null){p.style.display='none'}else{const s=shots[gSel],o=stateOf(gSel);p.style.display='';
+    p.innerHTML=`<div class="row"><b>Shot ${s.id}</b><span class="t-small">Frame on the left, the clip's start, middle and end on the right.</span><span style="margin-left:auto" class="row"><button class="btn sm" ${o.video?'':'style="display:none"'} title="Remove the video model's own sound from this clip file. The original is kept as .with-audio." data-say="Sound removed from the clip of shot ${s.id}">Remove sound from this clip</button><button class="btn sm cost" data-say="Making shot ${s.id} again">Make this one again</button><button class="btn sm" id="gHide">Hide</button></span></div>
+    <div style="display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-top:8px"><div>${o.frame?`<div style="aspect-ratio:16/9;border-radius:6px;${hsl(s)}"></div>`:'<p class="t-small">No frame yet.</p>'}</div><div>${o.video?`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">${['Start','Middle','End'].map((t,k)=>`<div style="aspect-ratio:16/9;border-radius:6px;background:linear-gradient(135deg,hsl(${(s.h+k*12)%360} 60% ${55-k*5}%),hsl(${(s.h+50)%360} 55% 35%));display:grid;place-items:end start;padding:4px;color:#fff;font-size:10px" aria-label="${t} of the clip">${t}</div>`).join('')}</div>`:'<p class="t-small">No clip yet.</p>'}</div></div>
+    ${o.stale?'<ul class="t-small" style="margin:8px 0 0 16px"><li>The motion changed after this clip was made. Film it again to match.</li></ul>':''}`;
+    $('gHide').onclick=()=>{gSel=null;renderGrid()}}
+}
+$('gMode').addEventListener('change',renderGrid);
+
+/* ---------- setup strip + drawer ---------- */
+const MODELS=[
+ {id:'veo-lite',l:'Veo 3.1 Lite (VEO Studio hosted)',p:'VEO Studio',b:'⭐ Recommended',g:'Recommended hosted Veo: dialogue and sound on your VEO Studio plan',grp:'veo',st:'Output not yet verified',chips:['Audio optional']},
+ {id:'auto',l:'Auto (best for the shot)',p:'Studio',b:'✨ Auto',g:'Veo for dialogue, Kling v3 for human performance, Seedance 2.5 for action, commercial and long takes',grp:'none',st:'Routes per shot',chips:[]},
+ {id:'veo',l:'Veo 3.1 (Replicate)',p:'Replicate',g:'Highest quality cinematic video with audio',grp:'veo',st:'Checked',chips:[]},
+ {id:'seedance-25',l:'Seedance 2.5 I2V (FAL)',p:'FAL',b:'⭐ Recommended',g:'Newest ByteDance model: 4-30s single shot, synced audio, up to 1080p',grp:'none',st:'Checked',chips:[]},
+ {id:'seedance-omni',l:'Seedance 2.0 Omni (FAL)',p:'FAL',g:'Native multi-reference video with optional audio/video refs',grp:'none',st:'Checked',chips:['Audio optional'],ref:true},
+ {id:'kling-v3',l:'Kling v3 Pro (FAL) I2V',p:'FAL',b:'⭐ Recommended',g:'Top-tier image-to-video quality',grp:'kling',v3:true,st:'Checked',chips:[]},
+ {id:'kling-o3',l:'Kling O3 Pro (FAL)',p:'FAL',g:'High quality with optional reference video',grp:'kling',o3:true,st:'Checked',chips:['O3 ref video enabled'],ref:true},
+ {id:'kling-motion',l:'Kling 2.6 Motion Control',p:'Bytedance',g:'Precise motion control with reference video',grp:'kling',st:'Checked',chips:['Motion ref required'],ref:true,motion:true},
+ {id:'wan-i2v',l:'Wan 2.2 I2V Fast',p:'Bytedance',b:'💰 Cheapest',g:'Fast image-to-video at low cost',grp:'none',st:'Checked',chips:[]},
+ {id:'ltx-23-pro',l:'LTX 2.3 Pro',p:'Replicate',b:'⭐ Recommended',g:'Higher quality multimodal generation with optional audio',grp:'ltx',st:'Checked',chips:[]},
+ {id:'ltx-audio',l:'LTX Audio-to-Video',p:'Replicate',g:'Drive shots from audio and optional key art',grp:'ltxaudio',st:'Checked',chips:['Voiceover required']},
+ {id:'p-video',l:'P-Video',p:'Replicate',g:'Flexible text/image/audio video generation with draft mode',grp:'pvideo',st:'Checked',chips:['Audio optional']}
+];
+const model=()=>MODELS.find(m=>m.id===modelId);
+function renderModels(){
+  $('mlist').innerHTML=MODELS.map(m=>`<div class="mo ${m.id===modelId?'on':''}" data-m="${m.id}"><div class="row"><b>${m.l}</b><span style="margin-left:auto" class="row">${m.b?`<span class="badge ${/Recommended/.test(m.b)?'warn':/Cheapest/.test(m.b)?'ok':'acc'}">${m.b}</span>`:''}<span class="badge neutral">${m.p}</span></span></div><small>${m.g}</small></div>`).join('');
+  qa('#mlist .mo').forEach(o=>o.addEventListener('click',()=>{modelId=o.dataset.m;$('mlist').classList.remove('open');applyModel()}))}
+function applyModel(){const m=model();
+  $('mname').textContent=m.l;$('mstat').textContent=m.st;$('moptMeta').textContent=m.l;
+  $('mchips').innerHTML=m.chips.map(c=>`<span class="chip ro ${/required/i.test(c)?'':'on'}" style="${/required/i.test(c)?'color:var(--warn);border-color:var(--warn)':''}">${c}</span>`).join('');
+  qa('.mg').forEach(g=>g.classList.toggle('on',g.dataset.g===m.grp));
+  const o3=q('[data-o3]');if(o3)o3.style.display=m.o3?'':'none';
+  const fixed=m.id==='ltx-audio'||m.id==='auto';$('secSel').disabled=fixed;$('secFixed').style.display=fixed?'':'none';
+  const st=$('strip').querySelector('[data-k=model]');if(st)st.lastChild.textContent=' '+m.l.split(' (')[0]+' · 8s';
+  if($('insp'))inspector()}
+$('mbtn').addEventListener('click',e=>{e.stopPropagation();$('mlist').classList.toggle('open')});
+function stripRender(){
+  const chips=[['model','Model','Veo 3.1 Lite · 8s',0],['frames','Frames','Manual',0],['voice','Voice','Automatic',1],['narr','Narrator','Edge · Guy',1],['sound','Sound','Automatic',2],['music','Music',"Model's own",2],['checks','Checks','2 flagged',3]];
+  $('strip').innerHTML='<b>Setup</b>'+chips.map(c=>`<span class="chip" data-k="${c[0]}" data-t="${c[3]}"><span class="k">${c[1]}</span> ${c[2]}</span>`).join('')+`<button class="btn sm" id="tog" style="margin-left:auto">Setup &amp; tools ▾</button>`;
+  qa('#strip .chip').forEach(c=>c.addEventListener('click',()=>openTab(+c.dataset.t)));
+  $('tog').addEventListener('click',()=>{const d=$('drawer');if(d.style.display==='none')openTab(0);else{d.style.display='none';$('tog').innerHTML='Setup &amp; tools ▾'}});
+}
+function openTab(i){$('drawer').style.display='';$('tog').innerHTML='Close setup &amp; tools ▴';const t=qa('#drawer [data-tab]')[i];if(t)t.click()}
+qa('#frameSeg button').forEach(b=>b.addEventListener('click',()=>{frameMode=b.dataset.f;qa('#frameSeg button').forEach(x=>x.classList.toggle('on',x===b));
+  $('frameHint').textContent=frameMode==='auto-chain'?'Each shot of a scene starts from the end of the clip before it. Film a scene in order.':'Each shot starts from its own storyboard frame or uploaded start frame.';
+  const f=$('strip').querySelector('[data-k=frames]');if(f)f.lastChild.textContent=' '+(frameMode==='auto-chain'?'Auto-chain':'Manual');inspector()}));
+const VH=['A shot with a recorded voiceover uses the recording (a character on screen moves their mouth to it on a model that takes a recording); any other shot has its line spoken by the video model. A shot can choose its own under its voiceover text.','The video model speaks each shot\'s line. The voice is described in words and can differ from clip to clip. A shot can choose its own under its voiceover text.','The voice is the recorded voiceover, the same in every shot. Clips are filmed without speech, except that a character on screen moves their mouth to the recording on a model that takes one. A shot can choose its own under its voiceover text.','Clips are filmed with ambience and music only. A shot can choose its own under its voiceover text.'];
+$('vsrc').addEventListener('change',()=>{$('vhint').textContent=VH[$('vsrc').selectedIndex]});
+$('narSrc').addEventListener('change',()=>{const c=$('narSrc').value==='character';$('narChar').style.display=c?'':'none';$('narOwn').style.display=c?'none':''});
+$('useSug').addEventListener('click',()=>{$('sug').innerHTML='Chosen for you from this film\'s language and the narrator\'s type: Edge · Guy. Change it above any time.'});
+const CS={a:'The video model keeps room sound and effects but no voice and no music. It cannot be forced to make no music, so some clips may still have some.',s:'No sound in the clip: the sound of the model is switched off where it can be, and removed from the clip after filming where it cannot (desktop app).',l:'The Sound policy stays Automatic: the model makes sound as its own setting says.'};
+$('csnd').addEventListener('change',()=>{$('csndHint').textContent=CS[$('csnd').value]+' A scene or shot can have its own Sound policy.'});
+$('nmus').addEventListener('change',()=>{$('nmusSel').style.display=$('nmus').checked?'':'none'});
+$('ctxKey').addEventListener('click',()=>{const on=$('ctxA').disabled;$('ctxA').disabled=false;$('ctxA').checked=true;$('ctxB').disabled=false;$('ctxMeta').textContent='on';$('ctxKey').textContent='Gemini key set'});
+$('ctxA').addEventListener('change',()=>{$('ctxB').disabled=!$('ctxA').checked;$('ctxMeta').textContent=$('ctxA').checked?'on':'off'});
+$('ctxA').disabled=true;
+/* dialogue by scene */
+const lines=['Pip, which jar is the mint?','This one. The label says MINT.','Labels are written by busy hands, children.','But this jar smells like nettle.','Then we ask the leaf, not the label.','Look at the edges. Mint leaves are soft and square-stemmed.','Like this? Oh… the stem is round, and the leaf is toothed!','Nettle! The label was wrong.','Careful. Put the jar back and fix the label, not the people.','We should tell everyone at the market.'];
+const who=['Mira','Pip','Fen','Nico','Boru','Boru','Mira','Pip','Fen','Nico'];
+$('dlg').innerHTML=[[1,1,5],[2,6,10]].map(([sc,a,b],k)=>`<div class="scene${k===0?' open':''}"><header><span class="car">▶</span><b>Scene ${sc}</b><span class="t-small">shots ${a}–${b}</span><span style="margin-left:auto" class="row"><button class="btn sm" data-say="Framing set for 5 shots (screen side, look, previous-shot context; only empty ones)." title="Fills only the screen side, the look and the previous-shot context that are still empty">Set up framing for 5 shots</button><button class="btn sm cost" data-ask="rec-dlg">Record this conversation (5)</button><button class="btn sm cost" data-ask="chg">Change the voices of this conversation (5)</button></span></header><div class="body"><div class="note">Conversation in scene ${sc}: ${[...new Set(who.slice(a-1,b))].join(', ')} (shots ${a}–${b}). One speaker in each shot.</div>${lines.slice(a-1,b).map((l,i)=>`<div class="shotl${i?'':' f'}"><span class="t-small">Shot ${a+i}</span><span><i class="av">${who[a+i-1][0]}</i><b>${who[a+i-1]}</b></span><span>“${l}” <a class="lk">Edit the line</a><span class="t-small" style="display:block">Everyone looks toward whoever is speaking; ${who[a+i-1]} stays on their own side of the frame.</span></span></div>`).join('')}</div></div>`).join('');
+qa('#dlg .scene>header').forEach(h=>h.addEventListener('click',e=>{if(e.target.closest('button'))return;h.parentNode.classList.toggle('open')}));
+$('expAll').addEventListener('click',()=>qa('#dlg .scene').forEach(s=>s.classList.add('open')));$('colAll').addEventListener('click',()=>qa('#dlg .scene').forEach(s=>s.classList.remove('open')));
+
+/* ---------- scenes + grid ---------- */
+function scenes(){
+  const cnt=sc=>shots.filter((s,i)=>sceneOf(i)===sc&&stateOf(i).video).length, tot=sc=>shots.filter((s,i)=>sceneOf(i)===sc).length;
+  const un=shots.filter((s,i)=>sceneOf(i)===0).length;
+  let h=`<b style="font-size:13px;margin-right:4px">Scenes</b><span class="chip ${scene===0?'on':''}" data-s="0">All <span class="k">${nVideo()}/20 rendered</span></span>`;
+  for(let n=1;n<=4;n++)h+=`<span class="chip ${scene===n?'on':''}" title="${slugs[n-1]}" data-s="${n}">Sc ${n} <span class="k">${cnt(n)}/${tot(n)}</span></span>`;
+  if(un)h+=`<span class="t-small">${un} without scene</span>`;
+  if(scene>0&&scene<4&&cnt(scene)===tot(scene))h+=`<span class="chip on" data-s="${scene+1}">Next: Sc ${scene+1} › <span class="k">scene ${scene} is done</span></span>`;
+  h+='<span class="t-small" style="margin-left:auto">Click a shot to open it on the right</span>';
+  $('scenes').innerHTML=h;qa('#scenes [data-s]').forEach(c=>c.addEventListener('click',()=>{scene=+c.dataset.s;sceneRefresh()}))}
+function grid(){
+  $('grid').innerHTML=shots.filter((s,i)=>!scene||sceneOf(i)===scene).map(s=>{const o=stateOf(s.i);const tags=[];
+    if(o.busy)tags.push('<span class="tg a">Filming…</span>');
+    if(!o.busy&&o.failed)tags.push('<span class="tg b" title="Failed in the last batch">Failed</span>');
+    if(!o.busy&&o.video)tags.push(o.score!==null?`<span class="tg ${o.score>=8?'g':'w'}" title="Take review (Gemini)">${o.score.toFixed(1)}</span>`:'<span class="tg g">Video</span>');
+    if(!o.busy&&!o.video&&o.frame)tags.push('<span class="tg">Frame ready</span>');
+    if(!o.busy&&!o.video&&!o.frame)tags.push('<span class="tg w">No frame</span>');
+    if(!o.busy&&o.stale)tags.push(`<span class="tg w" title="The motion or the starting picture changed after this clip was made. Film it again to match.">${o.video?'Clip out of date':'Out of date'}</span>`);
+    if(!o.busy&&o.chained)tags.push('<span class="tg a" title="This clip started from the end of the clip before it.">Chained</span>');
+    if(!o.busy&&o.drift)tags.push('<span class="tg w" title="5 chained clips in a row: the look may have drifted.">Drift</span>');
+    if(s.i===13)tags.push('<span class="tg a" title="Burst Frame: Filming uses the 20-shot burst prompt (5 s, no audio)">Burst</span>');
+    return `<button class="tile ${s.i===sel?'sel':''}" data-i="${s.i}" aria-pressed="${s.i===sel}"><div class="th" style="${o.frame?hsl(s):'background:var(--sunken)'}"><span class="no">${o.noScene?s.i+1:s.id}</span>${o.busy?'<span style="position:absolute;inset:0;background:linear-gradient(90deg,transparent,#ffffff55,transparent)"></span>':''}${o.video?'<span style="position:absolute;right:8px;top:6px;color:#fff;font-size:12px">▶</span>':''}<span class="tags">${tags.join('')}</span></div><b>${o.noScene?'Shot':s.slug}</b><small>${s.d}</small></button>`}).join('');
+  qa('#grid .tile').forEach(t=>t.addEventListener('click',()=>{sel=+t.dataset.i;grid();inspector()}))}
+function sceneRefresh(){scenes();grid()}
+
+/* ---------- inspector ---------- */
+function inspector(){
+  const s=shots[sel],o=stateOf(sel),m=model();const lbl=o.noScene?String(sel+1):s.id;
+  const needsMotion=(m.motion)&&!o.video;const ready=(o.frame||m.grp==='ltxaudio')&&!needsMotion;
+  const status=o.busy?['var(--warn)','Filming in progress...']:o.video?['var(--ok)','Filming Complete']:!ready?['var(--fg3)','Missing required inputs']:['var(--fg3)','Ready to Film'];
+  const note1=sel===1?'<div class="callout info" style="margin-bottom:8px;font-size:12px">Gemini Filming Context: added 2 image references (Mira turnaround, stall set).</div>':'';
+  const note2=sel===2?'<div class="callout info" style="margin-bottom:8px;font-size:12px">Filming Continuity Auto-Refine: 2 passes, kept pass 2 (score 86%).</div>':'';
+  const rv=(mode==='done'&&sel===4)?'<div class="callout warn" style="margin-bottom:8px;font-size:12px;flex-direction:column;gap:2px"><div class="row"><b style="text-transform:uppercase;font-size:11px">Gemini Continuity Review</b><b style="margin-left:auto">Watch 72%</b></div><div>Fen\'s scarf colour changes between the start frame and the clip.</div><b>Re-film priority #1</b></div>':'';
+  const takes=o.video?takeBlock(s,o):'';
+  const chainBlk=(frameMode==='auto-chain'||o.chained)?`<div class="card flat" style="padding:10px;margin-top:8px">${frameMode==='auto-chain'?`<div class="row"><span class="t-small">This shot</span><select style="width:auto;margin-left:auto"><option>Auto (${sel%5===0?'own frame':'continue the chain'})</option>${sel%5===0&&sel>0?'<option>Continue from the scene before</option>':''}<option>Off (own frame)</option><option>Pin this picture</option></select></div>`:''}${o.chained?`<div class="t-small" style="margin-top:4px">Chained from Shot ${shots[sel-1].id}.${o.stale?' <span style="color:var(--warn)">Out of date: the clip before it has changed. Film this shot again.</span>':''}</div>`:''}<div class="t-small" style="margin-top:4px">${o.chained?`Next filming starts from the end of Shot ${shots[sel-1].id}.`:sel%5===0?'First shot of the scene: it starts from its own frame.':'Shot '+shots[sel-1].id+' has no clip yet. Filming now would use this shot\'s own frame.'}</div>${o.drift?'<div class="t-small" style="color:var(--warn);margin-top:4px">5 chained clips in a row. Colours and faces may have drifted: consider resetting to the storyboard here.</div>':''}${o.chained?'<button class="btn sm quiet" style="margin-top:4px;color:var(--acc)" data-say="Reset to the storyboard frame">Reset to storyboard</button>':''}</div>`:'';
+  const vid=o.busy?`<div class="vid" style="background:var(--sunken);color:var(--acc)"><div>⟳ Generative Video Rendering...</div></div>`
+   :o.video?`<div class="vid" style="${hsl(s)}">▶ Clip v${o.versions}<span class="rec">REC</span>${o.versions>1?'<span class="ver"><button>‹</button> v2 <button>›</button></span>':''}<button class="btn sm re cost" data-say="Re-filming shot ${lbl}" ${ready?'':'disabled'}>Re-Film</button></div>`
+   :`<div class="vid" style="background:var(--sunken);color:var(--fg2)"><button class="btn lg primary cost" ${ready?'':'disabled'} title="${ready?'':'Missing required inputs'}" data-say="Filming shot ${lbl}">📷 Film Shot</button></div>`;
+  $('insp').innerHTML=`
+  <div class="row" style="margin-bottom:8px"><b class="t-section">Shot ${lbl}</b><span class="t-small">${o.frame?(shots[sel].sf?'START FRAME':'STORYBOARD'):'no picture'}</span><span style="margin-left:auto" class="row"><button class="btn sm" id="pv" aria-label="Previous shot" title="Previous shot" ${sel===0?'disabled':''}>‹</button><button class="btn sm" id="nx" aria-label="Next shot" title="Next shot" ${sel===19?'disabled':''}>›</button></span></div>
+  ${vid}
+  <div class="row" style="margin:6px 0"><span class="dotc" style="background:${status[0]}"></span><b style="font-size:13px">${status[1]}</b>${o.score!==null?`<span class="chip ro" style="margin-left:auto">Take ${o.score.toFixed(1)}/10</span>`:''}</div>
+  ${needsMotion?'<div class="warnbox">Kling Motion Control needs a motion reference video. Add one under Reference video below.</div>':''}
+  <div class="t-small" style="margin-bottom:8px">${s.d}</div>
+  ${note1}${note2}${rv}
+  <div class="field"><label class="t-label">Director Persona</label><select><option>Project Default (None)</option><option>Large-Format Realist</option><option>Kinetic Dialogue</option><option>Symmetric Pastel</option><option>Classic Suspense</option><option>Warm Adventure</option><option>George Lucas</option></select></div>
+
+  <details class="acc" open><summary>Prompt <span class="meta">edit</span></summary><div class="in">
+   <div class="field"><label class="t-label">Prompt</label><textarea rows="3" style="font-family:ui-monospace,monospace;font-size:12px">cartoon wide shot, a young fox girl and an otter boy at a wooden market stall by a still pond…</textarea></div>
+   <div class="field"><label class="t-label">Motion Prompt <a class="lk" style="float:right" data-say="Motion prompt written for shot ${lbl}">Regenerate</a></label><textarea rows="3" placeholder="Edit or generate a motion prompt...">Art style: Bright 2D cartoon. Looks to keep: Mira: round glasses and a green scarf; Pip: a red cap…</textarea></div>
+   <details class="acc"><summary>Final prompt for ${m.l.split(' (')[0]} <span class="meta">final</span></summary><div class="in"><div class="note">Exact text sent to the model. If empty: "The motion prompt is written automatically when you film this shot; Generate above writes it now."</div><button class="btn sm" data-say="Copied">Copy</button></div></details>
+  </div></details>
+
+  <details class="acc"><summary>Camera &amp; look <span class="meta">Auto</span></summary><div class="in">
+   <div class="field"><label class="t-label">Cinematic preset</label><select><option>Choose shot type, movement and lens together…</option><option>Wide establishing, slow push-in, 24mm</option><option>Medium two-shot, static, 35mm</option><option>Close-up, handheld, 85mm</option></select></div>
+   <details class="acc" data-automation-id="shot.${s.i}.filming.lens"><summary>Lens and framing <span class="meta">Auto</span></summary><div class="in">
+    <div class="field"><label class="t-label">Lens</label><select><option>Auto (no lens hint)</option><option>24mm wide</option><option>35mm</option><option>50mm</option><option>85mm portrait</option><option>Anamorphic</option></select></div>
+    <div class="cols3"><div class="field"><label class="t-label">Composition</label><select><option>None</option></select></div><div class="field"><label class="t-label">Weather</label><select><option>None</option></select></div><div class="field"><label class="t-label">Eyeline</label><select><option>None</option></select></div><div class="field"><label class="t-label">Screen side</label><select><option>None</option></select></div></div>
+    <div class="cols3"><div class="field"><label class="t-label">Focal length (mm)</label><input type="number"></div><div class="field"><label class="t-label">Aperture (f-stop)</label><input type="number"></div><div class="field"><label class="t-label">Focus distance (m)</label><input type="number"></div></div>
+    <div class="t-small">The same values as on Storyboard. They go into the video prompt; a new lens also marks the storyboard frame as out of date.</div>
+    ${o.frame?'<div class="warnbox" role="note">This shot starts from a picture, and the picture decides the lens look. To change it, make the storyboard frame again (or use another start picture) after choosing the lens.</div>':''}
+   </div></details>
+   <div class="field"><label class="t-label">Video Resolution</label><select aria-label="Video resolution for shot ${s.i+1}"><option>Project: Engine default (720p)</option><option>1080p</option><option>480p</option></select></div>
+   <div class="field"><label class="t-label">Camera Movement Preset</label><select><option>None</option><option>Slow push-in</option><option>Slow pull-out</option><option>Pan left</option><option>Handheld</option><option>Orbit (may not work)</option></select><button class="btn sm" style="align-self:flex-start;margin-top:4px" data-say="My movements: add your own movement">+ Add my movement</button></div>
+   <div class="field"><label class="t-label">Then...</label><select><option>No second movement</option><option>Pan left</option><option>Slow pull-out</option></select><div class="t-small">Shown once a first movement is chosen; pair warnings appear under it.</div></div>
+   <div class="note">Camera advice: a push-in helps here because the previous shot is a wide. <button class="btn sm" style="margin-left:6px" data-say="Slow push-in applied">Use Slow push-in</button></div>
+   <div class="cols3"><div class="field"><label class="t-label">Focus</label><select><option>Auto</option></select></div><div class="field"><label class="t-label">Stability</label><select><option>Auto</option></select></div><div class="field"><label class="t-label">Pace</label><select><option>Auto</option></select></div></div>
+  </div></details>
+
+  <details class="acc" open><summary>Frames &amp; references <span class="meta">${frameMode==='auto-chain'?'Auto-chain':'Manual'}</span></summary><div class="in">
+   <div class="row" style="justify-content:space-between"><span class="t-label">Frame Guides</span>${m.grp==='ltxaudio'?'<span class="t-small">Not used by this model</span>':''}</div>
+   <div class="frames"><div class="frame"><div class="pic" style="${o.frame?hsl(s):'background:var(--sunken)'}"></div>Start Frame<br><button class="btn sm" style="margin-top:6px">Upload</button> <button class="btn sm quiet">Clear</button><div class="t-small">${o.frame?'':'Optional start frame'}</div></div><div class="frame"><div class="pic" style="background:var(--sunken)"></div>End Frame<br><button class="btn sm" style="margin-top:6px">Upload</button><div class="t-small">Optional end frame</div></div></div>
+   <div class="t-small" style="margin-top:4px">Start frame is used as the base image. End frame is stored for review and applied when supported. Double-click a frame for the full view.</div>
+   ${chainBlk}
+   <details class="acc"><summary>Multi-shot panel <span class="meta">${m.grp==='kling'||m.id==='seedance-omni'?'':'Kling / Seedance only'}</span></summary><div class="in">
+    <div class="row"><div class="tx" style="flex:1"><b style="font-size:12px">${m.id==='seedance-omni'?'Seedance Multi-Shot Panel':'Kling Multi-Shot Panel'}</b><div class="t-small">${m.id==='seedance-omni'?'Create one 2x2 start frame from four shots to push Seedance into a storyboard-style multi-shot composition.':'Create one 2x2 start frame from four shots for Kling O3 / v3 multi-shot input.'}</div></div><button class="btn sm" id="bld">Open Builder</button></div>
+    <div id="bldBody" style="display:none;margin-top:8px"><div class="cols3" style="grid-template-columns:1fr 1fr">${['Top Left','Top Right','Bottom Left','Bottom Right'].map((n,k)=>`<div class="card flat" style="padding:8px"><div class="row"><span class="t-over">${n}</span><span class="t-small" style="margin-left:auto">Shot ${shots[Math.max(0,Math.min(19,sel+k-1))].id}</span></div><div style="height:50px;border-radius:6px;margin:4px 0;${hsl(shots[Math.max(0,Math.min(19,sel+k-1))])}"></div><select><option>Select shot...</option><option selected>Shot ${shots[Math.max(0,Math.min(19,sel+k-1))].id} · ${shots[Math.max(0,Math.min(19,sel+k-1))].d.slice(0,28)}</option></select></div>`).join('')}</div>
+     <div class="row" style="margin-top:8px"><button class="btn sm">Current + Nearby</button><button class="btn sm cost" data-say="Panel built; it overwrites the Start Frame">Build 2x2 Panel</button><button class="btn sm quiet">Clear Slots</button></div>
+     <div class="t-small">Panel order is top-left, top-right, bottom-left, bottom-right. Building the panel overwrites the Start Frame above. With no storyboard frames yet: "Generate or upload storyboard frames first. The builder only lists shots that already have an image, start frame, or sketch." Button reads "Building Panel..." while it works; "Hide Builder" when open.</div></div></div></details>
+   <details class="acc"><summary>${(m.id==='seedance-omni')?'Reference Video':'Motion Reference Video'} <span class="meta">${m.ref?'':'Kling / Seedance only'}</span></summary><div class="in">
+    <div class="row"><button class="btn sm cost" data-say="Gemini filming context refreshed">Gemini Context</button><button class="btn sm">Upload</button><button class="btn sm quiet">Clear</button></div>
+    <div class="frame" style="margin-top:6px;height:60px;display:grid;place-items:center">${m.motion?'Reference video required for motion control':m.id==='seedance-omni'?'Optional extra video reference for Seedance Omni':m.o3?'Reference video required for Kling O3 mode':'Optional reference video for Kling O3'}</div>
+    <div class="note">Gemini can auto-supply a ranked prior-shot video reference for this render.</div>
+    ${m.motion?'<div class="cols3" style="grid-template-columns:1fr 1fr"><div class="field"><label class="t-label">Mode</label><select><option>Standard</option><option>Pro</option></select></div><div class="field"><label class="t-label">Character Orientation</label><select><option>Match Image</option><option>Match Video</option></select></div></div><label class="chk"><input type="checkbox"> Keep reference audio</label>':'<div class="t-small">With Kling 2.6 Motion Control chosen above, Mode (Standard / Pro), Character Orientation (Match Image / Match Video) and Keep reference audio appear here.</div>'}
+   </div></details>
+  </div></details>
+
+  ${takes}
+
+  <details class="acc"><summary>Attach existing clip <span class="meta">free</span></summary><div class="in"><button class="btn sm" data-say="Clip copied into the project">${o.video?'Attach another existing clip':'Attach existing clip'}</button><div class="t-small" style="margin-top:4px">Copies into the project; no generation or approval change.</div></div></details>`;
+  $('pv').onclick=()=>{sel=Math.max(0,sel-1);grid();inspector()};$('nx').onclick=()=>{sel=Math.min(19,sel+1);grid();inspector()};
+  const b=$('bld');if(b)b.onclick=()=>{const x=$('bldBody');const on=x.style.display==='none';x.style.display=on?'':'none';b.textContent=on?'Hide Builder':'Open Builder'};
+  const rb=$('revBtn');
+}
+function takeBlock(s,o){
+  const multi=o.versions>1;const has=o.score!==null||multi;
+  const label=multi?'Compare 2 takes':has?'Review again':'Review take';
+  return `<details class="acc" open><summary>Take review <span class="meta">${has?(o.score!==null?o.score.toFixed(1):'7.4')+'/10 · Keep':'not reviewed'}</span></summary><div class="in">
+   <div class="takehead">${has?`<span class="chip ro on"><b>${o.score!==null?o.score.toFixed(1):'7.4'}</b>/10</span><span class="t-small">Gemini: keep</span>`:''}<button class="btn sm cost" style="margin-left:auto" data-say="Watching… (Gemini watches the take with sound)">${label}</button></div>
+   ${has?`<div class="t-small" style="margin:6px 0">The picture is clean and the cartoon look holds. Mira's mouth follows the line well.</div><div class="t-small" style="color:var(--warn)">Background extras stand still.</div>`:'<div class="t-small" style="margin-top:6px">Gemini watches the take with sound: image and animation quality, background extras, lip sync, artifacts.</div>'}
+   ${multi?'<div class="note"><b>v2</b> is the better take. The second take has steadier hands and no flicker. <button class="btn sm" style="margin-left:6px" data-say="Using v2">Use v2</button></div>':''}
+   ${has?`<details class="acc"><summary>Details</summary><div class="in">
+    ${['Image quality|8.5','Animation|7.8','Camera move|8.0','Background life|4.5','Character consistency|8.8','Lip sync|7.9','Audio|—'].map(r=>{const [n,v]=r.split('|');return `<div class="score"><span>${n}</span><span class="sbar"><i style="width:${v==='—'?0:(+v)*10}%"></i></span><span>${v}</span></div>`}).join('')}
+    <ul class="t-small" style="margin:6px 0 0 16px"><li><b>0:03</b> A reed in the background flickers.</li><li><b>0:06</b> Pip's cap changes shade for two frames.</li></ul>
+    <div class="note"><b>Heard</b> “Pip, which jar is the mint?”</div>
+    <div class="note"><b>Prompt fix</b> Keep the reeds still; hold Pip's red cap the same colour.<br><button class="btn sm" style="margin-top:4px" data-say="Added to the motion prompt">Add to motion prompt</button></div>
+    ${multi?'<ol class="t-small" style="margin:6px 0 0 16px"><li><b>v2</b> 8.5 <span class="badge acc">Best</span> steadier</li><li><b>v1</b> 7.4 flicker at 0:03</li></ol>':''}
+    <div class="t-small" style="margin-top:6px">Gemini 2.5 Flash · 2026-12-12 10:41</div></div></details>`:''}
+  </div></details>`}
+
+/* ---------- boot ---------- */
+function all(){bar();sceneRefresh();inspector()}
+stripRender();renderModels();applyModel();all();
+qa('[data-tabs]').forEach(()=>0);
+qa('details.acc [data-menu]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();const m=b.closest('.menu');const was=m.classList.contains('open');qa('.menu.open').forEach(x=>x.classList.remove('open'));if(!was)m.classList.add('open')}));
+})();
+</script>
+</body></html>

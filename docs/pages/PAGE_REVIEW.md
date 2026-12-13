@@ -26,3 +26,4 @@ The director's page for reviewing the project and telling artists what to change
 - **Remove** deletes a change request.
 - Press **Save template** to keep a naming template; the preview shows an example.
 - Reviewing does not use credits.
+- The project name and "Signed in as" sit in a bar at the top that stays in view while you scroll.

@@ -22,6 +22,7 @@ ScriptFlow splits a script into scenes, each with its own video prompt, ready to
 6. Use **Put filmed clips on the Timeline** or **Assemble rough cut**.
 
 ## Good to know
+- **Film all scenes** is in the bar at the top, and each scene's **Film** button, with a "credits" tag because filming can use account credits. **Split into scenes** is now a quiet button.
 - Writing prompts needs a text model set up in Settings.
 - Filming on this page needs VEO Studio or another custom video endpoint connected in Settings. It can use account credits, and the app asks first.
 - **Assemble rough cut** can make missing narration. Paid voices use provider credits.

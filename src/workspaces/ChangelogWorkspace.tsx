@@ -3,6 +3,7 @@ import ReactMarkdown from 'react-markdown';
 import { GUIDE_CHANGELOG } from '../data/guideRegistry';
 import { CHANGE_KINDS, filterChangelog, type ChangeKind } from '../services/changelogView';
 import { APP_VERSION } from '../config/appVersion';
+import { ActionBar } from '../components/calm/CalmParts';
 
 const PAGE = 15;
 
@@ -16,13 +17,7 @@ const ChangelogWorkspace: React.FC = () => {
   return (
     <div className="app-page-scroll">
       <section className="app-page">
-        <header className="app-page__head">
-          <div>
-            <h2>Changelog</h2>
-            <p className="app-page__note">
-              Version history of the app. You are on version {APP_VERSION}. {GUIDE_CHANGELOG.length} releases recorded.
-            </p>
-          </div>
+        <ActionBar title="Changelog" hint={`Version history of the app. You are on version ${APP_VERSION}. ${GUIDE_CHANGELOG.length} releases recorded.`}>
           <input
             className="app-page__search"
             type="search"
@@ -31,7 +26,7 @@ const ChangelogWorkspace: React.FC = () => {
             value={query}
             onChange={(event) => { setQuery(event.target.value); setShown(PAGE); }}
           />
-        </header>
+        </ActionBar>
         <div className="app-filter-row" role="group" aria-label="Kind of change">
           {(['All', ...CHANGE_KINDS] as const).map((option) => (
             <button

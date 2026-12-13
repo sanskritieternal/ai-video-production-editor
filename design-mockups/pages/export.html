@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><title>Export</title>
+<link rel="stylesheet" href="../kit.css">
+<style>
+/* page-only CSS, kit variables only */
+.xv{display:none}.xv.on{display:block}
+.g3p{display:grid;grid-template-columns:240px minmax(0,1fr);gap:14px;align-items:start}.g3p>.pvcol{display:flex;flex-direction:column;gap:14px;min-width:0}.pvx{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-top:10px}@media(min-width:1100px){.pvx{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}.setgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:0 14px;align-items:start}@media(min-width:1100px){.setgrid{display:block;column-count:2;column-gap:14px}.setgrid>details.acc{break-inside:avoid}}.setgrid>details.acc{margin:0 0 8px;min-width:0}.g3p .view .stage{max-height:60vh;margin:0 auto}
+.g3d{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.2fr) minmax(0,1fr);gap:14px;align-items:start}
+.card-h .lab{font-size:12px;color:var(--fg3)}
+.dest{display:flex;gap:10px;align-items:center;padding:9px 10px;border:1px solid var(--line);border-radius:var(--r1);margin-bottom:6px;cursor:pointer;background:var(--surface)}
+.dest.sel{border-color:var(--acc);background:var(--acc-soft)}
+.dest .ic{width:22px;text-align:center}.dest .tx{flex:1;min-width:0}.dest b{display:block;font-size:13px}.dest small{display:block;font-size:11px;color:var(--fg3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fr{display:grid;grid-template-columns:132px minmax(0,1fr);gap:8px;align-items:start;margin:7px 0}.fr>label{padding-top:8px}
+.fr .t-small{margin-top:2px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.chkrow{display:flex;gap:8px;align-items:flex-start;margin:6px 0;font-size:13px}.chkrow.dis{opacity:.6}
+.chkrow input{margin-top:3px}
+.loc{display:flex;gap:6px;align-items:center}.loc .path{flex:1;border:1px solid var(--line2);border-radius:var(--r1);padding:8px 11px;background:var(--surface2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--fg2)}
+.view{background:#0c0c14;border-radius:var(--r2);overflow:hidden;color:#fff}
+.view .stage{aspect-ratio:16/9;position:relative;display:grid;place-items:center;background:linear-gradient(135deg,hsl(200 40% 30%),hsl(240 40% 14%))}
+.view .stage .msg{padding:20px;text-align:center;color:#cfd0e0;font-size:13px}
+.view .rec{position:absolute;right:10px;top:10px;background:#d22;color:#fff;font-size:11px;font-weight:700;border-radius:99px;padding:2px 9px;display:none}
+.view .tcov{position:absolute;left:10px;bottom:10px;font:12px ui-monospace,Consolas,monospace;background:#0009;padding:2px 6px;border-radius:4px}
+.view .tr{display:flex;gap:6px;align-items:center;padding:8px 10px;background:#15151f;flex-wrap:wrap}
+.view .tr button{border:1px solid #3a3a50;background:#1f1f2c;color:#fff;border-radius:6px;padding:3px 9px;cursor:pointer;font-size:12px}
+.view .tr button[disabled]{opacity:.4;cursor:not-allowed}
+.view .tr .tcs{font:12px ui-monospace,Consolas,monospace;color:#cfd0e0}
+.view .scrub{flex:1;min-width:120px}
+.sum{display:grid;grid-template-columns:110px 1fr;gap:4px 10px;margin:10px 0;font-size:13px}.sum dt{color:var(--fg3)}.sum dd{margin:0}
+.est{font-size:22px;font-weight:700}
+.pf{background:var(--warn-soft);color:var(--warn);border-radius:var(--r1);padding:8px 12px;font-size:12px}.pf ul{margin:4px 0 0;padding-left:18px}
+.job{border:1px solid var(--line);border-radius:var(--r1);padding:8px 10px;background:var(--surface)}
+.job .top2{display:flex;gap:8px;align-items:center}.job .top2 b{flex:1;min-width:0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jobs{display:flex;gap:8px;flex-wrap:wrap}.jobs .job{min-width:210px}
+.pt{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:6px;margin-bottom:10px}
+.pt button{border:1px solid var(--line2);background:var(--surface);border-radius:var(--r1);padding:8px 6px;cursor:pointer;font-size:12px;font-weight:500;color:var(--fg)}
+.pt button.on{background:var(--acc-soft);border-color:var(--acc);color:var(--acc);font-weight:700}
+.ruler{position:relative;height:74px;background:var(--sunken);border-radius:var(--r1);cursor:pointer;overflow:hidden}
+.ruler .ln{position:absolute;left:0;right:0;height:18px}
+.ruler .clip{position:absolute;height:15px;border-radius:3px;background:hsl(230 45% 55%);opacity:.9}.ruler .clip.au{background:hsl(160 40% 45%)}
+.ruler .rng{position:absolute;top:0;bottom:0;background:var(--acc-soft);opacity:.7}
+.ruler .ph{position:absolute;top:0;bottom:0;width:2px;background:var(--bad)}
+.eng-browser .ffonly{display:none}
+.ffreason{display:none}.eng-browser .ffreason{display:inline}.eng-browser .ffdis{opacity:.5;pointer-events:none}
+.sec-d{border:1px solid var(--line);border-radius:var(--r1);padding:2px 12px 8px;margin:8px 0;background:var(--surface)}.sec-d>b{display:block;font-size:13px;padding-top:8px}
+.big{font-size:13px}
+</style></head>
+<body class="page">
+<div id="app"></div>
+<template id="page">
+<!-- Template: A (pipeline step, last of 9, "Deliver"). Body = the two real layouts as a View switch: Premiere (3 panels: Destinations | Settings | Preview, queue bar) and DaVinci (3 columns: Render settings | Viewer | Render queue, timeline strip). Publishing panels are NOT here; they live on the Publishing page (step 8). -->
+
+<div class="row" style="margin-bottom:12px">
+ <div><div class="t-over">Step 9 of 9 · Deliver</div><div class="t-page">Export <span class="t-small" style="font-weight:400">(called "Download" in Simple mode)</span></div>
+  <div class="t-muted" id="meta">The Jar That Lied · 20 Clips · sequence-01.mp4</div></div>
+ <span style="margin-left:auto" class="row">
+  <span class="t-small">Preview a state:
+   <select id="stpick" style="width:auto;display:inline-block;padding:3px 8px"><option value="normal">Normal</option><option value="running">Rendering</option><option value="empty">Empty timeline</option><option value="browser">Browser (no desktop app)</option></select></span>
+  <span class="t-label">View</span><div class="seg" id="viewseg"><button class="on" data-v="pm" aria-pressed="true">Premiere</button><button data-v="dv" aria-pressed="false">DaVinci</button></div>
+  <a class="btn" href="publishing.html">‹ Publishing</a></span></div>
+
+<div class="actionbar">
+ <div><b id="abs">Ready to export 1 destination</b><div class="t-small" id="absub">Local render. No credits. Estimated 214 s · about 160 MB.</div>
+  <div class="prog" id="abprog" style="margin-top:6px;width:260px;display:none"><i id="abprogi" style="width:42%"></i></div></div>
+ <span class="sp"></span>
+ <span id="ab-pm" class="row" style="gap:8px">
+  <button class="btn danger" id="b-cancel" style="display:none">■ Cancel</button>
+  <button class="btn" id="b-add" title="Add enabled destinations to the queue">Add to queue</button>
+  <button class="btn" id="b-rq">Render queue (2)</button>
+  <button class="btn primary" id="b-exp">⇪ Export</button>
+ </span>
+ <span id="ab-dv" class="row" style="gap:8px;display:none">
+  <button class="btn" id="b-rm">Remove completed</button>
+  <button class="btn primary" id="b-ra">Render all</button>
+  <button class="btn danger" id="b-stop" style="display:none">Stop</button>
+ </span>
+</div>
+<div class="t-small" id="reason" style="margin:-8px 0 12px;display:none"></div>
+
+<!-- ================= PREMIERE ================= -->
+<div class="xv on" id="v-pm">
+ <div class="g3p">
+  <div class="card"><div class="card-h"><b class="t-section">Destinations</b></div>
+   <div class="t-over" style="margin-bottom:6px">File</div>
+   <div id="dests" role="listbox" aria-label="Export destinations"></div>
+   <div class="t-small" style="margin-top:8px">Social and cloud uploads are not available because no service integration is configured. Enabled destinations are rendered in sequence when you choose Export.</div>
+   <div class="t-small" style="margin-top:6px">Platforms and a posting schedule are on <a href="publishing.html">Publishing</a>.</div>
+  </div>
+
+  <div class="pvcol">
+  <div class="card"><div class="card-h"><b class="t-section">Preview</b><span class="sp lab" id="pvlab">The Jar That Lied</span></div>
+   <div class="viewer-slot"></div>
+   <div class="pvx"><div>
+   <div class="pair" style="margin-top:0">
+    <div class="field" style="margin:0"><label class="t-label">Range</label><select id="range"><option>Entire sequence</option><option disabled>Work area (not available)</option><option>Sequence In/Out</option><option>Custom</option></select></div>
+    <div class="field" style="margin:0"><label class="t-label">Scaling</label><select class="sc-browser-dis"><option>Fit</option><option>Fill</option><option>Stretch</option></select></div>
+    <div class="field" style="margin:0"><label class="t-label">In</label><input type="text" class="tcin" value="00:00:00:00" disabled></div>
+    <div class="field" style="margin:0"><label class="t-label">Out</label><input type="text" class="tcout" value="00:03:34:00" disabled></div></div>
+   <div class="t-small">In and Out unlock when Range is not "Entire sequence"; they commit on blur or Enter.</div>
+   </div><div>
+   <dl class="sum" aria-label="Summary"><dt>Source</dt><dd>1920 × 1080</dd><dt>Output</dt><dd id="sumout">1920 × 1080 · 30 fps · H264 8-bit</dd><dt>Duration</dt><dd id="sumdur">00:03:34:00</dd><dt>Estimated file size</dt><dd class="est" id="sumest">160 MB</dd><dt id="sumalldt" style="display:none">All destinations (<span id="sumn">2</span>)</dt><dd id="sumall" style="display:none">≈ 172 MB in total</dd></dl>
+   <div class="t-small">Duration shows "1 frame" for a still. Estimated size is blank for interchange files. Audio-only output reads PCM_S24LE · 48 kHz · Stereo; browser output reads "… · WebM".</div>
+   <div class="pf" style="margin-top:8px"><b>Preflight (5):</b><ul><li>Shot 3.2 has no clip; the gap is rendered black.</li><li>Music cue in shot 2.5 is missing its audio file.</li><li>Clip 12 is 1280 × 720 and is scaled up.</li><li>Loudness is above -14 LUFS in the last scene.</li></ul>… 1 weitere</div>
+   <div class="t-small">Only shown when there are warnings: the first 4 bullets plus "… N weitere" (German in the real app; kept as is).</div>
+   </div></div>
+  </div>
+  <div class="card"><div class="card-h"><b class="t-section">Settings</b><span class="sp lab" id="setlab">Media file</span></div>
+   <div id="pmset" class="setgrid"></div>
+  </div>
+  </div>
+ </div>
+
+ <div class="card" style="margin-top:14px"><div class="card-h"><b class="t-section">Queue</b><span class="sp t-small" id="qmsg">Finished: F:\Projects\The Jar That Lied\exports\sequence-01.mp4</span></div>
+  <div class="jobs" id="qchips"></div>
+  <div class="t-small" style="margin-top:6px">Shows the last 8 jobs. When there are none: "Queue is empty." The message above is info or error toned. "Render queue (N)" shows only when jobs are waiting and nothing runs; "Cancel" only while a job runs.</div></div>
+</div>
+
+<!-- ================= DAVINCI ================= -->
+<div class="xv" id="v-dv">
+ <div class="g3d">
+  <div class="card"><div class="card-h"><b class="t-section">Render settings</b><span class="sp lab" id="dvlab">H.264 Master</span></div>
+   <div class="pt" id="ptiles" role="group" aria-label="Render presets"></div>
+   <div data-tabs id="dvtabs">
+    <div class="tabs" role="tablist" style="margin-bottom:10px"><div class="tab on" data-tab="dv1" role="tab">Video</div><div class="tab" data-tab="dv2" role="tab">Audio</div><div class="tab" data-tab="dv3" role="tab">File</div></div>
+    <div data-pane="dv1" id="dvp1"></div><div data-pane="dv2" id="dvp2" style="display:none"></div><div data-pane="dv3" id="dvp3" style="display:none"></div>
+   </div>
+   <div class="pf" style="margin-top:8px"><b>Preflight (2):</b><ul><li>Shot 3.2 has no clip; the gap is rendered black.</li><li>Clip 12 is scaled up.</li></ul></div>
+   <div class="row" style="margin-top:10px"><span class="t-small" id="dvfoot">sequence-01.mp4 · estimated 160 MB</span><button class="btn" style="margin-left:auto" id="dvadd">Add to render queue</button></div>
+  </div>
+
+  <div class="card"><div class="card-h"><b class="t-section">Viewer</b><span class="sp lab">The Jar That Lied · <span class="tcnow">00:00:00:00</span></span></div><div class="viewer-slot"></div></div>
+
+  <div class="card"><div class="card-h"><b class="t-section">Render queue</b><span class="sp badge neutral" id="dvjn">3 jobs</span></div>
+   <div id="dvq" style="display:flex;flex-direction:column;gap:8px"></div>
+   <div class="t-small" id="dvqempty" style="display:none">No jobs. Select a preset on the left and choose Add to Render Queue.</div>
+   <div class="t-small" style="margin-top:8px" id="dvmsg">Finished: F:\Projects\The Jar That Lied\exports\sequence-01.mp4</div>
+   <div class="prog" style="margin-top:6px"><i id="dvprog" style="width:0%"></i></div>
+   <div class="t-small">Remove completed is disabled when no job is done, errored or cancelled. Render all is disabled with no pending jobs (tooltip = the block reason) and turns into Stop while running.</div>
+  </div>
+ </div>
+ <div class="card" style="margin-top:14px"><div class="row" style="margin-bottom:8px"><b class="t-section">Timeline</b><span class="t-label" style="margin-left:12px">Render range</span><div class="seg" id="rangeseg"><button class="on">Entire timeline</button><button>In/Out range</button></div>
+  <span class="row" style="margin-left:auto"><label class="t-label">In</label><input type="text" class="tcin" value="00:00:00:00" style="width:120px" disabled><label class="t-label">Out</label><input type="text" class="tcout" value="00:03:34:00" style="width:120px" disabled><span class="t-small">Duration <span id="dvdur">00:03:34:00</span></span></span></div>
+  <div class="ruler" id="ruler"></div></div>
+</div>
+
+<details class="acc" style="margin-top:20px"><summary>Other output kinds: notes and lists (shown when the destination or tile changes)</summary><div class="in">
+ <div class="callout info">Audio only: no video stream. Use the Audio settings.</div>
+ <div class="callout info" style="margin-top:6px">Image outputs do not contain audio.</div>
+ <div class="fr" style="margin-top:8px"><label class="t-label">Audio format</label><div><select><option>Uncompressed PCM 24-bit</option><option>PCM 16-bit</option><option>AAC</option><option>MP3</option><option>FLAC (lossless)</option></select></div></div>
+ <div class="fr"><label class="t-label">Image format</label><div><select><option>PNG (8-bit RGB)</option><option>OpenEXR (32-bit float)</option><option>TIFF (16-bit RGB)</option><option>DPX (16-bit RGB)</option></select></div></div>
+ <div class="fr"><label class="t-label">Frames</label><div><span>6420 frames in range</span><div class="t-small">Separate subfolder, numbered from 00000.</div></div></div>
+ <div class="fr"><label class="t-label">OCIO path</label><div><input type="text" placeholder="/show/config/aces/config.ocio"><div class="t-small">Only when the configuration is Custom.</div></div></div>
+ <div class="fr"><label class="t-label">Preset</label><div><select><option>Custom</option></select><div class="t-small">Custom settings — changing any option below detaches the preset.</div></div></div>
+</div></details>
+<details class="acc" style="margin-top:20px"><summary>Coverage notes</summary><div class="in t-muted">
+ <p><b>Gap pass:</b> 17 strings added, 0 judged noise. Field order and Color depth now show the real option labels; transport tooltips use the real wording; the audio-only and image notes, Audio format, Image format, Frames, OCIO path and Custom preset hint sit in the "Other output kinds" accordion above, because the page only draws them for the chosen kind.</p>
+ <p><b>Sources:</b> inventory 04 section EXPORT (top bar, Premiere layout A1-A4, DaVinci layout B1-B4, shared Viewer and Queue job card, field tables, presets, states) and the Publish-panels paragraph; code ExportWorkspace.tsx, export-pro/ExportFields.tsx and deliveryModel.ts consulted for the field lists.</p>
+ <p><b>Layout: preview first, settings below (requested).</b> Premiere view is now Destinations | [large Preview with transport, Range, Scaling, In, Out, summary and preflight, then Settings as accordions in two columns (one column under about 1100 px wide)]. The DaVinci view keeps its three columns (Render settings | Viewer | Render queue); it was not part of the request.</p>
+ <p><b>Layout.</b> Template A (last pipeline step "Deliver") with the real View switch kept: <i>Premiere</i> (Destinations, Settings, Preview + Queue strip) and <i>DaVinci</i> (13 preset tiles with Video/Audio/File tabs, Viewer, Render queue, timeline strip). The sticky action bar now holds the main actions of both views: Export (primary), Add to queue, Render queue (N), Cancel; in DaVinci Render all (primary), Stop, Remove completed (moved here from the queue panel foot; "Add to render queue" stays at the settings foot). Everything else is where the real app has it.</p>
+ <p><b>Controls.</b> Destinations (5, with switches, defaults), all accordions (File name and location, Preset with 12 + Custom, Format with Render engine, Video, Audio, Multiplexer, Formats and compatibility, Still image, Image sequence, Audio only, Effects, Metadata, General). Video, Audio, Audio-only, Still/Sequence image format, Interchange (10 checkboxes, VFX handles, OCIO) and Effects field tables are all there, including the conditions (try changing Codec, Render engine or the state menu; conditions that need a different destination or a missing file are written as hints). Range block, summary, preflight (German "weitere" kept), queue chips, job cards (including the German "Rendern" label, as in the real app), viewer transport and keyboard (Space, I, O, Left/Right, Home/End work on this mockup).</p>
+ <p><b>Simple / Standard:</b> the page content is the same in all three modes; only the nav label changes ("Download" in Simple) and the group is "Finish" (Simple) / "Ship" (Standard) / "Deliver" (Pro).</p>
+ <p><b>Shortened lists:</b> caption styles (36 in the real list, 8 shown), OCIO configurations (4 shown, list is longer, includes Custom), position selects show all 7 positions. Collapsed-section memory (per kind and id) is not simulated.</p>
+ <p><b>Changed (owner decision 2026-12-13):</b> Export is step 9 of 9; Publishing is now step 8, so the Back link goes to Publishing (it went to Director before, which is a Storyboard tool and not a step). The hint that points to platforms and the posting schedule now links to the Publishing page, where those cards moved from Marketing.</p>
+ <p><b>Not placed / differences:</b> Publish panels are not on Export in the real app either (see Marketing and Publishing). The caption style picker (CaptionStylePicker with overrides and bundled fonts) is a collapsed box with a one-line stand-in. Real MCP live commands have no UI. Progress also goes to the global task center (not drawn).</p>
+</div></details>
+</template>
+<script>window.PAGE={slug:'export',title:'Export',crumb:'Deliver'}</script>
+<script src="../shell.js"></script>
+<script>
+(function(){
+ function $(i){return document.getElementById(i)}
+ var fr=function(l,c,h,cls){return '<div class="fr '+(cls||'')+'"><label class="t-label">'+l+'</label><div>'+c+(h?'<div class="t-small">'+h+'</div>':'')+'</div></div>'};
+ var S=function(opts,sel,x,cls){return '<select class="'+(cls||'')+'" '+(x||'')+'>'+opts.map(function(o){var d=o.charAt(0)==='!';var t=d?o.slice(1):o;return '<option '+(t===sel?'selected':'')+' '+(d?'disabled':'')+'>'+t+'</option>'}).join('')+'</select>'};
+ var I=function(t,v,x){return '<input type="'+t+'" value="'+(v==null?'':v)+'" '+(x||'')+'>'};
+ var CK=function(l,on,dis,reason,cls){return '<label class="chkrow '+(dis?'dis':'')+' '+(cls||'')+'" title="'+(reason||'').replace(/<[^>]*>/g,'')+'"><input type="checkbox" '+(on?'checked':'')+' '+(dis?'disabled':'')+'> <span>'+l+(reason?' <span class="t-small">'+reason+'</span>':'')+'</span></label>'};
+ var POS=['Top left','Top center','Top right','Center','Bottom left','Bottom center','Bottom right'];
+ var F={};
+ F.file=function(){return fr('File name',I('text','sequence-01'),'Output: sequence-01.mp4')+fr('Location','<div class="loc"><span class="path">Project folder / exports</span><button class="btn sm" class="needdesk">Change…</button><button class="btn sm quiet" title="Reset to project folder">↺</button></div>','<span class="browser-only" style="display:none">In the browser, files are saved to the Downloads folder.</span><span class="desk-only">Reset shows only when a custom folder is set.</span>')};
+ F.preset=function(){return fr('Preset',S(['High Quality 1080p (H.264)','Match Source — High Bitrate','Apple ProRes 422 HQ','Apple ProRes 4444','H.265 10-bit','YouTube 1080p Full HD','YouTube 2160p 4K UHD','Instagram 9:16 (1080×1920)','Draft 720p','Fast (Browser, WebM)','Audio only (WAV 24-bit)','Image sequence (PNG)','Custom'],'High Quality 1080p (H.264)','id="presetsel"'),'<span id="presethint">1920x1080 VBR 20 Mbit/s, AAC 320</span>')};
+ F.format=function(){return fr('Format',S(['MP4','QuickTime (MOV)'],'MP4','','fmt'),'Locked to MOV for ProRes. In the browser engine only "WebM (Browser)" is offered, disabled.')+fr('Render engine',S(['FFmpeg (high quality)','Fast (browser)'],'FFmpeg (high quality)','','engsel'),'<span class="enghint">FFmpeg renders from the original sources.</span>')};
+ F.video=function(){return fr('Codec',S(['H.264','HEVC (H.265)','Apple ProRes','!VP9/VP8 (Browser)'],'H.264','','codec'))+
+  fr('ProRes Variant',S(['ProRes 422 Proxy','ProRes 422 LT','ProRes 422','ProRes 422 HQ','ProRes 4444'],'ProRes 422 HQ'),'4444 uses the CPU encoder prores_ks.','c-prores')+
+  fr('Frame size','<div class="pair">'+I('number',1920,'min=16 max=8192')+I('number',1080,'min=16 max=8192')+'</div>','Source: 1920 × 1080 · 30 fps')+
+  fr('Scale',S(['Fit (black bars)','Fill (crop)','Stretch (distort)'],'Fit (black bars)','','sc-browser-dis'))+
+  fr('Framerate',S(['23.976 fps','24 fps','25 fps','29.97 fps','30 fps','48 fps','50 fps','59.94 fps','60 fps'],'30 fps'))+
+  fr('Field order',S(['Progressive','!Upper first (unsupported)','!Lower first (unsupported)'],'Progressive'),'Upper and Lower first are unsupported: "The render pipeline produces progressive frames only."')+
+  fr('Profile',S(['baseline','main','high','high10'],'high'),'HEVC: main, main10, main12. FFmpeg only, not ProRes.','ffonly c-notprores')+
+  fr('Level',S(['3.1','4.0','4.1','4.2','5.0','5.1','5.2'],'4.2'),'H.264 only.','ffonly c-h264')+
+  fr('Color depth',S(['8-bit','10-bit (CPU x264)','10-bit (Main10)','12-bit (CPU x265)'],'8-bit'),'HEVC: 8 / 10 (Main10) / 12-bit (CPU x265). ProRes: fixed 10-bit, disabled.','ffonly')+
+  fr('Bitrate mode',S(['VBR, single pass','CBR (constant)'],'VBR, single pass'),'','ffonly c-notprores')+
+  fr('Target bitrate','<div class="loc">'+I('number',20,'min=0.5 max=800 step=0.5')+'<span class="t-small">Mbit/s</span></div>','','c-notprores')+
+  fr('Maximum bitrate','<div class="loc">'+I('number',24,'')+'<span class="t-small">Mbit/s</span></div>','Only with VBR.','ffonly c-notprores')+
+  fr('Bitrate','<span class="t-muted">ProRes is quality-based and does not use a target bitrate.</span>','','c-prores')+
+  fr('Color tags',S(['Match source','Rec. 709 SDR','Rec. 2020 HLG','Rec. 2020 PQ'],'Rec. 709 SDR'),'','ffonly')+
+  fr('Hardware encoder',S(['Automatic','Apple VideoToolbox','NVIDIA NVENC','CPU only'],'Automatic'),'','ffonly')};
+ F.audio=function(){return CK('Export audio',true,false,'<span class="ffreason">Browser capture records video only.</span>')+
+  '<div class="ffdis">'+fr('Audio codec',S(['AAC','MP3','Uncompressed (PCM 24-bit)','Uncompressed (PCM 16-bit)'],'AAC'),'MP4: AAC, MP3. MOV: AAC, PCM 24-bit, PCM 16-bit.')+
+  fr('Sample rate',S(['44.1 kHz','48 kHz','96 kHz'],'48 kHz'))+fr('Channels',S(['Stereo','Mono'],'Stereo'))+fr('Bitrate',S(['128 kbit/s','192 kbit/s','256 kbit/s','320 kbit/s'],'320 kbit/s'),'Lossy codecs only.')+
+  fr('Loudness target',S(['Off (keep the mix as it is)','-14 LUFS (YouTube, Spotify)','-16 LUFS (podcast, Apple)','-23 LUFS (EBU R128 broadcast)','-24 LUFS (ATSC A/85)'],'Off (keep the mix as it is)'))+
+  CK('Limit peaks (stops loud clips from clipping)',true)+CK('Audio from Mixer (Sound Mixdown)',false)+'<div class="t-small">Uses the mixdown made on the Sound page when ticked.</div></div>'};
+ F.audioonly=function(){return fr('Audio format',S(['Uncompressed PCM 24-bit','PCM 16-bit','AAC','MP3','FLAC (lossless)'],'Uncompressed PCM 24-bit'))+fr('Sample rate',S(['44.1 kHz','48 kHz','96 kHz'],'48 kHz'))+fr('Channels',S(['Stereo','Mono'],'Stereo'))+fr('Bitrate',S(['128 kbit/s','192 kbit/s','256 kbit/s','320 kbit/s'],'320 kbit/s'),'Lossy formats only.')+CK('Audio from Mixer (Sound Mixdown)',false)};
+ F.mux=function(){return fr('Multiplexer','<span>MP4</span>','MOV or WebM follow the format.')+fr('Stream compatibility','<span>Standard (Fast Start, moov first)</span>','Reads just "Standard" for MOV and WebM.')};
+ var IMG=['PNG (8-bit RGB)','OpenEXR (32-bit float)','TIFF (16-bit RGB)','DPX (16-bit RGB)'];
+ F.still=function(){return fr('Image format',S(IMG,'PNG (8-bit RGB)'),'In the browser only PNG works: "EXR, TIFF, and DPX are only available in the desktop app (FFmpeg)."')+fr('Frame','<span class="mono">00:00:00:00</span>','Preview playhead position; scrub in the preview.')+fr('Frame size','<div class="pair">'+I('number',1920)+I('number',1080)+'</div>','Range 16 to 8192.')+fr('Scale',S(['Fit','Fill','Stretch'],'Fit'))};
+ F.seq=function(){return fr('Image format',S(IMG,'PNG (8-bit RGB)'))+fr('Frames','<span>6420 frames in range</span>','Separate subfolder, numbered from 00000.')+fr('Frame size','<div class="pair">'+I('number',1920)+I('number',1080)+'</div>')+fr('Scale',S(['Fit','Fill','Stretch'],'Fit'))+fr('Framerate',S(['24 fps','25 fps','30 fps','48 fps','50 fps','60 fps'],'30 fps'))};
+ F.inter=function(){return CK('FCPXML 1.10 (Final Cut Pro, Resolve)',true)+CK('Premiere / Final Cut 7 XML (xmeml)',false)+CK('OpenTimelineIO',true)+CK('EDL (CMX 3600 cut list)',false)+CK('Subtitles (SRT)',false)+CK('Subtitles (WebVTT)',false)+CK('Nuke script',false)+CK('Natron Python script',false)+CK('VFX handoff manifest',false)+CK('OCIO / ACES manifest',false)+
+  fr('VFX handles',I('number',8,'min=0 max=240'),'0 to 240 frames.')+fr('OCIO configuration',S(['ACES 2.0 Studio','ACES 1.3 CG','Studio Config v2','Custom'],'ACES 2.0 Studio'),'Real list is longer.')+fr('OCIO path',I('text','','placeholder="/show/config/aces/config.ocio"'),'Only when the configuration is Custom.')+'<div class="t-small">Interchange files download directly without rendering. FCPXML supports Final Cut Pro/Resolve, not Premiere Pro. Files land in &lt;project&gt;/exports/interchange (Save-as fallback with no folder or in the browser).</div>'};
+ var CAP=['None (plain text lines)','Clean white','Bold yellow','Karaoke pop','Storybook','Typewriter','Comic burst','Soft shadow','Outline black'];
+ F.fx=function(){var ff=' ffdis';var rs='<span class="ffreason">Available only with the FFmpeg engine.</span>';
+  return CK('Brand kit: logos, opening and closing clips (chosen in Concept → Brand Kit)',true)+
+  '<div class="'+ff.trim()+'">'+CK('Image overlay',false,false,rs)+fr('Image file','<div class="loc">'+I('text','','placeholder="Absolute path to PNG/JPG"')+'<button class="btn sm">File…</button></div>')+fr('Position',S(POS,'Top right'))+fr('Size / opacity','<div class="pair">'+I('number',15)+I('number',100)+'</div>','% width, % opacity')+
+  CK('Timecode overlay',false,false,rs)+fr('Position / size','<div class="pair">'+S(POS,'Bottom left')+I('number',5,'min=1 max=20')+'</div>','Size in % (1 to 20)')+
+  CK('Name overlay',false,false,rs)+fr('Text',I('text','','placeholder="sequence-01"'))+fr('Position / size','<div class="pair">'+S(POS,'Top left')+I('number',5)+'</div>')+
+  CK('Apply output LUT',false,false,rs)+fr('LUT file','<div class="loc">'+I('text','','placeholder="Absolute path to the .cube file"')+'<button class="btn sm">File…</button></div>','Supported: .cube, .3dl, .dat, .m3d, .csp (shown on a wrong extension)')+'</div>'+
+  fr('Captions',S(CAP,'None (plain text lines)'),'36 styles in the real list; hint changes with the number of subtitle clips.','ffonly')+
+  '<details class="acc ffonly"><summary>Choose or change the caption look</summary><div class="in"><div class="empty" style="padding:14px">Caption style picker: visual choices with overrides and bundled fonts.</div></div></details>'+
+  '<div class="'+ff.trim()+'">'+fr('Style transfer',S(['None','Brushstroke','Anime','Watercolor','Comic ink','Noir'],'None'))+fr('Intensity','<div class="loc"><input type="range" min="0" max="100" value="70" style="flex:1"><span>70%</span></div>','Shown when a style is chosen.')+'</div>'+
+  CK('HDR-to-SDR conversion',false,true,'No tonemapping in the render path – set color tags under "Video".')+CK('Burn in subtitles',false,true,'Text clips are not yet rendered in the HQ export.')};
+ F.meta=function(){return fr('Title',I('text','The Jar That Lied'))+fr('Author',I('text','Studio'))+fr('Comment','<textarea rows="2"></textarea>')};
+ F.gen=function(){return CK('Use previews',false,true,'The app always renders from original sources.')+CK('Use proxies',false,true,'Proxies are for playback only; export uses original sources.')};
+ function sec(t,sum,b,open){return '<details class="acc" open><summary>'+t+(sum?'<span class="meta">'+sum+'</span>':'')+'</summary><div class="in">'+b+'</div></details>'}
+ var D=[['media','🎞','Media file','High Quality 1080p (H.264)',true],['inter','⇄','Project file / interchange','FCPXML, OTIO',false],['still','🖼','Still image','sequence-01.png',false],['seq','▦','Image sequence','sequence-01/sequence-01_00000.png',false],['audio','♪','Audio only','sequence-01.wav',false]];
+ var sel='media',en={media:true};
+ function dests(){$('dests').innerHTML=D.map(function(d){return '<div class="dest'+(d[0]===sel?' sel':'')+'" data-d="'+d[0]+'" role="option"><span class="ic">'+d[1]+'</span><span class="tx"><b>'+d[2]+'</b><small>'+d[3]+'</small></span><label class="switch'+(en[d[0]]?' on':'')+'" aria-label="Export '+d[2]+'"><i></i></label></div>'}).join('');
+  $('dests').querySelectorAll('.dest').forEach(function(e){e.onclick=function(){sel=e.dataset.d;dests();pm()};e.querySelector('.switch').onclick=function(ev){ev.stopPropagation();var k=e.dataset.d;en[k]=!en[k];dests();sums()}})}
+ function pm(){var n=D.filter(function(d){return d[0]===sel})[0][2];$('setlab').textContent=n;var h=sec('File name and location',sel==='media'?'sequence-01':'',F.file());
+  if(sel==='media')h+=sec('Preset','High Quality 1080p (H.264)',F.preset())+sec('Format','MP4',F.format())+sec('Video','1920 × 1080 · 30 fps · H264 8-bit',F.video())+sec('Audio','AAC · 48 kHz',F.audio())+sec('Multiplexer','',F.mux());
+  if(sel==='inter')h+=sec('Formats and compatibility','',F.inter());
+  if(sel==='still')h+=sec('Still image','',F.still());
+  if(sel==='seq')h+=sec('Image sequence','',F.seq());
+  if(sel==='audio')h+=sec('Audio','',F.audioonly());
+  if(sel==='media'||sel==='still'||sel==='seq')h+=sec('Effects','Image, Timecode, Name, LUT',F.fx());
+  if(sel==='media'||sel==='audio')h+=sec('Metadata','The Jar That Lied',F.meta());
+  if(sel!=='inter')h+=sec('General','',F.gen());
+  $('pmset').innerHTML=h;wire($('pmset'));st()}
+ function wire(root){var c=root.querySelector('.codec');if(c)c.onchange=function(){cod(root,c.value)};if(c)cod(root,c.value);
+  var e=root.querySelector('.engsel');if(e)e.onchange=function(){eng=e.value.indexOf('Fast')===0;root.querySelector('.enghint').textContent=eng?'Real-time preview-canvas capture without audio or baked GPU effects.':'FFmpeg renders from the original sources.';st()};
+  root.addEventListener('input',function(ev){var p=root.querySelector('#presetsel');if(p&&ev.target!==p&&p.value!=='Custom'){p.value='Custom';var h=root.querySelector('#presethint');if(h)h.textContent='Custom settings — changing any option below detaches the preset.'}});
+  var p=root.querySelector('#presetsel');if(p)p.onchange=function(){var m={'High Quality 1080p (H.264)':'1920x1080 VBR 20 Mbit/s, AAC 320','Match Source — High Bitrate':'H.264 at source res, VBR 40 Mbps','Apple ProRes 422 HQ':'MOV, PCM 24-bit','Apple ProRes 4444':'CPU encoder','H.265 10-bit':'Main10, VBR 25 Mbps','YouTube 1080p Full HD':'16 Mbit/s','YouTube 2160p 4K UHD':'3840x2160, 45 Mbit/s','Instagram 9:16 (1080×1920)':'Fill, 10 Mbps','Draft 720p':'1280x720, 5 Mbit/s','Fast (Browser, WebM)':'real-time WebM canvas capture, no audio','Audio only (WAV 24-bit)':'kind = audio','Image sequence (PNG)':'kind = sequence','Custom':'Custom settings — changing any option below detaches the preset.'};root.querySelector('#presethint').textContent=m[p.value]||''};
+  root.querySelectorAll('.sc-browser-dis').forEach(function(x){x.disabled=eng})}
+ function cod(root,v){var pr=v==='Apple ProRes',h=v==='H.264';root.querySelectorAll('.c-prores').forEach(function(x){x.style.display=pr?'':'none'});root.querySelectorAll('.c-notprores').forEach(function(x){x.style.display=pr?'none':''});root.querySelectorAll('.c-h264').forEach(function(x){x.style.display=h?'':'none'})}
+ /* ===== state ===== */
+ var eng=false,stt='normal',view='pm',kind='media';
+ function st(){var br=stt==='browser';var b=(eng||br);document.querySelector('.content').classList.toggle('eng-browser',b);
+  document.querySelectorAll('.sc-browser-dis').forEach(function(x){x.disabled=b});
+  document.querySelectorAll('.fmt').forEach(function(x){if(br||eng){x.innerHTML='<option>WebM (Browser)</option>';x.disabled=true}else if(x.disabled){x.innerHTML='<option>MP4</option><option>QuickTime (MOV)</option>';x.disabled=false}});
+  document.querySelectorAll('.browser-only').forEach(function(x){x.style.display=br?'':'none'});document.querySelectorAll('.desk-only').forEach(function(x){x.style.display=br?'none':''});
+  document.querySelectorAll('.loc .btn').forEach(function(x){if(x.textContent.indexOf('…')>0)x.disabled=br});
+  var run=stt==='running',empty=stt==='empty';
+  var reas=empty?'The timeline is empty.':br?'FFmpeg export is available only in the desktop app. In the browser, use Fast (Browser), a PNG still, or interchange files.':'';
+  var none=!Object.keys(en).some(function(k){return en[k]});if(none)reas='No destination enabled.';
+  var blocked=!!reas&&!(sel==='inter'&&!en.media&&Object.keys(en).filter(function(k){return en[k]}).every(function(k){return k==='inter'}));
+  $('b-exp').disabled=run||blocked;$('b-exp').title=reas;$('b-add').disabled=none;$('b-cancel').style.display=run?'':'none';$('b-rq').style.display=run?'none':'';
+  $('reason').style.display=(blocked&&!run)?'block':'none';$('reason').textContent=reas;
+  $('meta').textContent=(empty?'The Jar That Lied · 0 Clips · sequence-01.mp4':'The Jar That Lied · 20 Clips · sequence-01.mp4')+(run?' · rendering (42 %)':' · 2 waiting');
+  $('abs').textContent=run?'Rendering sequence-01.mp4':'Ready to export '+Object.keys(en).filter(function(k){return en[k]}).length+' destination'+(Object.keys(en).filter(function(k){return en[k]}).length===1?'':'s');
+  $('abprog').style.display=run?'block':'none';$('b-ra').disabled=run;$('b-stop').style.display=run?'':'none';$('b-ra').style.display=run?'none':'';$('dvprog').style.width=run?'42%':'0%';
+  document.querySelectorAll('.rec').forEach(function(x){x.style.display=(run&&b)?'block':'none'});
+  document.querySelectorAll('.stage .msg').forEach(function(x){x.style.display=empty?'':'none'});document.querySelectorAll('.tr button').forEach(function(x){x.disabled=empty||(run&&b&&x.dataset.k==='play')});
+  qchips();dvq()}
+ function sums(){var n=Object.keys(en).filter(function(k){return en[k]}).length;$('sumalldt').style.display=n>1?'':'none';$('sumall').style.display=n>1?'':'none';$('sumn').textContent=n;st()}
+ /* ===== viewer ===== */
+ var fps=30,total=6420,pos=0,inP=null,outP=null;
+ function tc(f){var s=Math.floor(f/fps),fr_=f%fps;function p(n){return (n<10?'0':'')+n}return p(Math.floor(s/3600))+':'+p(Math.floor(s/60)%60)+':'+p(s%60)+':'+p(fr_)}
+ function viewer(){return '<div class="view"><div class="stage"><div class="msg" style="display:none">The timeline is empty — add clips on the Edit page, then export here.</div><span class="rec">● REC</span><span class="tcov" style="display:none">00:00:00:00</span></div>'+
+  '<div class="tr"><span class="tcs tcnow">00:00:00:00</span><button data-k="home" title="Go to start (Home)">⏮</button><button data-k="prev" title="Previous frame (Left)">◀</button><button data-k="play" title="Play (Space)" aria-label="Play/Pause (Space)">▶</button><button data-k="next" title="Next frame (Right)">▶|</button><button data-k="end" title="Go to end (End)">⏭</button><input class="scrub" type="range" min="0" max="'+total+'" value="0" aria-label="Preview position"><span class="tcs">'+tc(total)+'</span><button data-k="in" title="Set In point (I)" aria-label="Mark In (I)">In</button><button data-k="out" title="Set Out point (O)" aria-label="Mark Out (O)">Out</button><button data-k="clr" title="Clear In/Out" disabled>×</button></div></div>'}
+ document.querySelectorAll('.viewer-slot').forEach(function(s){s.innerHTML=viewer()});
+ var playing=false,tm;
+ function upd(){document.querySelectorAll('.tcnow').forEach(function(x){x.textContent=tc(pos)});document.querySelectorAll('.scrub').forEach(function(x){x.value=pos});
+  document.querySelectorAll('.tcin').forEach(function(x){x.value=tc(inP==null?0:inP)});document.querySelectorAll('.tcout').forEach(function(x){x.value=tc(outP==null?total:outP)});
+  document.querySelectorAll('[data-k=clr]').forEach(function(x){x.disabled=inP==null&&outP==null});ruler()}
+ function act(k){if(k==='home')pos=0;if(k==='end')pos=total;if(k==='prev')pos=Math.max(0,pos-1);if(k==='next')pos=Math.min(total,pos+1);if(k==='in')inP=pos;if(k==='out')outP=pos;if(k==='clr'){inP=outP=null}
+  if(k==='play'){playing=!playing;document.querySelectorAll('[data-k=play]').forEach(function(x){x.textContent=playing?'⏸':'▶'});clearInterval(tm);if(playing)tm=setInterval(function(){pos=Math.min(total,pos+3);if(pos>=total){playing=false;clearInterval(tm);document.querySelectorAll('[data-k=play]').forEach(function(x){x.textContent='▶'})}upd()},100)}upd()}
+ document.querySelectorAll('.tr button').forEach(function(b){b.onclick=function(){act(b.dataset.k)}});document.querySelectorAll('.scrub').forEach(function(s){s.oninput=function(){pos=+s.value;upd()}});
+ document.querySelector('.content').addEventListener('keydown',function(e){var t=e.target.tagName;if(t==='INPUT'||t==='TEXTAREA'||t==='SELECT')return;var m={' ':'play','i':'in','o':'out','ArrowLeft':'prev','ArrowRight':'next','Home':'home','End':'end'};if(m[e.key]){e.preventDefault();act(m[e.key])}});
+ document.querySelector('.content').tabIndex=0;
+ /* ===== queue ===== */
+ var J=[['sequence-01.mp4','High Quality 1080p (H.264)','done'],['sequence-01_9x16.mp4','Instagram 9:16 (1080×1920)','run'],['sequence-01.wav','Audio only (WAV 24-bit)','wait']];
+ var SN={done:'Finished',run:'Running',wait:'Waiting',err:'Error',can:'Cancelled'};
+ function qchips(){var run=stt==='running';$('qchips').innerHTML=J.map(function(j){var s=j[2]==='run'&&!run?'wait':j[2];var pr=s==='run'?42:s==='done'?100:0;return '<div class="job"><div class="top2"><span>'+(s==='done'?'✓':s==='run'?'⟳':'◷')+'</span><b>'+j[0]+'</b><span class="badge '+(s==='done'?'ok':s==='run'?'info':'neutral')+'">'+(s==='run'?'42 %':SN[s])+'</span></div><div class="prog" style="margin-top:6px"><i style="width:'+pr+'%"></i></div></div>'}).join('')}
+ function dvq(){var run=stt==='running';$('dvq').innerHTML=J.map(function(j,i){var s=j[2]==='run'&&!run?'wait':j[2];var pr=s==='run'?42:s==='done'?100:0;var blk=run&&s!=='run';
+  return '<div class="job"><div class="top2"><span>'+(s==='done'?'✓':s==='run'?'⟳':'◷')+'</span><b>The Jar That Lied · '+j[0]+'</b><span class="badge '+(s==='done'?'ok':s==='run'?'info':'neutral')+'">'+SN[s]+'</span></div><div class="t-small">'+j[1]+' · 00:00:00:00 – 00:03:34:00</div><div class="prog" style="margin:6px 0"><i style="width:'+pr+'%"></i></div><div class="t-small">'+(s==='done'?'Finished':s==='run'?'Encoding frame 2700 of 6420':'Waiting for the queue')+'</div><div class="t-small">→ F:\\Projects\\The Jar That Lied\\exports\\'+j[0]+'</div>'+
+  '<div class="row" style="margin-top:6px;gap:6px"><button class="btn sm" '+(blk||s==='run'?'disabled':'')+' title="Render this job (German label in the real app)">Rendern</button><button class="btn sm quiet" title="Reset (retry)" '+(s==='wait'?'disabled':'')+'>↺</button><button class="btn sm quiet" title="Open output folder (desktop, not interchange)">Folder</button><button class="btn sm quiet" title="Delete job" '+(s==='run'?'disabled':'')+'>🗑</button></div></div>'}).join('');
+  $('dvqempty').style.display='none'}
+ /* ===== DaVinci ===== */
+ var TILES=[['Custom','media'],['YouTube 1080p','media'],['YouTube 4K','media'],['ProRes Master','media'],['ProRes 4444','media'],['H.264 Master','media'],['H.265 Master','media'],['Portrait 9:16','media'],['Draft 720p','media'],['Fast (Browser)','media'],['Audio only','audio'],['Image sequence','seq'],['Still image','still']];
+ var tile='H.264 Master';
+ function tiles(){$('ptiles').innerHTML=TILES.map(function(t){return '<button class="'+(t[0]===tile?'on':'')+'" aria-pressed="'+(t[0]===tile)+'" title="'+t[0]+'">'+t[0]+'</button>'}).join('');$('ptiles').querySelectorAll('button').forEach(function(b,i){b.onclick=function(){tile=TILES[i][0];kind=TILES[i][1];if(tile==='Fast (Browser)')eng=true;else if(tile==='Custom')eng=false;$('dvlab').textContent=tile;tiles();dvtabs();st()}})}
+ function dvtabs(){var v='',a='',f='';
+  if(kind==='media'){v=sec2('Export video',F.format()+F.video())+sec2('Overlays &amp; output LUT',F.fx());a=sec2('Export audio',F.audio())}
+  if(kind==='still')v=sec2('Still image',F.still()+'')+sec2('Overlays &amp; output LUT',F.fx());
+  if(kind==='seq')v=sec2('Image sequence',F.seq())+sec2('Overlays &amp; output LUT',F.fx());
+  if(kind==='audio'){v='<div class="callout info">Audio only: no video stream. Use the Audio settings.</div>';a=sec2('Audio only',F.audioonly())}
+  if(kind==='still'||kind==='seq')a='<div class="callout info">Image outputs do not contain audio.</div>';
+  f=sec2('File',F.file())+(kind==='media'||kind==='audio'?sec2('Metadata',F.meta()):'')+sec2('Advanced',F.gen());
+  $('dvp1').innerHTML=v;$('dvp2').innerHTML=a;$('dvp3').innerHTML=f;[$('dvp1'),$('dvp2'),$('dvp3')].forEach(wire)}
+ function sec2(t,b){return '<div class="sec-d"><b>'+t+'</b>'+b+'</div>'}
+ /* ruler */
+ function ruler(){var r=$('ruler');if(!r)return;var h='';for(var l=0;l<3;l++)for(var i=0;i<7;i++){var s=(i*14+l*3+(l*5%7))%90,w=11+((i*7+l)%5);h+='<div class="ln" style="top:'+(l*20+4)+'px"><div class="clip'+(l===2?' au':'')+'" style="left:'+s+'%;width:'+Math.min(w,98-s)+'%"></div></div>'}
+  var a=(inP==null?0:inP)/total*100,b=(outP==null?total:outP)/total*100;h+='<div class="rng" style="left:'+a+'%;width:'+(b-a)+'%"></div><div class="ph" style="left:'+(pos/total*100)+'%"></div>';r.innerHTML=h;r.onclick=function(e){var q=r.getBoundingClientRect();pos=Math.round((e.clientX-q.left)/q.width*total);upd()};
+  $('dvdur').textContent=tc((outP==null?total:outP)-(inP==null?0:inP))}
+ document.querySelectorAll('#rangeseg button').forEach(function(b,i){b.onclick=function(){document.querySelectorAll('#rangeseg button').forEach(function(x){x.classList.toggle('on',x===b)});document.querySelectorAll('.tcin,.tcout').forEach(function(x){x.disabled=i===0});$('range').selectedIndex=i===0?0:2}});
+ $('range').onchange=function(){document.querySelectorAll('.tcin,.tcout').forEach(function(x){x.disabled=$('range').selectedIndex===0})};
+ /* view and state switches */
+ document.querySelectorAll('#viewseg button').forEach(function(b){b.onclick=function(){view=b.dataset.v;document.querySelectorAll('#viewseg button').forEach(function(x){x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',x===b)});$('v-pm').classList.toggle('on',view==='pm');$('v-dv').classList.toggle('on',view==='dv');$('ab-pm').style.display=view==='pm'?'':'none';$('ab-dv').style.display=view==='dv'?'':'none'}});
+ $('stpick').onchange=function(){stt=this.value;st()};
+ $('b-exp').onclick=function(){$('qmsg').textContent='Finished: F:\\Projects\\The Jar That Lied\\exports\\sequence-01.mp4'};
+ dests();pm();tiles();dvtabs();qchips();dvq();ruler();upd();sums();
+ if(window.tabs){window.tabs($('dvtabs'))}
+})();
+</script>
+</body></html>

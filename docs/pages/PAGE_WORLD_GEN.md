@@ -21,6 +21,7 @@ The World page, titled World Generation, creates explorable environments from te
 6. Select the world under **World History**, then open the viewer or save its files.
 
 ## Good to know
+- **Generate World** is in the bar at the top of the page. The status line stays under the form.
 - Generation needs a World Labs API key and runs on your World Labs account.
 - Video input accepts a web address only. Video file upload is not supported yet.
 - Buttons for a mesh or splat work only when the world includes that file.
