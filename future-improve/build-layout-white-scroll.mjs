@@ -44,7 +44,7 @@ html=html.replace('</style>', '#stage{display:block}#preview{margin-inline:auto}
 const start=html.indexOf('<script>',html.indexOf('id="payload"'));
 html=html.slice(0,start)+'<script>'+client+'</script></body></html>';
 html=html.replace(marker,'<script id="payload" type="application/octet-stream">'+gzipSync(JSON.stringify(data)).toString('base64')+'</script>');
-await writeFile(file('layout-white-scroll-review.html'),html);
+// layout-white-scroll-review.html is a small stub that links to the canonical layout-playful-review.html (APP-803), so the 43 MB page is not stored twice.
 // Update the user's existing open-file path too, keeping V4 in the explicit backup above.
 await writeFile(file('layout-playful-review.html'),html);
 await writeFile(file('layout-white-scroll-client.js'),client);

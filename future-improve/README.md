@@ -2,6 +2,8 @@
 
 Updated 12 November 2026. This is the priority-ordered index for `future-improve`. The **live Electron app** is the implementation target. The HTML previews in this folder are historical design evidence, not a separate product to improve.
 
+**This whole folder is historical evidence (November 2026).** Its links, scripts and previews are kept as written; some point at files that have since moved or no longer exist (for example `local-ai-review-entry.tsx` imports a `LocalAiWorkspace` that is gone). Do not repair them; see [docs/LEGACY_ROOT_FOLDERS.md](../docs/LEGACY_ROOT_FOLDERS.md).
+
 These are planned tracks. Record verified application changes in the root [CHANGELOG.md](../CHANGELOG.md) when implemented; do not mark a proposal as shipped because it appears here.
 
 ## Count and method
