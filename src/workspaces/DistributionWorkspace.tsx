@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import type { RecentProject, StoryBible } from '../types';
 import { queueFromProjects, readProjectStory, summarize, conflictKeys, type QueueProject } from '../services/distributionQueue';
 import type { QueueItem, QueueState } from '../services/publishPlan';
+import { ActionBar, EmptyState } from '../components/calm/CalmParts';
+import './calmPages.css';
 
 type Props = {
   recentProjects: RecentProject[];
@@ -71,16 +73,18 @@ export const DistributionWorkspace: React.FC<Props> = ({ recentProjects, current
   const conflicts = useMemo(() => conflictKeys(items), [items]);
 
   return (
-    <div className="h-full overflow-y-auto" data-distribution>
-      <div className="pk-card mb-4">
-        <h2 className="text-lg font-semibold text-fg">Distribution</h2>
+    <div className="ws-page" data-distribution>
+      <ActionBar title="Distribution" hint="Every platform your projects are set to post to, with its time and state.">
+        <span className="ws-note">{summary.total} items</span>
+      </ActionBar>
+      <div className="pk-card">
         <p className="text-xs text-fg-muted">
           Every platform your projects are set to post to, with its time and state. Nothing is posted from here: upload each item by hand (or post it from the platform), then mark it uploaded in the project's Publishing step.
         </p>
         <p className="text-xs text-fg-subtle" style={{ marginTop: 6 }}>
           No platform accounts are connected. Posting straight from the app is not available yet.
         </p>
-        <div className="flex flex-wrap gap-3 text-xs text-fg-muted" style={{ marginTop: 8 }} aria-label="Queue summary">
+        <div className="ws-chips" style={{ marginTop: 8 }} aria-label="Queue summary">
           <span>{summary.total} items</span>
           <span>{summary['ready to export']} ready to export</span>
           <span>{summary.exported} exported</span>
@@ -96,14 +100,12 @@ export const DistributionWorkspace: React.FC<Props> = ({ recentProjects, current
       )}
 
       {items.length === 0 && !loading ? (
-        <div className="pk-card">
-          <p className="text-sm text-fg">Nothing scheduled yet.</p>
-          <p className="text-xs text-fg-muted" style={{ marginTop: 4 }}>
-            Open a project, go to its Publishing step and tick the platforms the film goes to. Each one shows up here with its time.
-          </p>
-        </div>
+        <EmptyState
+          title="Nothing scheduled yet."
+          text="Open a project, go to its Publishing step and tick the platforms the film goes to. Each one shows up here with its time."
+        />
       ) : (
-        <div className="pk-card" style={{ overflowX: 'auto' }}>
+        <div className="ws-table-wrap">
           <table className="w-full text-xs" aria-label="Distribution queue">
             <thead>
               <tr className="text-left text-fg-muted">
