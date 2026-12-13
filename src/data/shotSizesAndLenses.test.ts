@@ -8,6 +8,7 @@ import { createProjectAgentExecutor, upsertShots, type ProjectAgentState } from 
 import { CAMERA_PROMPTS, LENS_PROMPTS, LIGHTING_PROMPTS, SHOT_TYPE_PROMPTS } from './promptPhrases.ts';
 import { LENS_SPECS } from './cameraData.ts';
 import { CAMERA_MOVEMENT_PRESETS, LENS_PRESET_OPTIONS, normalizeShotPresetFields, resolvePresetId, SHOT_TYPE_PRESET_OPTIONS } from './shotPresetIds.ts';
+import { hubLogicFileNames } from '../workspaces/project-hub/hubSource.ts';
 
 // The libraries read their words from promptPhrases.ts (L-07); the words are put back into the text here so the checks below still compare real phrases.
 const PHRASES: Record<string, Record<string, string>> = { SHOT_TYPE_PROMPTS, LIGHTING_PROMPTS, CAMERA_PROMPTS, LENS_PROMPTS };
@@ -36,7 +37,7 @@ const shotTypeEntries = () => [...read('./shotTypeData.ts').matchAll(new RegExp(
 
 const hubWithPhases = () => {
   const dir = new URL('../workspaces/project-hub/', import.meta.url);
-  const files = [new URL('../workspaces/ProjectHubWorkspace.tsx', import.meta.url), ...readdirSync(dir).filter((name) => /Phase\.tsx$/.test(name)).map((name) => new URL(name, dir))];
+  const files = [new URL('../workspaces/ProjectHubWorkspace.tsx', import.meta.url), ...readdirSync(dir).filter((name) => /Phase\.tsx$/.test(name)).map((name) => new URL(name, dir)), ...hubLogicFileNames().map((name) => new URL(name, dir))];
   return files.map((url) => readFileSync(url, 'utf8').replace(/\r\n/g, '\n')).join('\n');
 };
 test('the shot-type picker has every old id, every new id once, a label and a prompt each, and matches the shared list', () => {

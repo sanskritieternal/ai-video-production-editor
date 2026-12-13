@@ -25,7 +25,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Tracker rows (APP, GEN) | 40 |
 | Owner list (O-, L-) | 102 |
 | Plans in future-improvements/ | 8 of 79 |
-| Completed or closed tracker rows | 635 (listed at the end) |
+| Completed or closed tracker rows | 636 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -271,7 +271,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>635 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>636 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -864,6 +864,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-798 | Completed | A ready caption can exceed its limit: readiness counts the description only (review 05 / MEDIUM) |
 | APP-801 | Completed | Package instructions can name a nonexistent file: the readme names café.mp4 while the file is copied as caf_.mp4 (review 08 / MEDIUM) |
 | APP-807 | Completed | Delivery review: file list, final caption, measured duration, missing facts and changes since last export in the publishing panel (review r… |
+| APP-810 | Completed | The state and handlers of ProjectHubWorkspace.tsx moved out of the main component, 12,904 to 5,691 lines (audit A-007, L-19) |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |

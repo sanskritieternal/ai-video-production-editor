@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { FAL_VIDEO_CATALOG } from '../services/falVideoCatalog.ts';
 import { VIDEO_RESOLUTION_LADDER, fitResolution, getVideoResolutionSpec, providerResolutionToRung, resolutionChoices, resolveWantedResolution, veoStudioEngineResolutionSpec, veoStudioOnlineResolutionSpec } from './videoResolutions.ts';
+import { readHubSource } from '../workspaces/project-hub/hubSource.ts';
 
 const spec = (id: string) => {
   const found = getVideoResolutionSpec(id);
@@ -116,7 +117,7 @@ test('a shot own size wins over the project size, and a bad value is ignored', (
 });
 
 test('the Project Hub sends no hard-coded resolution literal when it films a shot', () => {
-  const source = readFileSync(new URL('../workspaces/ProjectHubWorkspace.tsx', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+  const source = readHubSource();
   const from = source.indexOf('const renderVideoAttempt = async');
   const to = source.indexOf('const reviewVideoAttempt = async');
   assert.ok(from > 0 && to > from, 'the filming dispatch moved; update this test');

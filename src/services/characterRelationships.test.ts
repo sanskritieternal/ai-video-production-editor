@@ -4,6 +4,7 @@ import {
   formatRelationship, formatRelationshipList, normalizeRelationshipKind, parseRelationshipList, RELATIONSHIP_KINDS,
   relationshipLinesForShot, unknownRelationshipNames, type CharacterRelationship,
 } from './characterRelationships.ts';
+import { readHubSource } from '../workspaces/project-hub/hubSource.ts';
 
 let counter = 0;
 const makeId = () => `rel-${++counter}`;
@@ -82,7 +83,7 @@ test('names that match no character are reported once', () => {
 
 test('the editor passes the relationship lines to the continuity review and to the motion prompt context, and saves the field with the reference', async () => {
   const { readFileSync } = await import('node:fs');
-  const hub = readFileSync(new URL('../workspaces/ProjectHubWorkspace.tsx', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+  const hub = readHubSource();
   assert.match(hub, /relationships: relationshipLinesForShot\(aligned\.characters \|\| \[\], references\),/);
   assert.match(hub, /const relationshipLines = relationshipLinesForShot\(shot\.characters \|\| \[\], references\);/);
   assert.match(hub, /Relationships between the characters in this shot \(let their movement and distance show it\)/);

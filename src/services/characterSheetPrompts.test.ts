@@ -18,6 +18,7 @@ import {
   materialsFromText,
   TURNAROUND_VIEWS,
 } from './characterSheetPrompts.ts';
+import { readHubSource } from '../workspaces/project-hub/hubSource.ts';
 
 const hero = { name: 'Mira', description: 'A tall courier in a green leather coat. She meets Tomas at the dock and they fight.', style: 'soft watercolour' };
 
@@ -125,7 +126,7 @@ test('poses are saved with the project and loaded back, like expressions', async
   assert.match(service, /persistSheetPicture\(item\.url, `pose_\$\{item\.id\}`\)/);
   assert.match(service, /\.\.\.\(sheetPoses \? \{ poseSet: sheetPoses \} : \{\}\)/);
   assert.match(service, /\.\.\.\(ref\.poseSet \? \{ poseSet: ref\.poseSet\.map\(/);
-  const hub = readFileSync(new URL('../workspaces/ProjectHubWorkspace.tsx', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+  const hub = readHubSource();
   assert.match(hub, /spec\.kind === 'pose' \? buildPosePrompt\(\{ \.\.\.base, pose: spec\.label \}\)/);
 });
 
@@ -149,6 +150,6 @@ test('a failed sheet button shows its message beside that button, not only at th
     assert.ok(source.includes(`sheetError && sheetErrorKey === '${key}'`), `a message line for ${key}`);
   }
   // The old line that showed any message under the Turnarounds heading is gone.
-  const hub = readFileSync(new URL('../workspaces/ProjectHubWorkspace.tsx', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+  const hub = readHubSource();
   for (const file of [source, hub]) assert.ok(!file.includes('{sheetError && <div role="alert" className="text-xs text-red-400">{sheetError}</div>}'));
 });
