@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { SetupChips } from './calm/CalmParts';
+import { EmptyState, SetupChips } from './calm/CalmParts';
 import type {
   WorldbuildingCustomLook,
   WorldbuildingEnvironment,
@@ -212,11 +212,7 @@ const DetailHeader: React.FC<{ name: string; placeholder: string; onName: (value
 );
 
 const EmptyDetail: React.FC<{ title: string; hint: string; action?: React.ReactNode }> = ({ title, hint, action }) => (
-  <div className="wb-detail wb-detail--empty">
-    <p className="wb-detail__empty-title">{title}</p>
-    <p className="wb-detail__empty-hint">{hint}</p>
-    {action}
-  </div>
+  <EmptyState title={title} text={hint}>{action}</EmptyState>
 );
 
 type SheetItem = { id: string; name: string; subtitle: string; meta?: string; color?: string; gradient?: string; tags?: string[]; group?: string; added?: boolean };
