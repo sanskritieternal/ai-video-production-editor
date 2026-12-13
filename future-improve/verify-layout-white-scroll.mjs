@@ -3,7 +3,7 @@ import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import {gunzipSync} from 'node:zlib';
 const file=n=>new URL(n,import.meta.url);
-const html=await readFile(file('layout-white-scroll-review.html'),'utf8');
+const html=await readFile(file('layout-playful-review.html'),'utf8');
 const payload=html.match(/<script id="payload" type="application\/octet-stream">([^<]+)<\/script>/)[1];
 const data=JSON.parse(gunzipSync(Buffer.from(payload,'base64')));
 const client=await readFile(file('layout-white-scroll-client.js'),'utf8');
