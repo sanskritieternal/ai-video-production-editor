@@ -53,7 +53,7 @@ import { registerLiveCommands } from '../../mcp/liveCommands';
 import { EFFECTS, EFFECT_STACK_PRESETS, TRANSITIONS } from '../../constants';
 import { Effect, EffectType, MediaItem, TimelineClip, TimelineTrack, TransitionType, WaveformCache } from '../../types';
 import { TITLE_PRESETS, type TitlePreset } from '../../components/TitlesPanel';
-import { DEFAULT_TIMELINE_FPS, formatTimecode } from '../../utils/timecode';
+import { formatTimecode, timelineFps } from '../../utils/timecode';
 import { getClipEffectLayers } from '../../utils/effects';
 import {
     ALL_PANEL_IDS,
@@ -477,7 +477,7 @@ export const EffectControlsPanel: React.FC<{
                             localTime={local}
                             rows={rows}
                             rulerHeight={LANE_RULER_HEIGHT}
-                            fps={DEFAULT_TIMELINE_FPS}
+                            fps={timelineFps()}
                             onUpdateClip={onUpdateClip}
                             onSeekLocal={(localTime) => onSeek?.(timelineTimeOf(clip, localTime))}
                             timelineStart={clip.start}

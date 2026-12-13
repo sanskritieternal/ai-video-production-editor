@@ -14,10 +14,12 @@ import {
 import { editSourceFor } from '../../workspaces/cut-pro/cutState.ts';
 import { invokeLiveCommand } from '../liveCommands.ts';
 import { planSpeedRamp } from '../../utils/speedRampClip.ts';
+import { timecodeBaseFromSettings } from '../../utils/frameRate.ts';
 import { numArg, registerStudioToolModule, str, type StudioToolContext, type StudioToolModule } from '../toolModules.ts';
 import type { MediaItem, TimelineClip, TimelineTrack } from '../../types';
 
-const FPS = 24;
+/** The exact frame rate the project has right now, read on every call (a rate changed while the editor is open applies at once). */
+const fpsOf = (ctx: StudioToolContext): number => timecodeBaseFromSettings(ctx.getState().extras.timelineFrameRate, ctx.getState().extras.timelineDropFrame).rate.fps;
 /** Value of TransitionType.CROSS_FADE (kept literal so this module has no enum import). */
 const CROSS_FADE = 'Cross Fade';
 
@@ -199,9 +201,9 @@ export const CUT_TOOL_MODULE: StudioToolModule = {
                         : { kind: 'edit', trackId: clip.trackId, time: clip.start, outgoingId: near.adjacentBefore?.id ?? null, incomingId: clip.id, side: mode === 'roll' ? 'both' : 'in' };
                 }
                 const tool: TrimTool = mode === 'trim' ? 'normal' : mode;
-                const result = applyTrim(state.timelineClips, target, tool, frames / FPS, mediaLengthFor(state.mediaItems));
+                const result = applyTrim(state.timelineClips, target, tool, frames / fpsOf(ctx), mediaLengthFor(state.mediaItems));
                 if (result.applied !== 0) ctx.actions.setTimelineClips(result.clips);
-                const appliedFrames = Math.round(result.applied * FPS);
+                const appliedFrames = Math.round(result.applied * fpsOf(ctx));
                 return { clipId: clip.id, mode, requestedFrames: frames, appliedFrames, clamped: appliedFrames !== frames, clip: result.clips.find((entry) => entry.id === clip.id) ?? null };
             },
         },
@@ -232,8 +234,8 @@ export const CUT_TOOL_MODULE: StudioToolModule = {
                 const clip = state.timelineClips.find((entry) => entry.id === clipId);
                 if (!clip) throw new Error(clipId ? `Clip ${clipId} not found.` : 'No clip selected; pass clipId.');
                 const after = neighbours(state.timelineClips, clip).adjacentAfter;
-                let duration = quickTransitionDuration(kind, clip.end - clip.start, after ? after.end - after.start : null, FPS);
-                if (duration !== null && typeof args.duration === 'number') duration = Math.max(1 / FPS, Math.min(clip.end - clip.start, numArg(args, 'duration')));
+                let duration = quickTransitionDuration(kind, clip.end - clip.start, after ? after.end - after.start : null, fpsOf(ctx));
+                if (duration !== null && typeof args.duration === 'number') duration = Math.max(1 / fpsOf(ctx), Math.min(clip.end - clip.start, numArg(args, 'duration')));
                 const transition = duration === null ? null : { type: CROSS_FADE, duration };
                 ctx.actions.setTimelineClips(setTransitionOut(state.timelineClips, clip.id, transition) as TimelineClip[]);
                 return { clipId: clip.id, kind, transition };
