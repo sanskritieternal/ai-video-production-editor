@@ -23,7 +23,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 30 |
-| Owner list (O-, L-) | 98 |
+| Owner list (O-, L-) | 100 |
 | Plans in future-improvements/ | 8 of 79 |
 | Completed or closed tracker rows | 629 (listed at the end) |
 
@@ -169,6 +169,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-226 | Open | Release 3.2.257 (calm default look) is packaged: push, QA copy, look it over | Unpacked build `release-3.2.257/win-unpacked` in `F:/ai-video-production-editor-build-257` (branch `release/3.2.257`, r… |
 | O-225 | Open | Photo selection tools and fill plumbing (APP-715, APP-716): look at Select > Tonal Range and Modify > Border / Smooth in the desktop app; send keys if you want the other fill models and SAM 3 connect… | 1) Merge branch worktree-agent-acdaacb5dee37e113 when you want it (not pushed, no PR). 2) Open a photo, try Select > To… |
 | O-226 | Open | APP-713 float nodes: merge the branch, look at the Nuke view, and decide on 3D/depth | 1) Merge worktree-agent-a0d10148e76191fa6 (not pushed, no PR). 2) In the desktop app open Composite, Nuke view, press T… |
+| O-227 | Open | 3.2.256 was superseded by 3.2.257 and never released; the QA copy still holds my 3.2.256 build | On 2026-12-13 I built 3.2.256 (the first build with the guide sync, APP-735, and the arrow fix, APP-782): full suite 55… |
 
 ## 3. Plans in future-improvements/
 
