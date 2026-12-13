@@ -77,4 +77,7 @@ test('playback resolution scale', () => {
     assert.equal(fxMaxDimensionFor('full', 1920, 1080), undefined);
     assert.equal(fxMaxDimensionFor('half', 1920, 1080), 960);
     assert.equal(fxMaxDimensionFor('quarter', 720, 1280), 320);
+    assert.equal(playbackScale('eighth'), 0.125);
+    assert.equal(fxMaxDimensionFor('eighth', 1920, 1080), 240);
+    assert.equal(fxMaxDimensionFor('eighth', 320, 200), 64);
 });
