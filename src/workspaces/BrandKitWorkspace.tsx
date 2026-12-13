@@ -8,6 +8,8 @@ import { importBrandAsset, loadBrandKits, saveBrandKits, useBrandKits } from '..
 import { confirmAction, notify } from '../services/appDialogs';
 import { BrandLogoOverlay } from '../components/BrandLogoOverlay';
 import { AddIcon, TagIcon, TrashIcon, UploadIcon } from '../components/icons';
+import { ActionBar, EmptyState } from '../components/calm/CalmParts';
+import './calmPages.css';
 
 /**
  * Brand Kit: one kit per channel. A kit holds the logos that are stamped on a finished video;
@@ -147,6 +149,12 @@ const BrandKitWorkspace: React.FC<Props> = ({ projectKitId, projectName, onUseIn
 
       {kit ? (
         <section className="brand-kit__editor" aria-label={`Brand kit ${kit.name}`}>
+          <ActionBar title={kit.name} hint="Logos in the corners, plus an opening and a closing clip for this channel.">
+              {onUseInProject && (projectKitId === kit.id
+                ? <button type="button" className="app-button app-secondary" onClick={() => onUseInProject(null)}>Stop using in {projectName || 'this project'}</button>
+                : <button type="button" className="app-button app-primary" onClick={() => onUseInProject(kit.id)}>Use in {projectName || 'this project'}</button>)}
+              <button type="button" className="app-button app-secondary" onClick={() => { void deleteKit(kit); }}><TrashIcon className="w-4 h-4" /> Delete kit</button>
+          </ActionBar>
           <div className="brand-kit__editor-head">
             <label className="brand-kit__name">
               <span>Kit name</span>
@@ -156,12 +164,6 @@ const BrandKitWorkspace: React.FC<Props> = ({ projectKitId, projectName, onUseIn
                 onKeyDown={(event) => { if (event.key === 'Enter') (event.target as HTMLInputElement).blur(); }}
               />
             </label>
-            <div className="brand-kit__editor-actions">
-              {onUseInProject && (projectKitId === kit.id
-                ? <button type="button" className="app-button app-secondary" onClick={() => onUseInProject(null)}>Stop using in {projectName || 'this project'}</button>
-                : <button type="button" className="app-button app-primary" onClick={() => onUseInProject(kit.id)}>Use in {projectName || 'this project'}</button>)}
-              <button type="button" className="app-button app-secondary" onClick={() => { void deleteKit(kit); }}><TrashIcon className="w-4 h-4" /> Delete kit</button>
-            </div>
           </div>
 
           <div className="brand-kit__body">
@@ -250,8 +252,7 @@ const BrandKitWorkspace: React.FC<Props> = ({ projectKitId, projectName, onUseIn
         </section>
       ) : (
         <section className="brand-kit__editor brand-kit--empty">
-          <TagIcon className="w-8 h-8" />
-          <p>{loaded ? 'Make a kit for a channel, then add its logos.' : 'Loading brand kits…'}</p>
+          <EmptyState title={loaded ? 'No kit selected' : 'Loading'} text={loaded ? 'Make a kit for a channel, then add its logos.' : 'Loading brand kits…'} />
         </section>
       )}
     </div>

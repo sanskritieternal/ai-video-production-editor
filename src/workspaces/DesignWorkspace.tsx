@@ -25,6 +25,8 @@ import {
   TrashIcon,
 } from '../components/icons';
 import { useLivePage } from '../mcp/livePage';
+import { ActionBar } from '../components/calm/CalmParts';
+import './generatorsCalm.css';
 
 interface DesignWorkspaceProps {
   designState: DesignCanvasState | null;
@@ -493,11 +495,8 @@ const DesignWorkspace: React.FC<DesignWorkspaceProps> = ({
 
   return (
     <div className="design-workspace h-full bg-surface text-fg flex flex-col overflow-auto xl:overflow-hidden">
-      <div className="border-b border-line px-4 py-3 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="text-xl font-semibold">AI Design Canvas</h2>
-          <p className="text-xs text-fg-subtle mt-1">Compose thumbnails, title cards, posters, lower thirds, and social covers from generated or library assets.</p>
-        </div>
+      <div className="gn-bar-wrap px-3 pt-3">
+      <ActionBar title="AI Design Canvas" hint="Compose thumbnails, title cards, posters, lower thirds, and social covers from generated or library assets.">
         <div className="flex flex-wrap items-center gap-2">
           {PRESET_ORDER.map((preset) => (
             <button
@@ -514,7 +513,7 @@ const DesignWorkspace: React.FC<DesignWorkspaceProps> = ({
             type="button"
             onClick={() => handleExport(false)}
             disabled={isExporting}
-            className="flex items-center gap-2 px-3 py-2 rounded-lg bg-card hover:bg-raised disabled:opacity-50 text-sm"
+            className="app-button app-secondary disabled:opacity-50"
             title="Export PNG to media bin"
           >
             <DownloadIcon className="w-4 h-4" />
@@ -524,13 +523,14 @@ const DesignWorkspace: React.FC<DesignWorkspaceProps> = ({
             type="button"
             onClick={() => handleExport(true)}
             disabled={isExporting}
-            className="flex items-center gap-2 px-3 py-2 rounded-lg bg-action hover:brightness-110 disabled:opacity-50 text-sm font-medium"
+            className="app-button app-primary disabled:opacity-50"
             title="Export PNG and add it to the timeline"
           >
             <AddIcon className="w-4 h-4" />
             Timeline
           </button>
         </div>
+      </ActionBar>
       </div>
 
       <div className="flex-1 min-h-0 grid grid-cols-1 xl:grid-cols-[280px_minmax(0,1fr)_300px] overflow-auto xl:overflow-hidden">
@@ -583,7 +583,7 @@ const DesignWorkspace: React.FC<DesignWorkspaceProps> = ({
                 type="button"
                 onClick={handleGenerateAsset}
                 disabled={isGenerating || !aiPrompt.trim()}
-                className="mt-2 w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-action hover:brightness-110 disabled:opacity-50 text-sm font-medium"
+                className="app-button app-secondary mt-2 w-full justify-center gap-2 disabled:opacity-50"
                 title="Generate an image asset and place it on the canvas"
               >
                 <SparklesIcon className="w-4 h-4" />

@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><title>Script Generator Library</title>
+<link rel="stylesheet" href="../kit.css">
+<style>
+.md2{display:grid;grid-template-columns:280px minmax(0,1fr);gap:16px;align-items:start}
+.lst{border:1px solid var(--line);border-radius:var(--r2);background:var(--surface);overflow:hidden;position:sticky;top:0}
+.lst .hd{padding:12px;border-bottom:1px solid var(--line)}.lst .hd .row{margin-bottom:8px}
+.lst .it{display:flex;gap:10px;align-items:center;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:var(--surface);padding:9px 12px;cursor:pointer}
+.lst .it:hover{background:var(--sunken)}.lst .it.on{background:var(--acc-soft)}.lst .it b{display:block;font-size:13px}.lst .it span{font-size:12px;color:var(--fg3)}
+.lst .gl{padding:6px 12px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--fg3);background:var(--surface2)}
+.lst .ft{padding:8px 12px}
+.th{width:34px;height:34px;border-radius:6px;background:linear-gradient(135deg,#f6c177,#c06a8a);flex:none}
+.edh{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}.edh h2{font-size:18px;margin-right:auto}
+.org{font-size:12px;color:var(--fg3);margin-bottom:12px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.help{font-size:12px;color:var(--fg3)}
+.pane{display:none}.pane.on{display:block}
+.hide{display:none}
+.tbl input,.tbl select,.tbl textarea{padding:5px 8px;font-size:13px}.tbl td,.tbl th{padding:6px 8px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.cs{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:99px;padding:3px 10px;font-size:12px;cursor:pointer;background:var(--surface)}.cs input{width:auto}
+.link{background:none;border:0;color:var(--acc);cursor:pointer;padding:0;text-decoration:underline;font-size:inherit}
+.minitabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin-bottom:12px}.minitabs button{border:0;background:none;padding:7px 12px;cursor:pointer;color:var(--fg2);border-bottom:2px solid transparent;font-weight:500}.minitabs button.on{color:var(--acc);border-color:var(--acc)}
+.ic{border:1px solid var(--line2);background:var(--surface);border-radius:6px;padding:2px 8px;cursor:pointer}
+.pic{width:160px;height:90px;border-radius:var(--r1);background:linear-gradient(135deg,#f6c177,#7c6cf0);display:grid;place-items:center;color:#fff;font-size:12px}
+fieldset.fs{border:1px solid var(--line);border-radius:var(--r1);padding:8px 12px;margin:0 0 12px}fieldset.fs legend{font-size:12px;font-weight:600;color:var(--fg2);padding:0 4px}
+.lines textarea{font-size:13px}
+mono,.mono{font-family:ui-monospace,Consolas,monospace}
+</style></head>
+<body class="page">
+<div id="app"></div>
+<template id="page">
+<!-- Template: B/G (master-detail list with a tabbed editor). Standard and Pro only. -->
+<div class="row" style="margin-bottom:12px">
+ <div><div class="t-over">Script Generator</div><div class="t-page">Script Generator Library</div><div class="t-muted">The things every run draws on: niches, structures, visual styles, shot presets, music styles and extras. Edited here, kept on this computer.</div></div>
+ <span style="margin-left:auto"><button class="btn" id="reimpBtn" aria-expanded="false">Import from D:\Old_Generator</button></span>
+</div>
+
+<section class="card hide" id="reimp" style="margin-bottom:12px"><div class="card-h"><h2 class="t-section" id="reimpT">Import niches from D:\Old_Generator</h2><span class="sp bar" style="display:flex;gap:6px"><button class="btn sm" id="reimpClose">Close</button><button class="btn sm">Try again</button><button class="btn sm">Choose another folder…</button><button class="btn sm">Read again</button></span></div>
+ <div class="act"><label class="cs"><input type="checkbox" checked> Folk tales for kids</label><span class="t-small">new</span></div><div class="act"><label class="cs"><input type="checkbox"> Festival explainers</label><span class="t-small">already here, edited in the app</span></div><div class="row" style="justify-content:flex-end"><button class="btn primary">Import 1</button><span class="t-small">("Saving…" while it runs)</span></div></section>
+<div class="callout info hide" id="emptyLib" style="margin-bottom:12px"><span>ⓘ</span><span>The Library is empty. Import the old folder in <a href="sg-settings.html">Generator settings</a>, or add items with the New buttons.</span></div>
+
+<div class="tabs" role="tablist" aria-label="Library" id="tabs">
+ <div class="tab on" data-t="niches" role="tab">Niches (4)</div><div class="tab" data-t="structures" role="tab">Structures (6)</div><div class="tab" data-t="styles" role="tab">Visual styles (18)</div><div class="tab" data-t="presets" role="tab">Shot presets</div><div class="tab" data-t="music" role="tab">Music styles (9)</div><div class="tab" data-t="extras" role="tab">Extras (3)</div>
+</div>
+<div style="height:14px"></div>
+
+<!-- ================= NICHES ================= -->
+<div class="pane on" data-pn="niches"><div class="md2">
+ <aside class="lst"><div class="hd"><div class="row"><b>Niches</b><span class="badge neutral">4</span><button class="btn sm" style="margin-left:auto">New niche</button></div><input type="search" placeholder="Search Niches"></div>
+  <button class="it on"><div><b>Folk tales for kids</b><span>Story arc</span></div></button><button class="it"><div><b>Festival explainers</b><span>Three acts</span></div></button><button class="it"><div><b>Science in nature</b><span>No structure chosen</span></div></button><button class="it"><div><b>Devotional stories</b><span>Story arc</span></div></button>
+  <div class="ft t-small">Empty: "No niches yet. Add one, or import them from the old folder in Generator settings."</div></aside>
+ <section class="card"><div class="edh"><h2>Folk tales for kids</h2><button class="btn sm">Duplicate</button><button class="btn sm danger">Delete</button><button class="btn sm" disabled>Undo changes</button><button class="btn primary sm" disabled title="Fix the checks first: …">Save</button></div>
+  <div class="org">Imported from D:\Old_Generator and edited in the app. A later import leaves it alone. · Used by runs: <a href="sg-wizard.html">The Jar That Lied</a>, <a href="sg-wizard.html">Boru and the slow race</a></div>
+  <div class="g2"><div class="field"><label class="t-label">Name</label><input type="text" value="Folk tales for kids"></div><div class="field"><label class="t-label">Default structure</label><select><option>None chosen</option><option selected>Story arc</option><option>Three acts</option></select><span class="help">Set here and nowhere else. The brief can still choose another.</span></div></div>
+  <details class="acc" open><summary>Rules per section of the niche <span class="meta">one line each</span></summary><div class="in lines">
+   <div class="field"><label class="t-label">Brief rules</label><textarea rows="2">Pick one lesson before writing.</textarea></div><div class="field"><label class="t-label">Research rules</label><textarea rows="2">Use at least one traditional source.</textarea></div><div class="field"><label class="t-label">Script and shots rules</label><textarea rows="2">Short sentences. Max 14 words per spoken line.</textarea></div><div class="help">The real list has one box per niche section (NICHE_SECTIONS).</div></div></details>
+  <details class="acc" open><summary>Must and Never</summary><div class="in"><div class="g2"><div class="field"><label class="t-label">Must</label><textarea rows="3">One clear lesson
+Kind ending</textarea></div><div class="field"><label class="t-label">Never</label><textarea rows="3">Scary peril
+Real brand names</textarea></div></div></div></details>
+  <details class="acc"><summary>Bible rules, by section of the bible <span class="meta">Every part of the bible</span></summary><div class="in"><div class="field"><label class="t-label">Every part of the bible</label><textarea rows="2">Animals only. No weapons.</textarea></div><div class="field"><label class="t-label">World</label><textarea rows="2"></textarea></div><div class="field"><label class="t-label">Characters</label><textarea rows="2"></textarea></div><div class="help">One box per bible section (World, Direction, Places, Characters, Props).</div></div></details></section></div></div>
+
+<!-- ================= STRUCTURES ================= -->
+<div class="pane" data-pn="structures"><div class="md2">
+ <aside class="lst"><div class="hd"><div class="row"><b>Structures</b><span class="badge neutral">6</span><button class="btn primary sm" style="margin-left:auto">New structure</button></div><input type="search" placeholder="Search Structures"></div>
+  <button class="it on"><div><b>Story arc</b><span>6 beats</span></div></button><button class="it"><div><b>Three acts</b><span>5 beats</span></div></button><button class="it"><div><b>Explainer ladder</b><span>7 beats</span></div></button>
+  <div class="ft"><button class="btn sm" id="frameBtn">Frame rules</button><div class="t-small">Empty: "No structures yet…"</div></div></aside>
+ <div>
+ <section class="card" id="structEd"><div class="edh"><h2>Story arc</h2><button class="btn sm">Duplicate</button><button class="btn sm danger">Delete</button><button class="btn sm" disabled>Undo changes</button><button class="btn primary sm" disabled>Save</button></div>
+  <div class="org">Made in the app. · Used by runs: <a href="sg-wizard.html">The Jar That Lied</a></div>
+  <div class="g2"><div class="field"><label class="t-label">Name</label><input type="text" value="Story arc"></div><div class="field"><label class="t-label">Id</label><input type="text" value="Story_Arc" readonly><span class="help">Used in the brief (for example structure: Story_Arc). Fixed once made.</span></div></div>
+  <div class="field"><label class="t-label">What it is for</label><textarea rows="2">Short fables with one lesson and a warm ending.</textarea></div>
+  <div class="card-h"><h3 class="t-section">Beats</h3><span class="sp"><button class="btn sm">Add beat</button></span></div>
+  <div style="overflow:auto"><table class="tbl"><thead><tr><th>#</th><th>Beat</th><th>Share % from</th><th>to</th><th>Chapters</th><th>Card</th><th>What it must do</th><th></th></tr></thead><tbody>
+   <tr><td>1</td><td><input type="text" value="Hook"></td><td><input type="number" value="0" style="width:64px"></td><td><input type="number" value="8" style="width:64px"></td><td><select><option>1</option><option>1+</option></select></td><td><select><option>title</option><option>chapter</option><option>end</option><option>none</option></select></td><td><input type="text" value="Show the jar in the first 10 seconds"></td><td style="white-space:nowrap"><button class="ic">↑</button><button class="ic">↓</button><button class="ic">Remove</button></td></tr>
+   <tr><td>2</td><td><input type="text" value="Setup"></td><td><input type="number" value="8" style="width:64px"></td><td><input type="number" value="25" style="width:64px"></td><td><select><option>1</option><option>1+</option></select></td><td><select><option>chapter</option></select></td><td><input type="text" value="Meet everyone at the market"></td><td style="white-space:nowrap"><button class="ic">↑</button><button class="ic">↓</button><button class="ic">Remove</button></td></tr>
+   <tr><td>3</td><td><input type="text" value="Rising"></td><td><input type="number" value="25" style="width:64px"></td><td><input type="number" value="50" style="width:64px"></td><td><select><option>1+</option></select></td><td><select><option>chapter</option></select></td><td><input type="text" value="Each lie makes the jar bigger"></td><td style="white-space:nowrap"><button class="ic">↑</button><button class="ic">↓</button><button class="ic">Remove</button></td></tr></tbody></table></div><div class="help">Card kinds shown are a subset of CARD_KINDS (all kinds in the real list).</div>
+  <fieldset class="fs" style="margin-top:12px"><legend>Also suggested for</legend><div class="chips"><button class="chip on" aria-pressed="true">Folk tales for kids</button><button class="chip" aria-pressed="false">Festival explainers</button><button class="chip" aria-pressed="false">Science in nature</button><button class="chip on" aria-pressed="true">Devotional stories</button></div></fieldset></section>
+ <section class="card hide" id="frameCard" style="margin-top:14px"><div class="card-h"><h3 class="t-section">Frame rules (one set for every structure)</h3><span class="sp bar" style="display:flex;gap:6px"><button class="btn sm">Reset to the generator's wording</button><button class="btn primary sm">Save</button></span></div>
+  <table class="tbl"><thead><tr><th>Card</th><th>What is added</th><th>Where</th></tr></thead><tbody><tr><td>Title card</td><td><input type="text" value="Title and one sentence"></td><td><input type="text" value="Start of the film"></td></tr><tr><td>Chapter banner</td><td><input type="text" value="Chapter number and title"></td><td><input type="text" value="Start of each chapter"></td></tr><tr><td>End card</td><td><input type="text" value="Thanks and subscribe"></td><td><input type="text" value="End of the film"></td></tr></tbody></table>
+  <div class="g2" style="margin-top:10px"><div class="field"><label class="t-label">Applies to films of (seconds or more)</label><input type="number" value="90"></div><div class="field"><label class="t-label">Shots one card takes</label><input type="number" value="1"></div></div></section></div></div></div>
+
+<!-- ================= STYLES ================= -->
+<div class="pane" data-pn="styles"><div class="md2">
+ <aside class="lst"><div class="hd"><div class="row"><b>Visual styles</b><span class="badge neutral">18</span><button class="btn primary sm" style="margin-left:auto">New style</button></div><input type="search" placeholder="Search Visual styles"><div class="g2" style="margin-top:8px;gap:8px"><select aria-label="Group"><option>All groups</option><option>Storybook</option><option>Cutout</option><option>3D</option></select><label class="cs"><input type="checkbox"> Mine only</label></div></div>
+  <div class="gl">Storybook</div><button class="it on"><span class="th"></span><div><b>S12 Soft storybook</b><span>Warm, painted</span></div></button><button class="it"><span class="th" style="background:linear-gradient(135deg,#6ec6b8,#2f5d8a)"></span><div><b>S14 Watercolour pond</b><span>Washed, airy</span></div></button><div class="gl">Cutout</div><button class="it"><span class="th" style="background:linear-gradient(135deg,#e78d8d,#f4d35e)"></span><div><b>S03 Paper cut-out</b><span>Layered paper</span></div></button>
+  <div class="ft"><button class="btn sm" id="varBtn">Variation types</button><div class="t-small">Empty: "No styles yet…"</div></div></aside>
+ <div><section class="card"><div class="edh"><h2>S12 Soft storybook</h2><button class="btn sm">Duplicate</button><button class="btn sm danger">Delete</button><button class="btn sm" disabled>Undo changes</button><button class="btn primary sm" disabled>Save</button></div>
+  <div class="org">Made in the app.</div>
+  <div class="g2"><div class="field"><label class="t-label">Name</label><input type="text" value="Soft storybook"></div><div class="field"><label class="t-label">Id</label><input type="text" value="S12" readonly></div><div class="field"><label class="t-label">Group</label><input type="text" list="grps" value="Storybook"><datalist id="grps"><option>Storybook</option><option>Cutout</option></datalist></div><div class="field"><label class="t-label">Suits these niches (comma separated)</label><input type="text" value="Folk tales for kids, Devotional stories"></div></div>
+  <div class="field"><label class="t-label">About this style</label><textarea rows="2">Hand-painted children's book pictures with warm light.</textarea></div>
+  <div class="field"><label class="t-label">Look line</label><textarea rows="2">Hand-painted storybook, warm light, soft edges.</textarea><span class="help">Goes into the brief, the bible and every shot prompt…</span></div>
+  <div class="g2"><div class="field"><label class="t-label">Keep out of the picture (comma separated)</label><input type="text" value="photo, 3D render, neon"></div><div class="field"><label class="t-label">Watch out for</label><input type="text" value="Faces drift between shots"></div></div>
+  <h3 class="t-section" style="margin:8px 0">Notes</h3><div class="field"><textarea rows="2"></textarea></div>
+  <h3 class="t-section" style="margin:8px 0">Sample picture</h3><div class="row"><div class="pic">sample picture</div><button class="btn sm">Upload</button><button class="btn sm cost" title="Needs a look line. Uses the app image model.">Generate</button><button class="btn sm danger">Remove</button><span class="t-small">While running the button reads "Working...". Disabled with the tooltip "Write a look line first".</span></div>
+  <h3 class="t-section" style="margin:14px 0 6px">Variations this style offers</h3><div class="chips"><label class="cs"><input type="checkbox" checked>Golden hour</label><label class="cs"><input type="checkbox" checked>Rainy day</label><label class="cs"><input type="checkbox">Night</label></div>
+  <div class="field" style="margin-top:10px"><label class="t-label">Preview with a variation</label><select><option>None (the style as it is)</option><option>Golden hour</option><option>Rainy day</option></select></div>
+  <table class="tbl"><thead><tr><th>Option</th><th>What it changes</th><th>Look line with it</th><th>Sample picture</th></tr></thead><tbody><tr><td>Golden hour</td><td>Warmer, longer shadows</td><td>…, low golden sun</td><td><span class="pic" style="width:64px;height:36px"></span></td></tr><tr><td>Rainy day</td><td>Cool, soft, wet</td><td>…, light rain, grey sky</td><td><span class="pic" style="width:64px;height:36px;background:linear-gradient(135deg,#8aa,#456)"></span></td></tr></tbody></table></section>
+ <section class="card hide" id="varCard" style="margin-top:14px"><div class="card-h"><h3 class="t-section">Variation types (edited once, offered by the styles that list them)</h3><span class="sp bar" style="display:flex;gap:6px"><button class="btn sm">Add variation</button><button class="btn primary sm">Save</button></span></div><table class="tbl"><thead><tr><th>Variation</th><th>What it changes</th><th>Words it adds</th><th>Offered by</th></tr></thead><tbody><tr><td><input type="text" value="Golden hour"></td><td><input type="text" value="Light colour and angle"></td><td><input type="text" value="low golden sun"></td><td class="t-small">S12, S14</td></tr></tbody></table></section></div></div></div>
+
+<!-- ================= SHOT PRESETS ================= -->
+<div class="pane" data-pn="presets"><section class="card">
+ <div class="minitabs" role="tablist" aria-label="Shot presets" id="pTabs"><button class="on">Camera</button><button>Lens</button><button>Camera movement</button><button>Shot type</button><button>Lighting</button></div>
+ <div class="row" style="margin-bottom:8px"><span class="t-muted">Read-only lists of what the app has. Presets are built in; add your own names through "Replace" below.</span><button class="btn sm" style="margin-left:auto">Copy all ids as text</button></div>
+ <table class="tbl"><thead><tr><th>Id (what the shot holds)</th><th>Label (what the editor shows)</th><th id="addCol" class="hide">Adds to the prompt</th><th>Used in runs</th></tr></thead><tbody id="pBody"></tbody></table>
+ <div class="t-small" id="pNote">Showing a subset; all presets are in the real list.</div>
+ <div class="card flat" data-testid="preset-replace" style="margin-top:16px;background:var(--surface2)"><div class="card-h"><b class="t-section">Replace an id the app does not have</b><span class="sp t-small">Runs written by a model can hold ids the app does not know.</span></div>
+  <table class="tbl"><thead><tr><th>Id in the shots</th><th>Field</th><th>Used in</th><th>Replace with</th><th></th></tr></thead><tbody><tr><td class="mono">golden_hour_soft</td><td>Lighting</td><td>The Jar That Lied (3 shots)</td><td><select><option>Pick an app preset</option><option>golden_hour</option><option>lantern</option></select></td><td><button class="btn sm">Replace</button></td></tr></tbody></table>
+  <h4 style="margin:12px 0 6px">Replace an id by name</h4><div class="g2" style="align-items:end"><div class="field"><label class="t-label">Id to replace</label><input type="text" placeholder="For example golden_hour"></div><div class="field"><label class="t-label">Field of the id</label><select><option>Camera</option><option>Lens</option><option>Camera movement</option><option>Shot type</option><option>Lighting</option></select></div></div><button class="btn sm">Replace</button>
+  <h4 style="margin:12px 0 6px">Replacements in use</h4><div class="act"><div class="tx"><span class="mono">golden_hour_soft → golden_hour (Lighting)</span></div><button class="link">Remove</button></div></div></section></div>
+
+<!-- ================= MUSIC ================= -->
+<div class="pane" data-pn="music"><div class="md2">
+ <aside class="lst"><div class="hd"><div class="row"><b>Music styles</b><span class="badge neutral">9</span><button class="btn primary sm" style="margin-left:auto">New music style</button></div><input type="search" placeholder="Search Music styles"></div><div class="gl">Calm and warm</div><button class="it on"><div><b>Pond lullaby</b><span>kalimba, soft</span></div></button><button class="it"><div><b>Market bustle</b><span>light percussion</span></div></button><div class="ft t-small">Empty: "No music styles yet. Add one."</div></aside>
+ <section class="card"><div class="edh"><h2>Pond lullaby</h2><button class="btn sm">Duplicate</button><button class="btn sm danger">Delete</button><button class="btn sm" disabled>Undo changes</button><button class="btn primary sm" disabled>Save</button></div><div class="org">Made in the app. · Used by runs: no run yet.</div>
+  <div class="g2"><div class="field"><label class="t-label">Name</label><input type="text" value="Pond lullaby"></div><div class="field"><label class="t-label">Id</label><input type="text" value="pond_lullaby" readonly><span class="help">Fixed once made.</span></div><div class="field"><label class="t-label">Group</label><input type="text" value="Calm and warm"><span class="help">For example Calm and warm.</span></div><div class="field"><label class="t-label">Mood tags</label><input type="text" value="gentle, curious, safe"><span class="help">Separate with commas.</span></div></div>
+  <div class="field"><label class="t-label">Text added to the music cue</label><textarea rows="3">Soft kalimba and harp, slow tempo, warm and curious, no vocals.</textarea><span class="help">Style, instruments, tempo, mood. Say no vocals when the music sits under a voice.</span></div>
+  <fieldset class="fs"><legend>Suggested for niches</legend><div class="chips"><label class="cs"><input type="checkbox" checked>Folk tales for kids</label><label class="cs"><input type="checkbox">Festival explainers</label><label class="cs"><input type="checkbox" checked>Devotional stories</label></div></fieldset></section></div></div>
+
+<!-- ================= EXTRAS ================= -->
+<div class="pane" data-pn="extras"><div class="md2">
+ <aside class="lst"><div class="hd"><div class="row"><b>Extras</b><span class="badge neutral">3</span><button class="btn primary sm" style="margin-left:auto">New extra</button></div><input type="search" placeholder="Search Extras"></div><button class="it on"><div><b>YouTube metadata</b><span>built in checks</span></div></button><button class="it"><div><b>Shorts cutdowns</b><span>custom</span></div></button><button class="it"><div><b>Teacher worksheet</b><span>custom</span></div></button><div class="ft"><button class="btn sm" id="biBtn">Built-in checks</button><div class="t-small">Empty: "No extras yet…"</div></div></aside>
+ <div><section class="card"><div class="edh"><h2>Shorts cutdowns</h2><button class="btn sm">Duplicate</button><button class="btn sm danger">Delete</button><button class="btn sm" disabled>Undo changes</button><button class="btn primary sm" disabled>Save</button></div><div class="org">Made in the app.</div>
+  <div class="g2"><div class="field"><label class="t-label">Name</label><input type="text" value="Shorts cutdowns"></div><div class="field"><label class="t-label">Limits last checked on</label><input type="text" value="2026-11-02"><span class="help"><span class="badge warn">Stale: check the limits again</span> (shown after the stale-days limit)</span></div></div>
+  <div class="field"><label class="t-label">What it is for</label><textarea rows="2">Three vertical clips for Shorts and Reels.</textarea></div>
+  <div class="card flat" style="background:var(--surface2);margin-bottom:12px"><div class="card-h"><b class="t-section">Numbers the check reads</b><span class="sp"><button class="btn sm" disabled title="Enabled only when changed from the built-in numbers">Put back...</button></span></div><div class="g2"><div class="field"><label class="t-label">Max seconds</label><input type="number" value="60"></div><div class="field"><label class="t-label">Max hashtags</label><input type="number" value="5"></div></div></div>
+  <h3 class="t-section" style="margin-bottom:6px">Platform limits and their sources</h3><table class="tbl"><thead><tr><th>Item</th><th>Limit</th><th>Source</th><th></th></tr></thead><tbody><tr><td><input type="text" value="Shorts length"></td><td><input type="text" value="60 s"></td><td><input type="text" value="support.google.com"></td><td><button class="ic">Remove</button></td></tr></tbody></table><button class="btn sm" style="margin-top:6px">Add limit</button>
+  <h3 class="t-section" style="margin:14px 0 6px">Sections and their rules</h3><div class="g2"><input type="text" value="Hook"><textarea rows="1">First 2 seconds must show the jar.</textarea></div><button class="btn sm" style="margin-top:6px">Add rule section</button>
+  <h3 class="t-section" style="margin:14px 0 6px">Sections (the form of step 6, in order)</h3>
+  <div class="card flat" style="background:var(--surface2)"><div class="row" style="margin-bottom:8px"><button class="ic">↑</button><button class="ic">↓</button><button class="ic">Remove</button></div><div class="g2"><div class="field"><label class="t-label">Name</label><input type="text" value="Aspect"></div><div class="field"><label class="t-label">Kind</label><select><option>options</option><option>text</option><option>list</option><option>select</option><option>chapters</option><option>Rules only (not in the form)</option></select></div><div class="field"><label class="t-label">Count / option numbers</label><input type="number" value="2"></div><div class="field"><label class="t-label">Answers (one per line; empty means yes and no)</label><textarea rows="2">9:16
+1:1</textarea></div></div><div class="field"><label class="t-label">Rules (what the writer, human or model, must follow)</label><textarea rows="2">Pick one only.</textarea></div><fieldset class="fs"><legend>Checks</legend><div class="chips"><span class="chip on">not empty</span><span class="chip">max length</span><span class="chip">no hashtags</span></div></fieldset><label class="cs"><input type="checkbox"> may be left empty</label></div><button class="btn sm" style="margin-top:6px">Add section</button>
+  <div class="field" style="margin-top:14px"><label class="t-label">The form the AI fills (kept as written)</label><textarea class="mono" rows="10" style="font-family:ui-monospace,Consolas,monospace">## Hook
+(one line)
+
+## Aspect
+(9:16 or 1:1)</textarea></div>
+  <div class="field"><label class="t-label">What the checker tests (notes)</label><textarea rows="2">Hook is present; aspect is one of the answers.</textarea></div></section>
+  <section class="card hide" id="biCard" style="margin-top:14px"><div class="card-h"><b class="t-section">Built-in checks</b></div><div class="t-muted">The checks the app runs for every extra: sections present, limits respected, no empty required section. Read-only.</div></section></div></div></div>
+
+<details class="acc" style="margin-top:20px"><summary>Coverage notes</summary><div class="in t-muted">
+<p><b>Covers</b> inventory 03 "SCRIPT_GEN_LIBRARY (Library)". Template B/G: six tabs, each a list on the left and an editor on the right (the common master-detail pattern).</p>
+<ul>
+<li><b>Header</b>: H1, "Import from <old folder>" (shown only on tabs that can re-import: niches, structures, styles, extras; it is drawn on every tab here) opening the re-import card (Close, Try again, Choose another folder…, Read again, "Import N", per-item checkboxes).</li>
+<li><b>Common</b>: list title and count, primary "New …", search, grouped list, footer toggle, empty text; editor with Duplicate, Delete, "Undo changes" and "Save" (disabled until changed, tooltip "Fix the checks first"), origin note, "Used by runs". Shown on every tab with the label for that tab.</li>
+<li><b>Niches, Structures (with Frame rules), Visual styles (with Variation types, sample picture, variation table), Shot presets (five sub-tabs, Copy all ids, Replace block), Music styles, Extras (with Built-in checks)</b>: every field in the inventory is on the page. Long lists are shortened to a realistic subset: niche sections, bible sections, card kinds, extra kinds, check chips.</li>
+<li><b>Extras</b> is the longest editor: Numbers the check reads, Platform limits, Rules sections, Form sections, the form the AI fills (monospace) and the checker notes. "Put back..." is disabled unless the numbers are custom.</li>
+<li><b>Empty-library notice</b> and each tab's empty-list text are written in the small captions; the notice itself is hidden (not wired to a button).</li>
+<li><b>Footer status line</b> from the inventory is not repeated here; it is shown on the Runs page and in the wizard. <i>Not placed.</i></li>
+<li>The StylePicture Generate button spends credits (the real app shows no credit text).</li>
+<li><b>Modes</b>: Standard and Pro only; no layout change.</li>
+</ul></div></details>
+</template>
+<script>window.PAGE={slug:'sg-library',title:'Library',crumb:'Script Generator'}</script>
+<script src="../shell.js"></script>
+<script>
+(function(){
+ var $=function(i){return document.getElementById(i)};
+ var tabs=$('tabs');
+ tabs.addEventListener('click',function(e){var t=e.target.closest('.tab');if(!t)return;tabs.querySelectorAll('.tab').forEach(function(x){x.classList.toggle('on',x===t)});
+  document.querySelectorAll('[data-pn]').forEach(function(p){p.classList.toggle('on',p.dataset.pn===t.dataset.t)});
+  var map={niches:'niches',structures:'structures',styles:'styles',extras:'extras'};var ok=!!map[t.dataset.t];$('reimpBtn').style.display=ok?'':'none';$('reimpT').textContent='Import '+(map[t.dataset.t]||'')+' from D:\\Old_Generator';});
+ $('reimpBtn').onclick=function(){var h=$('reimp').classList.toggle('hide');this.setAttribute('aria-expanded',String(!h))};$('reimpClose').onclick=function(){$('reimp').classList.add('hide')};
+ function tg(b,c){$(b).onclick=function(){$(c).classList.toggle('hide')}}
+ tg('frameBtn','frameCard');tg('varBtn','varCard');tg('biBtn','biCard');
+ document.querySelectorAll('.lst').forEach(function(l){l.addEventListener('click',function(e){var b=e.target.closest('.it');if(!b)return;l.querySelectorAll('.it').forEach(function(x){x.classList.toggle('on',x===b)})})});
+ document.querySelectorAll('.chip[aria-pressed]').forEach(function(c){c.onclick=function(){c.classList.toggle('on');c.setAttribute('aria-pressed',String(c.classList.contains('on')))}});
+ /* shot presets */
+ var D={
+  Camera:[['arri_alexa','ARRI Alexa','9'],['red_komodo','RED Komodo','3'],['sony_venice','Sony Venice','0']],
+  Lens:[['24mm','24 mm wide','4'],['35mm','35 mm','21'],['50mm','50 mm','12'],['85mm','85 mm portrait','2']],
+  'Camera movement':[['push_in','Push in','7','slow move toward the subject'],['pan_left','Pan left','3','camera turns left'],['static','Static','10','locked camera']],
+  'Shot type':[['wide','Wide','6'],['medium','Medium','18'],['close_up','Close-up','11']],
+  Lighting:[['golden_hour','Golden hour','5'],['lantern','Lantern light','8'],['overcast','Overcast','0']]};
+ function render(k){var mv=k==='Camera movement';$('addCol').classList.toggle('hide',!mv);
+  $('pBody').innerHTML=D[k].map(function(r){return '<tr><td class="mono">'+r[0]+'</td><td>'+r[1]+'</td>'+(mv?'<td>'+r[3]+'</td>':'')+'<td>'+(r[2]==='0'?'<span class="t-small">not used</span>':r[2]+' shots')+'</td></tr>'}).join('')}
+ render('Camera');
+ $('pTabs').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;this.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b)});render(b.textContent)});
+})();
+</script>
+<script>/*BEFORE-COPY*/(function(){var W=["New niche"];var sec=0,done=[];function run(){var n=0;sec=0;document.querySelectorAll("#content button, #content a.btn").forEach(function(b){if(!b.offsetParent)return;var t=(b.textContent||"").trim();W.forEach(function(w){var ex=w.charAt(0)==="=";var first=w.indexOf("FIRST:")===0;var second=w.indexOf("SECOND:")===0;var x=first?w.slice(6):(second?w.slice(7):(ex?w.slice(1):w));if(ex?t!==x:t.indexOf(x)!==0)return;if(first||second){sec++;if(sec!==(first?1:2))return}if(!b.classList.contains("primary"))b.classList.add("primary");n++})});var d=document.getElementById("beforeTag");if(!d){d=document.createElement("div");d.id="beforeTag";d.style.cssText="position:fixed;left:276px;bottom:12px;z-index:99;background:#c2410c;color:#fff;padding:6px 12px;border-radius:8px;font-size:12px;font-weight:600";document.body.appendChild(d)}d.textContent="BEFORE the fix: "+n+" extra filled button(s) restored"}run();[200,600,1200,2500].forEach(function(ms){setTimeout(run,ms)});document.addEventListener("click",function(){setTimeout(run,60)})})();</script></body></html>

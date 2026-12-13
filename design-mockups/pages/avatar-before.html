@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><title>Avatar</title>
+<link rel="stylesheet" href="../kit.css">
+<style>
+.av{display:grid;grid-template-columns:290px minmax(0,1fr);gap:16px;align-items:start}.avm{min-width:0}.avm .ph.w{max-height:62vh;width:100%}.sg{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start}@media(min-width:1100px){.sg{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}.stack.sg>*+*{margin-top:0}
+
+.stack>*+*{margin-top:12px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:0 12px}
+.ph{aspect-ratio:1/1;border-radius:10px;background:linear-gradient(135deg,#f59e6c,#7c6cf0 60%,#2f2e72)}.ph.w{aspect-ratio:16/9}.ph.b{background:linear-gradient(135deg,#6ccfa5,#2c7a7b 60%,#173f4a)}.ph.c{background:linear-gradient(135deg,#f7d774,#c2410c 60%,#4a1d12)}
+.alist{list-style:none;margin:0;padding:0}.alist li{display:flex;gap:10px;align-items:center;padding:6px;border:2px solid transparent;border-radius:10px;cursor:pointer}.alist li:hover{background:var(--sunken)}.alist li.sel{border-color:var(--acc);background:var(--acc-soft)}.alist .ph{width:44px;flex:none}
+.sub{background:var(--surface2);border:1px solid var(--line);border-radius:var(--r2);padding:12px}
+.sub>.t-over{display:block;margin-bottom:8px}
+.chk{display:flex;gap:8px;align-items:center;font-size:13px;margin:4px 0;cursor:pointer}
+.drop{border:1px dashed var(--line2);border-radius:var(--r1);padding:10px;display:flex;gap:10px;align-items:center;font-size:13px}
+.pv{background:var(--sunken);border:1px dashed var(--line2);border-radius:var(--r1);padding:8px 10px;font-size:12px;color:var(--fg2)}
+.g3{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+</style></head>
+<body class="page">
+<div id="app"></div>
+<template id="page">
+<!-- Template: E (generator: library + options left/middle, result right). Standard and Pro only (hidden in Simple). -->
+<div class="row" style="margin-bottom:12px"><div><div class="t-over">Create · Images &amp; design</div><div class="t-page">AI Avatar Studio</div><div class="t-muted">Generate lectures, podcasts, and animated scenes.</div></div>
+ <span style="margin-left:auto" class="row"><span class="badge info">Not shown in Simple mode</span></span></div>
+
+<div class="actionbar"><div><b id="abT">Pick an avatar to start</b><div class="t-small" id="abS">Select a saved avatar on the left, or create one.</div></div><span class="sp"></span><button class="btn primary lg" id="gen" disabled title="Pick an avatar first">Generate</button></div>
+
+<div class="av">
+<!-- ============ LIBRARY ============ -->
+<aside class="stack">
+ <div class="card"><div class="card-h"><b class="t-section">Avatar Library</b></div>
+  <div class="field"><input type="text" placeholder="Avatar name"></div>
+  <div class="drop" style="margin-bottom:8px"><div class="ph" style="width:56px"></div><div class="tx"><b>mira-portrait.png</b><div class="t-small">Avatar preview</div></div></div>
+  <div class="row"><button class="btn sm">Upload reference image</button><button class="btn sm">Create Avatar</button></div>
+  <div class="t-small" style="margin-top:4px">Create Avatar needs a name and a picture; the upload accepts any image.</div>
+  <h3 class="t-section" style="margin:14px 0 8px">Saved Avatars</h3>
+  <ul class="alist" id="avList"><li data-n="Mira"><div class="ph"></div><div style="flex:1"><b>Mira</b><div class="t-small">fox girl · portrait</div></div><button class="btn sm quiet danger" title="Delete">Delete</button></li>
+   <li data-n="Pip"><div class="ph b"></div><div style="flex:1"><b>Pip</b><div class="t-small">otter boy · portrait</div></div><button class="btn sm quiet danger">Delete</button></li>
+   <li data-n="Fen"><div class="ph c"></div><div style="flex:1"><b>Fen</b><div class="t-small">heron · portrait</div></div><button class="btn sm quiet danger">Delete</button></li></ul>
+  <div class="empty" style="padding:12px;margin-top:8px">No avatars yet. Add one above. <span class="t-small">(empty state)</span></div></div>
+</aside>
+
+<!-- ============ PREVIEW FIRST, STUDIO BELOW (requested) ============ -->
+<div class="avm stack">
+ <div class="card"><div class="card-h"><b class="t-section">Result</b></div>
+  <div class="ph w" style="display:grid;place-items:center;color:var(--fg3);font-size:12px">Clip appears here</div>
+  <div class="pv" style="margin-top:8px" id="stat">Status: idle. Reads "Generating..." while it runs.</div>
+  <div class="t-small" style="margin-top:6px">There is no cost line on this page.</div></div>
+<div class="stack sg">
+ <div class="card"><div class="card-h"><b class="t-section">Studio</b><span class="sp t-small">Options change with the model you pick.</span></div>
+  <div class="g2"><div class="field"><label class="t-label">Avatar</label><select aria-label="Avatar" id="avSel"><option value="">— pick an avatar —</option><option>Mira</option><option>Pip</option><option>Fen</option></select></div>
+   <div class="field"><label class="t-label">Model</label><select aria-label="Model" id="mdl">
+    <option value="omni">OmniHuman (avatar + audio)</option><option value="aurora">Creatify Aurora (avatar + audio)</option><option value="wanrep">Wan Animate Replace (video + avatar)</option><option value="wanani">Wan 2.2 Animate (image to video)</option><option value="k26">Kling 2.6 (text or image)</option><option value="kmot">Kling Motion Control</option><option value="ep">My avatar server (your endpoint)</option></select></div></div>
+  <div class="callout info" style="font-size:12px"><span id="cap">Ready: provider key found. Needs an audio file or voiceover text.</span><span class="t-small" style="margin-left:auto">capability status</span></div></div>
+
+ <div class="card" data-for="omni aurora ep"><div class="card-h"><b class="t-section">Voice and audio</b><span class="sp t-small">The avatar speaks this audio.</span></div>
+  <div class="drop"><label class="btn sm" style="cursor:pointer">Upload audio (mp3/wav)</label><span class="t-small">narration-mira-01.wav · 0:08</span></div>
+  <div style="margin:6px 0"><audio controls style="width:100%;height:32px" aria-label="Audio preview"></audio><span class="t-small">(player shows after an upload)</span></div>
+  <details class="acc" open><summary>Or write it: Voiceover Text <span class="meta">uses ElevenLabs</span></summary><div class="in">
+   <textarea rows="3" placeholder="Type voiceover text to auto-generate audio..."></textarea>
+   <div class="row" style="margin-top:6px"><button class="btn sm cost">Generate Voiceover</button><span class="t-small">Reads "Generating Voice..." while it runs. Disabled when the text is empty. Uses ElevenLabs voice.</span></div>
+   <div class="g3" style="margin-top:8px"><div class="field"><label class="t-label">Voice</label><select><option>Aria</option><option>Bill</option><option>Loading voices...</option></select><span class="t-small">Or an error: "Failed to load voices."</span></div>
+    <div class="field"><label class="t-label">Voice Model</label><select><option>Multilingual v2</option><option>Turbo v2.5</option><option>Monolingual v1</option><option>My TTS server (your endpoint)</option></select></div>
+    <div class="field"><label class="t-label">Output Format</label><select><option>MP3 44.1 kHz 128 kbps</option><option>MP3 22.05 kHz 32 kbps</option><option>PCM 24 kHz</option></select></div></div></div></details></div>
+
+ <div class="card" data-for="wanrep kmot"><div class="card-h"><b class="t-section" id="vidT">Video</b></div>
+  <div class="drop"><label class="btn sm" style="cursor:pointer" id="vidBtn">Upload source video</label><span class="t-small">pond-walk-source.mp4 · 0:05</span></div></div>
+
+ <div class="card"><div class="card-h"><b class="t-section">Scene</b></div>
+  <div class="field"><label class="t-label">Prompt</label><textarea rows="3" id="prm" placeholder="Describe the scene, movement, or style...">Mira stands at the pond market stall, speaking calmly to camera, lantern light behind her.</textarea><span class="t-small" id="prmNote">Aurora shows: "Optional: add direction for the avatar performance..."</span></div>
+  <div class="g2">
+   <div class="field" data-for="omni aurora ep"><label class="t-label">Resolution</label><select><option>720p</option><option>480p</option></select></div>
+   <div class="field" data-for="omni aurora ep wanrep wanani"><label class="t-label">Negative Prompt</label><input type="text" placeholder="blurry, extra fingers"></div></div>
+
+  <div class="sub" data-for="wanrep wanani" style="margin-top:10px"><span class="t-over">Wan options</span>
+   <div class="drop" style="margin-bottom:8px" data-for="wanani"><label class="btn sm" style="cursor:pointer">Optional start image</label><span class="t-small">Uses the avatar picture if empty.</span></div>
+   <div class="g3"><div class="field"><label class="t-label">Resolution</label><select><option>720p</option><option>480p</option></select></div><div class="field"><label class="t-label">FPS</label><input type="number" value="24"></div><div class="field"><label class="t-label">Reference Frames</label><select><option>1</option><option>5</option></select></div></div>
+   <div class="g3"><label class="chk"><input type="checkbox" checked> Merge audio</label><label class="chk"><input type="checkbox"> Go fast</label><div class="field"><label class="t-label">Frames</label><input type="number" value="81"></div></div>
+   <label class="chk"><input type="checkbox"> Interpolate output</label></div>
+
+  <div class="sub" data-for="k26" style="margin-top:10px"><span class="t-over">Kling 2.6</span><div class="g2"><div class="field"><label class="t-label">Aspect Ratio</label><select><option>16:9</option><option>9:16</option><option>1:1</option></select></div><div class="field"><label class="t-label">Duration</label><select><option>5s</option><option>10s</option></select></div></div><label class="chk"><input type="checkbox"> Generate audio</label></div>
+
+  <div class="sub" data-for="kmot" style="margin-top:10px"><span class="t-over">Kling Motion Control</span><div class="g2"><div class="field"><label class="t-label">Mode</label><select aria-label="Mode"><option>Standard</option><option>Pro</option></select></div><div class="field"><label class="t-label">Orientation</label><select aria-label="Orientation"><option>Image</option><option>Video</option></select></div></div><label class="chk"><input type="checkbox" checked> Keep original sound</label><div class="drop" style="margin-top:6px"><label class="btn sm" style="cursor:pointer">Upload motion video</label><span class="t-small">Required for motion control.</span></div></div>
+ </div>
+</div>
+</div>
+</div>
+
+<details class="acc" style="margin-top:20px"><summary>Coverage notes</summary><div class="in t-muted">
+<p><b>Layout: preview first, settings below (requested).</b> The Result preview is now a wide 16:9 card at the top of the main column and the Studio cards (model, voice and audio, video upload, scene and the rest) sit below it in two columns (one column under about 1100 px). The Avatar Library stays on the left.</p>
+<p><b>Covers:</b> inventory 03 section AVATAR (library card, studio card, mode-dependent blocks, footer Generate), plus button and checkbox labels read from AvatarWorkspace.tsx.</p>
+<p><b>Where things went:</b> Avatar Library is the left column. The studio is a middle column of cards: model and avatar at the top, Voice and audio (audio models only), Video upload (Wan Replace and Kling Motion only), Scene (prompt, resolution, negative prompt) and a model block (Wan, Kling 2.6, Kling Motion). Change "Model" to see them switch. Generate moved into the sticky action bar (the real button sits at the foot of the card); it is disabled until an avatar is picked. A Result card on the right holds the status line.</p>
+<p><b>Mode differences:</b> the page exists in Standard and Pro only.</p>
+<p><b>Not exact:</b> the inventory has no result preview, so the Result card is a placeholder for what the app does with the finished clip. Voice list, format list and sample file names are examples. Frames value 81 and the Aurora/OmniHuman field split (which models show Resolution and Negative Prompt) are approximate.</p>
+</div></details>
+</template>
+<script>window.PAGE={slug:'avatar',title:'Avatar',crumb:'Create'}</script>
+<script src="../shell.js"></script>
+<script>
+(function(){
+ var caps={omni:'Ready: needs an audio file or voiceover text.',aurora:'Ready: needs an audio file or voiceover text.',wanrep:'Ready: needs a source video and an avatar.',wanani:'Ready: image to video from the avatar picture.',k26:'Ready: text or image.',kmot:'Ready: needs a motion video.',ep:'Your endpoint: check its settings.'};
+ var sel=document.getElementById('mdl'),av=document.getElementById('avSel');
+ function apply(){
+  var m=sel.value;
+  document.querySelectorAll('[data-for]').forEach(function(el){el.style.display=el.getAttribute('data-for').split(' ').indexOf(m)>=0?'':'none'});
+  document.getElementById('cap').textContent=caps[m];
+  document.getElementById('vidBtn').textContent=m==='wanrep'?'Upload source video':'Upload motion video';
+  document.getElementById('vidT').textContent=m==='wanrep'?'Source video':'Motion video';
+  document.getElementById('prmNote').style.display=m==='aurora'?'':'none';
+  var ok=!!av.value,gb=document.getElementById('gen');gb.disabled=!ok;
+  document.getElementById('abT').textContent=ok?'Ready: '+av.value+' with '+sel.options[sel.selectedIndex].text:'Pick an avatar to start';
+  document.getElementById('abS').textContent=ok?'Press Generate when the options look right.':'Select a saved avatar on the left, or create one.';
+  gb.title=ok?'':'Pick an avatar first';
+ }
+ sel.addEventListener('change',apply);av.addEventListener('change',function(){document.querySelectorAll('#avList li').forEach(function(l){l.classList.toggle('sel',l.getAttribute('data-n')===av.value)});apply()});
+ document.getElementById('avList').addEventListener('click',function(e){var li=e.target.closest('li');if(!li||e.target.closest('button'))return;av.value=li.getAttribute('data-n');document.querySelectorAll('#avList li').forEach(function(l){l.classList.toggle('sel',l===li)});apply()});
+ document.getElementById('gen').addEventListener('click',function(){var b=this;if(b.disabled)return;b.textContent='Generating...';b.disabled=true;document.getElementById('stat').textContent='Status: Generating...';setTimeout(function(){b.textContent='Generate';b.disabled=false;document.getElementById('stat').textContent='Status: done. Clip added to Media.'},1500)});
+ apply();
+})();
+</script>
+<script>/*BEFORE-COPY*/(function(){var W=["Create Avatar"];var sec=0,done=[];function run(){var n=0;sec=0;document.querySelectorAll("#content button, #content a.btn").forEach(function(b){if(!b.offsetParent)return;var t=(b.textContent||"").trim();W.forEach(function(w){var ex=w.charAt(0)==="=";var first=w.indexOf("FIRST:")===0;var second=w.indexOf("SECOND:")===0;var x=first?w.slice(6):(second?w.slice(7):(ex?w.slice(1):w));if(ex?t!==x:t.indexOf(x)!==0)return;if(first||second){sec++;if(sec!==(first?1:2))return}if(!b.classList.contains("primary"))b.classList.add("primary");n++})});var d=document.getElementById("beforeTag");if(!d){d=document.createElement("div");d.id="beforeTag";d.style.cssText="position:fixed;left:276px;bottom:12px;z-index:99;background:#c2410c;color:#fff;padding:6px 12px;border-radius:8px;font-size:12px;font-weight:600";document.body.appendChild(d)}d.textContent="BEFORE the fix: "+n+" extra filled button(s) restored"}run();[200,600,1200,2500].forEach(function(ms){setTimeout(run,ms)});document.addEventListener("click",function(){setTimeout(run,60)})})();</script></body></html>

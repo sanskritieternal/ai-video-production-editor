@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><title>Director</title>
+<link rel="stylesheet" href="../kit.css">
+<style>
+.ag{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.as{border:1px solid var(--line);border-radius:var(--r1);padding:6px;background:var(--surface2)}
+.as .l{font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--fg3);display:flex;justify-content:space-between;align-items:center}
+.as .l a{font-size:11px;text-transform:none;letter-spacing:0;cursor:pointer}
+.as .im{height:72px;margin-top:4px;border-radius:6px;background:linear-gradient(135deg,#7c6cf0,#3b3a8f);cursor:pointer;position:relative}
+.as .im.sk{background:repeating-linear-gradient(45deg,var(--sunken),var(--sunken) 6px,var(--line) 6px,var(--line) 7px)}
+.as .im.vd{background:linear-gradient(135deg,#2f6f6a,#1c2f55)}
+.as .im.vd::after{content:"▶";position:absolute;inset:0;display:grid;place-items:center;color:#fff}
+.as .tg{font-size:10px;color:var(--ok);margin-top:3px}
+.shot{border:1px solid var(--line);border-radius:var(--r2);padding:12px;margin-bottom:12px;background:var(--surface)}
+.pillt{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:99px;border:1px solid var(--line2);cursor:pointer;font-size:13px;background:var(--surface);color:var(--fg2)}
+.pillt.on{background:var(--acc-soft);border-color:var(--acc);color:var(--acc);font-weight:600}
+.pillt.v.on{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}.pillt.s.on{background:var(--warn-soft);border-color:var(--warn);color:var(--warn)}
+.scorebox{width:80px!important}
+.frm{display:grid;grid-template-columns:130px 1fr 130px 1fr auto;gap:8px;align-items:end}
+.cv{background:repeating-conic-gradient(var(--sunken) 0 25%,var(--surface2) 0 50%) 0 0/24px 24px;border:1px solid var(--line);border-radius:var(--r1);min-height:300px;display:grid;place-items:center;color:var(--fg3);position:relative}
+.sw2{display:flex;gap:8px}.sw2 i{width:24px;height:24px;border-radius:50%;border:2px solid var(--line2);cursor:pointer;display:block}.sw2 i.on{border-color:var(--fg);box-shadow:0 0 0 2px var(--surface) inset}
+.mono{font-family:ui-monospace,Consolas,monospace}
+.hide{display:none}
+@media (max-width:1100px){.frm{grid-template-columns:1fr 1fr}}
+</style></head>
+<body class="page">
+<div id="app"></div>
+<template id="page">
+<!-- Template: B (list) with tabbed sections. Review group "Director" (approve and annotate work). Director profile only, Standard and Pro. -->
+<div class="row" style="margin-bottom:12px"><div><div class="t-over">Director Page</div><div class="t-page">The Jar That Lied</div><div class="t-muted">Approve and annotate work. Reviewing does not use credits.</div></div>
+ <span style="margin-left:auto" class="row"><span class="badge neutral">Visible to the Director profile only · Standard and Pro</span><span class="t-muted">Signed in as Dana (Director)</span></span></div>
+
+<div class="actionbar">
+ <div><b>Assets</b><div class="t-small">Filters the thumbnails in Concept and Storyboard review, and the video player in Video review.</div></div>
+ <span class="pillt on" data-pt>Images</span><span class="pillt v on" data-pt>Videos</span><span class="pillt s on" data-pt>Sketches</span>
+ <span class="sp"></span><span class="t-small">Scores and notes save as you type</span></div>
+
+<div data-tabs>
+<div class="tabs"><div class="tab on" data-tab="c">Concept Review</div><div class="tab" data-tab="ch">Character Change Requests <span class="badge warn">2</span></div><div class="tab" data-tab="sb">Storyboard Review <span class="badge neutral">20</span></div><div class="tab" data-tab="vr">Video Review <span class="badge neutral">12</span></div><div class="tab" data-tab="nm">Artist Naming Convention</div></div>
+<div style="height:14px"></div>
+
+<!-- 1 -->
+<div data-pane="c">
+ <div class="card"><div class="card-h"><div><b class="t-section">Concept Review</b><div class="t-small">Score the core concept and give improvement notes.</div></div><span class="sp row"><label class="t-label">Score (1 to 10)</label><input type="number" class="scorebox" min="1" max="10" value="7"></span></div>
+  <div class="grid2"><div class="card flat"><b>Summary</b><p class="t-muted" style="margin:6px 0">A fox girl finds a jar that lies about what it holds, and learns who at the pond market to trust.</p><div class="t-small">Style: Storybook watercolor · Audience: Children 5 to 9</div><div class="t-small">With no logline it reads "No logline yet."</div></div>
+   <textarea rows="5" placeholder="Concept improvements, changes, or guidance."></textarea></div>
+  <div class="ag" style="margin-top:12px" data-kinds="img"><div class="as" data-k="img"><div class="l">Poster</div><div class="im" onclick="prev('Poster')"></div></div><div class="as" data-k="img"><div class="l">Reference · Mira</div><div class="im" onclick="prev('Reference · Mira')"></div></div><div class="as" data-k="img"><div class="l">Reference · Pip</div><div class="im" onclick="prev('Reference · Pip')"></div></div></div></div>
+</div>
+
+<!-- 2 -->
+<div data-pane="ch" style="display:none">
+ <div class="card"><div class="card-h"><div><b class="t-section">Character Change Requests</b><div class="t-small">Mark characters for redo/replace/remove and auto-flag all shots containing them. The same form handles environments, products and brands.</div></div></div>
+  <div class="frm"><div class="field" style="margin:0"><label class="t-label">Type</label><select><option>character</option><option>environment</option><option>product</option><option>brand</option></select></div>
+   <div class="field" style="margin:0"><label class="t-label">Target name</label><input type="text" list="tg" placeholder="Target name" value="Fen"><datalist id="tg"><option>Mira</option><option>Pip</option><option>Fen</option><option>Nico</option><option>Boru</option></datalist></div>
+   <div class="field" style="margin:0"><label class="t-label">Action</label><select><option>redo</option><option>replace</option><option>remove</option></select></div>
+   <div class="field" style="margin:0"><label class="t-label">Reason / direction</label><input type="text" placeholder="Reason / direction" value="Heron looks too tall next to Pip"></div>
+   <button class="btn primary" title="Does nothing while Target name is empty; clears the fields after adding">Add</button></div>
+  <div class="t-small" style="margin:6px 0 12px">Suggestions in the name box come from the bible, references and shots (characters), locations (environments) and props (products).</div>
+  <div class="act"><div class="tx"><b>character · Fen · redo · Heron looks too tall next to Pip</b><span>Affects shots: 7, 8, 14</span></div><button class="btn sm danger">Remove</button></div>
+  <div class="act"><div class="tx"><b>environment · Pond market · replace · Use the night version</b><span>Affects shots: 1, 2</span></div><button class="btn sm danger">Remove</button></div>
+  <div class="t-small">Empty list: nothing is shown under the form.</div></div>
+</div>
+
+<!-- 3 -->
+<div data-pane="sb" style="display:none">
+ <div class="row" style="margin-bottom:8px"><div><b class="t-section">Storyboard Review</b><div class="t-small">Rate each shot and leave targeted improvements.</div></div><span class="sp t-muted">20 shots</span></div>
+ <div class="shot"><div class="row"><b>Shot 7</b><span class="badge warn">Locked by Sam</span><span class="chip" style="cursor:default">redo Fen</span><span style="color:var(--bad);font-size:12px">Missing: Start Frame, Motion Ref</span><span style="margin-left:auto" class="row"><label class="t-label">Score</label><input type="number" class="scorebox" value="7" min="1" max="10"></span></div>
+  <div class="t-muted" style="margin:6px 0">Fen stands on the pier as Mira walks up with the jar. Wide, slow push-in.</div>
+  <textarea rows="3" placeholder="Shot improvements or change requests."></textarea>
+  <div class="ag" style="margin-top:10px">
+   <div class="as" data-k="img"><div class="l">Image <a onclick="ann('Shot 7 · Image')">Annotate</a></div><div class="im" onclick="prev('Shot 7 · Image')"></div></div>
+   <div class="as" data-k="sk"><div class="l">Sketch <a onclick="ann('Shot 7 · Sketch')">Annotate</a></div><div class="im sk" onclick="prev('Shot 7 · Sketch')"></div></div>
+   <div class="as" data-k="img"><div class="l">Start Frame <a onclick="ann('Shot 7 · Start Frame')">Annotate</a></div><div class="im" onclick="prev('Shot 7 · Start Frame')"></div><div class="tg">Markup attached</div></div>
+   <div class="as" data-k="img"><div class="l">End Frame <a onclick="ann('Shot 7 · End Frame')">Annotate</a></div><div class="im" onclick="prev('Shot 7 · End Frame')"></div></div>
+   <div class="as" data-k="vd"><div class="l">Video</div><div class="im vd" onclick="prev('Shot 7 · Video')"></div></div>
+   <div class="as" data-k="vd"><div class="l">Motion Ref</div><div class="im vd" onclick="prev('Motion Ref')"></div></div>
+   <div class="as" data-k="img"><div class="l">OpenPose Src</div><div class="im" onclick="prev('OpenPose Src')"></div></div>
+   <div class="as" data-k="img"><div class="l">OpenPose Ref</div><div class="im" onclick="prev('OpenPose Ref')"></div></div>
+   <div class="as" data-k="img"><div class="l">Markup · Fen too tall</div><div class="im" onclick="prev('Markup · Fen too tall')"></div></div></div></div>
+ <div class="shot"><div class="row"><b>Shot 8</b><span class="chip" style="cursor:default">redo Fen</span><span style="margin-left:auto" class="row"><label class="t-label">Score</label><input type="number" class="scorebox" value="7" min="1" max="10"></span></div><div class="t-muted" style="margin:6px 0">Close on Fen's beak as he speaks.</div><textarea rows="3" placeholder="Shot improvements or change requests."></textarea>
+  <div class="ag" style="margin-top:10px"><div class="as" data-k="img"><div class="l">Image <a onclick="ann('Shot 8 · Image')">Annotate</a></div><div class="im" onclick="prev('Shot 8 · Image')"></div></div></div></div>
+ <div class="empty">Empty state: No storyboard shots yet.</div>
+</div>
+
+<!-- 4 -->
+<div data-pane="vr" style="display:none">
+ <div class="row" style="margin-bottom:8px"><div><b class="t-section">Video Review</b><div class="t-small">Rate each video output and list improvements.</div></div><span class="sp t-muted">12 videos</span></div>
+ <div class="card"><div class="row"><div><b>Shot 7 · take 2</b><div class="t-small">Veo 3.1 · 8 s</div></div><span style="margin-left:auto" class="row"><label class="t-label">Score</label><input type="number" class="scorebox" value="8" min="1" max="10"></span></div>
+  <textarea rows="2" style="margin:8px 0" placeholder="Video improvements or change requests."></textarea>
+  <div class="as" data-k="vd" style="max-width:360px"><div class="im vd" style="height:170px">&nbsp;</div><div class="t-small" style="margin-top:4px">Inline player with controls. Shown only when the Videos filter is on and the clip has a file.</div></div></div>
+ <div class="empty" style="margin-top:10px">Empty state: No videos available yet.</div>
+</div>
+
+<!-- 5 -->
+<div data-pane="nm" style="display:none">
+ <div class="card"><div class="card-h"><b class="t-section">Artist Naming Convention</b></div>
+  <div class="t-muted" style="margin-bottom:8px">Tokens you can use:</div><div class="row" style="gap:6px;margin-bottom:10px"><span class="chip mono">{project}</span><span class="chip mono">{type}</span><span class="chip mono">{name}</span><span class="chip mono">{scene}</span><span class="chip mono">{shot}</span><span class="chip mono">{user}</span><span class="chip mono">{date:YYYYMMDD}</span><span class="chip mono">{version}</span></div>
+  <div class="row"><input type="text" class="mono" style="flex:1" value="{project}_{type}_{date:YYYYMMDD}_v{version}" placeholder="{project}_{type}_{date:YYYYMMDD}_v{version}"><button class="btn">Save template</button></div>
+  <div class="t-small" style="margin-top:8px">Preview: <span class="mono">TheJarThatLied_storyboard_20261212_v3</span></div></div>
+</div>
+</div>
+
+<!-- Preview modal -->
+<div id="pv" class="modal-bg hide" style="position:fixed;inset:0;z-index:60;border-radius:0" onclick="if(event.target===this)this.classList.add('hide')"><div class="modal" style="width:620px"><div class="row"><b id="pvt" class="t-section">Asset</b><button class="btn sm" style="margin-left:auto" onclick="document.getElementById('pv').classList.add('hide')">Close</button></div><div class="thumb" style="margin-top:10px"><div class="im" style="height:300px"></div></div><div class="t-small">Pictures are shown whole (contain); videos play automatically. Clicking outside closes.</div></div></div>
+
+<!-- Annotation modal -->
+<div id="an" class="modal-bg hide" style="position:fixed;inset:0;z-index:70;border-radius:0;padding:16px"><div style="display:grid;grid-template-columns:minmax(0,1fr) 288px;gap:12px;width:100%;height:100%;background:var(--surface);border-radius:var(--r2);padding:12px">
+ <div class="cv"><span>Shot picture with your markup drawn on top</span><span style="position:absolute;left:30%;top:30%;width:160px;height:90px;border:3px solid #f87171;border-radius:6px"></span></div>
+ <div><div class="row"><span class="t-over">Director Markup</span><button class="btn sm" style="margin-left:auto" onclick="document.getElementById('an').classList.add('hide')">Close</button></div><div class="t-section" id="ant" style="margin:6px 0 12px">Shot 7 · Image</div>
+  <div class="t-label">Tools</div><div class="seg" style="display:grid;grid-template-columns:1fr 1fr;margin-bottom:10px" id="tools"><button class="on">Freehand</button><button>Box</button><button>Circle</button><button>Arrow</button><button>Text</button></div>
+  <div class="t-label">Color</div><div class="sw2" style="margin:4px 0 10px" id="cols"><i class="on" style="background:#f87171"></i><i style="background:#fbbf24"></i><i style="background:#22c55e"></i><i style="background:#38bdf8"></i><i style="background:#fff"></i></div>
+  <div class="field"><label class="t-label">Stroke (2 to 14)</label><input type="range" min="2" max="14" value="4"></div>
+  <div id="txtopt" class="hide"><div class="field"><input type="text" placeholder="Annotation text"></div><div class="field"><label class="t-label">Text Size (12 to 48)</label><input type="range" min="12" max="48" value="24"></div></div>
+  <div class="row" style="margin-top:8px"><button class="btn">Reset Markup</button><button class="btn primary">Save Markup</button></div>
+  <div class="t-small" style="margin-top:8px">Markups are saved as assets for the artist and attached to this shot.</div></div></div></div>
+
+<details class="acc" style="margin-top:20px"><summary>Coverage notes</summary><div class="in t-muted">
+<p><b>Inventory covered:</b> 04 "REVIEW (nav Director)" and the Review group table. Not the pipeline Director step.</p>
+<ul><li>Header, asset filter pills (working: they hide Image, Sketch and Video assets), and all five sections are present, turned into tabs so the long single column is not a wall. Each keeps its heading, subtitle, scores (1 to 10, default 7), placeholders, empty states and counts.</li>
+<li>Per-shot card: lock badge, change-request chips, "Missing:" line, score, notes, asset grid with all 8 asset kinds and Markup items, Annotate links on image, sketch, start and end frame only, "Markup attached" tag. Shown fully for Shot 7; Shot 8 shows the short form.</li>
+<li>Preview modal and the full-screen Annotation modal (tools Freehand, Box, Circle, Arrow, Text, 5 colours, stroke, text options, Reset Markup, Save Markup) are clickable from the thumbnails and Annotate links.</li>
+<li>One filled button per view: Add (Character tab), Save Markup (in the dialog). Other tabs have none.</li>
+<li><b>Simple / Standard:</b> hidden in Simple; Standard and Pro identical; visible to the Director profile only (artists see Requests instead).</li>
+<li>Artist-only banner "Director requests" lives on every other page, see requests.html. Nothing left unplaced.</li></ul></div></details>
+</template>
+<script>window.PAGE={slug:'review-director',title:'Director',crumb:'Review'}</script>
+<script src="../shell.js"></script>
+<script>
+function prev(t){document.getElementById('pvt').textContent=t;document.getElementById('pv').classList.remove('hide')}
+function ann(t){document.getElementById('ant').textContent=t;document.getElementById('an').classList.remove('hide')}
+document.getElementById('an').classList.add('hide');
+document.querySelectorAll('[data-pt]').forEach(function(p){p.addEventListener('click',function(){p.classList.toggle('on');filt()})});
+function filt(){var on={img:0,sk:0,vd:0},ps=document.querySelectorAll('[data-pt]');on.img=ps[0].classList.contains('on');on.vd=ps[1].classList.contains('on');on.sk=ps[2].classList.contains('on');document.querySelectorAll('[data-k]').forEach(function(a){a.style.display=on[a.dataset.k]?'':'none'})}
+document.querySelectorAll('#tools button').forEach(function(b){b.addEventListener('click',function(){document.querySelectorAll('#tools button').forEach(function(x){x.classList.remove('on')});b.classList.add('on');document.getElementById('txtopt').classList.toggle('hide',b.textContent!=='Text')})});
+document.querySelectorAll('#cols i').forEach(function(i){i.addEventListener('click',function(){document.querySelectorAll('#cols i').forEach(function(x){x.classList.remove('on')});i.classList.add('on')})});
+</script>
+</body></html>

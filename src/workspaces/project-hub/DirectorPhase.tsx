@@ -242,6 +242,8 @@ import {
 } from '../../components/icons';
 import { parsePdfScript, extractPdfPageImages } from '../../services/pdfParsingService';
 import { parseScriptDocument } from '../../services/documentParsingService';
+import { ActionBar, EmptyState } from '../../components/calm/CalmParts';
+import './pipelineB.css';
 import { getBase64FromUrl, fileToBase64, getVideoDuration } from '../../utils/helpers';
 import { mergeShotsIntoScenes, shotsReplacedByMerge, splitScriptIntoScenes as splitScriptIntoSceneBlocks } from '../../utils/directorScenes';
 import { preserveShotProductionData, validateDirectorTreatment } from '../../utils/directorPlanValidation';
@@ -507,24 +509,12 @@ const DirectorPhase: React.FC<DirectorPhaseProps> = ({
 }) => (
 <div className="h-full flex flex-col gap-6">
                                 {!canRunDirector ? (
-                                    <div className="flex-1 flex flex-col items-center justify-center text-fg-subtle border-2 border-dashed border-line rounded-xl bg-panel/30">
-                                        <ClapperboardIcon className="w-12 h-12 mb-3 opacity-50" />
-                                        <p>AI Director Mode is disabled for this integration.</p>
-                                    </div>
+                                    <EmptyState title="AI Director Mode is disabled" text="AI Director Mode is disabled for this integration." />
                                 ) : (
                                     <>
-                                        <div className="phase-bar flex justify-between items-end">
-                                            <div>
-                                                <h2 className="text-2xl font-bold text-fg flex items-center gap-2">
-                                                    <ClapperboardIcon className="w-8 h-8 text-accent" /> AI Director Mode
-                                                </h2>
-                                                <p className="text-fg-muted text-sm mt-1">
-                                                    Turn your script into a shot list with cinematic direction.
-                                                </p>
-                                            </div>
-                                            <div className="flex gap-2 items-center">
+<ActionBar title="AI Director Mode" hint="Turn your script into a shot list with cinematic direction.">
                                                 {isDirecting && PIPELINE_TEXT_PROVIDERS.find((provider) => provider.id === getResolvedPipelineTextSelection().selection.providerId)?.cancellation && (
-                                                    <button type="button" className="bg-danger-fill/60 hover:bg-red-900 border border-red-700 text-danger font-bold py-2 px-4 rounded-lg" onClick={() => { void cancelActivePipelineTextRequests(); }}>
+                                                    <button type="button" className="app-button app-danger" onClick={() => { void cancelActivePipelineTextRequests(); }}>
                                                         Cancel text request
                                                     </button>
                                                 )}
@@ -532,12 +522,12 @@ const DirectorPhase: React.FC<DirectorPhaseProps> = ({
                                                 <button
                                                     type="button"
                                                     onClick={() => directorPlanInputRef.current?.click()}
-                                                    className="bg-card hover:bg-raised border border-line text-fg font-bold py-2 px-4 rounded-lg shadow-lg text-sm"
+                                                    className="app-button app-secondary"
                                                     title="Import and validate a JSON shot plan without calling a model"
                                                 >
                                                     Import plan
                                                 </button>
-                                                <div className="bg-card border border-line rounded-lg px-2 py-1">
+                                                <div className="pp-field">
                                                     <select
                                                         value={directorPersona}
                                                         onChange={(e) => {
@@ -545,7 +535,7 @@ const DirectorPhase: React.FC<DirectorPhaseProps> = ({
                                                             setDirectorPersona(next);
                                                             updateBible({ directorPersona: next });
                                                         }}
-                                                        className="bg-card text-fg text-xs font-semibold focus:outline-none"
+                                                        className="app-input" aria-label="Director persona"
                                                     >
                                                         {directorPersonas.map((persona) => (
                                                             <option key={persona.id} value={persona.id}>{persona.label}</option>
@@ -556,7 +546,7 @@ const DirectorPhase: React.FC<DirectorPhaseProps> = ({
                                                     type="button"
                                                     onClick={() => setIsDirectorVoiceOpen(true)}
                                                     disabled={!apiKeyReady}
-                                                    className="bg-card hover:bg-raised disabled:bg-panel disabled:text-fg-subtle disabled:cursor-not-allowed border border-line text-fg font-bold py-2 px-4 rounded-lg shadow-lg flex items-center gap-2"
+                                                    className="app-button app-secondary"
                                                 >
                                                     <AudioIcon className="w-4 h-4" />
                                                     Talk to Director
@@ -565,7 +555,7 @@ const DirectorPhase: React.FC<DirectorPhaseProps> = ({
                                                     <button
                                                         onClick={() => { void handleRunDirector(); }}
                                                         disabled={isDirecting}
-                                                        className="bg-action hover:brightness-110 text-white font-bold py-2 px-6 rounded-lg shadow-lg flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                                                        className="app-button app-primary"
                                                     >
                                                         {isDirecting ? (
                                                             <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent"></div>
@@ -582,20 +572,19 @@ const DirectorPhase: React.FC<DirectorPhaseProps> = ({
                                                     <>
                                                         <button
                                                             onClick={handleSaveCurrentDirectorSnapshot}
-                                                            className="bg-raised hover:bg-raised-2 text-fg font-bold py-2 px-4 rounded-lg shadow-lg text-sm"
+                                                            className="app-button app-secondary"
                                                         >
                                                             Save
                                                         </button>
                                                         <button
                                                             onClick={handleApplyDirectorToStoryboard}
-                                                            className="bg-success-fill hover:brightness-110 text-white font-bold py-2 px-6 rounded-lg shadow-lg flex items-center gap-2"
+                                                            className="app-button app-primary"
                                                         >
                                                             <GridIcon className="w-5 h-5" /> {directorSceneScope.isScoped ? `Apply to ${directorSceneScope.summary}` : 'Apply to Storyboard'}
                                                         </button>
                                                     </>
                                                 )}
-                                            </div>
-                                        </div>
+</ActionBar>
 
                                         {directorSceneSelectionEnabled && (
                                             <div className="bg-panel/60 border border-line rounded-xl p-4 space-y-3">

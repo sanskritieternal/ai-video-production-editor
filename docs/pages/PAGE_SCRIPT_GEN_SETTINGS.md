@@ -21,6 +21,7 @@ These settings apply to the Script Generator. You choose the AI route, handle ba
 6. Press "Export everything" to keep a backup file.
 
 ## Good to know
+- The title is in the bar at the top; the cards below are unchanged.
 - "Test the model" sends one small request, which may cost credits on a paid model.
 - With the MCP agent route, the Wizard's AI steps wait for your connected agent.
 - Folder import, folder check and run-as-folder export need the desktop app.
