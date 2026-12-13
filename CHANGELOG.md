@@ -4,6 +4,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [3.2.256] - 2026-12-13
+
 ### Added
 
 - Look: a new **Calm single sidebar** style, now the **default look** (owner, 2026-12-13); Vivid and Classic stay selectable on the Design system page. It has one sidebar for the whole app with a Pinned group, folding groups, a shrink-to-icons button and a find box (**Ctrl K**; not on the Timeline page, where Ctrl K splits a clip). The Project work page gets a step panel with nine steps (Script, World, Concept, Storyboard, Filming, Review, Marketing, Publishing, Export), and many pages get the same action bar, setup chips and empty states. Requests has a status filter; Microdrama has a beat bar and a phone preview; Bulk queue run controls moved into its top bar (plan 96, APP-781). Checked and not checked: unit-tested and typechecked; not yet seen in the desktop app with a real project.
@@ -22,6 +24,10 @@ Checked and not checked: unit-tested only (the cleaning, the request, the limits
 - Filming: a shot that needs a start frame and has none, or whose frame cannot be read, now shows a message and sends nothing, also in a batch. Before, a batch skipped it with "The provider gave no reason", and an unreadable frame could go out as a clip made from words alone.
 
 Checked and not checked: unit-tested only. No clip was filmed with the change; the live check (plan 52, steps 3 and 5) needs VEO Studio credits and the owner.
+
+Tag `v3.2.256`. This is the first build that carries the guide sync: the release build runs `npm run docs:sync:build` (APP-735). A first build, 3.2.255, was made and kept local because its Guide sidebar arrow was garbled (APP-782); it was never published.
+
+Checked and not checked: the guide sync was seen working in the packaged app (Reference group with 40 entries, Timeline, area pages, no Run button) and its tests pass. The other entries above carry their own notes.
 
 ## [3.2.254] - 2026-12-12
 
