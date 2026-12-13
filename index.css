@@ -8848,3 +8848,30 @@ body[data-theme="light"] .sg { background: rgb(var(--app-bg-rgb) / 0.7); }
 .cmdk__group { flex: 0 0 auto; font-size: var(--fs-2xs); letter-spacing: 0.05em; text-transform: uppercase; color: var(--app-muted); }
 .cmdk__empty { padding: 1rem; text-align: center; color: var(--app-muted); }
 .cmdk__foot { display: flex; gap: 1rem; padding: 0.4rem 0.9rem; border-top: 1px solid var(--app-border); font-size: var(--fs-2xs); color: var(--app-muted); }
+/* ===== Plan 96 stage 4: Project work step panel (pw-). Nine steps, folds to a strip of numbers below 1280 px or by hand. Colours come from the existing tokens. ===== */
+.pw-inner { grid-template-columns: 17rem minmax(0, 1fr); }
+.pw-inner--folded { grid-template-columns: 3.75rem minmax(0, 1fr); }
+.project-hub__nav.pw-panel { max-height: calc(100vh - 2.5rem); overflow-y: auto; overscroll-behavior: contain; }
+.pw-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.pw-head__label { color: var(--app-muted); font-size: 0.68rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.pw-fold-btn { display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border: 1px solid var(--shell-hairline); border-radius: 0.45rem; background: transparent; color: var(--app-muted); font-size: 0.85rem; line-height: 1; cursor: pointer; }
+.pw-fold-btn:hover { background: var(--shell-hover); color: var(--app-text); }
+.pw-fold { border: 1px solid var(--shell-hairline); border-radius: 0.65rem; padding: 0.45rem 0.6rem; }
+.pw-fold > summary { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; cursor: pointer; color: var(--app-text); font-size: 0.78rem; font-weight: 600; }
+.pw-fold__meta { color: var(--app-muted); font-size: 0.7rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pw-fold__body { display: grid; gap: 0.6rem; margin-top: 0.6rem; }
+.pw-steps { gap: 0.1rem; }
+/* The strip: a column of numbers. Used when folded by hand and by itself below 1280 px (the hub stays two columns down to the narrowest window). */
+.pw-inner--folded > .project-hub__nav.pw-panel { padding: 0.5rem 0.35rem; }
+.pw-inner--folded .pw-x, .pw-inner--folded .pw-head__label, .pw-inner--folded .pw-step .project-hub__phase-text, .pw-inner--folded .pw-step .project-hub__phase-dot, .pw-inner--folded .pw-step:not(.pw-step--chat) .project-hub__phase-icon, .pw-inner--folded .pw-step--chat .project-hub__phase-step { display: none; }
+.pw-inner--folded .pw-head { justify-content: center; }
+.pw-inner--folded .pw-step { grid-template-columns: auto; justify-content: center; padding: 0.35rem 0; }
+@media (max-width: 1279px) {
+    .pw-inner, .pw-inner--folded { grid-template-columns: 3.75rem minmax(0, 1fr); }
+    .pw-inner > *:not(.project-hub__nav) { grid-column: 2; }
+    .project-hub__nav.pw-panel { grid-column: 1; grid-row: 1 / span 60; position: sticky; padding: 0.5rem 0.35rem; }
+    .pw-x, .pw-head__label, .pw-step .project-hub__phase-text, .pw-step .project-hub__phase-dot, .pw-step:not(.pw-step--chat) .project-hub__phase-icon, .pw-step--chat .project-hub__phase-step { display: none; }
+    .pw-head { justify-content: center; }
+    .pw-fold-btn { display: none; }
+    .pw-step { grid-template-columns: auto; justify-content: center; padding: 0.35rem 0; }
+}
