@@ -66,6 +66,8 @@ export const PARAM_SCHEMA: Record<CompNodeType, ParamControl[]> = {
     { key: 'invert', label: 'Invert', kind: 'bool' },
   ],
   output: [],
+  // nk nodes render their knobs from the op registry (nk/registry.ts).
+  nk: [],
 };
 
 export const clampNumber = (value: number, min: number, max: number) => (Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : min);

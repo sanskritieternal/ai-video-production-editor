@@ -23,7 +23,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 30 |
-| Owner list (O-, L-) | 97 |
+| Owner list (O-, L-) | 98 |
 | Plans in future-improvements/ | 8 of 79 |
 | Completed or closed tracker rows | 629 (listed at the end) |
 
@@ -43,7 +43,7 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-580 | App | Suggestion | Convert to SVG: turn a picture into an SVG through the fal.ai key (Recraft by default, Unlimited-SVG as the detailed choice) | Pending | Stages 1 and most of 2 built on branch claude/app580-convert-to-svg (unreleased, unit-tested only, no key and no real call): sanitizer, service, dialog on Make… |
 | APP-711 | App | Suggestion | Upstream model and provider additions: GPT Image 2.6 via fal, Seedream 5.5, BytePlus ModelArk, Soul 2, ElevenLabs v4, MAGI-2 | Pending | Option A done 2026-12-10 (3.2.247): GPT Image 2.6 and Seedream 5.5 on the Images page and Project work, Soul models on the Images page; Auto unchanged. Checked… |
 | APP-712 | App | Suggestion | Upstream Edit pipeline: ProRes proxies, render cache, playback resolution, dropped-frame meter, clip enable (D), speed ramps | Pending | Small items done 2026-12-10 (3.2.247): 1.85:1 and 2.39:1, typed ratio, P for full screen, proxies for library and path imports with transparency, waveforms for… |
-| APP-713 | App | Suggestion | Upstream Fusion/Nuke 3D compositing, ACES 1.3, float nodes (needed before OpenEXR, APP-702) | Pending | Option A done 2026-12-10 (3.2.247): ACES Transform effect and the export fix (APP-721). Colours checked in a dev server. Left: float nodes, 3D and depth, OpenE… |
+| APP-713 | App | Suggestion | Upstream Fusion/Nuke 3D compositing, ACES 1.3, float nodes (needed before OpenEXR, APP-702) | Pending | Option A done 2026-12-10 (3.2.247): ACES Transform effect and the export fix (APP-721). Colours checked in a dev server. Float nodes built 2026-12-13 on branch… |
 | APP-714 | App | Suggestion | Upstream MCP additions: photo painting and selection tools, speed ramp, playback, 3D building and animation, Fusion tools | Pending | Option B done 2026-12-10 (3.2.247): 7 Photo tools and cut_speed_ramp. Photo tools run in a dev server and checked by reading the picture's pixels; speed ramp o… |
 | APP-715 | App | Suggestion | Upstream Photo editor core: selection brush, 14 masked inpaint models, SAM 3, Copilot, Shot-Matcher, clone stamp, kept documents | Pending | Done 2026-12-10 (3.2.247): selection brush and Shot-Matcher, checked in a dev server. Magic wand, clone stamp and kept documents were already here. Left: more… |
 | APP-716 | App | Suggestion | Upstream Photo generative fill: non-destructive with layer masks, reference images, fixes | Pending | Done 2026-12-10 (3.2.247): layer masks, non-destructive fill, the result goes to the document it started in. Mask and brush checked in a dev server; no fill wa… |
@@ -167,6 +167,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-222 | Open | Plan 96 (new look and one sidebar): the ten decisions are answered; look through the updated mockups and send notes | The ten decisions were answered on 2026-12-13 (listed in plan 96 under "Decisions"). Still yours: (1) the mockups were… |
 | O-223 | Open | Plan 96 (new look and one sidebar): look at stages 1 to 9 in the desktop app, then decide on stage 10 | Built by agents on 2026-12-13. Seen live in the browser pane (light, 1600 and 1024, no project folder): sidebar, Ctrl K… |
 | O-225 | Open | Photo selection tools and fill plumbing (APP-715, APP-716): look at Select > Tonal Range and Modify > Border / Smooth in the desktop app; send keys if you want the other fill models and SAM 3 connect… | 1) Merge branch worktree-agent-acdaacb5dee37e113 when you want it (not pushed, no PR). 2) Open a photo, try Select > To… |
+| O-226 | Open | APP-713 float nodes: merge the branch, look at the Nuke view, and decide on 3D/depth | 1) Merge worktree-agent-a0d10148e76191fa6 (not pushed, no PR). 2) In the desktop app open Composite, Nuke view, press T… |
 
 ## 3. Plans in future-improvements/
 

@@ -43,6 +43,7 @@ import NodeGraph, { type GraphNodeLook, type NodeGraphHandle } from './NodeGraph
 import ParamEditor from './ParamEditor';
 import TimeBar from './TimeBar';
 import { isTypingTarget } from './keys';
+import { getNkOp, nkCategoryColor, nkUsedPorts } from '../fusion-shared/nk/registry';
 
 const PORT_COLOR = { bg: '#e2a43b', fg: '#57b65f', mask: '#4f86e3', input: '#e2a43b' } as const;
 
@@ -58,6 +59,7 @@ const CLASS_COLOR: Record<CompNodeClass, string> = {
   blur: '#8a5a45',
   dot: '#555',
   fx: '#806c3a',
+  nk: '#666',
 };
 
 const TOOL_ICON: Record<string, LucideIcon> = {
@@ -84,12 +86,21 @@ const fusionLook = (node: CompNode): GraphNodeLook => {
     inputs.push({ port: 'bg', x: -1, y: H / 2, dir: 'left', color: PORT_COLOR.bg, label: 'Background' });
     inputs.push({ port: 'fg', x: W / 2, y: -1, dir: 'top', color: PORT_COLOR.fg, label: 'Foreground' });
     inputs.push({ port: 'mask', x: W / 2, y: H + 1, dir: 'bottom', color: PORT_COLOR.mask, label: 'Effect mask' });
+  } else if (node.type === 'nk') {
+    // Float node: main pipe left, A (second image) on top, mask at the bottom, like Fusion's Merge/Matte inputs.
+    const op = getNkOp(node.params.op);
+    for (const port of nkUsedPorts(op)) {
+      const label = port === 'mask' ? 'Effect mask' : op?.inputLabels?.[port as 'input' | 'a'] ?? (port === 'input' ? 'Input' : 'A');
+      if (port === 'input') inputs.push({ port, x: -1, y: H / 2, dir: 'left', color: PORT_COLOR.bg, label });
+      else if (port === 'a') inputs.push({ port, x: W / 2, y: -1, dir: 'top', color: PORT_COLOR.fg, label });
+      else inputs.push({ port, x: W / 2, y: H + 1, dir: 'bottom', color: PORT_COLOR.mask, label });
+    }
   } else if (!isSourceType(node.type)) inputs.push({ port: 'input', x: -1, y: H / 2, dir: 'left', color: PORT_COLOR.input, label: 'Input' });
   return {
     w: W,
     h: H,
     label: node.name,
-    color: CLASS_COLOR[cls],
+    color: node.type === 'nk' ? nkCategoryColor(getNkOp(node.params.op)?.cat) : CLASS_COLOR[cls],
     shape: 'rect',
     inputs,
     output: node.type === 'output' ? null : { x: W + 1, y: H / 2 },
