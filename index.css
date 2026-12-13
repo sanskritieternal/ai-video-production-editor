@@ -8875,3 +8875,13 @@ body[data-theme="light"] .sg { background: rgb(var(--app-bg-rgb) / 0.7); }
     .pw-fold-btn { display: none; }
     .pw-step { grid-template-columns: auto; justify-content: center; padding: 0.35rem 0; }
 }
+/* ==== plan 96 stage 5, agent A: pipeline page parts. fl- Filming, cp- Concept. START ==== */
+.fl-body { gap: 0.9rem; }
+.fl-pane { display: flex; flex-direction: column; gap: 0.75rem; }
+.fl-pane[hidden] { display: none; }
+.fl-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); gap: 1rem; align-items: start; }
+.fl-col { display: flex; flex-direction: column; gap: 0.6rem; min-width: 0; }
+.fl-h { margin: 0; font-size: var(--fs-2xs); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--app-muted); }
+.fl-checkbuttons { display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; padding-top: 0.5rem; border-top: 1px solid var(--app-border-subtle); }
+.cp-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+/* ==== plan 96 stage 5, agent A END ==== */

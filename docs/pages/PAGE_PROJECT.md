@@ -11,6 +11,7 @@ This is where you build one film or series. The step panel on the left follows t
 - Open "AI Chat" to talk about this project.
 - Follow the "Next step" box and the "Setup checklist".
 - Open "Team & sync" for sharing, or "Switch project" to go to the Projects page.
+- In the Filming step, the top bar has the film buttons (the one filled button starts filming) and **Next: Review**. Under it, a row of chips shows your setup: model, seconds, resolution, frame mode, voice, characters on screen, context memory and the director. Click a chip to open **Setup and tools**, which has four tabs. **Model & frames** holds the video model, seconds, resolution, voice source, characters on screen, frame mode, model options and continuity settings. **Voice & dialogue** holds the narrator and the dialogue by scene. **Sound & music** holds the sound policy, music and the cue tools. **Checks** holds **Open Review grid** (the grid of every shot), the frame and sound checks, **Run Continuity Review**, **Review all takes** and **Re-Film Drift Queue**. The Director chip opens the Director page. The shot grid and the shot panel below are unchanged.
 
 ## Steps
 1. On the Script step, type or paste your script in the "Editor" tab. You can also use the "Import" menu, for example "Script file" or "Script package folder".
