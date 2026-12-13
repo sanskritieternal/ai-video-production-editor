@@ -8315,6 +8315,7 @@ body[data-theme="light"] :is(
 
 .brand-kit { display: grid; grid-template-columns: minmax(15rem, 19rem) minmax(0, 1fr); gap: 1rem; height: 100%; padding: 1rem; color: var(--app-text); overflow: hidden; }
 .brand-kit--empty { display: grid; place-content: center; justify-items: center; gap: 0.5rem; text-align: center; color: var(--app-muted); }
+.brand-kit h1,
 .brand-kit h2 { margin: 0; font-size: 1.1rem; font-weight: 700; }
 .brand-kit h3 { margin: 0; font-size: 0.95rem; font-weight: 700; }
 .brand-kit__hint { margin: 0; font-size: var(--fs-xs); line-height: 1.5; color: var(--app-muted); }
