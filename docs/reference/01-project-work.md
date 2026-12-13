@@ -47,6 +47,7 @@
 - `src/workspaces/project-hub/phases.ts`
 - `src/workspaces/project-hub/referenceOptions.ts`
 - `src/workspaces/project-hub/referencePrompts.ts`
+- `src/workspaces/project-hub/setupReveal.ts`
 - `src/workspaces/project-hub/shotPresetAliases.ts`
 - `src/workspaces/project-hub/stepPanel.ts`
 - `src/workspaces/project-hub/types.ts`
