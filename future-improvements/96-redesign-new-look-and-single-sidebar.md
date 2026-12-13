@@ -1,6 +1,6 @@
 # Plan 96: a calmer look and one sidebar, page by page
 
-Status: stages 1 to 10 merged and released as 3.2.257 (calm is the default); a second pass (page bodies for Storyboard, Review, Director, Scene Wall, Script, Concept, Sound, Import, Moodboard, Script Generator; headings; audit fixes) built 2026-12-13 on branch claude/plan96b-k. What was left on purpose is owner row L-31. Tracker: APP-781. Owner: O-223, O-226.
+Status: stages 1 to 10 merged and released as 3.2.257 (calm is the default); a second pass (page bodies for Storyboard, Review, Director, Scene Wall, Script, Concept, Sound, Import, Moodboard, Script Generator; headings; audit fixes) built 2026-12-13 on branch claude/plan96b-k. What was left on purpose is owner row L-31. Tracker: APP-781. Owner: O-223, O-230.
 Mockups (the design to build from): `design-mockups/` (untracked on 2026-12-13): `00-design-kit.html`, `kit.css`, `shell.js`, `pages/index.html` (54 pages), `PAGE_SPEC.md`, `inventory/` (what the real pages hold), `qa/AUDIT.md` (completeness check).
 
 ## Goal

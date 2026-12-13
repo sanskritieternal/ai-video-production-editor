@@ -23,7 +23,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 38 |
-| Owner list (O-, L-) | 104 |
+| Owner list (O-, L-) | 103 |
 | Plans in future-improvements/ | 8 of 79 |
 | Completed or closed tracker rows | 638 (listed at the end) |
 
@@ -174,7 +174,6 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-221 | Open | APP-718 3D builder: look at the new set-design tools in the desktop app, then decide on the animation editor UI | 1) Merge claude/app718-3d-builder when you want it (not pushed, no PR). 2) In the desktop app, connect an agent and try… |
 | O-222 | Open | Plan 96 (new look and one sidebar): the ten decisions are answered; look through the updated mockups and send notes | The ten decisions were answered on 2026-12-13 (listed in plan 96 under "Decisions"). Still yours: (1) the mockups were… |
 | O-223 | Open | Plan 96 (new look and one sidebar): look at stages 1 to 9 in the desktop app, then decide on stage 10 | Built by agents on 2026-12-13. Seen live in the browser pane (light, 1600 and 1024, no project folder): sidebar, Ctrl K… |
-| O-226 | Open | Release 3.2.257 (calm default look) is packaged: push, QA copy, look it over | Unpacked build `release-3.2.257/win-unpacked` in `F:/ai-video-production-editor-build-257` (branch `release/3.2.257`, r… |
 | O-225 | Open | Photo selection tools and fill plumbing (APP-715, APP-716): look at Select > Tonal Range and Modify > Border / Smooth in the desktop app; send keys if you want the other fill models and SAM 3 connect… | 1) Merge branch worktree-agent-acdaacb5dee37e113 when you want it (not pushed, no PR). 2) Open a photo, try Select > To… |
 | O-226 | Open | APP-713 float nodes: merge the branch, look at the Nuke view, and decide on 3D/depth | 1) Merge worktree-agent-a0d10148e76191fa6 (not pushed, no PR). 2) In the desktop app open Composite, Nuke view, press T… |
 | L-30 | Later | Engineering review of 2026-12-13 (v3.2.254): which of its findings to take first, and the transcript-quality item | The review (review.pdf, 14 findings, 5 high) is now tracker rows APP-794 to APP-809. Its own ids APP-781 to 797 clashed… |
