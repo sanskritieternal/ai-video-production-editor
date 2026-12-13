@@ -24,9 +24,11 @@ Nothing is posted from this page. You upload each item yourself, or post it from
 ## What the states mean
 - **Not ready**: a video, a caption, a time or a valid length is missing.
 - **Ready to export**: everything needed for the package is there.
-- **Exported**: the package folder has been written.
-- **Uploaded**: you marked it uploaded by hand.
+- **Exported**: the package folder has been written from the video and text that are chosen now.
+- **Uploaded**: you marked it uploaded by hand, for the video and text that are chosen now.
 - **Overdue**: its time has passed and it is not marked uploaded.
+
+If the video or the text was changed after an export or an upload mark, the item goes back to Ready to export and says "Changed since the last export" (or "Changed since it was uploaded"). An item whose last export failed says "Last export failed".
 
 ## Good to know
 - Distribution needs the desktop app, because it reads your project files.
