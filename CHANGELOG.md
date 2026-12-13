@@ -4,6 +4,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [3.2.257] - 2026-12-13
+
 ### Added
 
 - Look: a new **Calm single sidebar** style, now the **default look** (owner, 2026-12-13); Vivid and Classic stay selectable on the Design system page. It has one sidebar for the whole app with a Pinned group, folding groups, a shrink-to-icons button and a find box (**Ctrl K**; not on the Timeline page, where Ctrl K splits a clip). The Project work page gets a step panel with nine steps (Script, World, Concept, Storyboard, Filming, Review, Marketing, Publishing, Export), and many pages get the same action bar, setup chips and empty states. Requests has a status filter; Microdrama has a beat bar and a phone preview; Bulk queue run controls moved into its top bar (plan 96, APP-781). Checked and not checked: unit-tested and typechecked; not yet seen in the desktop app with a real project.
