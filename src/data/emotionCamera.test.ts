@@ -78,3 +78,14 @@ test('an unknown word, a part of a word, empty and missing values give null', ()
   assert.equal(cameraHintForEmotion(null), null);
   assert.equal(cameraHintForEmotion(undefined), null);
 });
+
+test("a feeling that is denied gives no camera advice (audit B-007)", () => {
+  assert.equal(emotionCameraFor("she is not afraid"), null);
+  assert.equal(emotionCameraFor("He was never scared of the dark."), null);
+  assert.equal(emotionCameraFor("there is no fear here"), null);
+  assert.equal(emotionCameraFor("she isn't afraid"), null);
+  // The denied word does not hide a feeling that is not denied.
+  assert.equal(emotionCameraFor("not afraid, but full of hope")!.id, "hope");
+  assert.equal(emotionCameraFor("afraid, not sad")!.id, "fear");
+  assert.equal(emotionCameraFor("terrified of the sea")!.id, "fear");
+});
