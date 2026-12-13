@@ -119,6 +119,8 @@ import { generateImageWithDrawThings } from '../services/drawThingsService';
 import { getPreferredImageModel } from '../services/localSetupService';
 import { getDefaultImageModel, subscribeAiProviderDefaults } from '../services/aiProviderDefaults';
 import { defineModelCatalog, describeModelStatus, findModelCapability, isModelTaskSupported } from '../services/modelCapabilityRegistry';
+import { ModelEvidenceDetails } from '../components/ModelEvidenceDetails';
+import { recordModelEvidence } from '../services/modelEvidence';
 
 import logoGemini from '../assets/logos/logo_gemini_1772276093848.png';
 import logoNanabanana from '../assets/logos/logo_nanabanana_1772276159682.png';
@@ -3174,6 +3176,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
       const modelLabel = modelOptions.find((option) => option.id === modelId)?.label;
       const itemWithMeta = { ...item, generatedBy: modelLabel, prompt: shapedPrompt };
       onAddGeneratedMedia(itemWithMeta);
+      { const evidenceRecord = findModelCapability(modelId, 'image-workspace'); if (evidenceRecord) recordModelEvidence(evidenceRecord.key, { kind: 'sample-succeeded', provider: evidenceRecord.provider, operation: 'text-to-image', outputType: 'image', costUsd: generationCostEstimate && billingMode === 'byok' ? generationCostEstimate.providerUsd : null, note: 'Your own generation' }); }
       setGenerated((prev) => [itemWithMeta, ...prev].slice(0, 12));
       setGenerationHistory((prev) => [
         {
@@ -3844,6 +3847,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                             referenceCount={contextReferences.length}
                             statusText={(id) => { const capability = findModelCapability(id, 'image-workspace'); return capability ? describeModelStatus(capability) : null; }}
                           />
+                          {findModelCapability(modelId, 'image-workspace') && <ModelEvidenceDetails record={findModelCapability(modelId, 'image-workspace')!} />}
                         </div>
                         </div>
                         <div className="grid gap-4 md:grid-cols-2">

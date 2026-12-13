@@ -18,6 +18,8 @@ import { getDefaultVideoModel, subscribeAiProviderDefaults } from '../services/a
 import { getFalVideoCatalogEntry, pickCatalogAspect } from '../services/falVideoCatalog';
 import { generateCatalogVideo } from '../services/videoCatalogRouter';
 import { defineModelCatalog, describeModelStatus, findModelCapability, isModelTaskSupported } from '../services/modelCapabilityRegistry';
+import { ModelEvidenceDetails } from '../components/ModelEvidenceDetails';
+import { recordModelEvidence } from '../services/modelEvidence';
 import { generateWithCustomVideoAdapter, getCustomVideoAdapterConfig, getCustomVideoDurationConfig } from '../services/customVideoAdapter';
 import { generateVideoWithGrok } from '../services/xaiService';
 import {
@@ -1765,6 +1767,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
       if (generationOperationRef.current !== operationId) return;
       const itemWithMeta = { ...item, generatedBy: modelOption?.label };
       onAddGeneratedMedia(itemWithMeta);
+      { const evidenceRecord = findModelCapability(modelId, 'video-workspace'); if (evidenceRecord) recordModelEvidence(evidenceRecord.key, { kind: 'sample-succeeded', provider: evidenceRecord.provider, operation: 'video', outputType: 'video', costUsd: generationCostEstimate && billingMode === 'byok' ? generationCostEstimate.providerUsd : null, note: 'Your own generation' }); }
       setGenerated((prev) => [itemWithMeta, ...prev].slice(0, 12));
       setStatus('Video generated and added to your project.');
     } catch (error) {
@@ -2068,6 +2071,9 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                     <div className="text-sm font-semibold text-fg">{modelOption?.label || 'Unknown model'}</div>
                     {findModelCapability(modelId, 'video-workspace') && (
                       <div className="model-capability-status mt-1">{describeModelStatus(findModelCapability(modelId, 'video-workspace')!)}</div>
+                    )}
+                    {findModelCapability(modelId, 'video-workspace') && (
+                      <ModelEvidenceDetails record={findModelCapability(modelId, 'video-workspace')!} />
                     )}
                   </div>
                   {generationCostEstimate && (

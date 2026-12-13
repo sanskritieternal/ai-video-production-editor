@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 34 |
-| Owner list (O-, L-) | 106 |
+| Tracker rows (APP, GEN) | 33 |
+| Owner list (O-, L-) | 107 |
 | Plans in future-improvements/ | 8 of 79 |
-| Completed or closed tracker rows | 642 (listed at the end) |
+| Completed or closed tracker rows | 643 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -52,7 +52,6 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-804 | App | Bug | Bold Hindi captions extend outside their background box in a Linux render test (review 12 / HIGH) | Pending | — |
 | APP-805 | App | Issue | ProRes colour metadata is lost on FFmpeg 7.1.5 (review 13 / MEDIUM) | Pending | — |
 | APP-806 | App | Issue | Caption sweep test loses its colour signal (review 14 / MEDIUM) | Pending | — |
-| APP-809 | App | Improvement | Model evidence and cost history in the existing model status controls (review roadmap 03) | Pending | — |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
 | APP-283 | App | Improvement | Image, video and sound makers that are listed but not wired: Recraft, Luma, SkyReels, Decart, Topaz Labs, Bria AI, VEED, HeyGen, Mirelo AI, MAGI | Blocked (key) | Needs a fal or Replicate key and your say-so to spend credits: each endpoint's exact input fields must be read and one test run made before it is wired |
@@ -180,6 +179,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-231 | Open | Run the caption and ProRes tests on Linux with FFmpeg 7.1.5 (APP-804, APP-805, APP-806 did not reproduce on Windows) | On this PC (Windows, Node 24.15, bundled ffmpeg-static 6.1.1) `node --test electron/caption-devanagari-lines.test.js el… |
 | O-240 | Open | Decide what happens to the old root folders and confirm the README wording (APP-800) | Branch claude/batch4a-links-snapshots (not pushed, no PR, no version bump). 1) The root folders components/, services/,… |
 | O-250 | Open | Look at the new Cinematic Warm lighting picture (APP-802) | Branch claude/batch4b-lighting-previews (not pushed, no PR): src/assets/visuals/lighting-cinematic-warm.png is a new AI… |
+| O-251 | Open | Look at the model evidence line (APP-809) and decide on real checks | Branch claude/batch5-model-evidence (not pushed, no PR). In the Images and Video pages open the line under the selected… |
 
 ## 3. Plans in future-improvements/
 
@@ -269,7 +269,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>642 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>643 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -868,6 +868,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-803 | Completed | Review snapshots duplicate large files: layout-playful-review.html and layout-white-scroll-review.html are identical, 43,536,966 bytes each… |
 | APP-807 | Completed | Delivery review: file list, final caption, measured duration, missing facts and changes since last export in the publishing panel (review r… |
 | APP-808 | Completed | Edit and recovery diagnostic: one offline command over a tiny synthetic colour-bar and click-track project (review roadmap 02) |
+| APP-809 | Completed | Model evidence and cost history in the existing model status controls (review roadmap 03) |
 | APP-810 | Completed | The state and handlers of ProjectHubWorkspace.tsx moved out of the main component, 12,904 to 5,691 lines (audit A-007, L-19) |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
