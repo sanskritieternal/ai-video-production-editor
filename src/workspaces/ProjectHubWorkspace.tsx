@@ -282,7 +282,7 @@ import { collectMediaIntoProject, loadProjectFromFolder, selectProjectFolder } f
 import { isReplicateGoogleProvider } from '../services/googleModelProvider';
 import {
     ScriptIcon, MagicWandIcon, PdfIcon, UserCircleIcon, LandscapeIcon,
-    FilmIcon, CameraIcon, ListIcon, GridIcon, EditIcon, PaletteIcon, BrushIcon, ClipboardCheckIcon, SparklesIcon, BrainIcon, ApertureIcon, BoxIcon, PlayIcon, FolderIcon, ChevronLeftIcon, ChevronRightIcon, UploadIcon, TrashIcon, DownloadIcon, ClapperboardIcon, AudioIcon
+    FilmIcon, CameraIcon, ListIcon, GridIcon, EditIcon, PaletteIcon, BrushIcon, ClipboardCheckIcon, SparklesIcon, BrainIcon, ApertureIcon, BoxIcon, PlayIcon, FolderIcon, ChevronLeftIcon, ChevronRightIcon, UploadIcon, TrashIcon, DownloadIcon, ClapperboardIcon, AudioIcon, ExportIcon
 } from '../components/icons';
 // Camera images
 // Lens images
@@ -348,6 +348,7 @@ import type {
     RelightModel,
 } from './project-hub/types';
 import { type ProductionPhase, ALL_PHASES, getPhaseMeta, PHASE_DESCRIPTIONS } from './project-hub/phases';
+import { buildStepPanelSteps, EXPORT_STEP_ID } from './project-hub/stepPanel';
 import {
     type AspectRatioOption,
     ASPECT_RATIO_VALUES,
@@ -606,6 +607,15 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     // The project's AI chat is not a production step: it opens over the current step and closes
     // again as soon as any step is opened, from the list or by an agent.
     const [chatOpen, setChatOpen] = useState(false);
+    // The step panel can be folded to a strip of numbers by hand; below 1280 px it does that by itself (CSS).
+    const [stepPanelFolded, setStepPanelFolded] = useState(() => {
+        try { return window.localStorage.getItem('project_hub_step_panel_folded') === '1'; } catch { return false; }
+    });
+    const toggleStepPanel = () => setStepPanelFolded((folded) => {
+        const next = !folded;
+        try { window.localStorage.setItem('project_hub_step_panel_folded', next ? '1' : '0'); } catch { /* not saved */ }
+        return next;
+    });
     useEffect(() => { setChatOpen(false); }, [activePhase]);
     const lastAppliedRequestedPhaseRef = useRef<ProductionPhase | null>(null);
     const [storyboardFocusShot, setStoryboardFocusShot] = useState<number | null>(null);
@@ -12188,6 +12198,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         marketing: (storyBible.extraAssets?.assets || []).some((asset) => Boolean(asset.imageUrl)),
         publishing: Boolean(storyBible.publishDetails?.titles.length || storyBible.publishDetails?.description?.trim() || storyBible.extraDocuments?.length),
     };
+    const canOpenExportStep = !teamMode && Boolean(onOpenWorkspace);
+    const stepPanelSteps = buildStepPanelSteps({ phases, phaseDone, deliveryState: projectProgress.delivery.state, canOpenExport: canOpenExportStep });
+    const stepTotal = stepPanelSteps.length;
     const projectLabel = (storyBible.title || projectPath?.split(/[\\/]/).pop() || 'Untitled Project').trim();
     const readinessItems: Array<{
         id: string;
@@ -12335,7 +12348,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 )}
 
                 <div key={activePhase} ref={phaseScrollRef} className="h-full overflow-y-auto project-hub__scroll custom-scrollbar">
-                    <div className={`project-hub__inner ${chatOpen && chatPanel ? 'project-hub__inner--chat' : ''}`}>
+                    <div className={`project-hub__inner pw-inner ${stepPanelFolded ? 'pw-inner--folded' : ''} ${chatOpen && chatPanel ? 'project-hub__inner--chat' : ''}`}>
                         {error && (
                             <div className="pk-alert pk-alert--danger mb-4 flex justify-between items-start gap-3" role="alert">
                                 <span className="min-w-0 break-words">{error.length > 400 ? `${error.slice(0, 400)}…` : error}</span>
@@ -12343,13 +12356,21 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                             </div>
                         )}
 
-                        <aside className="project-hub__nav" aria-label="Project navigation">
-                            <div className="project-hub__nav-head">
+                        <aside className="project-hub__nav pw-panel" aria-label="Project navigation">
+                            <div className="pw-head">
+                                <span className="pw-head__label">Project work</span>
+                                <button type="button" className="pw-fold-btn" onClick={toggleStepPanel} aria-pressed={stepPanelFolded} title={stepPanelFolded ? 'Open the step panel' : 'Fold the step panel to numbers'}>{stepPanelFolded ? '»' : '«'}</button>
+                            </div>
+                            <div className="project-hub__nav-head pw-x">
                                 <div className="project-hub-kicker">Project</div>
                                 <h2 className="project-hub__title">{projectLabel}</h2>
                                 {!teamMode && onOpenWorkspace && (
                                     <button type="button" className="project-hub__switch" onClick={() => onOpenWorkspace('PROJECTS')}>Switch project ›</button>
                                 )}
+                            </div>
+                            <details className="pw-fold pw-x">
+                                <summary>Progress &amp; format <span className="pw-fold__meta">{getProductionFormat(storyBible.productionFormat).label}</span></summary>
+                                <div className="pw-fold__body">
                                 <div className="project-hub__progress-grid" aria-label="Project progress">
                                     {([
                                         ['Setup', projectProgress.setup, () => setActivePhase('concept')],
@@ -12363,7 +12384,6 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                         </button>
                                     ))}
                                 </div>
-                            </div>
 
                             <label className="project-hub__format">
                                 <span className="project-hub-kicker">Format</span>
@@ -12402,6 +12422,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                     <span className="project-hub__format-hint">{getCommercialSubject(storyBible.commercialSubject)?.hint || 'Optional: adds a camera guide line for product, fashion, food, sports, car or property films.'}</span>
                                 </label>
                             )}
+                                </div>
+                            </details>
 
                             {chatPanel && !teamMode && (
                                 <button
@@ -12409,7 +12431,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                     onClick={() => setChatOpen((open) => !open)}
                                     data-studio-action="project-chat"
                                     aria-pressed={chatOpen}
-                                    className={`project-hub__phase project-hub__phase--chat ${chatOpen ? 'project-hub__phase--active' : ''}`}
+                                    className={`project-hub__phase project-hub__phase--chat pw-step pw-step--chat ${chatOpen ? 'project-hub__phase--active' : ''}`}
                                     title="Chat with the AI about this project. Optional."
                                 >
                                     <span className="project-hub__phase-step" aria-hidden="true">·</span>
@@ -12421,7 +12443,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                 </button>
                             )}
 
-                            <ol className="project-hub__phases" role="list">
+                            <ol className="project-hub__phases pw-steps" role="list">
                                 {phases.map((phase, index) => {
                                     const isActive = !chatOpen && (activePhase === phase.id || activeToolParent === phase.id);
                                     const isPast = Boolean(phaseDone[phase.id]);
@@ -12432,8 +12454,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                 type="button"
                                                 onClick={() => { setChatOpen(false); setActivePhase(phase.id as ProductionPhase); }}
                                                 data-studio-action={`project-phase:${phase.id}`}
-                                                className={`project-hub__phase ${isActive ? 'project-hub__phase--active' : ''} ${isPast && !isActive ? 'project-hub__phase--done' : ''}`}
-                                                title={PHASE_DESCRIPTIONS[phase.id]}
+                                                className={`project-hub__phase pw-step ${isActive ? 'project-hub__phase--active' : ''} ${isPast && !isActive ? 'project-hub__phase--done' : ''}`}
+                                                title={`${phase.label}: ${PHASE_DESCRIPTIONS[phase.id]}`}
+                                                aria-label={`Step ${index + 1}: ${phase.label}${isPast ? ' (done)' : ''}`}
                                             >
                                                 <span className="project-hub__phase-step">{isPast && !isActive ? '✓' : index + 1}</span>
                                                 <phase.icon className="project-hub__phase-icon" />
@@ -12446,9 +12469,32 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                         </li>
                                     );
                                 })}
+                                {canOpenExportStep && (() => {
+                                    const exportStep = stepPanelSteps.find((step) => step.id === EXPORT_STEP_ID);
+                                    if (!exportStep) return null;
+                                    return (
+                                        <li key={EXPORT_STEP_ID}>
+                                            <button
+                                                type="button"
+                                                onClick={() => { setChatOpen(false); onOpenWorkspace?.('EXPORT'); }}
+                                                data-studio-action="project-phase:export"
+                                                className={`project-hub__phase pw-step ${exportStep.done ? 'project-hub__phase--done' : ''}`}
+                                                title={`Export: ${projectProgress.delivery.label}. Opens the Export page.`}
+                                                aria-label={`Step ${exportStep.number}: Export${exportStep.done ? ' (done)' : ''}`}
+                                            >
+                                                <span className="project-hub__phase-step">{exportStep.done ? '✓' : exportStep.number}</span>
+                                                <ExportIcon className="project-hub__phase-icon" />
+                                                <span className="project-hub__phase-text">
+                                                    <span className="project-hub__phase-label">Export</span>
+                                                    <span className="project-hub__phase-hint">{projectProgress.delivery.label} · opens Export</span>
+                                                </span>
+                                            </button>
+                                        </li>
+                                    );
+                                })()}
                             </ol>
 
-                            <div className={`project-hub__next ${nextReadinessItem ? 'project-hub__next--attention' : 'project-hub__next--ready'}`}>
+                            <div className={`pw-x project-hub__next ${nextReadinessItem ? 'project-hub__next--attention' : 'project-hub__next--ready'}`}>
                                 <div className="project-hub-kicker">{nextReadinessItem ? 'Next step' : 'Ready to produce'}</div>
                                 <div className="project-hub__next-title">{nextReadinessItem ? nextReadinessItem.label : 'Foundation is ready'}</div>
                                 <p className="project-hub__next-text">
@@ -12472,7 +12518,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                 </div>
                             </div>
 
-                            <details className="project-hub__checklist">
+                            <details className="project-hub__checklist pw-x">
                                 <summary>Setup checklist · {readinessItems.filter((item) => item.complete).length}/{readinessItems.length}</summary>
                                 <ul role="list">
                                     {readinessItems.map((item) => (
@@ -12490,7 +12536,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                             </details>
 
                             {(getProductionFormat(storyBible.productionFormat).tips.length > 0 || formatSuggestionLines(getProductionFormat(storyBible.productionFormat)).length > 0) && (
-                                <details className="project-hub__tips">
+                                <details className="project-hub__tips pw-x">
                                     <summary>Tips for {getProductionFormat(storyBible.productionFormat).label}</summary>
                                     <ul>
                                         {[...getProductionFormat(storyBible.productionFormat).tips, ...formatSuggestionLines(getProductionFormat(storyBible.productionFormat))].map((tip) => <li key={tip}>{tip}</li>)}
@@ -12499,7 +12545,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                             )}
 
                             {!teamMode && allowedPhaseIds.includes('team') && (
-                                <div className="project-hub__tools">
+                                <div className="project-hub__tools pw-x">
                                     <button type="button" className={`app-button app-tertiary text-xs ${activePhase === 'team' ? 'is-active' : ''}`} onClick={() => setActivePhase('team')}>Team &amp; sync</button>
                                 </div>
                             )}
@@ -12511,7 +12557,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
 
                         <header className="project-hub__phase-head">
                             <div>
-                                <div className="project-hub-kicker">{isToolPhase && activeToolParent ? `${getPhaseLabel(activeToolParent)} · tool` : `Step ${currentPhaseIndex + 1} of ${phases.length}`}</div>
+                                <div className="project-hub-kicker">{isToolPhase && activeToolParent ? `${getPhaseLabel(activeToolParent)} · tool` : `Step ${currentPhaseIndex + 1} of ${stepTotal}`}</div>
                                 <h3>{activePhaseLabel}</h3>
                                 <p>{PHASE_DESCRIPTIONS[activePhase]}</p>
                             </div>
@@ -12525,6 +12571,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                         )}
                                         {nextPhase && (
                                             <button type="button" className="toolbar-button toolbar-button--text" onClick={() => setActivePhase(nextPhase.id)}>{nextPhase.label} ›</button>
+                                        )}
+                                        {!nextPhase && canOpenExportStep && (
+                                            <button type="button" className="toolbar-button toolbar-button--text" onClick={() => onOpenWorkspace?.('EXPORT')}>Export ›</button>
                                         )}
                                     </>
                                 )}

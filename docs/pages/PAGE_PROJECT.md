@@ -2,11 +2,11 @@
 
 # Project work
 
-This is where you build one film or series. The steps on the left follow the production order. In Simple mode the sidebar calls this page "My Project".
+This is where you build one film or series. The step panel on the left follows the production order. It has nine steps: Script, World, Concept, Storyboard, Filming, Review, Marketing, Publishing and Export. Director and Scene Wall are tools inside Storyboard, so they have no number. Export opens the Export page. A tick on a step means it has produced something; the tick on Export means a final delivery was made. Press the small arrow at the top of the panel to fold it to a strip of numbers. In a narrow window (under 1280 pixels wide) it folds by itself. In Simple mode the sidebar calls this page "My Project".
 
 ## What you can do here
-- Pick a "Format" for the project. Open "Tips for ..." under it: besides the tips it names a colour grade to start from on the Color page and the image and video engines that suit the format. These are only suggestions; nothing is switched for you.
-- Work through Script, World, Concept, Storyboard, Filming, Review, Marketing and Publishing.
+- Open "Progress & format" in the step panel to see Setup, Production and Delivery, and to pick a "Format" for the project. Open "Tips for ..." under it: besides the tips it names a colour grade to start from on the Color page and the image and video engines that suit the format. These are only suggestions; nothing is switched for you.
+- Work through Script, World, Concept, Storyboard, Filming, Review, Marketing and Publishing, then press Export to make the final file.
 - Fill in the Story Bible: title, logline, director persona and style.
 - Open "AI Chat" to talk about this project.
 - Follow the "Next step" box and the "Setup checklist".
