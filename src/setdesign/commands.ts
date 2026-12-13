@@ -58,6 +58,8 @@ export type SetDesignUiState = {
   orientation: 'global' | 'local';
   /** Ctrl-free snapping of moves to the grid step. */
   snap: boolean;
+  /** Playhead of the set animation in seconds (set by animation.seek). */
+  animationTime: number;
 };
 
 export const DEFAULT_UI_STATE: SetDesignUiState = {
@@ -75,6 +77,7 @@ export const DEFAULT_UI_STATE: SetDesignUiState = {
   emulateNumpad: true,
   orientation: 'global',
   snap: false,
+  animationTime: 0,
 };
 
 export type Bounds = { min: SetDesignTransform; max: SetDesignTransform };

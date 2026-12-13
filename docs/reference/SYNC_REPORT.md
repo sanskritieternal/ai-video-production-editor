@@ -4,30 +4,18 @@ What changed in the app source since the previous sync. The time and commit of e
 
 | Change | Count |
 |---|---|
-| New | 17 |
+| New | 1 |
 | Removed | 0 |
-| Changed | 0 |
+| Changed | 1 |
 
 
 ## New
 
-- `type:SetDesignAnimation.durationS`
-- `type:SetDesignAnimation.fps`
-- `type:SetDesignAnimation.loop`
-- `type:SetDesignAnimation.tracks`
-- `type:SetDesignGroup.id`
-- `type:SetDesignGroup.memberIds`
-- `type:SetDesignGroup.name`
-- `type:SetDesignKeyframe.easing`
-- `type:SetDesignKeyframe.id`
-- `type:SetDesignKeyframe.lensMm`
-- `type:SetDesignKeyframe.position`
-- `type:SetDesignKeyframe.power`
-- `type:SetDesignKeyframe.rotation`
-- `type:SetDesignKeyframe.scale`
-- `type:SetDesignKeyframe.time`
-- `type:SetDesignState.animation`
-- `type:SetDesignState.groups`
+- `type:SetDesignGroup.parentId`
+
+## Changed
+
+- `type:SetDesignAsset.material`
 
 ## Counts
 
@@ -39,4 +27,4 @@ What changed in the app source since the previous sync. The time and commit of e
 | Catalog entries | 1353 |
 | Agent tools | 59 |
 | Package files | 6 |
-| Snapshot items | 3118 |
+| Snapshot items | 3119 |

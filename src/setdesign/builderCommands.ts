@@ -11,7 +11,8 @@ import type { SetDesignAsset, SetDesignCameraObject, SetDesignKeyframe, SetDesig
 import type { CommandContext, ParamSpec, SetDesignCommand } from './commands.ts';
 import { fromBlenderLocation, fromBlenderRotation, fromBlenderScale, toBlenderLocation, toBlenderRotation, type RotationKind } from './coords.ts';
 import { KEY_EASINGS, allKeyTimes, applyAnimationAt, getAnimation, moveKeyframe, normalizeAnimation, removeKeyframes, sortKeys, upsertKeyframe, type KeyInput } from './sceneAnimation.ts';
-import { createGroup, dissolveGroup, findGroup, getGroups, groupCentre, groupMembers, groupOf, transformGroup } from './sceneGroups.ts';
+import { createGroup, dissolveGroup, findGroup, getGroups, groupCentre, groupMembers, groupOf, setGroupParent, transformGroup } from './sceneGroups.ts';
+import { MAX_REPEAT, MIN_REPEAT, TEXTURE_PRESETS, isTexturePreset } from './sceneTextures.ts';
 import { findSceneObject, getActiveCamera, uniqueName, type SceneObjectRef } from './sceneModel.ts';
 import { FURNITURE_TYPES, WALL_SIDES, arrayPlacements, buildFurniture, buildRoom, buildStairs, type Opening, type Part, type Shape } from './sceneShapes.ts';
 import { camerasView, findCollisions, relateObjects, type ModelBounds } from './sceneSpatial.ts';
@@ -189,6 +190,7 @@ export const describeAnimation = (scene: SetDesignState) => {
 export const describeGroups = (scene: SetDesignState) => getGroups(scene).map((group) => ({
   id: group.id,
   name: group.name,
+  ...(group.parentId ? { parent: getGroups(scene).find((g) => g.id === group.parentId)?.name } : {}),
   members: groupMembers(scene, group).map((ref) => ref.object.name || ref.object.id),
   centre: blenderVec(groupCentre(scene, group)),
 }));
@@ -230,6 +232,63 @@ export const BUILDER_COMMANDS: SetDesignCommand[] = [
     run: (ctx, args) => {
       const done = dissolveGroup(ctx.scene, String(args.group));
       return { scene: done.scene, result: { ungrouped: done.group.name } };
+    },
+  },
+  {
+    id: 'group.set_parent',
+    label: 'Put group inside a group',
+    menu: ['Object', 'Group'],
+    description: 'Put a group inside another group, so the outliner shows a tree and moving the outer group moves the inner one too. Leave parent out (or pass none) to take the group out again. A group cannot go inside itself or below itself.',
+    params: {
+      group: { type: 'string', description: 'Group id or name.' },
+      parent: { type: 'string', description: 'The outer group id or name; omit or "none" for no parent.' },
+    },
+    required: ['group'],
+    run: (ctx, args) => {
+      const parent = asString(args.parent);
+      const done = setGroupParent(ctx.scene, String(args.group), !parent || parent.toLowerCase() === 'none' ? null : parent);
+      return { scene: done.scene, result: { group: done.group.name, parent: done.group.parentId ? getGroups(done.scene).find((g) => g.id === done.group.parentId)?.name : null } };
+    },
+  },
+  {
+    id: 'material.texture',
+    label: 'Set texture',
+    menu: ['Object', 'Material'],
+    description: `Give meshes a simple pattern over their colour (default: the selection): ${TEXTURE_PRESETS.map((p) => p.id).join(', ')}, or none to remove it. The pattern is drawn from the base colour and an optional second colour, so it needs no picture file. It shows in Material Preview, Rendered and in reference frames (not in Solid or Clay).`,
+    params: {
+      preset: { type: 'string', description: 'Pattern name, or none.', enum: [...TEXTURE_PRESETS.map((p) => p.id), 'none'] },
+      objects: { type: 'array', description: 'Object ids or names (default: the selection).', items: { type: 'string' } },
+      color: { type: 'string', description: 'Base colour #rrggbb (optional; also changes the material colour).' },
+      color2: { type: 'string', description: 'Second pattern colour #rrggbb (default: a darker or lighter shade of the base).' },
+      repeat: { type: 'number', description: `How many times the pattern repeats across the surface, ${MIN_REPEAT} to ${MAX_REPEAT} (default 4).` },
+    },
+    required: ['preset'],
+    run: (ctx, args) => {
+      const preset = asString(args.preset)?.toLowerCase();
+      if (!preset || (preset !== 'none' && !isTexturePreset(preset))) throw new Error(`preset must be ${TEXTURE_PRESETS.map((p) => p.id).join(', ')} or none.`);
+      const given = strings(args.objects);
+      const keys = given.length ? given : ctx.ui.selectedIds;
+      if (!keys.length) throw new Error('Nothing to texture: pass objects or select a mesh.');
+      const ids = keys.map((key) => {
+        const ref = findSceneObject(ctx.scene, key);
+        if (!ref) throw new Error(`No object "${key}" in the set.`);
+        if (ref.kind !== 'asset') throw new Error(`${ref.object.name || key} is a ${ref.kind}; only meshes and models have a surface.`);
+        return ref.object.id;
+      });
+      const color = asString(args.color);
+      const color2 = asString(args.color2);
+      for (const c of [color, color2]) if (c && !/^#[0-9a-fA-F]{6}$/.test(c)) throw new Error('Colours are written #rrggbb, e.g. #8a5a3c.');
+      const repeat = asNumber(args.repeat);
+      if (repeat !== undefined && (repeat < MIN_REPEAT || repeat > MAX_REPEAT)) throw new Error(`repeat must be between ${MIN_REPEAT} and ${MAX_REPEAT}.`);
+      const assets = ctx.scene.assets.map((asset): SetDesignAsset => {
+        if (!ids.includes(asset.id)) return asset;
+        const material = { ...(asset.material || {}) };
+        if (color) material.color = color;
+        if (preset === 'none') delete material.texture;
+        else material.texture = { preset, ...(color2 ? { color2: color2.toLowerCase() } : material.texture?.color2 ? { color2: material.texture.color2 } : {}), repeat: repeat ?? material.texture?.repeat ?? 4 };
+        return { ...asset, material };
+      });
+      return { scene: { ...ctx.scene, assets }, result: { textured: ids.length, preset } };
     },
   },
   {
@@ -468,6 +527,24 @@ export const BUILDER_COMMANDS: SetDesignCommand[] = [
     },
   },
   {
+    id: 'animation.set_easing',
+    label: 'Change easing',
+    menu: ['Animation'],
+    description: 'Change how the values travel from one keyframe to the next one (linear, smooth or step) without changing the key values.',
+    params: { object: OBJECT_PARAM, id: { type: 'string', description: 'Key id (see setdesign_get_animation).' }, easing: { type: 'string', description: 'linear, smooth or step.', enum: [...KEY_EASINGS] } },
+    required: ['id', 'easing'],
+    run: (ctx, args) => {
+      const ref = requireObject(ctx, args.object);
+      const easing = asString(args.easing);
+      if (!easing || !KEY_EASINGS.includes(easing as never)) throw new Error(`easing must be ${KEY_EASINGS.join(', ')}.`);
+      const animation = getAnimation(ctx.scene);
+      const keys = animation.tracks[ref.object.id] || [];
+      if (!keys.some((key) => key.id === String(args.id))) throw new Error(`No keyframe ${String(args.id)} on that object.`);
+      const next = { ...animation, tracks: { ...animation.tracks, [ref.object.id]: keys.map((key) => (key.id === String(args.id) ? { ...key, easing: easing as SetDesignKeyframe['easing'] } : key)) } };
+      return { scene: { ...ctx.scene, animation: next }, result: { object: ref.object.name, id: args.id, easing } };
+    },
+  },
+  {
     id: 'animation.settings',
     label: 'Animation settings',
     menu: ['Animation'],
@@ -505,7 +582,7 @@ export const BUILDER_COMMANDS: SetDesignCommand[] = [
       const animation = getAnimation(ctx.scene);
       const scene = applyAnimationAt(ctx.scene, time);
       const moved = Object.keys(animation.tracks).length;
-      return { scene: scene === ctx.scene ? undefined : scene, undoable: false, result: { time, animatedObjects: moved, durationS: animation.durationS } };
+      return { scene: scene === ctx.scene ? undefined : scene, ui: { animationTime: time }, undoable: false, result: { time, animatedObjects: moved, durationS: animation.durationS } };
     },
   },
   // ---- spatial checks (read only)

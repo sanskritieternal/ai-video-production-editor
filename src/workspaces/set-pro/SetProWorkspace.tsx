@@ -7,7 +7,7 @@
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Camera, ChevronDown, Copy, Footprints, Globe, Image as ImageIcon, Lightbulb, Link, Magnet, MousePointer2, Move, Move3d,
+  Camera, ChevronDown, Clapperboard, Copy, Footprints, Globe, Image as ImageIcon, Lightbulb, Link, Magnet, MousePointer2, Move, Move3d,
   Palette, Plus, Redo2, Rotate3d, Scale3d, Sparkles, SunMedium, Circle, Undo2, Upload, Video,
 } from 'lucide-react';
 import type { MediaItem, RecentProject, ReferenceItem, SetDesignState, ShotPrompt } from '../../types';
@@ -21,8 +21,10 @@ import { describeCamera, LENS_PRESETS_MM, lensForVerticalFov, SENSOR_PRESETS, ve
 import { toBlenderLocation } from '../../setdesign/coords.ts';
 import { resolveKey, STATUS_HINTS } from '../../setdesign/keymap.ts';
 import { findSceneObject, getActiveCamera, LIGHT_TYPES, PRIMITIVES } from '../../setdesign/sceneModel.ts';
+import { hasAnimation } from '../../setdesign/sceneAnimation.ts';
 import Viewport3D, { type ViewportHandle } from './Viewport3D.tsx';
 import Outliner from './Outliner.tsx';
+import Timeline from './Timeline.tsx';
 import PropertiesEditor, { OUTPUT_PRESETS } from './PropertiesEditor.tsx';
 import { NumberField, ObjectIcon, Panel, Popup, Prop, runCommand, useSetDesign, type PopupItem } from './ui.tsx';
 import './setPro.css';
@@ -72,6 +74,7 @@ const SetProWorkspace: React.FC<Props> = ({ mediaItems, references = [], shotPro
   const [statusMode, setStatusMode] = useState<'idle' | 'modal' | 'walk'>('idle');
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [maximized, setMaximized] = useState(false);
+  const [timelineOpen, setTimelineOpen] = useState(() => hasAnimation(scene));
   const [urlInput, setUrlInput] = useState('');
   const [capturePass, setCapturePass] = useState<'beauty' | 'clay' | 'depth'>('beauty');
   const [captureShot, setCaptureShot] = useState<string>('');
@@ -287,6 +290,7 @@ const SetProWorkspace: React.FC<Props> = ({ mediaItems, references = [], shotPro
     { label: 'Walk', shortcut: 'Shift+`', icon: <Footprints size={14} />, onSelect: () => viewportRef.current?.startWalk() },
     { label: 'Export as Blender script…', onSelect: exportBlender, automationId: 'setdesign-export-blender' },
     { kind: 'separator' },
+    { label: timelineOpen ? 'Hide timeline' : 'Timeline (animation)', icon: <Clapperboard size={14} />, onSelect: () => setTimelineOpen(!timelineOpen) },
     { label: ui.sidebar ? 'Hide sidebar' : 'Sidebar', shortcut: 'N', onSelect: () => bus.setUi({ sidebar: !ui.sidebar }) },
     { label: ui.toolbar ? 'Hide toolbar' : 'Toolbar', shortcut: 'T', onSelect: () => bus.setUi({ toolbar: !ui.toolbar }) },
     { label: maximized ? 'Restore area' : 'Maximize viewport', shortcut: 'Ctrl+Space', onSelect: () => setMaximized(!maximized) },
@@ -524,6 +528,7 @@ const SetProWorkspace: React.FC<Props> = ({ mediaItems, references = [], shotPro
                 const r = event.currentTarget.getBoundingClientRect();
                 setMenu({ kind: 'header', header: 'Overlays', x: r.left, y: r.bottom + 2 });
               }}>Overlays <ChevronDown size={11} /></button>
+              <button type="button" className={`sdx-btn${timelineOpen ? ' sdx-btn--on' : ''}`} title="Show or hide the animation timeline" aria-pressed={timelineOpen} onClick={() => setTimelineOpen((value) => !value)} data-automation-id="setdesign-timeline-toggle"><Clapperboard size={14} /> Timeline</button>
               <div className="sdx-seg" title="Shading (Z)" data-automation-id="setdesign-shading">
                 {([['wireframe', <Globe key="w" size={14} />, 'Wireframe'], ['solid', <Circle key="s" size={14} fill="currentColor" />, 'Solid'], ['material', <Palette key="m" size={14} />, 'Material Preview'], ['rendered', <SunMedium key="r" size={14} />, 'Rendered']] as const).map(([mode, icon, label]) => (
                   <button key={mode} type="button" title={label} className={(scene.shading || 'solid') === mode ? 'is-on' : ''} onClick={() => run('view.shading', { mode })} data-automation-id={`setdesign-shading-${mode}`}>{icon}</button>
@@ -559,6 +564,7 @@ const SetProWorkspace: React.FC<Props> = ({ mediaItems, references = [], shotPro
               )}
               {toast && <div className="sdx-vp-toast" data-automation-id="setdesign-toast">{toast}</div>}
             </Viewport3D>
+            {timelineOpen && <Timeline scene={scene} ui={ui} onError={showToast} onClose={() => setTimelineOpen(false)} />}
           </div>
           {!maximized && (
             <div className="sdx-side">

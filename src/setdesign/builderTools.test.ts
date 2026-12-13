@@ -185,3 +185,59 @@ test('deleting a grouped object keeps the rest of the group and drops its animat
   assert.equal(scene().groups![0].memberIds.includes(first.id), false);
   assert.equal(scene().animation!.tracks[first.id], undefined);
 });
+
+test('a texture goes on meshes, is validated, and can be taken off', async () => {
+  const { call, scene } = setup();
+  await call('setdesign_add_primitive', { primitive: 'plane', name: 'Floor', color: '#c0a080' });
+  const floor = scene().assets[0];
+  const done = await call('setdesign_set_texture', { objects: [floor.id], preset: 'planks', color2: '#503820', repeat: 6 });
+  assert.equal(done.textured, 1);
+  assert.deepEqual(scene().assets[0].material!.texture, { preset: 'planks', color2: '#503820', repeat: 6 });
+  assert.equal(scene().assets[0].material!.color, '#c0a080', 'the colour stays');
+  await call('setdesign_set_texture', { objects: [floor.id], preset: 'checker' });
+  assert.deepEqual(scene().assets[0].material!.texture, { preset: 'checker', color2: '#503820', repeat: 6 }, 'earlier settings stay unless given');
+  await assert.rejects(call('setdesign_set_texture', { objects: [floor.id], preset: 'lava' }), /preset must be/);
+  await assert.rejects(call('setdesign_set_texture', { objects: [floor.id], preset: 'dots', color2: 'red' }), /#rrggbb/);
+  await assert.rejects(call('setdesign_set_texture', { objects: [floor.id], preset: 'dots', repeat: 99 }), /repeat must be/);
+  await assert.rejects(call('setdesign_set_texture', { objects: ['camera-main'], preset: 'dots' }), /only meshes/);
+  await call('setdesign_select_objects', { objects: [] });
+  await assert.rejects(call('setdesign_set_texture', { preset: 'dots' }), /Nothing to texture/);
+  await call('setdesign_set_texture', { objects: [floor.id], preset: 'none' });
+  assert.equal(scene().assets[0].material!.texture, undefined);
+  await call('setdesign_history', { action: 'undo' });
+  assert.equal(scene().assets[0].material!.texture!.preset, 'checker');
+});
+
+test('a group goes inside another group and out again, in the group list', async () => {
+  const { call, scene } = setup();
+  await call('setdesign_build_furniture', { type: 'chair', name: 'Chair' });
+  await call('setdesign_build_furniture', { type: 'table', name: 'Table' });
+  const groups = scene().groups!;
+  assert.equal(groups.length, 2);
+  const done = await call('setdesign_set_group_parent', { group: 'Table', parent: 'Chair' });
+  assert.equal(done.parent, 'Chair');
+  assert.equal(scene().groups!.find((g) => g.name === 'Table')!.parentId, groups.find((g) => g.name === 'Chair')!.id);
+  await assert.rejects(call('setdesign_set_group_parent', { group: 'Chair', parent: 'Table' }), /inside itself/);
+  const before = scene().assets.map((a) => a.position.y);
+  await call('setdesign_transform_group', { group: 'Chair', location: [0, 0, 1] });
+  scene().assets.forEach((a, i) => close(a.position.y, before[i] + 1));
+  const listed = await call('setdesign_get_animation');
+  assert.equal(listed.groups.find((g: { name: string }) => g.name === 'Table').parent, 'Chair');
+  await call('setdesign_set_group_parent', { group: 'Table' });
+  assert.equal(scene().groups!.find((g) => g.name === 'Table')!.parentId, undefined);
+});
+
+test('seeking remembers the playhead, and a key can change its easing', async () => {
+  const { call, bus, scene } = setup();
+  await call('setdesign_add_primitive', { primitive: 'box', name: 'Crate' });
+  const crate = scene().assets[0];
+  await call('setdesign_set_keyframes', { object: crate.id, keys: [{ time: 0, location: [0, 0, 0] }, { time: 2, location: [4, 0, 0] }] });
+  await call('setdesign_seek_animation', { time: 1.5 });
+  assert.equal(bus.getUi().animationTime, 1.5);
+  const key = scene().animation!.tracks[crate.id][0];
+  await call('setdesign_set_keyframe_easing', { object: crate.id, id: key.id, easing: 'linear' });
+  assert.equal(scene().animation!.tracks[crate.id][0].easing, 'linear');
+  assert.deepEqual(scene().animation!.tracks[crate.id][0].position, key.position, 'values unchanged');
+  await assert.rejects(call('setdesign_set_keyframe_easing', { object: crate.id, id: key.id, easing: 'bouncy' }), /easing must be/);
+  await assert.rejects(call('setdesign_set_keyframe_easing', { object: crate.id, id: 'nope', easing: 'linear' }), /No keyframe/);
+});
