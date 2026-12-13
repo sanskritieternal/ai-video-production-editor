@@ -23,7 +23,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 30 |
-| Owner list (O-, L-) | 95 |
+| Owner list (O-, L-) | 96 |
 | Plans in future-improvements/ | 8 of 79 |
 | Completed or closed tracker rows | 625 (listed at the end) |
 
@@ -162,6 +162,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-218 | Open | Guide sync (APP-735): look at the new Reference group and decide about the committed history | Open the Guide in a development build (`npm run electron:dev`), open **Reference**, then **Timeline**, and try **Run gu… |
 | O-219 | Open | Speaker tools and offline transcription need two real files (APP-137, APP-139) | 1) A recording of 2 or more people talking, 3 to 10 minutes, with the number of speakers and turns known, plus a 10 to… |
 | O-220 | Open | MAGI-2 (APP-711): make one short clip with MAGI-2 (FAL) from text and one from a start frame in Make Video (about $0.50 each at 5 s; costs money). Check that the clip plays, has sound, and that the p… | Check on your machine, with your fal key. |
+| O-224 | Open | BytePlus ModelArk (APP-711): send a BytePlus ModelArk key (or paste it in Settings, AI providers) and say if you want it on Make Video. With the key I run one short Seedance 2.5 clip to confirm the s… | Needs your key and a decision. |
 | O-221 | Open | APP-718 3D builder: look at the new set-design tools in the desktop app, then decide on the animation editor UI | 1) Merge claude/app718-3d-builder when you want it (not pushed, no PR). 2) In the desktop app, connect an agent and try… |
 | O-222 | Open | Plan 96 (new look and one sidebar): the ten decisions are answered; look through the updated mockups and send notes | The ten decisions were answered on 2026-12-13 (listed in plan 96 under "Decisions"). Still yours: (1) the mockups were… |
 | O-223 | Open | Plan 96 (new look and one sidebar): look at stages 1 to 9 in the desktop app, then decide on stage 10 | Built by agents on 2026-12-13. Seen live in the browser pane (light, 1600 and 1024, no project folder): sidebar, Ctrl K… |

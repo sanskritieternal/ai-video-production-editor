@@ -428,6 +428,20 @@ const settingsServiceRecords: ModelCapabilityRecord[] = [
     availability: { kind: 'provider-configuration', providerSetting: 'sonauto' }, entryPoints: ['settings'],
     aliases: { settings: ['sonauto-v3'] },
   },
+  {
+    key: 'byteplus:seedance-2-5', label: 'Seedance 2.5 (BytePlus)', provider: 'byteplus', media: 'video',
+    tasks: ['text-to-video', 'image-to-video'], inputs: { prompt: true, image: 'optional', endFrame: true }, status: 'listed-unverified', verification: 'not-verified',
+    availability: { kind: 'provider-configuration', providerSetting: 'byteplus' }, entryPoints: ['settings'],
+    aliases: { settings: ['dreamina-seedance-2-5-260628'] },
+    notes: 'Request builder only (byteplusModels.ts), built from BytePlus public docs, never run with a key. Price unknown. Not on Make Video yet.',
+  },
+  {
+    key: 'byteplus:seedance-2-5-flash', label: 'Seedance 2.5 Flash (BytePlus)', provider: 'byteplus', media: 'video',
+    tasks: ['text-to-video', 'image-to-video'], inputs: { prompt: true, image: 'optional', endFrame: true }, status: 'listed-unverified', verification: 'not-verified',
+    availability: { kind: 'provider-configuration', providerSetting: 'byteplus' }, entryPoints: ['settings'],
+    aliases: { settings: ['dreamina-seedance-2-5-flash-261115'] },
+    notes: 'Request builder only (byteplusModels.ts), built from BytePlus public docs, never run with a key. Price unknown. Not on Make Video yet.',
+  },
 ];
 
 (MODEL_CAPABILITY_RECORDS as ModelCapabilityRecord[]).push(...settingsServiceRecords);
