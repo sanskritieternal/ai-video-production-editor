@@ -26,6 +26,7 @@ The Video page makes motion clips with AI video models. You describe the clip, c
 7. See the clip under **Latest results**.
 
 ## Good to know
+- The bar at the top holds **Generate Video** (or **Stop waiting** while it runs) and, under it, small chips for the engine, duration, format and readiness. The button carries a "credits" tag when a price is known.
 - Generating video needs API keys connected in Settings. A model of your own endpoint needs only that endpoint's key, or no key if the server runs on your computer or network.
 - Each generation can use credits or your provider account.
 - Formats, lengths and guides differ between models.

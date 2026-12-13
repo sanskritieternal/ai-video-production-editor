@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><title>Images</title>
+<link rel="stylesheet" href="../kit.css">
+<style>
+.e3{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr) 300px;gap:16px;align-items:start}
+.e3.wide{grid-template-columns:minmax(0,1fr)}.e3.wide .colM,.e3.wide .colR{display:none}
+@media(max-width:1300px){.e3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.e3 .colR{grid-column:1/-1}}
+@media(max-width:1150px){.e3{grid-template-columns:minmax(0,1fr)}}
+.stack>*+*{margin-top:12px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:0 12px}
+.strip{display:flex;gap:14px;align-items:center;flex-wrap:wrap;background:var(--acc-soft);border-radius:var(--r1);padding:8px 12px;font-size:13px}
+.strip b{color:var(--acc)}
+.pv{background:var(--sunken);border:1px dashed var(--line2);border-radius:var(--r1);padding:8px 10px;font-size:12px;color:var(--fg2)}
+.ph{aspect-ratio:1/1;border-radius:10px;background:linear-gradient(135deg,#f59e6c,#7c6cf0 60%,#2f2e72);position:relative}
+.ph.w{aspect-ratio:16/9}
+.ph.b{background:linear-gradient(135deg,#6ccfa5,#2c7a7b 60%,#173f4a)}.ph.c{background:linear-gradient(135deg,#f7d774,#c2410c 60%,#4a1d12)}.ph.d{background:linear-gradient(135deg,#9ad0f5,#4f46e5 60%,#1e1b4b)}
+.ph .x{position:absolute;right:4px;top:4px;background:#0009;color:#fff;border-radius:99px;width:18px;height:18px;font-size:11px;display:grid;place-items:center;cursor:pointer}
+.refs{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:8px}
+.menu{border:1px solid var(--line2);border-radius:var(--r1);background:var(--surface);box-shadow:var(--sh);margin-top:6px;max-height:200px;overflow:auto}
+.menu>div{padding:7px 10px;cursor:pointer;display:flex;gap:8px;align-items:center;font-size:13px}.menu>div:hover{background:var(--sunken)}.menu>.sel{background:var(--acc-soft);color:var(--acc)}
+.log{font:12px/1.5 ui-monospace,Consolas,monospace;background:var(--sunken);border-radius:var(--r1);padding:10px;color:var(--fg3)}
+.res{display:grid;grid-template-columns:1fr;gap:10px}.res .it{border:1px solid var(--line);border-radius:var(--r1);padding:8px;background:var(--surface2)}
+.res .it .row{gap:4px;margin-top:6px}
+.hrow{padding:8px 0;border-top:1px solid var(--line);font-size:12px}.hrow:first-child{border-top:0}
+.pill{display:inline-flex;border:1px solid var(--line2);border-radius:99px;padding:2px 10px;font-size:12px;cursor:pointer;background:var(--surface)}.pill.on{background:var(--acc-soft);border-color:var(--acc);color:var(--acc)}
+.score{width:84px;height:84px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:22px;background:conic-gradient(var(--ok) 0 72%,var(--line) 0);position:relative}.score::after{content:"";position:absolute;inset:8px;background:var(--surface);border-radius:50%}.score span{position:relative;z-index:1}
+input[type=range]{width:100%}
+.pdf{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+</style></head>
+<body class="page">
+<div id="app"></div>
+<template id="page">
+<!-- Template: E (generator: prompt + options left, results middle, history/library right). Pro version shown; the page has five tabs. -->
+<div class="row" style="margin-bottom:12px"><div><div class="t-over">Create · Images &amp; design</div><div class="t-page">Create Images</div><div class="t-muted">Describe the shot, optionally add a reference, then create a new image.</div></div>
+ <span style="margin-left:auto" class="row"><span class="badge info">Sidebar label: Simple "Make Image" · Standard "Img Gen" · Pro "Images"</span></span></div>
+
+<div data-tabs>
+<div class="tabs" role="tablist" style="margin-bottom:14px">
+ <div class="tab on" data-tab="gen">Generate</div><div class="tab" data-tab="mood">Moodboard</div><div class="tab" data-tab="relight">Relight</div><div class="tab" data-tab="photo">Photoreal Check</div><div class="tab" data-tab="director">Director Mode 🎬</div></div>
+
+<div class="e3" id="grid">
+<!-- ============ LEFT: the active tab ============ -->
+<div class="colL">
+
+<!-- ---------- GENERATE ---------- -->
+<div data-pane="gen" class="stack">
+ <div class="strip"><b>Quick Flow</b><span>1. Describe</span><span>2. Add references</span><span>3. Create</span>
+  <span class="t-small" style="margin-left:auto">Start simple. Use the advanced section only when you need tighter control over look, framing, or references.</span></div>
+ <div class="callout warn"><span>⚠</span><span>Add your API keys in Settings before creating images. <a href="settings.html">Open Settings</a> <span class="t-small">(shown only when there is no key and the engine is not ComfyUI)</span></span></div>
+
+ <div class="card"><div class="card-h"><b class="t-section">Main Idea</b><span class="sp t-small">Write the shot; add pictures only if you need them.</span></div>
+  <div class="field"><label class="t-label">What Should The Image Show?</label><textarea rows="3" placeholder="Describe the scene, subject, mood, and setting...">Mira the fox girl holds the glowing jar between two stalls at the pond market, dusk, paper lanterns, warm rim light.</textarea></div>
+  <div class="pv"><b>Final prompt</b> (what is really sent): Mira the fox girl holds the glowing jar between two stalls at the pond market, dusk, paper lanterns, warm rim light. Look: storybook watercolour. Lens: 35 mm, shallow focus.</div>
+  <div class="field" style="margin-top:12px"><label class="t-label">What Should It Avoid?</label><textarea rows="2" placeholder="Optional: unwanted styles, artifacts, or details to avoid..."></textarea></div>
+
+  <div class="card flat" style="padding:12px">
+   <div class="card-h" style="margin-bottom:8px"><span class="t-over">Reference images</span><span class="badge neutral" title="Limit for the chosen model">2/4</span>
+    <span class="sp row" style="gap:6px"><button class="btn sm">Upload</button><button class="btn sm" data-toggle="#pickMenu">From project…</button><button class="btn sm quiet">Clear</button></span></div>
+   <div class="menu" id="pickMenu" style="display:none"><div style="position:sticky;top:0;background:var(--surface)"><input type="search" placeholder="Search media bin, characters, library…"></div>
+     <div>🦊 Mira – character sheet</div><div>🦦 Pip – character sheet</div><div>🪷 Pond market – world picture</div><div class="t-small">Nothing found. (empty result)</div></div>
+   <div class="row" style="gap:6px;margin-bottom:8px"><input type="text" placeholder="Add by URL (https://…)" style="flex:1"><button class="btn sm">Add</button></div>
+   <div class="refs"><div class="ph"><span class="x" title="Remove reference 1">×</span></div><div class="ph b"><span class="x" title="Remove reference 2">×</span></div></div>
+   <div class="t-small" style="margin-top:8px">The model takes up to 4 reference images. · 6 moodboard images are used where supported · <a href="#" data-goto="mood">Open Moodboard</a></div>
+   <div class="callout warn" style="margin-top:8px;font-size:12px"><span>This model ignores reference images. Use the edit variant to apply them.</span><button class="btn sm" style="margin-left:auto;white-space:normal">Switch to Flux Kontext (edit)</button></div>
+   <div class="t-small" style="margin-top:6px">Other states: "Only the first 4 will be used by this model." · "Pick a model marked “refs” to use them." · FireRed needs at least one reference or moodboard image.</div>
+   <div class="empty" style="margin-top:8px;padding:14px">Empty tray: click to upload (dashed drop area). "Drop images here, paste with ⌘V, or click to upload"</div>
+  </div>
+ </div>
+
+ <div class="card"><div class="card-h"><b class="t-section">Quick Setup</b><span class="sp t-small">Engine, shape and size. Everything else is in the advanced drawer.</span></div>
+  <div class="t-small" style="margin-bottom:8px">Choose the engine and output format. Fine-tuning lives below in the advanced section.</div>
+  <div class="field"><label class="t-label">Smart Model Router</label>
+   <div class="row" style="gap:6px;flex-wrap:nowrap"><input type="text" placeholder="Goal: realistic product shot, fast preview, low-cost variation..." style="flex:1"><button class="btn sm">Apply Route</button></div>
+   <div class="row" style="margin-top:6px"><span class="chip">Photoreal still · Imagen 4 <span class="k">~12 s</span></span><span class="chip">Fast preview · Flux Schnell <span class="k">~4 s</span></span><span class="chip">Low cost · Seedream <span class="k">~9 s</span></span></div><span class="t-small">Active route: Fast preview · Flux Schnell</span></div>
+  <div class="field"><label class="t-label">Creative Engine</label>
+   <button class="btn" style="justify-content:space-between" aria-haspopup="listbox" data-toggle="#engMenu"><span>Flux Dev <span class="badge acc">refs</span></span><span>▾</span></button>
+   <div class="menu" id="engMenu" role="listbox" style="display:none"><div style="position:sticky;top:0;background:var(--surface)"><input type="search" placeholder='Search 64 models… (e.g. "seedream edit", "flux", "local")'></div>
+     <div class="sel">Flux Dev <span class="badge acc">refs</span></div><div>Flux Kontext (edit) <span class="badge acc">refs</span></div><div>Seedream 4 Edit <span class="badge acc">refs</span></div><div>Imagen 4 <span class="badge neutral">text only</span></div><div>Nano Banana Pro <span class="badge acc">refs</span></div><div>Local ComfyUI <span class="badge ok">free</span></div><div class="t-small">… all models in the real list</div><div id="engAll"></div></div></div>
+  <div class="g3">
+   <div class="field"><label class="t-label">Format</label><select><option>16:9</option><option>9:16</option><option>1:1</option><option>4:3</option><option>3:2</option><option>21:9</option></select><span class="t-small">Disabled when the model has none: "Uses default ratio for this model." · "Imagen supports standard ratios only."</span></div>
+   <div class="field"><label class="t-label">Output Size</label><select><option>1024 × 576</option><option>1536 × 864</option><option>2048 × 1152</option></select><span class="t-small">Disabled if fixed: "Imagen sets its own size; only the aspect ratio can be chosen."</span></div>
+   <div class="field"><label class="t-label">Extra Look Notes</label><input type="text" placeholder="Optional look or mood notes..."></div></div>
+ </div>
+
+ <div class="actionbar" style="position:static;margin-bottom:0">
+  <div><b>Ready to create</b><div class="t-small" id="costline">Hosted · 4 credits · ETA 12 s</div></div><span class="sp"></span>
+  <div class="seg" title="Demo: the cost chip changes with the engine kind"><button class="on" data-cost="Hosted · 4 credits · ETA 12 s">Hosted</button><button data-cost="BYOK · ~$0.04 · ETA 12 s">BYOK</button><button data-cost="Local ComfyUI — no cost · ETA 40 s">ComfyUI</button></div>
+  <button class="btn primary cost">Create Image</button></div>
+ <div class="t-small">With the ComfyUI engine the cost line reads "Local ComfyUI — no cost".</div>
+ <div class="t-small">Label becomes "Create Image (2 running)" while jobs run; disabled until a prompt and a key (or ComfyUI) are ready. Under it: "Final: Mira the fox girl holds the glowing jar between two stalls at the pond market, dusk, paper lanterns, warm rim l…" (first 200 characters).</div>
+ <div class="pv">Status: ready. <span class="t-small">(status text lives under the button)</span></div>
+
+ <details class="acc"><summary>Creative Direction &amp; Advanced Options <span class="meta">Look, framing, references, extras</span></summary><div class="in">
+  <div class="row" style="margin:4px 0 8px"><span class="chip"><span class="k">Camera</span> Auto</span><span class="chip"><span class="k">Lens</span> 35 mm</span><span class="chip"><span class="k">LoRA</span> none</span><span class="chip"><span class="k">ComfyUI</span> off</span><span class="chip"><span class="k">Characters</span> 2</span></div>
+  <div class="tabs" style="margin-bottom:12px"><div class="tab on" data-g="adv" data-t="frame">Framing &amp; Camera</div><div class="tab" data-g="adv" data-t="lora">LoRA</div><div class="tab" data-g="adv" data-t="comfy">ComfyUI Local</div><div class="tab" data-g="adv" data-t="chars">Characters &amp; Moodboard</div></div>
+
+  <div data-g="adv" data-p="frame">
+   <div class="card flat"><div class="card-h"><b>Framing &amp; Camera Feel</b></div>
+    <div class="g2"><div class="field"><label class="t-label">Camera preset</label><select><option>Auto</option><option>ARRI Alexa 35</option><option>RED V-Raptor</option><option>Sony Venice 2</option><option>35 mm film</option></select></div>
+     <div class="field"><label class="t-label">Lens preset</label><select><option>Auto</option><option>24 mm wide</option><option>35 mm</option><option>50 mm</option><option>85 mm portrait</option><option>Anamorphic 40 mm</option></select></div>
+     <div class="field"><label class="t-label">Camera Feel</label><input type="text" list="imgFeelCam" placeholder="e.g. handheld, clean studio, documentary"><datalist id="imgFeelCam"><option value="Auto"><option value="Handheld, documentary"><option value="Locked-off, still"><option value="Floating, dreamy"></datalist></div>
+     <div class="field"><label class="t-label">Focus &amp; Lens Feel</label><input type="text" list="imgFeelLens" placeholder="e.g. shallow depth of field, compressed portrait look"><datalist id="imgFeelLens"><option value="Auto"><option value="Shallow focus, soft bokeh"><option value="Deep focus"><option value="Vintage glass, soft edges"></datalist></div></div>
+    <div class="act"><div class="tx"><b>My Lenses</b><span>Your own saved lens looks (name + description) that join the list above.</span></div><button class="btn sm">+ Add lens</button></div>
+    <div class="row"><span class="chip">Pond-market 28 mm <span class="k">×</span></span><span class="chip">Heron macro <span class="k">×</span></span></div></div>
+  </div>
+
+  <div data-g="adv" data-p="lora" style="display:none">
+   <div class="card flat"><div class="card-h"><b>Custom LoRA (Flux / Z-Image)</b></div>
+    <div class="field"><label class="t-label">LoRA file or URL</label><input type="text" placeholder="LoRA URL (public)"><span class="t-small">Accepts https://… or a path.</span></div>
+    <div class="field"><label class="t-label">Strength <span class="t-small">0.8</span></label><input type="range" aria-label="LoRA strength" min="0" max="1" step="0.05" value="0.8"></div>
+    <div class="t-small">LoRA support depends on the model inputs on Replicate.</div></div>
+   <div class="card flat" style="margin-top:12px"><div class="card-h"><b>LoRA Trainer (Replicate Fast Flux)</b><span class="sp badge warn">uses provider credits</span></div>
+    <div class="field"><input type="text" placeholder="Destination (e.g. yourname/my-new-lora)"></div>
+    <div class="field"><input type="text" placeholder="ZIP URL with training images"></div>
+    <div class="g3"><div class="field"><input type="text" placeholder="Trigger word"></div><div class="field"><select aria-label="Trainer type"><option>Subject</option><option>Style</option></select></div><div class="field"><input type="text" placeholder="Training ID"></div></div>
+    <div class="row"><button class="btn primary sm cost">Start Training</button><button class="btn sm">Refresh Status</button><span class="t-small">Button reads "Working..." while a run starts.</span></div>
+    <div class="pv" style="margin-top:8px">Training status: queued · 3 of 12 steps</div></div>
+  </div>
+
+  <div data-g="adv" data-p="comfy" style="display:none">
+   <div class="callout info" style="margin-bottom:10px"><span>ℹ</span><span>Shown when the engine is Local ComfyUI. Put files in the folders it reads: <b>models/checkpoints</b>, <b>loras</b>, <b>vae</b>, <b>clip</b>.</span></div>
+   <div class="t-small" style="margin-bottom:10px">Put models into ComfyUI <b>models/checkpoints</b>, <b>models/loras</b>, <b>models/vae</b>, <b>models/clip</b> and refresh.</div>
+   <div class="tabs" style="margin-bottom:12px"><div class="tab on" data-g="cfy" data-t="models">Models</div><div class="tab" data-g="cfy" data-t="sampler">Sampler</div><div class="tab" data-g="cfy" data-t="wf">Workflow &amp; Patch Mapping</div><div class="tab" data-g="cfy" data-t="chain">Presets &amp; Workflow Chain</div><div class="tab" data-g="cfy" data-t="desk">Auto-Start &amp; Diagnostics</div></div>
+
+   <div data-g="cfy" data-p="models">
+    <div class="g2"><div class="field"><label class="t-label">Checkpoint</label><select><option>sdxl_base_1.0.safetensors</option><option>flux1-dev-fp8.safetensors</option><option value="">No checkpoints found</option></select><span class="t-small">The last option shows when the folder is empty.</span></div>
+     <div class="field"><label class="t-label">VAE (optional)</label><select><option value="">Use checkpoint VAE</option><option>sdxl_vae.safetensors</option></select></div>
+     <div class="field"><label class="t-label">Text Encoder (optional)</label><select><option value="">Use checkpoint CLIP</option><option>t5xxl_fp8.safetensors</option><option>clip_l.safetensors</option></select></div>
+     <div class="field"><label class="t-label">LoRA (optional)</label><select><option value="">None</option><option>mira-fox-girl.safetensors</option></select><span class="t-small">LoRA overrides CLIP selection.</span></div>
+     <div class="field"><label class="t-label">Strength <span class="t-small">0.8</span></label><input type="range" aria-label="ComfyUI LoRA strength" min="0" max="2" step="0.05" value="0.8"></div></div>
+    <div class="act"><div class="tx"><b>FreeFuse Multi-LoRA</b><span>Blend several character LoRAs in one picture. Needs the node: <code>comfy node install freefuse</code></span></div><label class="switch" data-toggle="#ffBody"><i></i><span>Enable FreeFuse</span></label></div>
+    <div id="ffBody" class="card flat" style="display:none;margin-top:8px">
+     <textarea rows="3" placeholder="One LoRA per line: lora_name|adapter|concept text|model_strength|clip_strength"></textarea><div class="t-small">Example: mira-fox-girl.safetensors|mira|fox girl with a jar|1|1</div>
+     <div class="row" style="margin-top:8px"><button class="btn sm">Add Selected LoRA</button><button class="btn sm quiet">Clear Stack</button></div>
+     <input type="text" style="margin-top:8px" placeholder="FreeFuse background text (optional)">
+     <div class="t-small" style="margin-top:6px">Parsed stack: 0 / 4 LoRAs. FreeFuse needs at least 2 valid stack lines.</div>
+     <div class="t-small">Requires FreeFuse ComfyUI nodes (for example: comfy node install freefuse).</div></div>
+   </div>
+
+   <div data-g="cfy" data-p="sampler" style="display:none"><div class="g3">
+     <div class="field"><label class="t-label">Steps</label><input type="number" value="28"></div>
+     <div class="field"><label class="t-label">CFG</label><input type="number" value="4.5" step="0.5"></div>
+     <div class="field"><label class="t-label">Seed (optional)</label><input type="number" placeholder="random"></div>
+     <div class="field"><label class="t-label">Sampler</label><select><option>euler</option><option>euler_ancestral</option><option>dpmpp_2m</option><option>dpmpp_sde</option><option>ddim</option><option>…all in the real list</option></select></div>
+     <div class="field"><label class="t-label">Scheduler</label><select><option>normal</option><option>karras</option><option>simple</option><option>sgm_uniform</option></select></div>
+     <div class="field"><label class="t-label">Denoise (img2img) <span class="t-small">0.65</span></label><input type="range" min="0" max="1" step="0.05" value="0.65"></div></div></div>
+
+   <div data-g="cfy" data-p="wf" style="display:none">
+    <div class="field"><label class="t-label">Workflow Mode</label><select><option>Built-in workflow</option><option>Custom workflow JSON</option></select>
+     <div class="seg" style="margin-top:6px"><button class="on">Auto</button><button>Custom JSON</button></div>
+     <div class="row" style="margin-top:6px"><button class="btn sm">Export Auto JSON</button><button class="btn sm">Copy Auto JSON</button><span class="t-small">Custom JSON also takes a .json file upload.</span></div></div>
+    <div class="field"><label class="t-label">Workflow JSON</label><textarea rows="3" placeholder="Paste ComfyUI workflow JSON..."></textarea><span class="t-small">Example: { "3": { "class_type": "KSampler", … } }</span><span class="t-small" style="color:var(--bad)">Invalid workflow JSON. (shown when it does not parse)</span></div>
+    <b class="t-section">Patch Mapping</b><div class="t-small" style="margin-bottom:8px">Tell the editor which node of your workflow receives each value. "Auto" lets it guess.</div>
+    <div class="g3">
+     <div class="field"><label class="t-label">Positive Prompt Node</label><select aria-label="Positive Prompt Node"><option>Auto</option><option>6 • CLIPTextEncode</option></select></div>
+     <div class="field"><label class="t-label">Negative Prompt Node</label><select aria-label="Negative Prompt Node"><option>Auto</option><option>7 • CLIPTextEncode</option></select></div>
+     <div class="field"><label class="t-label">Checkpoint</label><select><option>Auto</option><option>4 • CheckpointLoaderSimple</option></select></div>
+     <div class="field"><label class="t-label">VAE Node</label><select aria-label="VAE Node"><option>Auto</option></select></div>
+     <div class="field"><label class="t-label">CLIP Node</label><select aria-label="CLIP Node"><option>Auto</option></select></div>
+     <div class="field"><label class="t-label">LoRA Node</label><select aria-label="LoRA Node"><option>Auto</option></select></div>
+     <div class="field"><label class="t-label">Sampler</label><select><option>Auto</option><option>3 • KSampler</option></select></div>
+     <div class="field"><label class="t-label">Latent Node</label><select aria-label="Latent Node"><option>Auto</option><option>5 • EmptyLatentImage</option></select></div>
+     <div class="field"><label class="t-label">Load Image node</label><select><option>Auto</option><option>10 • LoadImage</option></select></div></div>
+   </div>
+
+   <div data-g="cfy" data-p="chain" style="display:none">
+    <div class="field"><label class="t-label">Presets</label><select aria-label="Presets"><option value="">Select preset</option><option>SDXL storybook</option><option>Flux portrait</option></select>
+     <div class="row" style="margin-top:6px;flex-wrap:nowrap"><input type="text" placeholder="Preset name" style="flex:1"><button class="btn sm">Save / Update</button><button class="btn sm quiet">Delete</button></div></div>
+    <label class="switch on" style="margin-bottom:10px"><i></i><span>Enable chain</span></label>
+    <div class="card flat"><div class="card-h"><b>Workflow Chain</b><select style="width:auto" class="sp" aria-label="Chain template"><option value="">Chain templates</option><option>Txt2Img → Upscale (4x)</option><option>Txt2Img → Face Restore</option><option>Txt2Img → Upscale → Face Restore</option></select><button class="btn sm">Apply Template</button></div>
+     <div class="t-small" style="margin-bottom:4px">Runs a 4x upscaler after the base generation (update the model name if needed). · Runs GFPGAN face restore after the base generation (update the model name if needed). · Upscale first, then restore faces (update model names if needed).</div>
+     <div class="t-small" style="margin-bottom:8px">Applying a template replaces the current chain steps.</div>
+     <div class="t-small" style="margin-bottom:8px">Add chain steps to run multiple workflows (e.g., upscale).</div>
+     <div class="card flat" style="margin-bottom:8px"><div class="card-h" style="margin-bottom:6px"><input type="text" aria-label="Chain step name" value="Step 1 · Upscale 2×" style="max-width:220px"><button class="btn sm quiet sp">Remove</button></div>
+      <div class="row" style="margin-bottom:8px"><div class="seg"><button class="on">Auto</button><button>Custom JSON</button></div><label class="switch on"><i></i><span>Use previous output as init</span></label></div>
+      <details class="acc" style="margin-bottom:8px"><summary>Custom JSON step (when the mode is Custom JSON)</summary><div class="in"><textarea rows="3" placeholder="Paste chain workflow JSON..."></textarea><div class="t-small" style="color:var(--warn)">Add workflow JSON for this step.</div></div></details>
+      <div class="g3"><div class="field"><label class="t-label">Prompt node</label><select><option>Auto</option></select></div><div class="field"><label class="t-label">Negative node</label><select><option>Auto</option></select></div><div class="field"><label class="t-label">Checkpoint node</label><select><option>Auto</option></select></div><div class="field"><label class="t-label">Sampler node</label><select><option>Auto</option></select></div><div class="field"><label class="t-label">Load Image node</label><select><option>Auto</option><option>1 • LoadImage</option></select></div></div></div>
+     <button class="btn sm">+ Add chain step</button></div>
+   </div>
+
+   <div data-g="cfy" data-p="desk" style="display:none">
+    <div class="act"><div class="tx"><b>Auto-Start (Desktop)</b><span>Start ComfyUI by itself when you press Create Image (desktop app only).</span></div><label class="switch on"><i></i><span>Auto-start ComfyUI</span></label></div>
+    <div class="field"><label class="t-label">Auto profile (optional)</label><select aria-label="ComfyUI auto-start profile"><option value="">Auto profile (optional)</option><option>Low VRAM (8 GB)</option><option>Standard</option></select></div>
+    <div class="g2"><div class="field"><input type="text" placeholder="Command (e.g., python)"></div><div class="field"><input type="text" placeholder="Args (e.g., main.py)"></div></div>
+    <div class="field"><input type="text" placeholder="Working directory (ComfyUI folder)"></div>
+    <div class="row" style="margin-bottom:8px"><button class="btn sm">Start ComfyUI</button><button class="btn sm quiet">Stop</button><button class="btn sm quiet">Status</button><span class="t-small">"Starting..." while it starts.</span></div>
+    <b class="t-section">Diagnostics</b><div class="log" style="margin-top:6px">Log buffer empty.</div>
+    <div class="t-small" style="margin-top:8px">Tip: For img2img, add a reference image. The first reference will be used as init image.</div>
+   </div>
+  </div>
+
+  <div data-g="adv" data-p="chars" style="display:none">
+   <div class="card flat"><div class="card-h"><b>Characters</b><span class="sp t-small">Click to add a project character as a reference.</span></div>
+    <div class="t-small" style="margin-bottom:6px">Click a character to insert @tag and use the reference as context.</div>
+    <div class="row"><span class="chip on">🦊 Mira</span><span class="chip">🦦 Pip</span><span class="chip">🪶 Fen</span><span class="chip">🦔 Nico</span><span class="chip">🐢 Boru</span></div>
+    <div class="act" style="margin-top:8px"><div class="tx"><b>6 moodboard images</b><span>Used as style references where the model supports it.</span></div><button class="btn sm" data-goto="mood">Edit Moodboard</button></div>
+    <div class="t-small">This model does not accept reference images. Moodboard guidance will be text-only. (shown only for text-only models)</div></div>
+  </div>
+ </div></details>
+</div>
+
+<!-- ---------- MOODBOARD ---------- -->
+<div data-pane="mood" style="display:none" class="stack">
+ <div class="card"><div class="card-h"><div><div class="t-section">Moodboard</div><div class="t-muted">Upload style references for consistent visual direction.</div></div><span class="sp row"><span class="badge neutral">6 references</span><button class="btn primary">Upload images</button></span></div>
+  <div class="refs" style="grid-template-columns:repeat(auto-fill,minmax(110px,1fr))"><div class="ph w"><span class="x">×</span></div><div class="ph w b"><span class="x">×</span></div><div class="ph w c"><span class="x">×</span></div><div class="ph w d"><span class="x">×</span></div><div class="ph w"><span class="x">×</span></div><div class="ph w b"><span class="x">×</span></div></div>
+  <div class="t-small" style="margin-top:8px" title="Moodboard reference">Each picture is a "Moodboard reference" (double-click to preview).</div>
+  <div class="empty" style="margin-top:8px;padding:14px">Drop style references here to guide your next generations. (empty moodboard)</div></div>
+</div>
+
+<!-- ---------- RELIGHT ---------- -->
+<div data-pane="relight" style="display:none" class="stack">
+ <div class="card"><div class="card-h"><div><div class="t-section">Relight</div><div class="t-muted">Rebuild lighting on an existing image without changing the scene.</div></div></div>
+  <div class="field"><label class="t-label">Source Image</label><div class="row"><div class="ph w" style="width:150px" aria-label="Relight source"></div><button class="btn sm">Upload</button><button class="btn sm">From library</button><button class="btn sm quiet">Use Latest</button></div>
+   <input type="text" placeholder="Paste image URL..." style="margin-top:6px"><div class="t-small" style="margin-top:6px">Upload or paste an image to relight. (shown while no source is set)</div></div>
+  <div class="g2"><div class="field"><label class="t-label">Relight Model</label><select><option>Gemini 3 Pro</option><option>Replicate (Qwen Edit)</option></select></div>
+   <div class="field"><label class="t-label">Preset</label><select><option>Golden hour</option><option>Soft window light</option><option>Lantern glow</option><option>Moonlight</option><option>Custom</option></select></div>
+   <div class="field"><label class="t-label">Light Direction</label><select><option>Left</option><option>Right</option><option>Top</option><option>Back (rim)</option><option>Front</option></select></div>
+   <div class="field"><label class="t-label">Light Color</label><input type="text" aria-label="Light Color value" value="#ffcf8a"></div>
+   <div class="field"><label class="t-label">Intensity <span class="t-small">70%</span></label><input type="range" value="70"></div>
+   <div class="field"><label class="t-label">Softness <span class="t-small">40%</span></label><input type="range" value="40"></div>
+   <div class="field"><label class="t-label">Environment</label><input type="text" list="imgEnv" placeholder="e.g., rainy street, studio, golden hour haze"><datalist id="imgEnv"><option value="Outdoor dusk"><option value="Indoor"><option value="Night market"></datalist></div>
+   <div class="field"><label class="t-label">Extra Notes</label><input type="text" placeholder="e.g., keep skin tones natural"></div></div>
+  <div class="row"><button class="btn primary cost">Relight Image</button><span class="t-small">Reads "Relighting..." while running.</span></div></div>
+</div>
+
+<!-- ---------- PHOTOREAL ---------- -->
+<div data-pane="photo" style="display:none" class="stack">
+ <div class="card"><div class="card-h"><div><div class="t-section">Photorealism Check</div><div class="t-muted">Analyze how photoreal an image feels and get fixes.</div></div></div>
+  <div class="field"><label class="t-label">Source Image</label><div class="row"><div class="ph w" style="width:150px" aria-label="Photoreal source"></div><button class="btn sm">Upload</button><button class="btn sm">From library</button><button class="btn sm">Use for Check</button><button class="btn sm quiet">Use Latest</button></div>
+   <input type="text" placeholder="Paste image URL..." style="margin-top:6px"><div class="t-small" style="margin-top:6px">Upload or paste an image to analyze. (shown while no source is set)</div></div>
+  <div class="row"><button class="btn primary cost">Run Photorealism Check</button><span class="t-small">Reads "Analyzing..." while running.</span></div>
+  <div class="pv" style="margin-top:10px">Status: Analyzing photorealism...</div>
+  <details class="acc" style="margin-top:10px"><summary>What the report contains</summary><div class="in"><div class="t-small">Return a concise Markdown report with:</div><ul class="t-muted" style="margin:6px 0 0;padding-left:18px"><li>Photorealism score (0-100) and label (photoreal / mixed / stylized)</li><li>Realism cues (lighting, materials, scale, lens, depth)</li><li>Red flags (AI artifacts, texture issues, anatomy)</li><li>Fix suggestions (prompt or post tweaks)</li></ul></div></details></div>
+ <div class="card"><div class="card-h"><b class="t-section">Result</b></div>
+  <div class="row" style="align-items:flex-start;gap:16px"><div class="score"><span>72</span></div><div style="flex:1"><b>Reads as a painted still, not a photograph.</b><ul class="t-muted" style="margin:6px 0 0;padding-left:18px"><li>Skin and fur edges look too clean: add soft noise and grain.</li><li>The lantern light has no falloff on the stall behind.</li><li>Shadows under the jar point two ways.</li></ul></div></div></div>
+</div>
+
+<!-- ---------- DIRECTOR ---------- -->
+<div data-pane="director" style="display:none" class="stack">
+ <div class="card"><div class="card-h"><div><div class="t-section">Director Mode (ViMax)</div><div class="t-muted">AI Director Agent analyzes your script and creates a shot list.</div></div></div>
+  <div class="field"><label class="t-label">Script / Scene Description</label><textarea rows="4" placeholder="INT. CYBERPUNK BAR - NIGHT…">EXT. POND MARKET - DUSK. Mira weaves between stalls, the jar glowing under her arm. Fen the heron watches from a lantern pole.</textarea></div>
+  <button class="btn primary lg" style="width:100%" id="dirBtn">Auto-Direct Scene ✨</button><div class="t-small" style="margin-top:4px">Disabled and reads "Directing Scene..." while running. The page uses the whole width in this tab (results columns hide).</div></div>
+ <div class="grid2" style="display:grid;grid-template-columns:1fr 1.4fr;gap:16px;align-items:start">
+  <div class="card"><div class="card-h"><b class="t-section">Director's Analysis</b></div>
+   <div class="act"><div class="tx"><span>Mood</span><b>Warm, curious, a little uneasy</b></div></div><div class="act"><div class="tx"><span>Visual Theme</span><b>Lantern gold against pond-blue shadow</b></div></div><div class="act"><div class="tx"><span>Pacing</span><b>Slow build, quick cut on the reveal</b></div></div></div>
+  <div class="card"><div class="card-h"><b class="t-section">Shot List (3)</b></div>
+   <div class="act"><div class="tx"><b>1 · Wide, market at dusk</b><span>Mira small in frame, lanterns above.</span></div><button class="btn sm">Apply to Generator →</button></div>
+   <div class="act"><div class="tx"><b>2 · Medium, Mira with the jar</b><span>Warm rim light, jar glow on her face.</span></div><button class="btn sm">Apply to Generator →</button></div>
+   <div class="act"><div class="tx"><b>3 · Close, Fen on the pole</b><span>Heron eye, shallow focus.</span></div><button class="btn sm">Apply to Generator →</button></div></div></div>
+</div>
+</div><!-- /colL -->
+
+<!-- ============ MIDDLE: results (all tabs) ============ -->
+<div class="colM stack">
+ <div class="card"><div class="card-h"><b class="t-section">Latest results</b><span class="sp t-small">Double-click a picture to preview</span></div>
+  <div class="res">
+   <div class="it"><div class="ph w" data-open="prev" title="Double-click opens the preview"></div><div class="t-small" style="margin-top:6px">Generated by Flux Dev · 16:9</div>
+    <div class="row"><button class="btn sm">Download</button><button class="btn sm">Send to Upscale</button><button class="btn sm">Reuse Settings</button><button class="btn sm">Copy Prompt</button><button class="btn sm">Animate in Video Gen</button></div>
+    <div class="t-small" style="margin-top:4px">Reuse Prompt replaces Reuse Settings where settings are not kept. On the Photoreal tab each result also has "Use for Check". The upscale button label comes from the upscale offer for images.</div></div>
+   <div class="it"><div class="ph w b"></div><div class="t-small" style="margin-top:6px">Generated by Local ComfyUI · 16:9</div></div>
+   <div class="empty">No results yet: pictures you create appear here. Generate an image to see previews here. Results are also added to your media bin.</div></div></div>
+ <div class="card"><div class="card-h"><b class="t-section">Active jobs</b><span class="badge info">2</span><button class="btn sm quiet sp">Clear completed</button></div>
+  <div class="act"><div class="tx"><b>Mira at the stall</b><span>Flux Dev · running</span><div class="prog" style="margin-top:6px"><i style="width:55%;background:var(--acc)"></i></div></div></div>
+  <div class="act"><div class="tx"><b>Fen on the pole</b><span>Seedream · done</span></div><span class="badge ok">done</span></div>
+  <div class="t-small">Only shown when there are jobs.</div></div>
+</div>
+
+<!-- ============ RIGHT: history + library ============ -->
+<div class="colR stack">
+ <div class="card"><div class="card-h"><b class="t-section">History</b></div>
+  <div class="hrow">“Mira the fox girl holds the glowing jar…” <div class="row" style="margin-top:4px"><button class="btn sm quiet">Reuse Prompt</button><button class="btn sm quiet">Copy</button></div></div>
+  <div class="hrow">“Fen the heron on a lantern pole, close up…” <div class="row" style="margin-top:4px"><button class="btn sm quiet">Reuse Prompt</button><button class="btn sm quiet">Copy</button></div></div>
+  <div class="empty" style="margin-top:8px;padding:14px">No iterations yet. Generate to build a history.</div></div>
+ <div class="card"><div class="card-h"><b class="t-section">Library assets</b></div>
+  <div class="t-small" style="margin-bottom:6px">Clicking an asset will:</div>
+  <div class="row" style="gap:6px;margin-bottom:8px" data-pillgroup><span class="pill on">Use as Reference</span><span class="pill">Use as Moodboard</span><span class="pill">Use as Relight</span><span class="pill">Use for Check</span></div>
+  <input type="search" placeholder="Search library assets..." style="margin-bottom:8px">
+  <div class="refs"><div><div class="ph"></div><span class="badge neutral" style="margin-top:4px">Image only</span><button class="btn sm quiet" style="width:100%">Download</button></div><div><div class="ph c"></div><span class="badge neutral" style="margin-top:4px">Image only</span><button class="btn sm quiet" style="width:100%">Download</button></div></div>
+  <div class="t-small" style="margin-top:6px">Loading library assets... · No library assets found.</div></div>
+</div>
+</div><!-- /e3 -->
+</div><!-- /data-tabs -->
+
+<div class="modal-bg" id="prev" style="display:none;position:fixed;inset:0;z-index:60;border-radius:0"><div class="modal" style="width:560px"><div class="card-h"><b class="t-section">Mira at the stall</b></div><div class="ph w"></div><div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn" data-close>Close</button></div></div></div>
+
+<details class="acc" style="margin-top:20px"><summary>Coverage notes</summary><div class="in t-muted">
+<p><b>Covers:</b> inventory 03 section IMAGE_GEN (tabs Generate, Moodboard, Relight, Photoreal Check, Director Mode; right aside) plus ReferenceTray and ImageModelPicker from the code.</p>
+<p><b>Where things went:</b> Quick Flow, key warning, Main Idea (prompt, final prompt, avoid, reference tray) and Quick Setup (router, engine picker, format, size, look notes) stay visible. Cost and Create Image sit in one bar. The folded "Creative Direction &amp; Advanced Options" drawer shows a chip summary when closed and four tabs when open: Framing &amp; Camera (lens and camera presets, My Lenses, feel), LoRA (custom LoRA, trainer), ComfyUI Local (five sub-tabs: Models, Sampler, Workflow &amp; Patch Mapping, Presets &amp; Workflow Chain, Auto-Start &amp; Diagnostics) and Characters &amp; Moodboard. The four other tabs sit in the left column. Latest results and Active jobs are in the middle, History and Library assets in the right column; they stay on screen for every tab except Director Mode, which uses the full width.</p>
+<p><b>Mode differences:</b> Simple/Standard only change the sidebar label and the Quick Flow hint: Simple reads "Fastest setup: write what you want, keep the suggested engine, and press Create Image." Nothing else changes by mode.</p>
+<p><b>Merged / shown as samples:</b> the three cost variants (credits, BYOK USD, ComfyUI free) are one bar with a demo switch. Model list, sampler list, camera/lens lists and the 64-model count are realistic subsets ("all options in the real list"). Run-button labels for Relight ("Relight Image"), Photoreal ("Run Photorealism Check") and Director ("Auto-Direct Scene ✨") come from the code.</p>
+<p><b>Gap pass:</b> Gap pass: 139 strings added, 2 judged noise (code fragments "mergedLensPresets(...) as Array" and "& Partial"). Added: the full engine list (about 60 more models, grouped by provider, inside the Creative Engine menu, with "refs" and "text only" badges); exact labels for Apply Route, Upload images, Edit Moodboard, Use Latest, the four Use as... library buttons and Search library assets...; Camera Feel and Focus &amp; Lens Feel as free-text boxes with preset suggestions; the LoRA trainer fields (destination, ZIP URL, trigger word, trainer type, training ID, Refresh Status); the FreeFuse stack panel (Enable FreeFuse, Add Selected LoRA, Clear Stack, background text); Auto / Custom JSON workflow mode with Export Auto JSON and Copy Auto JSON, the "... Node" patch-mapping labels; presets save/delete, Enable chain, chain templates with their descriptions, step name, Use previous output as init, custom JSON step; ComfyUI Auto-start (command, args, working directory, Start ComfyUI, Stop, Status); relight and photoreal source URL boxes and empty states; the photorealism report outline; empty states for moodboard, results and the reference tray. Real items not placed: none. Changed on purpose: the Relight Environment select became a text box with the three options as suggestions (the real control is a text box).</p>
+<p><b>Not exact:</b> the LoRA file field, trainer training-image picker, ComfyUI chain add/remove buttons and workflow preset save/delete are not named in the inventory; shown as plausible controls and need checking against the code. Preview modal is opened from the first result's picture.</p>
+</div></details>
+</template>
+<script>window.PAGE={slug:'images',title:'Images',crumb:'Create'}</script>
+<script src="../shell.js"></script>
+<script>
+(function(){
+ (function(){var L=[["Studio","Auto (best for the shot)"],["VEO Studio","VEO Studio"],["Gemini API","Nano Banana 2 (fast)"],["Gemini API","Nano Banana 2.1"],["xAI","Grok Image"],["Replicate","Runway Gen-4 Turbo"],["Replicate","Flux 1.1 Pro"],["Replicate","Flux 2 Klein"],["Replicate","Flux 2 Turbo"],["Replicate","Seedream 4.5"],["Replicate","WAN 2.7 Image Pro"],["Replicate","Qwen 2511"],["Replicate","Qwen Multi-Angle"],["Replicate","FireRed Edit"],["Replicate","Qwen Image 2512"],["Replicate","GPT Image 1.5"],["Replicate","Z-Image Turbo"],["Replicate","Z-Image Turbo Img2Img"],["FAL","Seedream v5 Lite (FAL)"],["FAL","Seedream 5.0 Pro (FAL)"],["FAL","Seedream 5.0 Pro Edit (FAL)"],["FAL","Seedream 5.5 (FAL)"],["FAL","Seedream 5.5 Edit (FAL)"],["FAL","Krea 2 Large (FAL)"],["FAL","Krea 2 Turbo (FAL)"],["FAL","Ideogram 4 (FAL)"],["FAL","Krea 3 (FAL)"],["FAL","Krea 3 Edit (FAL)"],["FAL","FLUX.3 (FAL)"],["FAL","FLUX.3 Edit (FAL)"],["FAL","FLUX.3 Klein (FAL)"],["FAL","FLUX.3 Klein Edit (FAL)"],["FAL","WAN 2.7 Pro (FAL)"],["FAL","WAN 2.7 Pro Edit (FAL)"],["FAL","Nano Banana 2 (FAL)"],["FAL","Nano Banana 2 Edit (FAL)"],["FAL","Nano Banana 2.1 (FAL)"],["FAL","Grok Imagine (FAL)"],["FAL","Qwen Image Max (FAL)"],["FAL","Qwen Image Max Edit (FAL)"],["FAL","Qwen Image 2.1 (FAL)"],["FAL","Qwen Image 2.1 Edit (FAL)"],["FAL","GPT Image 2 (FAL)"],["FAL","GPT Image 2 Edit (FAL)"],["FAL","GPT Image 2.5 Flare (FAL)"],["FAL","GPT Image 2.5 Flare Edit (FAL)"],["FAL","GPT Image 2.5 Sunburst (FAL)"],["FAL","GPT Image 2.5 Sunburst Edit (FAL)"],["FAL","GPT Image 2.6 Flare (FAL)"],["FAL","GPT Image 2.6 Flare Edit (FAL)"],["FAL","GPT Image 2.6 Sunburst (FAL)"],["FAL","GPT Image 2.6 Sunburst Edit (FAL)"],["MachGen","FLUX.2 dev (MachGen)"],["MachGen","HiDream O1 (MachGen)"],["Higgsfield","Soul 2 (Higgsfield)"],["Higgsfield","Soul (Higgsfield)"],["Higgsfield","Soul Cinema (Higgsfield)"],["Local","FLUX.3 Klein (Local)"],["Local","Qwen Image 2.1 (Local)"],["Local","Qwen Image 2.1 Turbo (Local)"],["Local","Z-Image Turbo (Local)"],["Local","FLUX.2 Klein 4B (Local)"],["Local","Draw Things (Local, Mac)"]];var h='',g='';L.forEach(function(m){if(m[0]!==g){g=m[0];h+='<div class="t-over" style="padding:6px 10px 2px;cursor:default;display:block">'+g+'</div>'}var edit=/Edit|Qwen 2511|Multi-Angle|FireRed|Img2Img/.test(m[1]);var txt=!edit&&/Imagen|Auto|Draw Things/.test(m[1]);h+='<div>'+m[1]+(edit?' <span class="badge acc">refs</span>':'')+(m[0]==='Local'?' <span class="badge ok">free</span>':'')+'</div>'});document.getElementById('engAll').innerHTML=h})();
+ document.addEventListener('click',function(e){
+  var t=e.target.closest('[data-t]');
+  if(t){var g=t.getAttribute('data-g');
+   document.querySelectorAll('[data-t][data-g="'+g+'"]').forEach(function(x){x.classList.toggle('on',x===t)});
+   document.querySelectorAll('[data-p][data-g="'+g+'"]').forEach(function(p){p.style.display=p.getAttribute('data-p')===t.getAttribute('data-t')?'':'none'});}
+  var o=e.target.closest('[data-toggle]');
+  if(o){var el=document.querySelector(o.getAttribute('data-toggle'));if(el)el.style.display=el.style.display==='none'?'':'none';}
+  var op=e.target.closest('[data-open]');if(op){var m=document.getElementById(op.getAttribute('data-open'));if(m)m.style.display='grid';}
+  var cl=e.target.closest('[data-close]');if(cl){var m2=cl.closest('.modal-bg');if(m2)m2.style.display='none';}
+  var sw=e.target.closest('.switch');if(sw)sw.classList.toggle('on');
+  var sg=e.target.closest('.seg button');if(sg&&sg.closest('#page,.content')){sg.parentNode.querySelectorAll('button').forEach(function(b){b.classList.toggle('on',b===sg)});}
+  var cs=e.target.closest('[data-cost]');if(cs){document.getElementById('costline').textContent=cs.getAttribute('data-cost');}
+  var gt=e.target.closest('[data-goto]');if(gt){e.preventDefault();var tb=document.querySelector('[data-tab="'+gt.getAttribute('data-goto')+'"]');if(tb)tb.click();}
+  var pl=e.target.closest('[data-pillgroup] .pill');if(pl){pl.parentNode.querySelectorAll('.pill').forEach(function(b){b.classList.toggle('on',b===pl)});}
+  var tb2=e.target.closest('.tab[data-tab]');if(tb2){document.getElementById('grid').classList.toggle('wide',tb2.getAttribute('data-tab')==='director');}
+  var ch=e.target.closest('.chip');if(ch&&ch.parentNode&&!ch.querySelector('.k'))ch.classList.toggle('on');
+ });
+})();
+</script>
+</body></html>

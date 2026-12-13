@@ -28,3 +28,4 @@ Use this page to correct color and give your timeline clips a finished look.
 - **Reset node** clears the current node.
 - AI Colorist sends a frame to an AI model. It normally needs a Gemini API key and may use paid quota.
 - Manual grading does not use credits.
+- In the Calm single sidebar style the viewer is taller and the node and palette areas below it are shorter. Nothing else changes.

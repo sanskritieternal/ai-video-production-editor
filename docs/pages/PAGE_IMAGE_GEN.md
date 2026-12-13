@@ -24,6 +24,7 @@ Use the Images page to make stills and reference pictures with AI models. Result
 6. Find the result under **Latest results**.
 
 ## Good to know
+- The bar at the top of the Generate tab holds **Create Image**, with the price (or "Local ComfyUI — no cost") next to it. Buttons that spend credits carry a small "credits" tag.
 - Creating images needs API keys added in Settings.
 - Generation uses credits or your provider account. The page shows an estimate and expected time.
 - Director Mode needs a Gemini API key.

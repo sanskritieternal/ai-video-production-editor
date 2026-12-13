@@ -5,6 +5,7 @@ import { extraDocumentAsText, extraDocumentRows, type ExtraDocument } from '../s
 import { publishDetailsAsText } from '../services/publishDetails';
 import { hasPublishing, publishingRows } from '../scriptgen/publishing';
 import { PublishPlanPanel } from './PublishPlanPanel';
+import { ActionBar } from './calm/CalmParts';
 
 type Props = {
   storyBible: StoryBible;
@@ -80,6 +81,7 @@ export const PublishingView: React.FC<Props> = ({ storyBible, onEdit, onRemoveEx
 
   return (
     <div className="h-full overflow-y-auto">
+      <ActionBar title="Publishing" hint="Platforms, the posting schedule and the text for each upload. Nothing is posted from the text cards: copy each field where it goes." />
       {setStoryBible && (
         <PublishPlanPanel storyBible={storyBible} setStoryBible={setStoryBible} projectPath={projectPath} projectName={projectName || storyBible.title || 'Project'} />
       )}

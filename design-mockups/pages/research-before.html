@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><title>Research</title>
+<link rel="stylesheet" href="../kit.css">
+<style>
+.two{display:grid;grid-template-columns:320px minmax(0,1fr);gap:16px;align-items:start}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.dos{border:1px solid var(--line);border-radius:var(--r1);padding:9px 11px;margin-bottom:8px;cursor:pointer;background:var(--surface)}
+.dos.on{border-color:var(--acc);background:var(--acc-soft)}.dos b{display:block;font-size:13px}.dos span{font-size:12px;color:var(--fg3)}
+.src{padding:8px 0;border-top:1px solid var(--line)}.src:first-child{border-top:0}.src b{font-size:13px;display:block}.src span{font-size:12px;color:var(--fg3)}
+.imgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}.imgs i{aspect-ratio:4/3;border-radius:6px;background:linear-gradient(135deg,#6fb7a1,#2c5d63)}
+.imgs i:nth-child(2){background:linear-gradient(135deg,#e8b86a,#9a5b3a)}.imgs i:nth-child(3){background:linear-gradient(135deg,#8ea4e6,#3b4a8f)}.imgs i:nth-child(4){display:grid;place-items:center;font-style:normal;font-size:11px;color:var(--fg3);background:var(--sunken)}
+.kg{position:relative;height:420px;border:1px solid var(--line);border-radius:var(--r2);background:var(--surface2);overflow:hidden}
+.kg svg{width:100%;height:100%}
+.kgl{display:grid;grid-template-columns:260px minmax(0,1fr);gap:16px;align-items:start}
+.sw8{width:10px;height:10px;border-radius:50%;display:inline-block}
+.chat{border:1px solid var(--line);border-radius:var(--r1);padding:10px;min-height:180px;background:var(--surface2)}
+.bub{max-width:80%;padding:8px 11px;border-radius:12px;margin:6px 0;font-size:13px}.bub.u{background:var(--acc-soft);margin-left:auto}.bub.a{background:var(--surface);border:1px solid var(--line)}
+.ban{padding:8px 12px;border-radius:var(--r1);font-size:13px;margin-bottom:10px}
+@media(max-width:1100px){.two,.kgl{grid-template-columns:1fr}.three{grid-template-columns:1fr}}
+</style></head>
+<body class="page">
+<div id="app"></div>
+<template id="page">
+<!-- Template: G (docs/settings: tabs with a left control column and a right result pane). Research = NOTEBOOKLM page. Hidden in Simple mode. -->
+<div class="row" style="margin-bottom:12px"><div><div class="t-page">Research</div><div class="t-muted">Source notes and context. Writes into the project's research reports, sources and moodboard.</div></div>
+ <span style="margin-left:auto" class="row"><span class="badge neutral">Hidden in Simple mode</span></span></div>
+
+<div data-tabs>
+ <div class="tabs"><button class="tab on" data-tab="internal">🔎 Internal Research</button><button class="tab" data-tab="graph">▦ Knowledge Graph</button><button class="tab" data-tab="mcp">🧠 NotebookLM MCP</button></div>
+
+ <!-- ===== TAB 1 ===== -->
+ <div data-pane="internal" style="margin-top:16px">
+  <div class="two">
+   <div>
+    <div class="card" style="margin-bottom:14px">
+     <div class="card-h"><div><b class="t-section">Internal Project Research</b><div class="t-small">Brave Search based. No MCP server required.</div></div></div>
+     <div class="field"><label class="t-label">Research Mode</label>
+      <select id="mode"><option>Creative / Film</option><option>Script Theme</option><option>Brand History</option><option>Market &amp; Ads</option><option>Technology Scan</option></select>
+      <span class="t-small" id="modeHint">Look, tone, references, visual direction, cinematography.</span></div>
+     <div class="field"><label class="t-label">Topic / Brand / Theme</label>
+      <textarea rows="4" id="topic" placeholder="Example: eco-futurist sneaker brand launch campaign"></textarea>
+      <a href="#" id="useCtx" class="t-small">Use project context: The Jar That Lied pond market fable cartoon</a>
+      <span class="t-small">The link shows only when the box is empty and a suggestion exists. The placeholder is the auto-suggested query when the project has a title, logline or script.</span></div>
+     <div class="row" style="margin-bottom:10px"><span class="chip on">Web</span><span class="chip on">News</span><span class="chip on">Images</span></div>
+     <div class="field"><label class="t-label">Sources Per Kind <b id="spk">8</b></label><input type="range" min="4" max="12" value="8" id="spkr" style="accent-color:var(--acc)"><span class="t-small"><span id="spk2">8</span> results per source lane</span></div>
+     <div class="callout warn" style="margin-bottom:10px"><div><b>Brave Search API key missing.</b><div>Open settings and save a Brave Search API key to use the internal research tool.</div><button class="btn sm" style="margin-top:6px" onclick="location.href='settings.html'">Open Settings</button></div></div>
+     <button class="btn primary" disabled>Run Internet Research</button>
+     <div class="t-small" style="margin-top:6px">Disabled while running ("Running research...") or without a Brave key. Uses your Brave Search quota, not app credits. Empty topic error: "Enter a topic or use a project with a title/logline/script so the research query can be derived."</div>
+    </div>
+    <div class="card"><div class="card-h"><b class="t-section">Saved Dossiers</b><span class="sp badge neutral">2 saved</span></div>
+     <div class="dos on"><b>✓ Pond market fable visual references</b><span>Creative / Film · 12 Dec 2026, 14:20</span><div class="row" style="margin-top:4px"><span class="badge neutral">8 web</span><span class="badge neutral">6 news</span><span class="badge neutral">8 images</span><button class="btn quiet sm" style="margin-left:auto;color:var(--bad)">Remove</button></div></div>
+     <div class="dos"><b>Heron and otter folk tales</b><span>Script Theme · 10 Dec 2026, 09:05</span><div class="row" style="margin-top:4px"><span class="badge neutral">8 web</span><span class="badge neutral">0 news</span><span class="badge neutral">4 images</span><button class="btn quiet sm" style="margin-left:auto;color:var(--bad)">Remove</button></div></div>
+     <div class="t-small">Max 12 kept. Remove has no confirm. Empty state: "Run your first research dossier to save sources, moodboard queries, and pitch deck notes to the project."</div>
+    </div>
+   </div>
+
+   <div>
+    <div class="ban callout ok">Saved research dossier with 22 sources.</div>
+    <div class="t-small" style="margin:-4px 0 10px">Other banners: "Research brief copied to clipboard." · "Pitch deck outline copied to clipboard." · "Imported N research image(s) to the moodboard." · "All top image references from this report are already in the moodboard." · "This report does not have importable image references yet." · "Research dossier removed from the project." Errors show in a red banner.</div>
+    <div class="card" style="margin-bottom:14px">
+     <div class="row"><span class="badge acc">Creative / Film</span><span class="badge neutral">12 Dec 2026</span></div>
+     <div class="t-page" style="font-size:20px;margin:8px 0 2px">Pond market fable visual references</div>
+     <div class="t-muted">Context: warm 2D storybook cartoon, five animal characters, pond market at dusk.</div>
+     <div class="row" style="margin-top:12px">
+      <button class="btn sm">Copy Brief</button><button class="btn sm">Copy Pitch Deck</button><button class="btn sm">Import Top Images</button><button class="btn sm">Open Moodboard</button>
+      <span class="row" style="margin-left:auto"><label class="t-label">Import category</label><select style="width:150px"><option>Composition</option><option>Lighting</option><option>Colour</option><option>Characters</option><option>Locations</option></select></span></div>
+     <div class="t-small" style="margin-top:6px">Import Top Images takes up to 8 into the chosen board. Open Moodboard only shows if the page has a handler. The category list holds all default boards except custom.</div>
+    </div>
+    <div class="grid2" style="margin-bottom:14px">
+     <div class="card flat"><b>Overview</b><ul class="t-muted"><li>Hand-painted storybook look suits fable pacing.</li><li>Dusk market lighting gives warm contrast.</li></ul></div>
+     <div class="card flat"><b>Key Findings</b><ul class="t-muted"><li>Soft rim light keeps small animals readable.</li><li>Limited palette helps character recall.</li></ul></div>
+     <div class="card flat"><b>Opportunities</b><ul class="t-muted"><li>Use lantern glow as a recurring motif.</li><li>Give the jar a distinct colour.</li></ul></div>
+     <div class="card flat"><b>Moodboard Queries</b><ul class="t-muted"><li>pond market lanterns illustration</li><li>storybook otter portrait</li></ul></div>
+    </div>
+    <div class="card" style="margin-bottom:14px"><b class="t-section">Pitch Deck Outline</b>
+     <details class="acc" open><summary>Slide 1 · The jar that lied</summary><div class="in t-muted"><b>Objective:</b> hook the buyer with the premise.<ul><li>Mira finds a jar that repeats lies.</li><li>The market believes it.</li></ul><span class="t-small">Sources: storybookarchive.example, folktales.example</span></div></details>
+     <details class="acc"><summary>Slide 2 · The five friends</summary><div class="in t-muted"><b>Objective:</b> introduce the cast.<ul><li>Mira, Pip, Fen, Nico, Boru.</li></ul><span class="t-small">Sources: characterdesign.example</span></div></details></div>
+    <div class="three">
+     <div class="card flat"><b>Web Sources</b><div class="src"><b>Pond life in illustration</b><span>artblog.example</span><div class="t-small">Soft palettes and layered lanterns in...</div></div><div class="src"><b>Fable pacing</b><span>storycraft.example</span></div><div class="t-small">Empty: "No web sources."</div></div>
+     <div class="card flat"><b>News Sources</b><div class="src"><b>Storybook cartoons return</b><span>newsdesk.example | 8 Dec 2026</span></div><div class="t-small">Empty: "No news sources."</div></div>
+     <div class="card flat"><b>Image References</b><div class="imgs"><i></i><i></i><i></i><i>No preview</i></div><div class="t-small" style="margin-top:6px">Empty: "No image references."</div></div>
+    </div>
+    <div class="callout info" style="margin-top:12px">This research is internal and uses the saved Brave key. Nothing is sent to an MCP server.</div>
+    <div class="empty" style="margin-top:14px"><div style="font-size:28px">🧠</div><b>Build a project research dossier</b><div>Research themes, film references, company history, latest inventions, audience trends, campaign examples, and image references directly through Brave Search.</div><div class="t-small">Shown in the right pane before the first dossier.</div></div>
+   </div>
+  </div>
+ </div>
+
+ <!-- ===== TAB 2 ===== -->
+ <div data-pane="graph" style="display:none;margin-top:16px">
+  <div class="kgl">
+   <div>
+    <div class="card" style="margin-bottom:12px"><b class="t-section">Add a source</b>
+     <div class="field" style="margin-top:8px"><input type="text" placeholder="https://..." id="kurl"></div><div class="field"><input type="text" placeholder="Title (optional)"></div><div class="field"><input type="text" placeholder="Tags, comma separated"></div>
+     <button class="btn primary" id="kadd" disabled>Add to graph</button><div class="t-small" style="margin-top:4px">Disabled unless the URL starts with http or https.</div></div>
+    <div class="card" style="margin-bottom:12px"><b class="t-section">Show</b>
+     <div class="act"><label class="switch on"><i></i></label><div class="tx"><b><span class="sw8" style="background:#6c63ff"></span> Reports</b></div><span class="badge neutral">2</span></div>
+     <div class="act"><label class="switch on"><i></i></label><div class="tx"><b><span class="sw8" style="background:#12805c"></span> Found sources</b></div><span class="badge neutral">22</span></div>
+     <div class="act"><label class="switch on"><i></i></label><div class="tx"><b><span class="sw8" style="background:#c2410c"></span> Your sources</b></div><span class="badge neutral">2</span></div>
+     <div class="act"><label class="switch on"><i></i></label><div class="tx"><b><span class="sw8" style="background:#0369a1"></span> Topics</b></div><span class="badge neutral">18</span></div>
+     <div class="field" style="margin:8px 0 0"><label class="t-label">Topics <b>18</b></label><input type="range" min="4" max="40" value="18" style="accent-color:var(--acc)"></div></div>
+    <div class="card"><b class="t-section">Your sources</b>
+     <div class="act"><div class="tx"><b>Otter folk tale notes</b><span>folktales.example · tales, otter</span></div><button class="btn quiet sm" aria-label="Remove">🗑</button></div>
+     <div class="act"><div class="tx"><b>Lantern lighting guide</b><span>lightlab.example · lighting</span></div><button class="btn quiet sm" aria-label="Remove">🗑</button></div>
+     <div class="t-small">Empty: "Add links above. Research reports from the Internal tab appear automatically."</div></div>
+   </div>
+   <div>
+    <div class="row" style="margin-bottom:8px"><input type="search" placeholder="Filter nodes" style="max-width:260px"><span class="t-small">44 nodes · 61 links · drag to move, shift-drop to pin</span>
+     <span class="seg" style="margin-left:auto"><button id="zo">−</button><button id="zr">100%</button><button id="zi">+</button></span></div>
+    <div class="kg"><svg viewBox="0 0 700 420" id="kgsvg"><g id="kgg">
+      <g stroke="var(--line2)" stroke-width="1.5"><line x1="350" y1="200" x2="200" y2="110"/><line x1="350" y1="200" x2="510" y2="100"/><line x1="350" y1="200" x2="260" y2="320"/><line x1="350" y1="200" x2="470" y2="320"/><line x1="200" y1="110" x2="110" y2="190"/><line x1="510" y1="100" x2="610" y2="190"/><line x1="260" y1="320" x2="150" y2="340"/><line x1="470" y1="320" x2="580" y2="330"/></g>
+      <g class="kn" style="cursor:pointer"><circle cx="350" cy="200" r="26" fill="#6c63ff"/><text x="350" y="245" text-anchor="middle" font-size="11" fill="var(--fg2)">Pond market report</text></g>
+      <g><circle cx="200" cy="110" r="14" fill="#12805c"/><circle cx="510" cy="100" r="14" fill="#12805c"/><circle cx="260" cy="320" r="14" fill="#c2410c"/><circle cx="470" cy="320" r="14" fill="#12805c"/></g>
+      <g fill="#0369a1"><circle cx="110" cy="190" r="9"/><circle cx="610" cy="190" r="9"/><circle cx="150" cy="340" r="9"/><circle cx="580" cy="330" r="9"/></g>
+      <g font-size="10" fill="var(--fg2)"><text x="200" y="90" text-anchor="middle">artblog.example</text><text x="510" y="80" text-anchor="middle">newsdesk.example</text><text x="260" y="352" text-anchor="middle">folktales.example</text><text x="110" y="172" text-anchor="middle">lanterns</text><text x="610" y="172" text-anchor="middle">fables</text></g></g></svg>
+    </div>
+    <div class="t-small" style="margin-top:6px">Report nodes are large; source, link and topic nodes smaller. Click selects and dims non-neighbours; wheel zooms; dragging the canvas pans; zoom range 25%-300%.</div>
+    <div class="card" style="margin-top:12px"><div class="card-h"><span class="sw8" style="background:#12805c"></span><b>Found source</b><button class="btn quiet sm sp" aria-label="Close">✕</button></div>
+     <b>Pond life in illustration</b><div class="t-muted">artblog.example · 8 Dec 2026</div><a href="#" class="t-small">artblog.example/pond-life</a>
+     <div class="row" style="margin-top:8px"><span class="t-label">Connected</span><span class="chip">Pond market report</span><span class="chip">lanterns</span><span class="chip">storybook</span></div><div class="t-small">Up to 12 chips; click one to jump to it.</div></div>
+    <div class="empty" style="margin-top:12px"><b>No research yet</b><div>Run a search in the Internal tab or add links on the left; the graph builds itself from the sources and the topics they share.</div><div class="t-small">Overlay shown when the graph is empty.</div></div>
+   </div>
+  </div>
+ </div>
+
+ <!-- ===== TAB 3 ===== -->
+ <div data-pane="mcp" style="display:none;margin-top:16px">
+  <div class="two" style="grid-template-columns:minmax(0,1fr) 380px">
+   <div class="card">
+    <div class="card-h"><b class="t-section">NotebookLM Research</b><span class="sp row"><span class="badge ok">Connected</span><button class="btn sm">Refresh</button><button class="btn sm">Clear Chat</button></span></div>
+    <div class="callout bad" style="margin-bottom:10px">Failed to connect to NotebookLM MCP. Make sure the server is running.</div>
+    <div class="row" style="margin-bottom:10px"><button class="btn primary" disabled>Connect to NotebookLM</button><span class="t-small">Requires local MCP server. Reads "Connecting..." while working. (Shown when not connected; the connected view follows.)</span></div>
+    <div class="field"><label class="t-label">Select Notebook</label><select><option>-- Select a Notebook --</option><option selected>Pond fable research (12 sources)</option><option>Folk tale archive (5 sources)</option></select></div>
+    <div class="chat"><div class="bub u">What do fable markets usually look like?</div><div class="bub a">Most use a crowded square with stalls, lanterns and a central object that everyone gathers around.<div><button class="btn quiet sm">Copy answer</button></div></div><div class="bub a t-muted">Thinking...</div></div>
+    <div class="row" style="margin-top:10px"><input type="text" placeholder="Ask a question..." style="flex:1"><button class="btn primary">Send</button></div>
+    <div class="t-small" style="margin-top:4px">Enter sends. The chat only appears once a notebook is chosen.</div>
+   </div>
+   <div>
+    <div class="card flat" style="margin-bottom:12px"><div class="card-h"><b class="t-section">MCP Resources</b><button class="btn sm sp">Refresh</button></div>
+     <input type="search" placeholder="Search resources..." style="margin-bottom:8px">
+     <div class="act"><div class="tx"><b>Pond fable notes</b><span>notebooklm://notebook/12/notes</span></div><button class="btn sm">Preview</button><button class="btn sm">Copy URI</button></div>
+     <div class="t-small">States: "Loading resources..." · "No resources found."</div></div>
+    <div class="card flat" style="margin-bottom:12px"><div class="card-h"><b class="t-section">MCP Tools</b><button class="btn sm sp">Refresh</button></div>
+     <div class="act"><div class="tx"><b>ask_notebook</b><span>Ask a question about the selected notebook.</span></div></div><div class="t-small">States: "Loading tools..." · "No tools reported."</div></div>
+    <div class="card flat"><div class="card-h"><b class="t-section">Resource Preview</b></div><div class="t-muted">Select a resource to preview.</div>
+     <div class="t-small" style="margin-top:6px">When chosen: title, URI, a scroll box with the text, and a "Copy content" button.</div><button class="btn sm" style="margin-top:6px">Copy content</button></div>
+   </div>
+  </div>
+ </div>
+</div>
+
+<details class="acc" style="margin-top:20px"><summary>Coverage notes</summary><div class="in t-muted">
+ <p><b>Inventory:</b> NOTEBOOKLM (Research) in 02-project-group-pages.md. Three top tabs as in the real page; the third tab shows both the connected and the not-connected states on one screen.</p>
+ <p><b>Placed:</b> every control and message of Internal Research (mode, topic, suggested-context link, Web/News/Images chips, Sources Per Kind, missing-key warning, Run button, Saved Dossiers, banners, empty state, dossier view with all cards, Pitch Deck slides, three source columns); Knowledge Graph (Add a source, Show switches, Topics slider, Your sources, filter, zoom, graph, empty overlay, detail card); NotebookLM MCP (connect, notebook select, chat, Resources, Tools, Preview).</p>
+ <p><b>Simple / Standard:</b> the page is hidden in Simple mode; Standard and Pro are identical.</p>
+ <p><b>Not placed:</b> nothing. The graph is a static picture, not a force layout; the closing note about Brave is under the three source columns.</p></div></details>
+</template>
+<script>window.PAGE={slug:'research',title:'Research',crumb:'Assets'}</script>
+<script src="../shell.js"></script>
+<script>
+(function(){
+ var hints={'Creative / Film':'Look, tone, references, visual direction, cinematography.','Script Theme':'Theme research, symbolism, world building, story motifs.','Brand History':'Company background, heritage, launch history, archive material.','Market & Ads':'Audience trends, competitors, ad references, campaign signals.','Technology Scan':'New inventions, product launches, innovation and future scanning.'};
+ var $=function(i){return document.getElementById(i)};
+ $('mode').addEventListener('change',function(){$('modeHint').textContent=hints[this.value]});
+ $('useCtx').addEventListener('click',function(e){e.preventDefault();$('topic').value='The Jar That Lied pond market fable cartoon'});
+ $('spkr').addEventListener('input',function(){$('spk').textContent=this.value;$('spk2').textContent=this.value});
+ $('kurl').addEventListener('input',function(){$('kadd').disabled=!/^https?:\/\//.test(this.value)});
+ document.querySelectorAll('.switch').forEach(function(s){s.addEventListener('click',function(){s.classList.toggle('on')})});
+ var z=1;function setz(v){z=Math.max(.25,Math.min(3,v));$('kgg').setAttribute('transform','translate('+(350*(1-z))+' '+(210*(1-z))+') scale('+z+')');$('zr').textContent=Math.round(z*100)+'%'}
+ $('zi').onclick=function(){setz(z+.25)};$('zo').onclick=function(){setz(z-.25)};$('zr').onclick=function(){setz(1)};
+ document.querySelectorAll('.dos').forEach(function(d){d.addEventListener('click',function(){document.querySelectorAll('.dos').forEach(function(x){x.classList.toggle('on',x===d)})})});
+})();
+</script>
+<script>/*BEFORE-COPY*/(function(){var W=["Copy Brief"];var sec=0,done=[];function run(){var n=0;sec=0;document.querySelectorAll("#content button, #content a.btn").forEach(function(b){if(!b.offsetParent)return;var t=(b.textContent||"").trim();W.forEach(function(w){var ex=w.charAt(0)==="=";var first=w.indexOf("FIRST:")===0;var second=w.indexOf("SECOND:")===0;var x=first?w.slice(6):(second?w.slice(7):(ex?w.slice(1):w));if(ex?t!==x:t.indexOf(x)!==0)return;if(first||second){sec++;if(sec!==(first?1:2))return}if(!b.classList.contains("primary"))b.classList.add("primary");n++})});var d=document.getElementById("beforeTag");if(!d){d=document.createElement("div");d.id="beforeTag";d.style.cssText="position:fixed;left:276px;bottom:12px;z-index:99;background:#c2410c;color:#fff;padding:6px 12px;border-radius:8px;font-size:12px;font-weight:600";document.body.appendChild(d)}d.textContent="BEFORE the fix: "+n+" extra filled button(s) restored"}run();[200,600,1200,2500].forEach(function(ms){setTimeout(run,ms)});document.addEventListener("click",function(){setTimeout(run,60)})})();</script></body></html>

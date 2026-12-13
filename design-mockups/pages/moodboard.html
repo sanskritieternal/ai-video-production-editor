@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><title>Moodboard</title>
+<link rel="stylesheet" href="../kit.css">
+<style>
+.mood{display:grid;grid-template-columns:250px minmax(0,1fr);gap:14px;height:640px}.mood.nosb{grid-template-columns:minmax(0,1fr)}.mood.nosb .sb{display:none}
+.sb{display:flex;flex-direction:column;min-height:0;padding:12px}
+.sb .bl{flex:1;overflow:auto;margin:8px -4px 0}
+.bi{display:flex;gap:8px;align-items:center;padding:6px 8px;border-radius:var(--r1);cursor:pointer;color:var(--fg2)}.bi:hover{background:var(--sunken)}.bi.on{background:var(--acc-soft);color:var(--acc);font-weight:600}.bi .n{margin-left:auto;font-size:11px;color:var(--fg3)}.bi .tr{display:none;margin-left:6px}.bi.cu:hover .tr{display:inline}.bi.drop{outline:2px dashed var(--acc)}
+.main{display:flex;flex-direction:column;min-height:0;gap:8px;min-width:0}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);padding:6px 10px}
+.tools{display:inline-flex;gap:2px;background:var(--sunken);border-radius:var(--r1);padding:3px}.tools button{border:0;background:transparent;border-radius:6px;padding:5px 10px;cursor:pointer;color:var(--fg2);font-weight:500}.tools button.on{background:var(--surface);color:var(--fg);box-shadow:var(--sh)}.tools kbd{font-size:10px;color:var(--fg3);margin-left:4px}
+.stage{flex:1;min-height:0;position:relative;overflow:hidden;border:1px solid var(--line);border-radius:var(--r2);background-color:var(--surface2);background-image:radial-gradient(var(--line2) 1px,transparent 1px);background-size:20px 20px;cursor:default}
+.stage.pan{cursor:grab}
+.it{position:absolute;border-radius:6px;box-shadow:var(--sh);cursor:move}.it.sel{outline:2px solid var(--acc)}
+.it.img{background:var(--surface);padding:5px 5px 18px;border:1px solid var(--line)}.it.img .p{width:100%;height:calc(100% - 4px);border-radius:3px}.it.img small{position:absolute;left:7px;bottom:2px;font-size:10px;color:var(--fg2)}
+.it.note{padding:10px;font-size:13px;color:#2a2a2a;font-family:inherit}.it.txt{font-size:22px;font-weight:700;color:var(--fg);box-shadow:none;padding:4px}
+.it .rz{position:absolute;right:-5px;bottom:-5px;width:11px;height:11px;border-radius:3px;background:var(--acc);display:none;cursor:nwse-resize}.it.sel .rz{display:block}
+.sbar{position:absolute;display:none;gap:3px;background:var(--surface);border:1px solid var(--line2);border-radius:var(--r1);padding:3px;box-shadow:var(--sh);z-index:5}.sbar.on{display:flex}.sbar button{border:0;background:transparent;border-radius:5px;padding:3px 7px;cursor:pointer;color:var(--fg2)}.sbar button:hover{background:var(--sunken)}.sbar .sw3{width:16px;height:16px;border-radius:50%;border:1px solid #0003;padding:0}.sbar .dg{color:var(--bad)}
+.con{position:absolute;left:0;top:0;pointer-events:none}.con circle{pointer-events:auto;cursor:pointer}
+.pop{position:absolute;z-index:6;background:var(--surface);border:1px solid var(--line2);border-radius:var(--r2);box-shadow:var(--sh);padding:10px;width:250px;display:none}.pop.on{display:block}
+.pop .b{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.emp{position:absolute;inset:0;display:none;place-items:center;text-align:center;z-index:4;background:var(--surface2)}.emp.on{display:grid}
+.status{display:flex;gap:12px;font-size:12px;color:var(--fg3);padding:0 4px}.status .r{margin-left:auto}
+.modalwrap{position:fixed;inset:0;z-index:60;display:none;background:#000b;place-items:center}.modalwrap.open{display:grid}
+.pv{width:min(680px,92vw);background:var(--surface);border-radius:var(--r2);overflow:hidden;box-shadow:var(--sh)}.pv .hd{display:flex;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}.pv .im{aspect-ratio:16/9;background:linear-gradient(135deg,#7c6cf0,#3b3a8f)}
+.rimp .field{margin-bottom:8px}
+.hinted{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:var(--acc);color:var(--acc-fg);border-radius:99px;padding:4px 14px;font-size:12px;display:none;z-index:7}
+</style></head>
+<body class="page">
+<div id="app"></div>
+<template id="page">
+<!-- Template: B/D (infinite canvas studio). Hidden in Simple mode; needs an open project (writes to the Story Bible). -->
+<div class="row" style="margin-bottom:10px"><div><div class="t-over">Assets</div><div class="t-page">Moodboard</div><div class="t-muted">Visual direction and references, saved with the project's Story Bible.</div></div>
+ <span style="margin-left:auto" class="t-small">Free: no credits. Zoom is remembered per board for this session only.</span></div>
+
+<div class="mood" id="mood">
+ <aside class="card sb"><div class="row"><b class="t-section">Boards</b><button class="btn sm quiet" style="margin-left:auto" id="addb" title="New board" aria-label="New board">+</button></div>
+  <div class="card flat" id="nb" style="display:none;padding:8px;margin-top:8px"><div class="row" style="flex-wrap:nowrap"><input type="text" placeholder="Board name"><input type="text" value="📌" aria-label="Icon" style="width:48px;text-align:center"></div><div class="row" style="margin-top:6px"><button class="btn sm primary" id="nbadd">Add</button><button class="btn sm" id="nbc">Cancel</button></div><div class="t-small">Enter adds, Esc cancels. 2-character icon.</div></div>
+  <div class="bl" id="bl">
+   <div class="bi on" title="Colours of the film"><span>🎨</span>Color Palette<span class="n">6</span></div><div class="bi" title="Mood of light"><span>💡</span>Lighting<span class="n">3</span></div><div class="bi"><span>▭</span>Composition<span class="n">2</span></div><div class="bi"><span>🌿</span>Environment<span class="n">4</span></div><div class="bi"><span>🛋</span>Set Design<span class="n">2</span></div><div class="bi"><span>🏛</span>Architecture<span class="n">0</span></div><div class="bi"><span>🦊</span>Character Design<span class="n">5</span></div><div class="bi"><span>👘</span>Costume<span class="n">1</span></div><div class="bi"><span>💄</span>Hair &amp; Makeup<span class="n">0</span></div><div class="bi"><span>🔊</span>Sound Design<span class="n">0</span></div><div class="bi"><span>🎵</span>Music<span class="n">1</span></div><div class="bi"><span>✨</span>VFX<span class="n">0</span></div><div class="bi"><span>✂</span>Editing<span class="n">0</span></div><div class="bi"><span>🌍</span>World Building<span class="n">3</span></div><div class="bi"><span>📁</span>Uncategorized<span class="n">2</span></div>
+   <div class="bi cu"><span>📌</span>Pond at night<span class="n">2</span><button class="btn quiet sm tr" title="Delete board" aria-label="Delete board" style="padding:0 4px">🗑</button></div></div>
+  <div class="t-small" style="padding:4px 6px">Hover for the description. Drop items on a board to move the selection. Custom boards show a trash button; deleting one with items asks: "This board holds N item(s). They will move to "Uncategorized". Continue?" (button "Delete board").</div>
+  <details class="acc" id="ri"><summary>Research import <span class="meta" id="rit">Show</span></summary><div class="in rimp">
+   <div class="field"><input type="text" placeholder="Search Wikimedia Commons"></div>
+   <div class="field"><textarea rows="3" placeholder="Page or video URLs, one per line" aria-label="Page or video URLs, one per line"></textarea></div>
+   <div class="row" style="flex-wrap:nowrap"><div class="field" style="flex:1"><label class="t-label">Max</label><input type="number" min="1" max="24" value="8"></div><div class="field" style="flex:1"><label class="t-label">Frames/video</label><input type="number" min="1" max="6" value="3"></div></div>
+   <label class="switch on" onclick="this.classList.toggle('on')"><i></i>Extract stills from video URLs</label>
+   <button class="btn sm primary" style="margin-top:8px;width:100%" id="imp">Import to board</button>
+   <div class="t-small" id="impst" style="margin-top:6px">Status: "Add a query or at least one URL." · "No images found for this query/URL input." · "Imported N research image(s)." · errors. Free (Wikimedia and page scraping).</div></div></details>
+ </aside>
+
+ <section class="main">
+  <div class="bar"><button class="btn quiet sm" id="tsb" title="Hide boards">▦</button><span style="font-size:18px">🎨</span><b>Color Palette</b><span class="t-small" id="cnt">6 items</span>
+   <div class="tools" role="toolbar" aria-label="Board tools" id="tl"><button class="on" data-t="select" title="V · click, drag, marquee">↖ Select<kbd>V</kbd></button><button data-t="pan" title="H · or hold space">✋ Pan<kbd>H</kbd></button><button data-t="note" title="N · click to place a sticky note">🗒 Note<kbd>N</kbd></button><button data-t="text" title="T · click to place text">T Text<kbd>T</kbd></button><button data-t="connect" title="C · click two items">⤳ Connect<kbd>C</kbd></button></div>
+   <button class="btn sm" title="Upload images (or drop / paste them)">🖼 Image</button><button class="btn sm" title="Arrange everything into tidy rows" id="tidy">Tidy</button>
+   <span style="margin-left:auto" class="row"><select id="mv" style="width:auto;display:none" aria-label="Move to" title="Move selection to another board"><option>Move 1 to...</option><option>🎨 Color Palette</option><option>💡 Lighting</option><option>🌿 Environment</option><option>📁 Uncategorized</option></select>
+    <span class="seg"><button id="zo" title="Zoom out">-</button><button id="zp" title="Fit to content (⌘0)" class="on">100%</button><button id="zi" title="Zoom in">+</button></span></span></div>
+
+  <div class="stage" id="stage"><div class="hinted" id="hint">Drop to add to Color Palette</div>
+   <svg class="con" id="con" width="100%" height="100%"><defs><marker id="ah" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="var(--fg3)"/></marker></defs><line x1="190" y1="130" x2="330" y2="110" stroke="var(--fg3)" stroke-width="2" marker-end="url(#ah)"/><circle cx="260" cy="120" r="5" fill="var(--acc)"><title>Remove connection</title></circle></svg>
+   <div id="world" style="position:absolute;inset:0;transform-origin:0 0">
+    <div class="it img sel" style="left:50px;top:60px;width:150px;height:110px" data-img><div class="p" style="background:linear-gradient(135deg,#3a8f6a,#c9e6b8)"></div><small>Pond green</small><i class="rz" title="Resize (hold ⌥ for free aspect)"></i></div>
+    <div class="it img" style="left:330px;top:50px;width:150px;height:110px" data-img><div class="p" style="background:linear-gradient(135deg,#f0a35e,#a23a5a)"></div><small>Mira's fur</small><i class="rz"></i></div>
+    <div class="it img" style="left:530px;top:90px;width:140px;height:100px" data-img><div class="p" style="background:linear-gradient(135deg,#5ec6f0,#2a5aa2)"></div><small>Couldn't load image from wikimedia.org</small><i class="rz"></i></div>
+    <div class="it note" style="left:80px;top:230px;width:170px;min-height:90px;background:#FFE58F" data-note contenteditable="true" spellcheck="false">Warm sunset, cool water. Jar glass is always teal.</div>
+    <div class="it note" style="left:290px;top:250px;width:150px;min-height:70px;background:#BFE3FF">Write a note…</div>
+    <div class="it txt" style="left:480px;top:260px" contenteditable="true" spellcheck="false">THE JAR THAT LIED</div></div>
+   <div class="sbar on" id="sbar" style="left:44px;top:22px"><button class="sw3" style="background:#FFE58F" title="Note colour"></button><button class="sw3" style="background:#FFC2A8"></button><button class="sw3" style="background:#B8E7C8"></button><button class="sw3" style="background:#BFE3FF"></button><button class="sw3" style="background:#E4C9FF"></button><button class="sw3" style="background:#F6F6F6"></button><button title="Smaller text">A-</button><button title="Larger text">A+</button><button title="Connect to another item (C)">⤳</button><button title="Bring to front (F)">↑</button><button title="Send to back (B)">↓</button><button title="Duplicate (⌘D)">⧉</button><button title="Lock / unlock">🔒</button><button class="dg" title="Delete">🗑</button></div>
+   <div class="pop" id="pop" style="left:240px;top:120px"><div class="b"><button class="btn sm">Sticky note</button><button class="btn sm">Text</button><button class="btn sm">Upload images</button><button class="btn quiet sm" style="margin-left:auto" id="pc" aria-label="Close">✕</button></div><div class="row" style="flex-wrap:nowrap"><input type="text" placeholder="Paste image or page URL"><button class="btn sm primary" disabled>Add</button></div><div class="t-small">"Add here" popover (double-click empty space).</div></div>
+   <div class="emp" id="emp"><div><div style="font-size:34px">🖼</div><b>An empty board</b><div class="t-muted" style="max-width:320px;margin:4px auto 12px">Drop images here, paste from the clipboard, or double-click anywhere to add a note.</div><div class="row" style="justify-content:center"><button class="btn primary">Upload images</button><button class="btn" id="eri">Import research</button></div></div></div></div>
+  <div class="status"><span id="sttx">Double-click to add · Space+drag or two fingers to pan · cmd+scroll or pinch to zoom</span><span class="r" id="selc">1 selected</span></div>
+ </section>
+</div>
+
+<div class="row" style="margin:10px 0"><button class="btn sm" id="toggleEmpty">Show empty board</button><span class="t-small">Other status messages: "Connect: click two items." (connect tool), "N image(s) added.", "Fetching image…", "Image added.", "Now click the item to connect to.", "Connected."</span></div>
+
+<details class="acc"><summary>Stage controls (how the canvas behaves)</summary><div class="in t-muted">
+<p><b>Navigate:</b> dotted grid; pan with space-drag, middle mouse, the hand tool, scroll or touch; zoom with cmd/ctrl + wheel, pinch or the buttons (10% to 400%); the percent button fits to content.</p>
+<p><b>Select and edit:</b> marquee, shift or cmd to add, drag to move, resize handle (hold alt for free aspect), arrow keys nudge (Shift = x5), Delete or Backspace removes, cmd+A, cmd+D duplicate, cmd+0 fit, F bring to front, B send to back, Enter edits a note or text or opens an image preview, Esc clears. Paste an image or http URL; drop files or URLs.</p>
+<p><b>Item kinds:</b> image (caption; fallback "Couldn't load image[ from source]" or "Image unavailable"), note (six colours #FFE58F #FFC2A8 #B8E7C8 #BFE3FF #E4C9FF #F6F6F6; placeholders "Write a note…" and "Double-click to write"), text (placeholders "Type something…" and "Double-click to edit"; size 10 to 72 with A- / A+).</p>
+<p><b>Connectors:</b> arrows between items; the mid-point dot removes one ("Remove connection").</p></div></details>
+
+<div class="modalwrap" id="pm"><div class="pv"><div class="hd"><b>Mira's fur</b><span class="t-small">Local · query: fox fur</span><a href="#" class="btn sm" style="margin-left:auto">Open source</a><button class="btn quiet sm" aria-label="Close preview" id="pmc">✕</button></div><div class="im"></div><div style="padding:10px 14px"><input type="text" placeholder="Caption" value="Mira's fur"><div class="t-small" style="margin-top:6px">Caption edits the label live. Shows "Image unavailable" when the picture cannot load.</div></div></div></div>
+
+<details class="acc" style="margin-top:12px"><summary>Coverage notes</summary><div class="in t-muted">
+<p><b>Inventory:</b> 02 MOODBOARD (Boards sidebar, Research import, top bar and toolbar, stage, item kinds, floating selection bar, connectors, "Add here" popover, empty overlay, status bar, image preview modal).</p>
+<p><b>Where things went:</b> the sidebar toggle hides the Boards column; "+" opens the new board form; the Research import is folded and shows "Show / Hide"; tools in the top bar are selectable; double-click empty canvas opens "Add here"; double-click a picture opens the preview; "Show empty board" shows the empty overlay. The keyboard and pointer rules are in the folded "Stage controls" block rather than wired.</p>
+<p><b>Merged:</b> the 15 default boards are all listed, plus one custom sample board with the trash button. Delete-board confirmation is described in text.</p>
+<p><b>Simple / Standard:</b> hidden in Simple mode. Needs an open project.</p>
+<p><b>Gap pass:</b> 16 strings added (the tool, upload, tidy, move, fit, resize, text size, connect, front, back and duplicate tooltips, now with the exact real wording and shortcut hints), 1 judged noise ("new Promise" is a code fragment). Nothing real left unplaced. The tidy button is still disabled on the empty board.</p>
+<p><b>Not placed:</b> real drag, marquee, pinch zoom and connector drawing are not simulated; the select, resize handle and selection bar are drawn for show.</p></div></details>
+</template>
+<script>window.PAGE={slug:'moodboard',title:'Moodboard',crumb:'Assets'}</script>
+<script src="../shell.js"></script>
+<script>
+(function(){
+ var $=function(i){return document.getElementById(i)};
+ $('tsb').addEventListener('click',function(){var m=$('mood');m.classList.toggle('nosb');this.title=m.classList.contains('nosb')?'Show boards':'Hide boards'});
+ $('addb').addEventListener('click',function(){$('nb').style.display=$('nb').style.display==='none'?'':'none'});
+ $('nbc').addEventListener('click',function(){$('nb').style.display='none'});$('nbadd').addEventListener('click',function(){$('nb').style.display='none'});
+ document.querySelectorAll('#bl .bi').forEach(function(b){b.addEventListener('click',function(){document.querySelectorAll('#bl .bi').forEach(function(x){x.classList.toggle('on',x===b)});var s=b.cloneNode(true);var t=b.querySelector('.n').textContent;$('cnt').textContent=t+' items'})});
+ var ri=$('ri');ri.addEventListener('toggle',function(){$('rit').textContent=ri.open?'Hide':'Show'});
+ $('imp').addEventListener('click',function(){var b=this;b.textContent='Importing…';$('impst').textContent='Add a query or at least one URL.';setTimeout(function(){b.textContent='Import to board'},900)});
+ document.querySelectorAll('#tl button').forEach(function(b){b.addEventListener('click',function(){document.querySelectorAll('#tl button').forEach(function(x){x.classList.toggle('on',x===b)});$('stage').classList.toggle('pan',b.dataset.t==='pan');
+  $('sttx').textContent=b.dataset.t==='connect'?'Connect: click two items.':'Double-click to add · Space+drag or two fingers to pan · cmd+scroll or pinch to zoom'})});
+ var z=100;function zs(){$('zp').textContent=z+'%';$('world').style.transform='scale('+z/100+')'}
+ $('zo').addEventListener('click',function(){z=Math.max(10,z-10);zs()});$('zi').addEventListener('click',function(){z=Math.min(400,z+10);zs()});$('zp').addEventListener('click',function(){z=100;zs()});
+ var its=[].slice.call(document.querySelectorAll('#world .it'));
+ its.forEach(function(i){i.addEventListener('click',function(e){e.stopPropagation();its.forEach(function(x){x.classList.toggle('sel',x===i)});var s=$('sbar');s.classList.add('on');s.style.left=Math.max(4,i.offsetLeft)+'px';s.style.top=Math.max(4,i.offsetTop-34)+'px';$('selc').textContent='1 selected';$('mv').style.display=''})});
+ document.querySelectorAll('[data-img]').forEach(function(i){i.addEventListener('dblclick',function(e){e.stopPropagation();$('pm').classList.add('open')})});
+ $('pmc').addEventListener('click',function(){$('pm').classList.remove('open')});$('pm').addEventListener('click',function(e){if(e.target===$('pm'))$('pm').classList.remove('open')});
+ $('stage').addEventListener('click',function(){its.forEach(function(x){x.classList.remove('sel')});$('sbar').classList.remove('on');$('selc').textContent='0 selected';$('mv').style.display='none'});
+ $('stage').addEventListener('dblclick',function(e){var r=$('stage').getBoundingClientRect();var p=$('pop');p.style.left=Math.min(e.clientX-r.left,r.width-260)+'px';p.style.top=Math.min(e.clientY-r.top,r.height-120)+'px';p.classList.add('on')});
+ $('pc').addEventListener('click',function(e){e.stopPropagation();$('pop').classList.remove('on')});
+ $('toggleEmpty').addEventListener('click',function(){var e=$('emp');e.classList.toggle('on');this.textContent=e.classList.contains('on')?'Show filled board':'Show empty board';$('tidy').disabled=e.classList.contains('on')});
+ $('eri').addEventListener('click',function(){$('emp').classList.remove('on');ri.open=true;$('toggleEmpty').textContent='Show empty board'});
+ document.addEventListener('keydown',function(e){if(e.key==='Escape'){$('pm').classList.remove('open');$('pop').classList.remove('on')}});
+})();
+</script>
+</body></html>

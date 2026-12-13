@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><title>Script Generator runs</title>
+<link rel="stylesheet" href="../kit.css">
+<style>
+.sgr-filters{display:grid;grid-template-columns:minmax(0,2fr) 1fr 1fr auto;gap:12px;align-items:end;margin-bottom:12px}
+.sgr-filters .field{margin:0}
+.sgr-name{background:none;border:0;padding:0;color:var(--acc);font-weight:600;cursor:pointer;text-align:left}
+.sgr-name:hover{text-decoration:underline}
+.sgr-sub{display:block;font-size:12px;color:var(--fg3)}
+.sgr-steps{display:inline-flex;gap:3px;vertical-align:middle}.sgr-steps i{width:9px;height:9px;border-radius:50%;background:var(--line2)}.sgr-steps i.d{background:var(--ok)}.sgr-steps i.c{background:var(--acc)}
+.sgr-status{display:flex;gap:16px;flex-wrap:wrap;list-style:none;margin:16px 0 0;padding:10px 14px;border:1px solid var(--line);border-radius:var(--r1);background:var(--surface2);font-size:12px;color:var(--fg2)}
+.sgr-status li b{color:var(--fg)}
+tr.sel td{background:var(--acc-soft)}
+table.sg-runs{min-width:900px}table.sg-runs td:first-child{min-width:230px}table.sg-runs td,table.sg-runs th{white-space:nowrap}table.sg-runs td:first-child .sgr-sub{white-space:normal}
+.hide{display:none}
+.rowacts{display:flex;gap:6px;justify-content:flex-end}
+fieldset.radios{border:1px solid var(--line);border-radius:var(--r1);padding:8px 12px;margin:0}
+fieldset.radios legend{font-size:12px;font-weight:600;color:var(--fg2);padding:0 4px}
+fieldset.radios label{display:flex;gap:8px;align-items:center;padding:3px 0;cursor:pointer}
+</style></head>
+<body class="page">
+<div id="app"></div>
+<template id="page">
+<!-- Template: B (list / table). Standard and Pro only; the page is hidden in Simple mode. -->
+<div class="row" style="margin-bottom:12px">
+ <div><div class="t-over">Script Generator</div><div class="t-page">Script Generator runs</div>
+ <div class="t-muted" style="max-width:720px">One run is one film: the brief, the research, the bible, the script and the shots, the check, the extras and the import into a project. Open a run to carry on where it stopped.</div></div>
+ <span style="margin-left:auto" class="row"><button class="btn primary" id="newBtn">New run</button></span>
+</div>
+
+<div class="callout info hide" id="noNiche" style="margin-bottom:12px"><span>ⓘ</span><span>The Library has no niches yet. You can still start a run with the niche General, or import the old folder in Generator settings. <a href="sg-settings.html">Open Generator settings</a></span></div>
+
+<!-- New run card: collapsed until "New run" is pressed -->
+<section class="card hide" id="newCard" aria-label="New run" style="margin-bottom:16px">
+ <div class="card-h"><h2 class="t-section">New run</h2><span class="sp t-small">A run starts with the brief; nothing is spent until you ask the AI to fill a step.</span></div>
+ <div class="field"><label class="t-label" for="topic">Topic</label>
+  <textarea id="topic" rows="2" placeholder="For example: Why kites fly on Makar Sankranti"></textarea></div>
+ <div class="split" style="grid-template-columns:1fr 1fr;gap:16px">
+  <div class="field"><label class="t-label" for="niche">Niche</label>
+   <select id="niche"><option>General (no niche rules)</option><option>Folk tales for kids</option><option>Festival explainers</option><option>Science in nature</option><option>Devotional stories</option></select>
+   <span class="t-small">Niche rules steer every step. Pick General to follow only the brief.</span></div>
+  <fieldset class="radios"><legend>Approval</legend>
+   <label><input type="radio" name="appr" checked> Stop after each step</label>
+   <label title="The app model goes through the steps itself. It stops at the research step because you must open and tick each source."><input type="radio" name="appr"> Run all (stops at the research sources for you to tick)</label>
+   <span class="t-small">Run all stops at research: you open and tick each source yourself.</span></fieldset>
+ </div>
+ <div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn" id="cancelNew">Cancel</button><button class="btn primary" id="startBrief" disabled title="Type a topic first">Start the brief</button></div>
+</section>
+
+<!-- Filter bar (shown only when at least one run exists) -->
+<div class="sgr-filters" role="search" aria-label="Filter the runs" id="filters">
+ <div class="field"><label class="t-label" for="q">Search</label><input type="search" id="q" placeholder="Name or topic"></div>
+ <div class="field"><label class="t-label" for="fn">Niche</label><select id="fn"><option value="">All</option><option>Folk tales for kids</option><option>Festival explainers</option><option>General</option></select></div>
+ <div class="field"><label class="t-label" for="fs">State</label><select id="fs"><option value="">All</option><option>Draft (nothing approved)</option><option>In progress</option><option>Package approved</option><option>Imported</option></select></div>
+ <button class="btn quiet sm" id="clearF" style="margin-bottom:12px">Clear filters</button>
+</div>
+
+<div class="card flat" style="padding:0;overflow:auto" id="tableCard">
+<table class="tbl sg-runs" id="runs">
+ <thead><tr><th>Run</th><th>Niche</th><th>Planned</th><th>Step reached</th><th>Check</th><th>Imported</th><th>Changed</th><th></th></tr></thead>
+ <tbody>
+  <tr data-s="Imported" data-n="Folk tales for kids"><td><button class="sgr-name">The Jar That Lied</button><span class="sgr-sub">Topic: a fox girl, a magic jar and a market full of small lies</span></td><td>Folk tales for kids</td><td>240 s</td><td>7. Import <span class="sgr-steps"><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i></span></td><td><span class="badge ok">No errors</span></td><td><span class="badge ok">Yes</span></td><td class="t-small">12 Dec 2026, 16:42</td><td><div class="rowacts"><button class="btn sm act-open">Open</button><button class="btn sm act-dup">Duplicate</button><button class="btn sm danger act-del">Delete</button></div></td></tr>
+  <tr data-s="Package approved" data-n="Festival explainers"><td><button class="sgr-name">Why kites fly on Makar Sankranti</button><span class="sgr-sub">Topic: the festival, the wind and the story of the first kite</span></td><td>Festival explainers</td><td>180 s</td><td>5. Check <span class="sgr-steps"><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i></i><i></i></span></td><td><span class="badge warn">2 warnings</span></td><td><span class="badge neutral">No</span></td><td class="t-small">11 Dec 2026, 09:10</td><td><div class="rowacts"><button class="btn sm act-open">Open</button><button class="btn sm act-dup">Duplicate</button><button class="btn sm danger act-del">Delete</button></div></td></tr>
+  <tr data-s="In progress" data-n="Folk tales for kids"><td><button class="sgr-name">Boru and the slow race</button><span class="sgr-sub">Topic: the tortoise who never hurried</span></td><td>Folk tales for kids</td><td>120 s</td><td>3. Bible <span class="sgr-steps"><i class="d"></i><i class="d"></i><i class="c"></i><i></i><i></i><i></i><i></i></span></td><td><span class="badge neutral">Not checked</span></td><td><span class="badge neutral">No</span></td><td class="t-small">9 Dec 2026, 21:03</td><td><div class="rowacts"><button class="btn sm act-open">Open</button><button class="btn sm act-dup">Duplicate</button><button class="btn sm danger act-del">Delete</button></div></td></tr>
+  <tr data-s="Draft (nothing approved)" data-n="General"><td><button class="sgr-name">Heron at the edge of the pond</button><span class="sgr-sub">Topic: why Fen stands so still</span></td><td>General</td><td>60 s</td><td>1. Brief <span class="sgr-steps"><i class="c"></i><i></i><i></i><i></i><i></i><i></i><i></i></span></td><td><span class="badge bad">3 errors</span></td><td><span class="badge neutral">No</span></td><td class="t-small">8 Dec 2026, 18:27</td><td><div class="rowacts"><button class="btn sm act-open">Open</button><button class="btn sm act-dup">Duplicate</button><button class="btn sm danger act-del">Delete</button></div></td></tr>
+ </tbody>
+</table>
+<div class="empty hide" id="noMatch" style="border:0">No run matches the filters.</div>
+</div>
+<div class="empty hide" id="noRuns">No runs yet. Press New run to start one.</div>
+<div class="t-small" style="margin-top:6px" id="sortNote">Newest first (by the date it changed). Clicking a run name or "Open" goes to the Wizard.</div>
+
+<ul class="sgr-status" id="status" aria-label="Script Generator status">
+ <li id="stLib"><b>Library:</b> 4 niches · 6 structures · 18 styles · 9 music styles · 3 extras</li>
+ <li><b>Runs:</b> 1 draft, 1 in progress, 1 package approved, 1 imported</li>
+ <li><b>Settings:</b> AI route App model · backup before redo on</li>
+ <li><b>AI model:</b> Claude Sonnet (text) <span class="badge ok">ready</span></li>
+</ul>
+<div class="row" style="margin-top:8px">
+ <span class="t-small">Status line states:</span>
+ <button class="btn sm quiet" data-st="load">Reading the Library…</button>
+ <button class="btn sm quiet" data-st="err">Library could not be read</button>
+ <button class="btn sm quiet" data-st="ok">Normal</button>
+ <span class="t-small" style="margin-left:12px">Page states (for review):</span>
+ <button class="btn sm quiet" id="demoEmpty">No runs</button>
+ <button class="btn sm quiet" id="demoNoNiche">No niches</button>
+ <button class="btn sm quiet" id="demoFull">Reset</button>
+</div>
+
+<!-- Delete confirm dialog -->
+<div class="modal-bg hide" id="delModal" style="position:fixed;inset:0;z-index:60;border-radius:0">
+ <div class="modal" role="dialog" aria-label="Delete run"><h3 class="t-section" style="margin-bottom:8px">Delete run</h3>
+  <p class="t-muted" id="delText">Delete the run "…"? Its brief is deleted with it.</p>
+  <div class="row" style="justify-content:flex-end"><button class="btn" id="delCancel">Cancel</button><button class="btn danger" id="delOk">Delete</button></div></div>
+</div>
+<div id="toast" class="hide" style="position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:70"><span class="toast" id="toastTx"></span></div>
+
+<details class="acc" style="margin-top:20px"><summary>Coverage notes</summary><div class="in t-muted">
+<p><b>Covers</b> inventory 03, "SCRIPT_GEN_RUNS (Runs)" plus the mode table row for Script Generator pages. Template B.</p>
+<ul>
+<li><b>Header</b>: H1, hint sentence and the one primary "New run" button, exactly as in the inventory (no disabled state).</li>
+<li><b>Notice</b> (library has zero niches): hidden callout; try "No niches" in the review strip.</li>
+<li><b>New run card</b> (collapsed until "New run"): Topic textarea (2 rows, placeholder), Niche select (General plus niches), Approval radio fieldset (Stop after each step / Run all with its tooltip), Cancel, "Start the brief" (disabled until Topic has text).</li>
+<li><b>Filters</b> (only when at least one run exists): "Name or topic" search, Niche, State (four real RUN_STATES labels). Filtered-empty and no-runs empty text are both present and togglable. I added a "Clear filters" quiet button; it is not in the real page.</li>
+<li><b>Table</b>: all 8 columns, newest first, row buttons Open / Duplicate (no confirm; adds a copy row and a toast) / Delete (confirm dialog titled "Delete run", text and "Delete" label as in the inventory). I added a small step dot row beside "Step reached" for glanceability; that is a design suggestion.</li>
+<li><b>Footer status line</b>: library counts, runs state, settings, AI model; the loading and error states are reachable with the buttons under it.</li>
+<li><b>Modes</b>: the page exists in Standard and Pro only. Simple mode does not list it in the sidebar. No layout difference between Standard and Pro.</li>
+<li>No credit cost is shown on this page in the real app, so no <code>cost</code> button here.</li>
+</ul>
+<p><b>Gap pass</b>: 3 strings added (the full "Run all (stops at the research sources for you to tick)" radio label, the "Filter the runs" label of the search bar, the "Script Generator status" label of the status line), 0 judged noise on this page. Nothing real left unplaced.</p>
+<p><b>Not placed</b>: nothing from this inventory section is left out.</p></div></details>
+</template>
+<script>window.PAGE={slug:'sg-runs',title:'Script Generator runs',crumb:'Script Generator'}</script>
+<script src="../shell.js"></script>
+<script>
+(function(){
+ var $=function(i){return document.getElementById(i)};
+ var tb=document.querySelector('#runs tbody');
+ function show(el,on){el.classList.toggle('hide',!on)}
+ $('newBtn').onclick=function(){show($('newCard'),true);$('topic').focus()};
+ $('cancelNew').onclick=function(){show($('newCard'),false)};
+ $('topic').oninput=function(){var e=!this.value.trim();$('startBrief').disabled=e;$('startBrief').title=e?'Type a topic first':''};
+ function toast(t){$('toastTx').textContent=t;show($('toast'),true);setTimeout(function(){show($('toast'),false)},2200)}
+ $('startBrief').onclick=function(){toast('Run created. Opening the Wizard at step 1.');show($('newCard'),false);$('topic').value='';$('startBrief').disabled=true};
+ function apply(){
+  var q=$('q').value.toLowerCase(),n=$('fn').value,s=$('fs').value,vis=0;
+  tb.querySelectorAll('tr').forEach(function(r){
+   var ok=(!q||r.textContent.toLowerCase().indexOf(q)>-1)&&(!n||r.dataset.n===n)&&(!s||r.dataset.s===s);
+   r.style.display=ok?'':'none';if(ok)vis++;});
+  var total=tb.querySelectorAll('tr').length;
+  show($('noMatch'),total>0&&vis===0);
+  show($('tableCard'),total>0);show($('filters'),total>0);show($('noRuns'),total===0&&$('newCard').classList.contains('hide'));
+  show($('sortNote'),total>0);
+ }
+ ['q','fn','fs'].forEach(function(i){$(i).addEventListener('input',apply)});
+ $('clearF').onclick=function(){$('q').value='';$('fn').value='';$('fs').value='';apply()};
+ var pending=null;
+ tb.addEventListener('click',function(e){
+  var b=e.target.closest('button');if(!b)return;var r=b.closest('tr');
+  if(b.classList.contains('act-del')){pending=r;$('delText').textContent='Delete the run "'+r.querySelector('.sgr-name').textContent+'"? Its brief is deleted with it.';show($('delModal'),true)}
+  else if(b.classList.contains('act-dup')){var c=r.cloneNode(true);c.querySelector('.sgr-name').textContent+=' (copy)';r.parentNode.insertBefore(c,r);toast('Run duplicated.');apply()}
+  else if(b.classList.contains('act-open')||b.classList.contains('sgr-name')){location.href='sg-wizard.html'}
+ });
+ $('delCancel').onclick=function(){show($('delModal'),false)};
+ $('delOk').onclick=function(){if(pending)pending.remove();pending=null;show($('delModal'),false);apply()};
+ var lib=$('stLib');
+ document.querySelectorAll('[data-st]').forEach(function(b){b.onclick=function(){
+  var k=b.dataset.st;
+  lib.innerHTML=k==='load'?'Reading the Library…':k==='err'?'<span class="badge warn">The Library could not be read: file is locked</span>':'<b>Library:</b> 4 niches · 6 structures · 18 styles · 9 music styles · 3 extras';}});
+ var saved=tb.innerHTML;
+ $('demoEmpty').onclick=function(){tb.innerHTML='';apply()};
+ $('demoNoNiche').onclick=function(){show($('noNiche'),true)};
+ $('demoFull').onclick=function(){tb.innerHTML=saved;show($('noNiche'),false);apply()};
+ apply();
+})();
+</script>
+</body></html>

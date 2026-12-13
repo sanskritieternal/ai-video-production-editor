@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><title>Dashboard</title>
+<link rel="stylesheet" href="../kit.css">
+<style>
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-bottom:16px}
+.stat{display:flex;flex-direction:column;gap:6px}
+.stat .top2{display:flex;gap:10px;align-items:center}
+.tile{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-size:16px;flex:none}
+.tile.v{background:var(--acc-soft);color:var(--acc)}.tile.a{background:var(--warn-soft);color:var(--warn)}.tile.r{background:var(--bad-soft);color:var(--bad)}.tile.t{background:var(--ok-soft);color:var(--ok)}.tile.i{background:var(--info-soft);color:var(--info)}.tile.n{background:var(--sunken);color:var(--fg2)}
+.stat .val{font-size:28px;font-weight:700;letter-spacing:-.02em;line-height:1}
+.spark{display:flex;gap:3px;align-items:flex-end;height:24px}.spark i{flex:1;background:var(--acc);border-radius:2px;opacity:.75;min-height:2px}
+.split-bar{display:flex;height:6px;border-radius:9px;overflow:hidden;background:var(--line)}.split-bar i{display:block;height:100%}
+.row2{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;margin-bottom:16px}
+.row3{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-bottom:16px}@media(max-width:1200px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.row3>:last-child:nth-child(odd){grid-column:1/-1}}
+.dial{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.feed{flex:1;min-width:230px}.feed .it{display:flex;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}.feed .it:first-child{border-top:0}.feed .tm{font-size:12px;color:var(--fg3);width:40px}
+.wait .it{display:flex;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}.wait .it:first-child{border-top:0}.wait .tx{flex:1;min-width:0}.wait b{display:block;font-size:13px}.wait span.d{font-size:12px;color:var(--fg3)}
+.stepr{display:flex;gap:10px;align-items:center;margin:8px 0}.stepr .tx{flex:1}.stepr .l{font-size:12px;font-weight:600;display:flex;justify-content:space-between}
+.week{display:flex;gap:8px;align-items:flex-end;height:80px;margin-top:8px}.week div{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;justify-content:flex-end;height:100%}.week i{display:block;width:100%;background:var(--ok);border-radius:4px 4px 0 0;opacity:.8}.week small{font-size:11px;color:var(--fg3)}
+.pg{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.pc{border:1px solid var(--line);border-radius:var(--r2);padding:12px;background:var(--surface2);display:flex;flex-direction:column;gap:8px}
+.pc .nm{font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pc .btns{display:flex;gap:6px;align-items:center}.pc .conf{display:none;gap:6px;align-items:center;flex-wrap:wrap}.pc.del .conf{display:flex}.pc.del .btns{display:none}
+.hl{display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}.hl:first-of-type{border-top:0}.hl .st{margin-left:auto;font-size:12px}
+.ok{color:var(--ok)}.no{color:var(--fg3)}
+.ph{display:flex;gap:10px;align-items:center;margin:6px 0}.ph .nm2{width:70px;font-size:12px;font-weight:600}.ph .bar{flex:1}.ph .bar .prog{width:100%}.ph .n{font-size:12px;color:var(--fg2);width:40px;text-align:right}
+.rd{padding:8px 0;border-top:1px solid var(--line)}.rd:first-of-type{border-top:0}.rd .h{display:flex;gap:8px;align-items:center;font-size:13px;font-weight:600}.rd .h span.p{margin-left:auto;color:var(--fg2);font-weight:500}
+.clsc .mini{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--fg2)}
+</style></head>
+<body class="page">
+<div id="app"></div>
+<template id="page">
+<!-- Template: C (dashboard). Two layouts in the real app (Vivid "rail" = default, classic "list"); toggle at the top shows both. -->
+<div class="row" style="margin-bottom:14px">
+ <div><div class="t-over">Workspace</div><div class="t-page" id="greet">Good morning</div><div class="t-muted" id="gnote">Saturday, 12 December · 7 jobs finished or stopped today</div></div>
+ <span style="margin-left:auto" class="row">
+  <div class="seg" data-lay><button class="on" data-l="vivid" title="Vivid style (default)">Vivid layout</button><button data-l="classic" title="Classic style">Classic layout</button></div>
+  <button class="btn">📁 Open project folder</button><button class="btn primary" onclick="location.href='projects.html'">+ New project</button></span></div>
+
+<!-- ============ VIVID ============ -->
+<div id="vivid">
+ <div class="stats">
+  <div class="card stat"><div class="top2"><span class="tile v">✦</span><div><div class="t-label">Jobs today</div></div></div><div class="val">7</div><div class="t-small">1 running now</div><div class="spark" title="Finished jobs per 3-hour block"><i style="height:10%"></i><i style="height:5%"></i><i style="height:5%"></i><i style="height:40%"></i><i style="height:80%"></i><i style="height:100%"></i><i style="height:45%"></i><i style="height:20%"></i></div></div>
+  <div class="card stat"><div class="top2"><span class="tile a">ⓘ</span><div class="t-label">Waiting for you</div></div><div class="val">4</div><div class="t-small">Add a provider key</div><div class="split-bar" title="Split by kind"><i style="width:25%;background:var(--warn)"></i><i style="width:50%;background:var(--bad)"></i><i style="width:25%;background:var(--info)"></i></div></div>
+  <div class="card stat"><div class="top2"><span class="tile r">✕</span><div class="t-label">Failed today</div></div><div class="val">1</div><div class="t-small">See the list below</div><div class="split-bar"><i style="width:14%;background:var(--bad)"></i><i style="width:72%;background:var(--ok)"></i><i style="width:14%;background:var(--line2)"></i></div></div>
+  <div class="card stat"><div class="top2"><span class="tile t">🎬</span><div class="t-label">Shots filmed</div></div><div class="val">12 / 20</div><div class="t-small">60% of the open project</div><div class="prog"><i style="width:60%"></i></div></div>
+ </div>
+
+ <div class="row2">
+  <div class="card"><div class="card-h"><div><b class="t-section">Production today</b><div class="t-small">Finished jobs on one clock. Each ring is a kind of work.</div></div><span class="sp badge neutral">Today</span></div>
+   <div class="dial">
+    <svg width="250" height="250" viewBox="-125 -125 250 250" role="img" aria-label="7 jobs finished today, shown on a 24 hour clock">
+     <g fill="none" stroke="var(--line)" stroke-width="1"><circle r="108"/><circle r="96"/><circle r="76"/><circle r="56"/></g>
+     <g stroke="var(--line2)"><line x1="0" y1="-112" x2="0" y2="-50"/><line x1="0" y1="50" x2="0" y2="112"/><line x1="-112" y1="0" x2="-50" y2="0"/><line x1="50" y1="0" x2="112" y2="0"/></g>
+     <g font-size="9" fill="var(--fg3)" text-anchor="middle"><text y="-114">00</text><text x="117" y="3">06</text><text y="122">12</text><text x="-117" y="3">18</text></g>
+     <circle cx="62" cy="-78" r="5" fill="var(--acc)"><title>09:10 Clip: Mira meets the jar</title></circle>
+     <circle cx="92" cy="-30" r="5" fill="var(--acc)"><title>10:42 Clip: Pip at the market</title></circle>
+     <circle cx="70" cy="30" r="5" fill="var(--ok)"><title>11:05 Picture: Fen on the reed</title></circle>
+     <circle cx="52" cy="58" r="5" fill="var(--ok)"><title>12:30 Picture: Nico's stall</title></circle>
+     <circle cx="30" cy="40" r="5" fill="var(--warn)"><title>13:15 Sound: Pond ambience</title></circle>
+     <circle cx="-35" cy="100" r="5" fill="var(--bad)"><title>14:02 Clip: Boru walks (failed)</title></circle>
+     <circle cx="-12" cy="-56" r="5" fill="var(--info)"><title>Export draft</title></circle>
+     <text y="2" text-anchor="middle" font-size="22" font-weight="700" fill="var(--fg)">14:40</text><text y="18" text-anchor="middle" font-size="10" fill="var(--fg3)">Now</text>
+    </svg>
+    <div class="feed">
+     <div class="it"><span class="tm">14:02</span><span class="tile i" style="width:26px;height:26px;font-size:13px">▶</span><span class="tx" style="flex:1;font-size:13px"><b>Video</b> Boru walks</span><span class="badge bad">Failed</span></div>
+     <div class="it"><span class="tm">13:15</span><span class="tile n" style="width:26px;height:26px;font-size:13px">♪</span><span style="flex:1;font-size:13px"><b>Sound</b> Pond ambience</span><span class="badge ok">Done</span></div>
+     <div class="it"><span class="tm">12:30</span><span class="tile t" style="width:26px;height:26px;font-size:13px">▣</span><span style="flex:1;font-size:13px"><b>Pictures</b> Nico's stall</span><span class="badge ok">Done</span></div>
+     <div class="it"><span class="tm">11:48</span><span class="tile i" style="width:26px;height:26px;font-size:13px">▶</span><span style="flex:1;font-size:13px"><b>Video</b> Pip at the market</span><span class="badge neutral">Cancelled</span></div>
+     <div class="it"><span class="tm">10:42</span><span class="tile i" style="width:26px;height:26px;font-size:13px">▶</span><span style="flex:1;font-size:13px"><b>Export</b> Draft cut</span><span class="badge warn">Interrupted</span></div>
+     <div class="it"><span class="tm">09:10</span><span class="tile i" style="width:26px;height:26px;font-size:13px">▶</span><span style="flex:1;font-size:13px"><b>Video</b> Mira meets the jar</span><span class="badge ok">Done</span></div>
+    </div>
+   </div>
+   <div class="t-small" style="margin-top:6px">Rings: video, image, audio, other. Red dot = failed. Hover a dot for "HH:MM label". Shows up to 6 jobs in the feed.</div>
+   <details class="acc"><summary>Empty state</summary><div class="in"><div class="empty">No job has finished today. Pictures, clips, recordings and exports show up here.</div></div></details>
+  </div>
+
+  <div class="card wait"><div class="card-h"><div><b class="t-section">Waiting for you</b></div><span class="sp badge warn">4 open</span></div>
+   <div class="it"><span class="tile a">🔑</span><div class="tx"><b>Add a provider key</b><span class="d">Nothing can be generated with a hosted model until one is set.</span></div><button class="btn sm">Open Settings</button></div>
+   <div class="it"><span class="tile r">✕</span><div class="tx"><b>Boru walks</b><span class="d">The job failed.</span></div><button class="btn sm">Retry</button></div>
+   <div class="it"><span class="tile n">▣</span><div class="tx"><b>3 shots without a picture</b><span class="d">In the open project</span></div><button class="btn sm">Open shots</button></div>
+   <div class="it"><span class="tile t">▶</span><div class="tx"><b>5 shots ready to film</b><span class="d">They have a picture and no clip yet</span></div><button class="btn sm">Open shots</button></div>
+   <details class="acc"><summary>Rules and empty state</summary><div class="in t-small">Up to 4 items. Up to 3 failed tasks are listed; the button reads "Retry" when the job can be retried, otherwise "Open" (goes to its page or Project work). "Add a provider key" only shows when no key is ready.<div class="empty" style="margin-top:8px">Nothing needs you right now.</div></div></details>
+  </div>
+ </div>
+
+ <div class="row3">
+  <div class="card"><div class="card-h"><div><b class="t-section">Film progress</b><div class="t-small">Filming · F:\Films\jar-that-lied</div></div><span class="sp badge acc">The Jar That Lied</span></div>
+   <div class="stepr"><span class="tile v">▣</span><div class="tx"><div class="l"><span>Pictures</span><span class="badge ok">17/20</span></div><div class="prog"><i style="width:85%"></i></div></div></div>
+   <div class="stepr"><span class="tile i">▶</span><div class="tx"><div class="l"><span>Video</span><span class="badge info">12/20</span></div><div class="prog"><i style="width:60%;background:var(--info)"></i></div></div></div>
+   <div class="stepr"><span class="tile n">▭</span><div class="tx"><div class="l"><span>Timeline</span><span class="badge neutral">0/20</span></div><div class="prog"><i style="width:0"></i></div></div></div>
+   <button class="btn sm" style="margin-top:8px">Resume project</button></div>
+  <div class="card"><div class="card-h"><div><b class="t-section">Project readiness</b><div class="t-small">Setup, production and delivery</div></div><span class="sp badge neutral">Open project</span></div>
+   <div class="rd"><div class="h"><span class="tile v" style="width:20px;height:20px;font-size:10px"></span>Setup<span class="p">100%</span></div><div class="prog" style="margin:5px 0"><i style="width:100%;background:var(--acc)"></i></div><div class="t-small">4 of 4 setup requirements are complete.</div></div>
+   <div class="rd"><div class="h"><span class="tile a" style="width:20px;height:20px;font-size:10px;background:#f7d7ea"></span>Production<span class="p">60%</span></div><div class="prog" style="margin:5px 0"><i style="width:60%;background:#d6409f"></i></div><div class="t-small">12 of 20 shots have a clip.</div></div>
+   <div class="rd"><div class="h"><span class="tile t" style="width:20px;height:20px;font-size:10px"></span>Delivery<span class="p">not started</span></div><div class="prog" style="margin:5px 0"><i style="width:0"></i></div><div class="t-small">No delivery history was supplied for this project.</div></div></div>
+  <div class="card"><div class="card-h"><div><b class="t-section">Made this week</b><div class="t-small">Jobs that finished well, per day</div></div><span class="sp badge neutral">7 days</span></div>
+   <div style="font-size:26px;font-weight:700">34 jobs</div>
+   <div class="week"><div><span class="t-small">3</span><i style="height:20%"></i><small>Sun</small></div><div><span class="t-small">6</span><i style="height:40%"></i><small>Mon</small></div><div><span class="t-small">2</span><i style="height:14%"></i><small>Tue</small></div><div><span class="t-small">9</span><i style="height:60%"></i><small>Wed</small></div><div><span class="t-small">4</span><i style="height:28%"></i><small>Thu</small></div><div><span class="t-small">0</span><i style="height:2%"></i><small>Fri</small></div><div><span class="t-small">10</span><i style="height:70%"></i><small>Sat</small></div></div>
+   <div class="t-small" style="margin-top:6px">Counted on this computer from the day this page was added.</div></div>
+ </div>
+</div>
+
+<!-- ============ CLASSIC ============ -->
+<div id="classic" style="display:none">
+ <div class="callout info" style="margin-bottom:14px"><span>ⓘ</span><span>Classic layout (the "list" style). Header says "Dashboard"; same data as Vivid, shown as four stat cards, a Continue card, then the shared blocks.</span></div>
+ <div class="stats">
+  <div class="card stat"><div class="t-label">Recent projects</div><div class="val">9</div><div class="t-small">all recent projects</div></div>
+  <div class="card stat"><div class="t-label">Shots filmed</div><div class="val">12 / 20</div><div class="t-small">open project, shots with a clip</div></div>
+  <div class="card stat"><div class="t-label">Active jobs</div><div class="val">1</div><div class="t-small">running or queued</div></div>
+  <div class="card stat"><div class="t-label">Providers connected</div><div class="val">3 / 7</div><div class="t-small">5 hosted + 2 local agents</div></div>
+ </div>
+ <div class="card clsc" style="margin-bottom:16px"><div class="card-h"><b class="t-section">Continue working on</b></div>
+  <div class="row"><span class="tile v">🎬</span><div style="flex:1;min-width:200px"><b>The Jar That Lied</b><div class="t-small">Filming · jar-that-lied</div><div class="t-small">(or "Not saved to a folder yet")</div></div>
+   <div style="display:flex;gap:18px;flex-wrap:wrap"><div class="mini">Setup<span class="prog" style="width:28px"><i style="width:100%;background:var(--ok)"></i></span>100%</div><div class="mini">Production<span class="prog" style="width:28px"><i style="width:60%;background:var(--acc)"></i></span>60%</div><div class="mini">Delivery<span class="prog" style="width:28px"><i style="width:0"></i></span>-</div></div>
+   <button class="btn primary">Resume</button></div>
+  <div class="t-small" style="margin-top:6px">Bar colour: green complete, red blocked, accent in progress, grey other. "-" when it cannot be measured.</div></div>
+ <div class="card" style="margin-bottom:16px"><div class="card-h"><b class="t-section">Recent activity</b><span class="sp t-small">last 6 tasks, newest first</span></div>
+  <div class="act"><span class="tile i" style="width:26px;height:26px">▶</span><div class="tx"><b>Boru walks</b></div><span class="badge bad">failed</span><span class="t-small">12m ago</span></div>
+  <div class="act"><span class="tile n" style="width:26px;height:26px">♪</span><div class="tx"><b>Pond ambience</b></div><span class="t-small">1h ago</span></div>
+  <div class="act"><span class="tile t" style="width:26px;height:26px">▣</span><div class="tx"><b>Nico's stall</b></div><span class="t-small">2h ago</span></div>
+  <div class="t-small" style="margin-top:6px">Icons: image, video, audio, export; anything else shows a box. Empty state: "Generations and exports appear here."</div></div>
+</div>
+
+<!-- ============ SHARED BLOCKS ============ -->
+<div class="row2" style="grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)">
+ <div class="card"><div class="card-h"><b class="t-section">Recent projects</b><span class="sp t-small">open project excluded, first 6</span></div>
+  <div class="pg" id="pg">
+   <div class="pc"><div class="nm">The Tide Clock</div><div class="t-small" title="F:\Films\tide-clock">tide-clock</div><div class="t-small">12m ago</div><div class="btns"><button class="btn quiet sm" title="Delete project" aria-label="Delete The Tide Clock" data-del>🗑</button><button class="btn sm">Open</button></div>
+    <div class="conf"><span class="bad" style="color:var(--bad);font-weight:600">Delete?</span><button class="btn sm" data-cancel>Cancel</button><button class="btn sm" title="Take it off this list. The folder and its files stay on disk.">Remove from list</button><button class="btn sm danger" title="Remove the project folder too. It is moved to the app's DeletedProjects recovery folder, not erased." data-busy>Delete files too</button></div></div>
+   <div class="pc"><div class="nm">Lantern Night</div><div class="t-small" title="F:\Films\lantern-night">lantern-night</div><div class="t-small">3h ago</div><div class="btns"><button class="btn quiet sm" title="Delete project" aria-label="Delete Lantern Night" data-del>🗑</button><button class="btn sm">Open</button></div>
+    <div class="conf"><span style="color:var(--bad);font-weight:600">Delete?</span><button class="btn sm" data-cancel>Cancel</button><button class="btn sm" title="Take it off this list. The folder and its files stay on disk.">Remove from list</button><button class="btn sm danger" title="Remove the project folder too. It is moved to the app's DeletedProjects recovery folder, not erased." data-busy>Delete files too</button></div></div>
+   <div class="pc"><div class="nm">Moss Orchestra</div><div class="t-small" title="F:\Films\moss-orchestra">moss-orchestra</div><div class="t-small">2d ago</div><div class="btns"><button class="btn quiet sm" title="Delete project" aria-label="Delete Moss Orchestra" data-del>🗑</button><button class="btn sm">Open</button></div>
+    <div class="conf"><span style="color:var(--bad);font-weight:600">Delete?</span><button class="btn sm" data-cancel>Cancel</button><button class="btn sm" title="Take it off this list. The folder and its files stay on disk.">Remove from list</button><button class="btn sm danger" title="Remove the project folder too. It is moved to the app's DeletedProjects recovery folder, not erased." data-busy>Delete files too</button></div></div>
+  </div>
+  <div class="t-small" style="margin-top:8px">Time reads "just now", "Nm ago", "Nh ago", "Nd ago" or "Never opened". The trash button only switches the card to the confirm row; nothing is deleted until you choose. While deleting the label becomes "Deleting…" and both buttons are disabled.</div>
+  <details class="acc"><summary>Empty state and delete error</summary><div class="in"><div class="empty">Projects you open appear here.</div><div class="callout bad" style="margin-top:8px">Could not delete this project. <span class="t-small">(message from the failure; this is the default text)</span></div></div></details>
+ </div>
+
+ <div class="card"><div class="card-h"><b class="t-section">Provider health</b><button class="btn sm sp">Open Settings</button></div>
+  <div class="hl"><span>Claude Code <span class="t-small">· local agent</span></span><span class="st ok">✓ Signed in</span></div>
+  <div class="hl"><span>Codex <span class="t-small">· local agent</span></span><span class="st" style="color:var(--warn)">Sign-in not found</span></div>
+  <div class="hl"><span>Gemini</span><span class="st ok">✓ Connected</span></div>
+  <div class="hl"><span>Replicate</span><span class="st ok">✓ Connected</span></div>
+  <div class="hl"><span>ElevenLabs</span><span class="st no">Not set</span></div>
+  <div class="hl"><span>Fal</span><span class="st no">Not set</span></div>
+  <div class="hl"><span>Runway</span><span class="st no">Not set</span></div>
+  <div class="t-small" style="margin-top:8px">The whole card is one button to Settings. Local agent rows (desktop only) can also read "Not installed" with an x. Re-checks when the window gets focus.</div></div>
+</div>
+
+<details class="acc" style="margin-top:20px"><summary>Coverage notes</summary><div class="in t-muted">
+<p><b>Inventory:</b> 02 DASHBOARD (both layouts and the shared blocks).</p>
+<p><b>Where things went:</b> The seg toggle at the top switches Vivid and Classic. Vivid: header greeting (Good morning / afternoon / evening, weekday note, job count), four stat cards, "Production today" dial and feed, "Waiting for you", "Film progress", "Project readiness", "Made this week". Classic: four stat cards (Recent projects, Shots filmed, Active jobs, Providers connected), "Continue working on" with Setup / Production / Delivery bars and Resume, "Recent activity". Both show the shared Recent projects block (with the delete confirm row, clickable here) and Provider health at the bottom. "Open project folder" and "New project" are in the header (New project goes to Projects and creates nothing).</p>
+<p><b>Merged / noted:</b> Kind names (Pictures, Video, Sound, Export, Upload, Analysis, Assistant, 3D, Other, Settings) appear as feed labels; only a few are shown. Dial ring radii are described in the caption, not labelled. Empty states are in folded accordions.</p>
+<p><b>Simple / Standard:</b> no difference, identical in all three modes.</p>
+<p><b>Not placed:</b> nothing known. The "Open project" pill on readiness is a plain badge here.</p></div></details>
+</template>
+<script>window.PAGE={slug:'dashboard',title:'Dashboard',crumb:'Workspace'}</script>
+<script src="../shell.js"></script>
+<script>
+(function(){
+ var h=new Date().getHours();document.getElementById('greet').textContent=h<12?'Good morning':h<17?'Good afternoon':'Good evening';
+ var seg=document.querySelector('[data-lay]');
+ seg.querySelectorAll('button').forEach(function(b){b.addEventListener('click',function(){
+  seg.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b)});
+  var v=b.dataset.l==='vivid';document.getElementById('vivid').style.display=v?'':'none';document.getElementById('classic').style.display=v?'none':'';
+  document.getElementById('greet').textContent=v?(h<12?'Good morning':h<17?'Good afternoon':'Good evening'):'Dashboard';
+  document.getElementById('gnote').style.display=v?'':'none';});});
+ document.querySelectorAll('[data-del]').forEach(function(b){b.addEventListener('click',function(){b.closest('.pc').classList.add('del')})});
+ document.querySelectorAll('[data-cancel]').forEach(function(b){b.addEventListener('click',function(){b.closest('.pc').classList.remove('del')})});
+ document.querySelectorAll('[data-busy]').forEach(function(b){b.addEventListener('click',function(){var c=b.closest('.conf');b.textContent='Deleting…';c.querySelectorAll('button').forEach(function(x){x.disabled=true});setTimeout(function(){b.textContent='Delete files too';c.querySelectorAll('button').forEach(function(x){x.disabled=false})},1500)})});
+})();
+</script>
+</body></html>

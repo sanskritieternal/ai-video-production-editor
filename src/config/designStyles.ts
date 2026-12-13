@@ -1,7 +1,7 @@
 /**
  * The visual styles of the app, in one place. The Design system page applies them to the running app
  * and scripts/build-style-mockups.mjs draws the HTML samples from the same values, so the two cannot
- * differ. "vivid" is the default (owner, 2026-12-05); "classic" is the look from before it and adds
+ * differ. "calm" is the default (owner, 2026-12-13; "vivid" was the default from 2026-12-05); "classic" is the look from before Vivid and adds
  * nothing to the page. No imports here: Node tests and the mockup script read this file directly.
  */
 
@@ -15,7 +15,7 @@ export type StyleThemeTokens = {
   success: string; warm: string; danger: string;
 };
 
-export type DesignStyleId = 'classic' | 'vivid' | 'studio' | 'clean' | 'cinema' | 'blocks' | 'playful';
+export type DesignStyleId = 'classic' | 'vivid' | 'studio' | 'clean' | 'cinema' | 'blocks' | 'playful' | 'calm';
 
 export type DesignStyle = {
   id: DesignStyleId;
@@ -27,7 +27,7 @@ export type DesignStyle = {
   /** Extra rules, each one selector and its block; styleSheet scopes them to the style. */
   rules?: string[];
   /** 'rail' draws the icon rail with a page panel and the card dashboard. */
-  layout?: 'rail';
+  layout?: 'rail' | 'single';
   /** Fully rounded buttons and chips. */
   pillButtons?: boolean;
   /** Google Fonts query for the families above that the app does not already load. */
@@ -79,6 +79,34 @@ export const DESIGN_STYLES: DesignStyle[] = [
       text: '#15161a', muted: '#4f5461', subtle: '#5f6572',
       accent: '#5b3fd0', accentStrong: '#4a31b4', action: '#17181d', actionHover: '#2c2e37',
       success: '#066a41', warm: '#845000', danger: '#a91d27',
+    },
+  },
+  {
+    id: 'calm',
+    name: 'Calm single sidebar',
+    summary: 'Neutral base, one indigo accent, one sidebar for the whole app; status colours only for status (plan 96).',
+    radius: { sm: '8px', md: '12px', lg: '16px' },
+    font: SANS,
+    headingFont: SANS,
+    layout: 'single',
+    rules: [
+      '.app-card { box-shadow: 0 1px 2px rgb(26 26 42 / 0.08), 0 4px 14px rgb(26 26 42 / 0.05); }',
+      '.app-button { font-weight: 600; }',
+      'h1 { letter-spacing: -0.02em; }',
+    ],
+    dark: {
+      bg: '#0f0f16', panel: '#171722', card: '#1c1c29', inset: '#12121b', overlay: '#202030', raised: '#25253a', raised2: '#33334b',
+      border: '#2a2a3b', borderStrong: '#3a3a50', borderSubtle: '#212131',
+      text: '#ececf6', muted: '#a8a8bf', subtle: '#8b8ba3',
+      accent: '#8b83ff', accentStrong: '#a29cff', action: '#4f46e5', actionHover: '#4338ca',
+      success: '#4cc79a', warm: '#e9b85d', danger: '#ff8a5c',
+    },
+    light: {
+      bg: '#f6f6f9', panel: '#ffffff', card: '#ffffff', inset: '#f0f0f5', overlay: '#ffffff', raised: '#e9e9f0', raised2: '#dcdce6',
+      border: '#e4e4ec', borderStrong: '#d3d3df', borderSubtle: '#eeeef4',
+      text: '#16161f', muted: '#555568', subtle: '#63637a',
+      accent: '#4f46e5', accentStrong: '#4338ca', action: '#4f46e5', actionHover: '#4338ca',
+      success: '#0f6e4e', warm: '#8a5200', danger: '#b23a0a',
     },
   },
   {
@@ -203,7 +231,7 @@ export const DESIGN_STYLES: DesignStyle[] = [
 export const DESIGN_STYLE_STORAGE_KEY = 'ui_style_v1';
 /** The look before Vivid: no style sheet at all, the list sidebar and the plain Home. */
 export const CLASSIC_DESIGN_STYLE: DesignStyleId = 'classic';
-export const DEFAULT_DESIGN_STYLE: DesignStyleId = 'vivid';
+export const DEFAULT_DESIGN_STYLE: DesignStyleId = 'calm';
 
 export const findDesignStyle = (id: string | null | undefined): DesignStyle | undefined =>
   DESIGN_STYLES.find((style) => style.id === id);

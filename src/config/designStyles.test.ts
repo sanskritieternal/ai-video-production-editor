@@ -37,9 +37,9 @@ test('a style sheet is scoped to its own style, so classic is untouched', () => 
   }
 });
 
-test('with nothing chosen the app is Vivid; a chosen style, classic included, is kept', () => {
-  assert.equal(resolveDesignStyle(null), 'vivid');
-  assert.equal(resolveDesignStyle('unknown'), 'vivid');
+test('with nothing chosen the app is Calm; a chosen style, classic included, is kept', () => {
+  assert.equal(resolveDesignStyle(null), 'calm');
+  assert.equal(resolveDesignStyle('unknown'), 'calm');
   assert.equal(resolveDesignStyle('classic'), 'classic');
   assert.equal(resolveDesignStyle('studio'), 'studio');
 });

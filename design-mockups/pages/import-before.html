@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><title>Import</title>
+<link rel="stylesheet" href="../kit.css">
+<style>
+.im{display:grid;grid-template-columns:230px minmax(0,1fr) 300px;gap:14px;align-items:start}
+@media(max-width:1250px){.im{grid-template-columns:200px minmax(0,1fr)}.im .rt{grid-column:1/-1}}
+aside.pl{display:block;grid-template-columns:none;gap:0}
+.pl h4{margin:14px 0 6px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--fg3)}.pl h4:first-of-type{margin-top:12px}
+.pl .it{display:flex;gap:8px;align-items:center;padding:6px 8px;border-radius:var(--r1);cursor:pointer;color:var(--fg2);font-size:13px}.pl .it:hover{background:var(--sunken)}.pl .it.on{background:var(--acc-soft);color:var(--acc);font-weight:600}.pl .it .x{margin-left:auto;color:var(--fg3);border:0;background:none;cursor:pointer}
+.hide{display:none}.help{font-size:12px;color:var(--fg3)}
+.tool{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.crumb2{display:flex;gap:4px;align-items:center;border:1px solid var(--line2);border-radius:var(--r1);padding:5px 10px;flex:1;min-width:160px;background:var(--surface);font-size:13px;color:var(--fg2)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--ts,170px),1fr));gap:10px}
+.mc{position:relative;border:2px solid transparent;border-radius:10px;padding:3px;background:var(--surface);cursor:pointer}.mc.sel{border-color:var(--acc)}
+.mc .im2{aspect-ratio:16/9;border-radius:7px;display:grid;place-items:center;color:#fff;font-size:22px}
+.mc small{display:block;padding:4px 3px 0;font-size:11px;color:var(--fg2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mc input{position:absolute;left:10px;top:10px;width:auto}
+.listv .grid{display:block}.listv .mc{display:grid;grid-template-columns:24px 1fr 80px 80px 100px 80px 120px;gap:10px;align-items:center;padding:6px 8px;border-radius:var(--r1)}.listv .mc .im2{display:none}.listv .mc small{padding:0}.listv .mc input{position:static}
+.lhead{display:none;grid-template-columns:24px 1fr 80px 80px 100px 80px 120px;gap:10px;padding:6px 8px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--fg3);border-bottom:1px solid var(--line)}.listv .lhead{display:grid}
+.cs{display:flex;gap:8px;align-items:center;cursor:pointer;padding:3px 0}.cs input{width:auto}
+dl.meta{display:grid;grid-template-columns:90px 1fr;gap:4px 8px;font-size:12px;margin:8px 0}dl.meta dt{color:var(--fg3)}dl.meta dd{margin:0;overflow:hidden;text-overflow:ellipsis}
+.tray{position:sticky;bottom:0;margin-top:14px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);padding:10px 14px;box-shadow:var(--sh);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.selchip{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:99px;padding:2px 4px 2px 10px;font-size:12px;background:var(--surface2)}.selchip button{border:0;background:none;cursor:pointer;color:var(--fg3)}
+.link{background:none;border:0;color:var(--acc);cursor:pointer;padding:0;text-decoration:underline;font-size:12px}
+.ic{border:1px solid var(--line2);background:var(--surface);border-radius:6px;padding:4px 9px;cursor:pointer}.ic:disabled{opacity:.4}
+</style></head>
+<body class="page">
+<div id="app"></div>
+<template id="page">
+<!-- Template: E/B (browser of files on the left, results in the middle, import settings on the right). All modes; the sidebar label is "Upload" in Simple mode. -->
+<div class="row" style="margin-bottom:12px"><div><div class="t-over">Create · Batch &amp; import</div><div class="t-page">Import</div><div class="t-muted">Project <b>The Jar That Lied</b> · F:\Projects\JarThatLied</div></div>
+ <span style="margin-left:auto" class="t-small">When no project folder is saved this line reads "No project folder selected". Simple mode calls this page "Upload".</span></div>
+
+<div class="im">
+ <aside class="card pl" aria-label="Places" style="padding:12px"><button class="btn" style="width:100%" id="chooseF">Choose Files…</button><div class="help" style="text-align:center;margin-top:4px">or drag files here</div>
+  <h4>Recently Used</h4><div class="it">▸ Downloads\pond-art</div><div class="it">▸ Desktop\voices</div>
+  <h4>Favorites</h4><div class="it on">★ F:\Assets\Jar <button class="x" title="Remove favorite">✕</button></div><div class="help" id="favHint">Pin folders with the star</div>
+  <h4>Local</h4><div class="it">⌂ Desktop</div><div class="it">▤ Documents</div><div class="it">⇩ Downloads</div><div class="it">▣ Pictures</div><div class="it">♪ Music</div><div class="it">▶ Videos</div><div class="help">(Web fallback: a single "Local" group.)</div>
+  <h4>This App</h4><div class="it">▥ Project Media (42)</div><div class="it">▸ Bin: Characters (6) <button class="x" title="Remove bin (media stays in the project)">✕</button></div><div class="it">▸ Bin: Market shots (12) <button class="x" title="Remove bin (media stays in the project)">✕</button></div>
+  <h4>Interchange</h4><div class="seg" role="tablist" aria-label="OTIO mode" id="otio" style="margin-bottom:6px"><button class="on" role="tab">Replace</button><button role="tab">Append</button></div><button class="btn" style="width:100%" disabled title="Needs a handler from the app">Import OTIO Timeline</button><div class="help">Accepts .otio and .json. Disabled unless the app supplies a handler.</div>
+ </aside>
+
+ <section class="card" id="browser"><div class="tool"><button class="ic" disabled title="Parent folder (Backspace). Disabled at the root.">↑</button><nav class="crumb2" aria-label="Path">F: › Assets › Jar</nav><button class="ic" aria-pressed="false" title="Pin as favorite" id="pin">☆</button><button class="ic" title="Reload">↻</button></div>
+  <div class="tool"><div style="position:relative;flex:1;min-width:160px"><input type="search" placeholder="Search" id="srch"></div>
+   <div class="seg" role="tablist" aria-label="Type filter" id="tf"><button class="on" role="tab">All</button><button role="tab">Video</button><button role="tab">Image</button><button role="tab">Audio</button></div>
+   <button class="btn quiet sm" id="selAll">Select All</button></div>
+  <div class="tool"><label class="t-label">Sort by</label><select style="width:auto" aria-label="Sort by"><option>Name A-Z</option><option>Name Z-A</option><option>Newest first</option><option>Oldest first</option><option>Largest first</option><option>Type</option></select>
+   <div class="seg" role="tablist" aria-label="View" id="view" style="margin-left:auto"><button class="on" role="tab" data-v="grid">Grid</button><button role="tab" data-v="list">List</button></div>
+   <label class="t-label">Thumbnail size</label><input type="range" min="110" max="320" value="170" id="ts" aria-label="Thumbnail size" style="width:120px"></div>
+  <div id="bstate" class="t-small" style="margin-bottom:6px">States: <button class="link" data-bs="ok">Folder</button> · <button class="link" data-bs="load">Loading folder…</button> · <button class="link" data-bs="bad">Folder not readable</button> · <button class="link" data-bs="empty">Nothing picked yet</button></div>
+  <div class="empty hide" id="bmsg"></div>
+  <div id="bwrap"><div class="lhead"><span></span><span>Name</span><span>Type</span><span>Duration</span><span>Resolution</span><span>Size</span><span>Modified</span></div><div class="grid" id="grid"></div></div>
+  <div class="help" style="margin-top:8px">Only the first 5,000 entries are shown.</div>
+ </section>
+
+ <aside class="rt" aria-label="Import settings"><div class="card"><h4 class="t-section" style="margin-bottom:8px">Import Settings</h4>
+   <label class="cs" title="Available only in the desktop app with a saved project folder. Otherwise, media is imported by reference."><input type="checkbox" checked><span>Copy to project folder</span></label><div class="help" style="margin:0 0 6px 24px">Files will be copied to the project media folder.</div>
+   <label class="cs"><input type="checkbox" id="newBin"><span>New bin</span></label><div class="hide" id="binBox" style="margin:0 0 6px 24px"><input type="text" placeholder="Pond art" aria-label="Bin name"></div>
+   <label class="cs"><input type="checkbox" id="newSeq"><span>Create a new sequence from the selection</span></label><div class="hide" id="seqBox" style="margin:0 0 6px 24px"><input type="text" placeholder="Pond market cut" aria-label="Sequence name"><select style="margin-top:4px" aria-label="Order"><option>Selection order</option><option>By Name</option><option>By Date</option></select><div class="help">Clips are appended to the end of the sequence.</div></div>
+   <label class="cs"><input type="checkbox"><span>Transcribe automatically</span></label><div class="help" style="margin:0 0 0 24px">Video and audio clips are transcribed after import. (Shown only when transcription is available.)</div></div>
+  <div class="card" style="margin-top:12px"><h4 class="t-section">Preview</h4><div class="mc" style="cursor:default"><div class="im2" style="background:linear-gradient(135deg,#f6c177,#c06a8a)">▶</div></div>
+   <dl class="meta"><dt>Name</dt><dd id="pName">market_wide.mp4</dd><dt>Type</dt><dd>Video</dd><dt>Duration</dt><dd>0:06</dd><dt>Resolution</dt><dd>1920×1080</dd><dt>Frame rate</dt><dd>24 fps</dd><dt>Size</dt><dd>18.4 MB</dd><dt>Modified</dt><dd>11 Dec 2026</dd><dt>Source</dt><dd>Local</dd><dt>Path</dt><dd>F:\Assets\Jar\market_wide.mp4</dd><dt>In Timeline</dt><dd>No</dd></dl>
+   <button class="btn" style="width:100%">Add to Timeline</button><div class="help">Shown for project items only.</div></div></aside>
+</div>
+
+<footer class="tray"><div class="bar" style="display:flex;gap:6px;flex-wrap:wrap;flex:1;align-items:center" role="list" aria-label="Selection" id="selStrip"></div>
+ <button class="link" id="clrSel">Clear selection</button><span class="t-small">Select with the checkbox, Space, or ⌘/Ctrl-click · Enter imports</span>
+ <span class="t-small" role="status" id="stat"></span><button class="btn primary" id="doImp">Import</button></footer>
+
+<details class="acc" style="margin-top:20px"><summary>Coverage notes</summary><div class="in t-muted">
+<p><b>Covers</b> inventory 03 "IMPORT (Media page)" (ImportWorkspace wrapping MediaImportPage). Template E/B: three columns plus a footer tray.</p>
+<ul>
+<li><b>Header</b>: title and project line, with the no-folder text and the Simple-mode label "Upload" in the caption.</li>
+<li><b>Places</b>: Choose Files… with "or drag files here", Recently Used, Favorites (hint, remove), Local (and its web fallback in a caption), This App with Project Media and bins plus the "Remove bin" tooltip, Interchange with the Replace / Append tabs and "Import OTIO Timeline" (disabled).</li>
+<li><b>Browser</b>: Parent folder (disabled at root), path, Pin as favorite, Reload, Search, All/Video/Image/Audio, Select All, six Sort options, Grid/List, Thumbnail size (disabled in list view), list columns, the states "Loading folder…", "Folder not readable" and the empty source with Choose Files…, and the 5,000-entry note. Cards select by checkbox.</li>
+<li><b>Import settings</b>: Copy to project folder, New bin, Create a new sequence (name and order), Transcribe automatically; Preview list with every field and "Add to Timeline".</li>
+<li><b>Footer</b>: selection chips with remove, Clear selection, hint, status line, and the Import button (label "Apply" when only project items are selected; disabled with nothing selected).</li>
+<li><b>Not placed</b>: MediaCard internals beyond checkbox and thumbnail (the inventory does not list them). The real hidden file input is not drawn. Space/Enter/Backspace shortcuts are only described.</li>
+</ul></div></details>
+</template>
+<script>window.PAGE={slug:'import',title:'Import',crumb:'Create'}</script>
+<script src="../shell.js"></script>
+<script>
+(function(){
+ var $=function(i){return document.getElementById(i)};
+ var files=[['market_wide.mp4','Video','0:06','1920×1080','18.4 MB','11 Dec','#f6c177,#c06a8a'],['mira_jar.png','Image','','2048×1152','3.1 MB','10 Dec','#6ec6b8,#2f5d8a'],['pond_lullaby.mp3','Audio','1:42','','2.4 MB','9 Dec','#7c6cf0,#3b3a8f'],['fen_heron.mp4','Video','0:08','1920×1080','22.0 MB','9 Dec','#8aa,#456'],['pip_boat.png','Image','','1536×864','2.2 MB','8 Dec','#e78d8d,#f4d35e'],['market_murmur.wav','Audio','0:30','','5.1 MB','7 Dec','#a29cff,#25234a']];
+ var sel={'market_wide.mp4':1,'mira_jar.png':1},cur='All',q='';
+ var ico={Video:'▶',Image:'▣',Audio:'♪'};
+ function draw(){
+  $('grid').innerHTML=files.filter(function(f){return (cur==='All'||f[1]===cur)&&f[0].toLowerCase().indexOf(q)>-1}).map(function(f){return '<div class="mc'+(sel[f[0]]?' sel':'')+'" data-f="'+f[0]+'"><input type="checkbox" aria-label="Select '+f[0]+'"'+(sel[f[0]]?' checked':'')+'><div class="im2" style="background:linear-gradient(135deg,'+f[6]+')">'+ico[f[1]]+'</div><small>'+f[0]+'</small><small>'+f[1]+'</small><small>'+f[2]+'</small><small>'+f[3]+'</small><small>'+f[4]+'</small><small>'+f[5]+'</small></div>'}).join('');
+  var n=Object.keys(sel).length;
+  $('selStrip').innerHTML=Object.keys(sel).map(function(k){return '<span class="selchip" role="listitem">'+k+'<button data-x="'+k+'" aria-label="Remove '+k+'">✕</button></span>'}).join('')||'<span class="t-small">Nothing selected</span>';
+  $('doImp').disabled=n===0;$('doImp').textContent='Import'+(n?' '+n:'');
+  $('selAll').disabled=files.length===0;}
+ $('grid').addEventListener('click',function(e){var c=e.target.closest('.mc');if(!c)return;var f=c.dataset.f;if(sel[f])delete sel[f];else sel[f]=1;$('pName').textContent=f;draw()});
+ $('selStrip').addEventListener('click',function(e){var b=e.target.closest('[data-x]');if(b){delete sel[b.dataset.x];draw()}});
+ $('clrSel').onclick=function(){sel={};draw()};
+ $('selAll').onclick=function(){files.forEach(function(f){sel[f[0]]=1});draw()};
+ $('srch').oninput=function(){q=this.value.toLowerCase();draw()};
+ $('tf').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;this.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b)});cur=b.textContent;draw()});
+ $('view').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;this.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b)});$('bwrap').classList.toggle('listv',b.dataset.v==='list');$('ts').disabled=b.dataset.v==='list'});
+ $('ts').oninput=function(){$('grid').style.setProperty('--ts',this.value+'px')};
+ $('otio').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;this.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b)})});
+ $('pin').onclick=function(){var on=this.getAttribute('aria-pressed')!=='true';this.setAttribute('aria-pressed',String(on));this.textContent=on?'★':'☆'};
+ $('newBin').onchange=function(){$('binBox').classList.toggle('hide',!this.checked)};$('newSeq').onchange=function(){$('seqBox').classList.toggle('hide',!this.checked)};
+ document.querySelectorAll('[data-bs]').forEach(function(b){b.onclick=function(){var k=b.dataset.bs,m=$('bmsg');m.classList.toggle('hide',k==='ok');$('bwrap').classList.toggle('hide',k!=='ok');
+  m.innerHTML=k==='load'?'Loading folder…':k==='bad'?'Folder not readable':'No files picked yet.<br><button class="btn" style="margin-top:8px">Choose Files…</button>'}});
+ $('doImp').onclick=function(){var b=this;b.textContent='Importing…';b.disabled=true;$('stat').textContent='';setTimeout(function(){$('stat').textContent='Imported '+Object.keys(sel).length+' files into the project.';draw()},700)};
+ draw();
+})();
+</script>
+<script>/*BEFORE-COPY*/(function(){var W=["Choose Files"];var sec=0,done=[];function run(){var n=0;sec=0;document.querySelectorAll("#content button, #content a.btn").forEach(function(b){if(!b.offsetParent)return;var t=(b.textContent||"").trim();W.forEach(function(w){var ex=w.charAt(0)==="=";var first=w.indexOf("FIRST:")===0;var second=w.indexOf("SECOND:")===0;var x=first?w.slice(6):(second?w.slice(7):(ex?w.slice(1):w));if(ex?t!==x:t.indexOf(x)!==0)return;if(first||second){sec++;if(sec!==(first?1:2))return}if(!b.classList.contains("primary"))b.classList.add("primary");n++})});var d=document.getElementById("beforeTag");if(!d){d=document.createElement("div");d.id="beforeTag";d.style.cssText="position:fixed;left:276px;bottom:12px;z-index:99;background:#c2410c;color:#fff;padding:6px 12px;border-radius:8px;font-size:12px;font-weight:600";document.body.appendChild(d)}d.textContent="BEFORE the fix: "+n+" extra filled button(s) restored"}run();[200,600,1200,2500].forEach(function(ms){setTimeout(run,ms)});document.addEventListener("click",function(){setTimeout(run,60)})})();</script></body></html>

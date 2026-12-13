@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><title>Node Space</title>
+<link rel="stylesheet" href="../kit.css">
+<style>
+/* studio shell (full-bleed) */
+.st{margin:-20px -28px 0;height:calc(100vh - 56px);display:flex;flex-direction:column;overflow:hidden;background:var(--bg)}
+.st-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 14px;background:var(--surface);border-bottom:1px solid var(--line)}
+.st-bar .sp{margin-left:auto}
+.st-body{flex:1;min-height:0;display:grid;grid-template-columns:300px minmax(0,1fr) 340px}
+.st-pane{background:var(--surface);overflow:auto;min-height:0;min-width:0}
+.st-pane.l{border-right:1px solid var(--line)}.st-pane.r{border-left:1px solid var(--line)}
+.st-pane>.ph{position:sticky;top:0;z-index:3;background:var(--surface);padding:10px 12px;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:center}
+.st-pane .pb{padding:10px 12px}
+.st-mid{display:flex;flex-direction:column;min-width:0;min-height:0}
+.st-bottom{border-top:1px solid var(--line);background:var(--surface);height:210px;display:flex;flex-direction:column;flex:none}
+.st-bottom .bb{flex:1;overflow:auto;padding:10px 14px}
+.kv{display:grid;grid-template-columns:96px 1fr;gap:5px 10px;align-items:center;font-size:13px}.kv .k{color:var(--fg3);font-size:12px}
+/* graph */
+.gwrap{position:relative;flex:1;min-height:0;overflow:auto;background:var(--sunken);background-image:radial-gradient(var(--line2) 1px,transparent 1px);background-size:20px 20px}
+.gstage{position:relative;width:1060px;height:640px}
+.gstage svg{position:absolute;inset:0;pointer-events:none}
+.gstage path{fill:none;stroke:var(--fg3);stroke-width:2}.gstage path.sel{stroke:var(--acc)}
+.nd{position:absolute;width:196px;background:var(--surface);border:1px solid var(--line2);border-radius:var(--r2);box-shadow:var(--sh);font-size:12px}
+.nd.sel{border-color:var(--acc);box-shadow:var(--ring)}
+.nd .nh{display:flex;gap:6px;align-items:center;padding:6px 10px;border-radius:var(--r2) var(--r2) 0 0;font-weight:650;cursor:grab;background:var(--acc-soft);color:var(--acc)}
+.nd.t-ok .nh{background:var(--ok-soft);color:var(--ok)}.nd.t-warn .nh{background:var(--warn-soft);color:var(--warn)}.nd.t-bad .nh{background:var(--bad-soft);color:var(--bad)}.nd.t-info .nh{background:var(--info-soft);color:var(--info)}
+.nd .nb{padding:8px 10px;display:flex;flex-direction:column;gap:5px}.nd .nb select,.nd .nb input{padding:3px 6px;font-size:12px}.nd .nb label{font-size:10px;color:var(--fg3)}
+.nd .pt{position:absolute;top:50%;width:10px;height:10px;border-radius:50%;background:var(--surface);border:2px solid var(--fg3);margin-top:-5px}.nd .pt.i{left:-6px}.nd .pt.o{right:-6px}
+.nd .st2{font-size:10px;color:var(--fg3)}
+.minimap{position:absolute;right:12px;bottom:12px;width:150px;height:96px;background:var(--surface);border:1px solid var(--line2);border-radius:var(--r1);box-shadow:var(--sh);overflow:hidden}
+.minimap i{position:absolute;background:var(--acc);opacity:.55;border-radius:2px}
+.ctrls{position:absolute;left:12px;bottom:12px;display:flex;flex-direction:column;border:1px solid var(--line2);border-radius:var(--r1);background:var(--surface);overflow:hidden;box-shadow:var(--sh)}
+.ctrls button{border:0;border-bottom:1px solid var(--line);background:transparent;width:30px;height:28px;cursor:pointer}.ctrls button:last-child{border:0}
+.msgs{display:flex;flex-direction:column;gap:6px;padding:8px 12px;background:var(--surface);border-bottom:1px solid var(--line)}
+.msgs .callout{padding:6px 10px}
+.pal{display:flex;flex-direction:column;gap:6px}
+.pi{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:var(--r1);padding:7px 10px;cursor:pointer}
+.pi:hover{border-color:var(--acc);background:var(--acc-soft)}.pi b{font-size:13px;display:flex;gap:6px;align-items:center}.pi span{font-size:11px;color:var(--fg3);display:block}.pi code{font-size:10px;color:var(--fg2);background:var(--sunken);border-radius:4px;padding:0 5px}
+.gh2{margin:12px 0 6px}
+.jrow{border:1px solid var(--line);border-radius:var(--r1);padding:8px 10px;margin-bottom:6px;display:flex;gap:10px;align-items:center}.jrow .tx{flex:1;min-width:0}
+button.tab{background:transparent;border:0;border-bottom:2px solid transparent;font:inherit}
+/* gap pass */
+.nc2{border:1px solid var(--line);border-radius:var(--r1);padding:8px 10px;margin-bottom:8px;background:var(--surface);font-size:12px}
+.nc2 .nc2h{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);font-weight:650;margin-bottom:6px}
+.nc2 .nc2h.ok{color:var(--ok)}.nc2 .nc2h.bad{color:var(--bad)}.nc2 .nc2h.warn{color:var(--warn)}
+.nc2 .t-small,.nc2 .nc2s{font-size:10px;color:var(--fg3);margin-top:4px;display:block}
+.nc2 input[type=text],.nc2 select,.nc2 textarea{width:100%;padding:3px 6px;font-size:11px;margin-top:4px}
+.nc2 label.nc2r{display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:11px;margin-top:4px}.nc2 label.nc2r input[type=range]{flex:1;max-width:130px}
+.nc2 .nc2z{height:54px;border:1px dashed var(--line2);border-radius:var(--r1);display:grid;place-items:center;font-size:10px;color:var(--fg3);margin-top:4px;text-align:center}
+.nc2 .nc2w{color:var(--warn);font-size:10px;margin-top:4px}
+.nc2 .row{margin-top:4px}
+@media(max-width:1280px){.st{height:auto;overflow:visible}.st-body{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"m m" "l r"}.st-mid{grid-area:m;height:940px}.st-pane.l{grid-area:l;max-height:560px;border-top:1px solid var(--line)}.st-pane.r{grid-area:r;max-height:560px;border-top:1px solid var(--line)}}
+</style></head>
+<body class="page">
+<div id="app"></div>
+<template id="page">
+<!-- Template: D (studio/editor). Full-bleed node canvas, library left, inspector right, run trace bottom. -->
+<div class="st">
+ <div class="st-bar">
+  <span style="font-size:20px">⛓</span>
+  <div><b class="t-section">Node Space</b> <span class="badge ok">Studio orchestration</span>
+   <div class="t-small">Modular AI workflows for images, video, text agents, compositing, and finishing.</div></div>
+  <span class="sp"></span>
+  <span class="chip" id="health" title="Graph health"><span class="k">Graph</span> <span id="healthTxt">Ready · 8 nodes · 1 issue</span></span>
+  <span class="chip" id="modeChip" title="Execution mode"><span class="k">Routing</span> <span id="modeTxt">Mixed routing</span></span>
+  <button class="btn sm" title="Reflow the nodes into tidy columns" onclick="autoSpace()">Auto space</button>
+  <button class="btn sm" title="Write this graph to a file">Save graph file</button>
+  <button class="btn sm" title="Open a graph file (replaces the canvas)" onclick="document.getElementById('openFile').click()">Open graph file</button>
+  <input id="openFile" type="file" accept=".json" hidden>
+  <button class="btn sm" onclick="document.getElementById('runStatus').textContent='VEO jobs: 1 running, 2 done, 0 failed'">VEO jobs</button>
+  <button class="btn primary" id="runBtn" title="Validates the graph, then runs it" onclick="runClick()">Run graph</button>
+ </div>
+ <div class="st-body">
+  <!-- LEFT: Node library -->
+  <aside class="st-pane l">
+   <div class="ph"><b class="t-section">Node library</b><span class="badge neutral" style="margin-left:auto">20 nodes</span></div>
+   <div class="pb">
+    <input type="search" id="q" placeholder="Search nodes" aria-label="Search nodes">
+    <div class="row" style="margin:8px 0;gap:5px" id="chips">
+     <span class="chip on" data-g="all">All 20</span><span class="chip" data-g="io">Inputs 3</span><span class="chip" data-g="models">Models &amp; Agents 2</span><span class="chip" data-g="generation">Generation 4</span><span class="chip" data-g="processing">Processing 9</span><span class="chip" data-g="comp">Composite 1</span><span class="chip" data-g="output">Outputs 1</span>
+    </div>
+    <div id="palette" class="pal"></div>
+    <div id="palEmpty" class="empty" style="display:none">No node matches this search. <span class="t-small">(No matching node types.)</span></div>
+
+    <details class="acc" open id="blueprints"><summary>Blueprints <span class="meta">templates</span></summary><div class="in pal">
+     <button class="pi"><b>Text -&gt; Image</b><span>Prompt, model, sampler, and output for fast still generation.</span></button>
+     <button class="pi"><b>Image -&gt; Video</b><span>Reference image plus prompt into a video model.</span></button>
+     <button class="pi"><b>Image Polish</b><span>Media input through look filter, upscale, and output.</span></button>
+     <button class="pi"><b>Agent Concept Pass</b><span>LLM expands a creative brief before image generation.</span></button>
+     <button class="pi"><b>VFX Matte Stack</b><span>Cutout, color treatment, upscale, and final plate output.</span></button>
+     <button class="pi"><b>Two-Plate Composite</b><span>Base and overlay media with blend, look, and output.</span></button>
+     <button class="pi"><b>Video Polish</b><span>Video input through interpolation and video upscale.</span></button>
+     <button class="pi"><b>Video Soundtrack</b><span>Rendered cut into a Sonilo-generated original track.</span></button>
+     <button class="pi"><b>Video SFX</b><span>Rendered cut into Sonilo-generated sound effects.</span></button>
+     <div class="t-small">Quick templates: <span class="badge neutral">Local</span> UGC Local Finish (no provider calls) · <span class="badge info">Hybrid</span> Node Capability Check · <span class="badge info">Hybrid</span> UGC Ad Demo (2 min), 36 nodes.</div>
+    </div></details>
+
+    <details class="acc"><summary>Media <span class="meta">project and library</span></summary><div class="in">
+     <input type="search" placeholder="Search project media" aria-label="Search project media">
+     <div class="pal" style="margin-top:8px">
+      <button class="pi"><b>▶ pond-market-wide.mp4</b><span>Project media · 8 s</span></button>
+      <button class="pi"><b>▢ mira-fox-girl-ref.png</b><span>Library asset</span></button>
+     </div>
+     <div class="t-small" style="margin-top:6px">Empty state: "No library assets found." · Loading: "Loading library assets..."</div>
+    </div></details>
+
+    <details class="acc" id="cards"><summary>Node cards <span class="meta">every control on the canvas</span></summary><div class="in">
+     <div class="t-small" style="margin-bottom:8px">What each node card shows on the canvas. Shown once here so the graph stays readable.</div>
+     <div class="nc2"><div class="nc2h">Image In</div>
+      <div class="nc2z">Upload or paste an image/video URL</div>
+      <img alt="Input preview" style="display:none" src="data:image/svg+xml;utf8,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%271%27 height=%271%27/%3E">
+      <input type="text" placeholder="Image or video URL..." aria-label="Image or video URL">
+      <div class="row"><button class="btn sm">Upload</button></div>
+      <span class="nc2s">With a picture the card shows "Input preview"; with a video it shows a player.</span></div>
+     <div class="nc2"><div class="nc2h">Prompt</div><textarea rows="2" placeholder="Enter prompt..."></textarea></div>
+     <div class="nc2"><div class="nc2h ok">Image Model</div>
+      <div class="nc2w">Unknown model, kept as saved. Choose another to run.</div>
+      <div class="t-small">LoRA (supported models)</div>
+      <input type="text" placeholder="LoRA URL (public)" aria-label="LoRA URL (public)">
+      <label class="nc2r">Strength <input type="range" min="0" max="100" value="75"></label></div>
+     <div class="nc2"><div class="nc2h warn">Sampler</div>
+      <select disabled title="Compatibility value only. Sampling is controlled by the selected model/provider." aria-label="Sampler"><option>Standard</option><option>Cinematic</option><option>Fast</option><option>High Detail</option></select>
+      <label class="nc2r"><span>Steps</span><b style="color:var(--warn)">Model controlled</b></label>
+      <span class="nc2s">Pass-through connector. The saved preset is retained for compatibility but is not submitted to a provider.</span></div>
+     <div class="nc2"><div class="nc2h">Output</div>
+      <div class="nc2z">Rendered output</div>
+      <div class="nc2z">Output ready</div>
+      <img alt="Output preview" style="display:none" src="data:image/svg+xml;utf8,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%271%27 height=%271%27/%3E">
+      <span class="nc2s">First box: nothing rendered yet. Second box: a result that is not a picture or video.</span></div>
+     <div class="nc2"><div class="nc2h">Upscale</div><div class="t-small">Resolution (optional)</div><input type="text" placeholder="e.g. 1080p or 1920x1080" aria-label="Resolution (optional)"></div>
+     <div class="nc2"><div class="nc2h ok">Look Filter</div>
+      <label class="nc2r"><span>Contrast</span><input type="range" min="0" max="200" value="100"></label>
+      <label class="nc2r"><span>Saturate</span><input type="range" min="0" max="200" value="100"></label>
+      <label class="nc2r"><span>Blur</span><input type="range" min="0" max="20" value="0"></label>
+      <select aria-label="LUT"><option>none</option><option>kodak-2383</option><option>custom</option></select>
+      <div class="row"><button class="btn sm">Upload .cube</button><button class="btn quiet sm">Clear</button></div>
+      <span class="nc2s">Upload .cube and Clear appear only when LUT is "custom"; the file name is shown under them.</span>
+      <label class="nc2r"><span>LUT Intensity</span><input type="range" min="0" max="100" value="100"></label></div>
+     <div class="nc2"><div class="nc2h ok">Chroma Key</div><label class="nc2r"><input type="color" value="#00ff00" aria-label="Key color"><span style="flex:1">Tolerance</span><input type="range" min="0" max="100" value="25"></label></div>
+     <div class="nc2"><div class="nc2h">Sketch</div><div class="t-small">Creates a pencil-style edge sketch.</div></div>
+     <div class="nc2"><div class="nc2h">OpenPose</div><label class="nc2r"><span>Face</span><input type="checkbox" checked></label><label class="nc2r"><span>Hands</span><input type="checkbox" checked></label></div>
+     <div class="nc2"><div class="nc2h">Background Remove</div><div class="t-small">Removes background and outputs transparency.</div></div>
+     <div class="nc2"><div class="nc2h bad">RIFE Interpolate</div><div class="t-small">Smooths motion by generating in-between frames.</div></div>
+     <div class="nc2"><div class="nc2h bad">Music</div>
+      <textarea rows="2" placeholder="Style hint (optional)..."></textarea>
+      <span class="nc2s">Composes an original track matched to the input video (max 6 min).</span>
+      <div class="nc2w">Add a Sonilo API key in Settings to run this node.</div>
+      <div class="nc2z">Generated track</div></div>
+     <div class="nc2"><div class="nc2h">SFX</div>
+      <textarea rows="2" placeholder="Describe the sound effects (optional)..."></textarea>
+      <span class="nc2s">Sound effects generated from the input video, timed to the picture (max 3 min).</span>
+      <div class="nc2w">Add a Sonilo API key in Settings to run this node.</div>
+      <div class="nc2z">Generated sound effects</div></div>
+     <div class="nc2"><div class="nc2h">LLM</div>
+      <select aria-label="Language model"><option>Gemini 3 Pro (Replicate)</option><option>Codex CLI (signed in)</option><option>GPT-5 Nano (Replicate)</option></select>
+      <textarea rows="3" placeholder="LLM prompt..."></textarea>
+      <input type="text" placeholder="System prompt (optional)" aria-label="System prompt (optional)"></div>
+    </div></details>
+
+    <details class="acc"><summary>Template graphs <span class="meta">node names inside the templates</span></summary><div class="in t-small">
+     <b>UGC Ad Demo:</b> Presenter reference brief → Consistent presenter → Reference pass-through → Presenter reference output; English demo script → Codex script review; then one dialogue Prompt and one video node per scene.<br>
+     <b>Agent Concept Pass:</b> Creative Brief → Prompt Agent → Expanded Prompt → Image Model → Sampler → Output.<br>
+     <b>VFX Matte Stack:</b> Plate In → Subject Cutout → Look Match → Plate Upscale → VFX Plate Out.<br>
+     <b>Two-Plate Composite:</b> Base Plate + Overlay Plate → Merge A/B → Final Look → Composite Out.<br>
+     <b>Video Polish:</b> Video In → Motion Smooth → Video Upscale.
+    </div></details>
+   </div>
+  </aside>
+
+  <!-- CENTRE: canvas -->
+  <section class="st-mid">
+   <div class="st-bar" style="border-bottom:1px solid var(--line)">
+    <span class="t-label">Routing</span>
+    <div class="seg" id="execSeg"><button data-m="Local only" title="Runs local processors only. Provider-backed nodes are blocked before submission.">Local only</button><button class="on" data-m="Mixed routing" title="Each node uses its configured local or provider route. The graph itself still runs in this app.">Mixed routing</button><button data-m="Provider allowed" title="Compatibility alias for saved Cloud graphs. Provider nodes run remotely; orchestration and local processors remain in this app.">Provider allowed</button></div>
+    <span class="t-label" style="margin-left:8px">Run policy</span>
+    <div class="seg" id="polSeg"><button data-p="draft" aria-label="Run mode: Run immediately" class="on" title="Runs after validation without a separate human approval step.">Run immediately</button><button data-p="review" aria-label="Run mode: Review before run" title="First click prepares the validated run. A second explicit approval starts provider or local work.">Review before run</button><button data-p="locked" aria-label="Run mode: Locked" title="Prevents all execution while keeping the graph editable.">Locked</button></div>
+    <span class="sp"></span><span class="t-small" id="runStatus">Not run yet.</span>
+   </div>
+   <div class="msgs">
+    <div class="t-small node-mode-truth"><b id="truthA">Routing · Mixed routing:</b> <span id="truthAd">Each node uses its configured local or provider route. The graph itself still runs in this app.</span><br><b id="truthB">Run policy · Run immediately:</b> <span id="truthBd">Runs after validation without a separate human approval step.</span></div>
+    <div class="callout warn"><span>⚠</span><span>Provider setup: Image Model, Video Model and LLM Agent need a provider key or local engine before they can run. <a href="#">Open AI providers</a></span></div>
+    <div class="callout bad"><span>✕</span><span>Output has no incoming image link. <span class="t-small">+1 more</span> <span class="t-small">(first 3 shown, then "+N more")</span></span></div>
+    <div class="callout warn" id="missShot" style="display:none"><span>⚠</span><span class="node-missing-shot">The linked shot is no longer in the storyboard. Pick another shot or choose "Not linked".</span></div>
+   </div>
+   <div class="gwrap" id="gw">
+    <div class="gstage" id="gs"><svg id="edges" width="1060" height="640"></svg></div>
+    <div class="ctrls"><button title="Zoom in">+</button><button title="Zoom out">−</button><button title="Fit view">⛶</button><button title="Lock">🔒</button></div>
+    <div class="minimap" title="Mini map (pannable, zoomable)" id="mm"></div>
+   </div>
+   <div class="st-bottom" data-tabs>
+    <div class="tabs"><button class="tab on" data-tab="jobs">Durable jobs <span class="badge neutral">2 saved</span></button><button class="tab" data-tab="trace">Run trace</button><button class="tab" data-tab="out">Latest outputs</button></div>
+    <div class="bb" data-pane="jobs">
+     <div class="jrow node-job-queue"><span class="badge ok">done</span><div class="tx"><b>Image Model · Mira at the pond market</b><div class="t-small">Today 14:02 · 4 steps</div>
+       <details><summary class="t-small" style="cursor:pointer">Trace · 4 step(s)</summary><div class="t-small">validate → LLM Agent → Image Model → Output</div></details></div>
+      <button class="btn sm">Open output</button></div>
+     <div class="jrow"><span class="badge warn">interrupted</span><div class="tx"><b>Video Model · Pip sails the jar</b><div class="t-small">Today 14:20 · stopped by restart</div>
+       <details><summary class="t-small" style="cursor:pointer">Trace · 3 step(s)</summary><div class="t-small">validate → Image Model → Video Model (stopped)</div></details></div>
+      <button class="btn sm">Prepare retry (resume)</button></div>
+     <div class="jrow"><span class="badge info">running</span><div class="tx"><b>Native video finish</b><div class="t-small">Preparing 6 saved videos</div></div></div>
+     <div class="t-small">Empty state: "No saved jobs yet. Runs appear here and recover safely after restart."</div>
+    </div>
+    <div class="bb" data-pane="trace" style="display:none"><div class="t-small">Empty state: "No run trace yet." Sample after a run:</div>
+     <div class="kv" style="margin-top:6px"><span class="k">14:02:01</span><span>Validated 8 nodes, 7 links</span><span class="k">14:02:03</span><span>LLM Agent expanded the brief</span><span class="k">14:02:19</span><span>Image Model returned 1 image</span></div></div>
+    <div class="bb" data-pane="out" style="display:none"><div class="thumbs" style="max-width:520px"><div class="thumb sel"><div class="im"></div><small>Image Model · 14:02</small></div><div class="thumb"><div class="im" style="background:linear-gradient(135deg,#f0a35e,#8f3b3b)"></div><small>Video Model · 14:20</small></div></div></div>
+   </div>
+  </section>
+
+  <!-- RIGHT: inspector -->
+  <aside class="st-pane r">
+   <div class="ph"><b class="t-section">Inspector</b><span class="badge acc" style="margin-left:auto" id="inspPol">Run immediately</span></div>
+   <div class="pb">
+    <button class="btn sm" style="width:100%;margin-bottom:10px">Verify output durations</button>
+    <div class="card flat" style="padding:12px;margin-bottom:10px">
+     <div class="t-over">Selected node</div><div class="t-small" style="border:1px dashed var(--line2);border-radius:var(--r1);padding:6px 8px;margin:4px 0">With nothing selected: "Select a node to inspect its role, links, and parameters."</div>
+     <b class="t-section" id="iName">Image Model</b>
+     <div class="kv" style="margin-top:6px"><span class="k">Id</span><code id="iId">n5</code><span class="k">Type</span><span id="iType">model</span><span class="k">About</span><span id="iDesc" class="t-small">Model-agnostic image generation with references and LoRA.</span></div>
+     <div class="row" style="margin-top:8px"><button class="btn sm" id="dupBtn">Duplicate</button><button class="btn sm danger" id="delBtn">Delete</button><span class="t-small">disabled without a selection</span></div>
+    </div>
+    <details class="acc" open><summary>Storyboard shot <span class="meta" id="shotMeta">Not linked</span></summary><div class="in node-shot-link">
+     <select aria-label="Linked storyboard shot" id="shotSel"><option>Not linked</option><option>Shot 1 · Pond market wide</option><option>Shot 2 · Mira finds the jar</option><option>Shot 3 · Pip peers in</option><option>Shot 4 · Fen watches</option><option>… all 20 shots</option><option>Missing shot</option></select>
+     <div class="t-small" style="margin-top:6px">Sends this graph's result to that storyboard shot.</div>
+     <div class="row" style="margin-top:8px;gap:5px"><button class="btn sm" title="Copies the shot's current value into this node, replacing what the node holds">Use shot picture</button><button class="btn sm" title="Copies the shot's current value into this node, replacing what the node holds">Use motion prompt</button><button class="btn sm" title="Copies the shot's current value into this node, replacing what the node holds">Use shot prompt</button></div>
+     <div class="t-small">Which of the three shows depends on the node type. Each one replaces what the node holds.</div>
+     <button class="btn sm" style="margin-top:8px" disabled title="No result to send yet. Run the graph first.">Send result to shot</button> <span class="t-small">No result to send yet. Run the graph first.</span>
+    </div></details>
+    <details class="acc" open><summary>Graph health</summary><div class="in kv"><span class="k">Nodes</span><b>8</b><span class="k">Links</span><b>7</b><span class="k">Issues</span><b style="color:var(--bad)">1</b><span class="k">Status</span><span class="row" style="gap:4px"><span class="badge warn">Run errors</span><span class="badge warn">Needs review</span><span class="badge warn">Not ready</span></span></div><div class="t-small" style="padding:0 12px 8px">The graph chip in the top bar shows one of these when it is not Ready: Run errors (a step failed), Needs review (validation found issues), Not ready (nothing can run yet).</div></details>
+    <details class="acc"><summary>Connections</summary><div class="in kv"><span class="k">Incoming</span><span id="iIn">LLM Agent (text), Media In (image)</span><span class="k">Outgoing</span><span id="iOut">Sampler (image)</span></div></details>
+    <details class="acc"><summary>Parameters</summary><div class="in">
+     <div class="field"><label class="t-label">Model</label><select><option>Nano Banana 2</option><option>Flux Pro</option><option>Seedream 4.5</option><option>Imagen</option></select></div>
+     <div class="field"><label class="t-label">Aspect ratio</label><select><option>16:9</option><option>9:16</option><option>1:1</option></select></div>
+     <div class="field"><label class="t-label">Picture size</label><select><option>1K</option><option>2K</option><option>4K</option></select></div>
+     <div class="t-small">Other node types show their own selects: Sampler, Composite mode, Depth map model, Face restore model, Language model (Gemini 3 Pro (Replicate), Codex CLI (signed in), GPT-5 Nano (Replicate)), Camera Motion. Every card control is listed under Node cards in the library.</div>
+    </div></details>
+    <details class="acc"><summary>Execution contract</summary><div class="in kv node-capability-contract"><span class="k">Provider</span><span>Google (Nano Banana 2)</span><span class="k">Tasks</span><span>text-to-image, image-edit</span><span class="k">Inputs</span><span>prompt, up to 3 references</span><span class="k">Setup</span><span class="badge ok">key found</span><span class="k">Output evidence</span><span>image file + provider job id</span></div></details>
+    <details class="acc"><summary>Native finishing</summary><div class="in node-native-finishing">
+     <div class="field"><label class="t-label">Native finish frame</label><select aria-label="Native finish frame"><option>1080 × 1920</option><option>1920 × 1080</option></select></div>
+     <div class="field"><label class="t-label">Native finish timing</label><select aria-label="Native finish timing"><option>Source length</option><option>8-second slots</option></select></div>
+     <div class="kv"><span class="k">Frame</span><span>1080 × 1920</span><span class="k">Timing</span><span>Source length</span><span class="k">Source length</span><span>8.0 s</span></div>
+    </div></details>
+   </div>
+  </aside>
+ </div>
+</div>
+
+<details class="acc" style="margin:20px 28px"><summary>Coverage notes</summary><div class="in t-muted">
+ <p><b>Inventory section:</b> 03 NODES (Node Space) in full.</p>
+ <ul>
+  <li><b>Header panel</b> became the top toolbar: Run graph (label variants Running / Locked / Approve &amp; run / Review graph shown by switching Run policy; click Run in Review mode to see "Approve &amp; run"), Auto space, Save graph file, Open graph file, VEO jobs, graph-health chip, routing chip. Run graph carries no credits marker: the real page shows no credit text (owner decision 2026-12-13: only where a cost is known).</li>
+  <li><b>Node library</b> (left): search, six group chips with counts, grouped palette (all 20 node types are listed; click a group chip or search to filter), Blueprints (9 templates plus the three quick templates), Media search with empty and loading states.</li>
+  <li><b>Canvas</b>: routing and run-policy segmented controls, truth strip, provider-setup note, validation errors, missing-shot banner (choose "Missing shot" in the inspector), pannable minimap, controls, dot background, custom node cards with inline selects (drag the node headers).</li>
+  <li><b>Inspector</b> (right): all items in the order of the inventory. Moved to the bottom panel (merged on purpose): Durable jobs, Run trace, Latest outputs, to keep the inspector short.</li>
+  <li><b>Not placed:</b> the keyboard handler (delete, duplicate) is described only by the Duplicate and Delete buttons; the full list of real node-card selects is shown for one node only.</li>
+  <li><b>Gap pass:</b> 65 strings added, 5 judged noise (code fragments: the sourceHandle, inProgress, Promise and Partial signatures and the Math.pow colour-distance line). Added in the library accordion "Node cards" (every control of Image In, Prompt, Image Model LoRA, Sampler, Output, Upscale, Look Filter with .cube upload, Chroma Key, Sketch, OpenPose, Background Remove, RIFE, Music, SFX, LLM, with their hints and Sonilo key warning) and "Template graphs" (node names inside the templates); inspector: Use shot picture / motion prompt / shot prompt, Run errors / Needs review / Not ready, the nothing-selected message, real Native finishing frame and timing options (1080 × 1920, 1920 × 1080, Source length, 8-second slots); bottom panel: a "Native video finish" job row. Nothing real left unplaced.</li>
+  <li><b>Simple / Standard:</b> page is hidden in Simple; Standard and Pro are the same (no layout change).</li>
+ </ul></div></details>
+</template>
+<script>window.PAGE={slug:'nodes',title:'Node Space',crumb:'Create'}</script>
+<script src="../shell.js"></script>
+<script>
+(function(){
+ var PAL=[
+  ['io','Prompt','Text context for image, video, and agent nodes.','text -> prompt'],
+  ['io','Camera','Shot type, lens and camera movement written into a prompt, the same words the Filming page writes.','prompt -> prompt'],
+  ['io','Media In','Image or video source from upload, URL, or library.','media -> graph'],
+  ['models','LLM Agent','Prompt expansion, task planning, and text transforms.','prompt -> text'],
+  ['models','Image Model','Model-agnostic image generation with references and LoRA.','prompt/media -> image'],
+  ['generation','Sampler','Passes the model image through unchanged. Sampling is handled by the image provider.','model -> image'],
+  ['generation','Video Model','Prompt or image-to-video generation with aspect control.','prompt/media -> video'],
+  ['generation','Music Model','Original track generated from a rendered video (Sonilo).','video -> audio'],
+  ['generation','SFX Model','Royalty-free sound effects generated from a rendered video (Sonilo).','video -> audio'],
+  ['processing','Upscale','Crystal, Topaz, Clarity, ESRGAN, and video upscale paths.','media -> media'],
+  ['processing','Look Filter','Brightness, LUT, grain, halation, bloom, and vignette.','image -> image'],
+  ['processing','Chroma Key','Key a color range and output transparency.','image -> alpha'],
+  ['processing','Background Remove','Subject cutout for transparent compositing.','image -> cutout'],
+  ['processing','Face Restore','GFPGAN and RestoreFormer repair pass.','image -> image'],
+  ['processing','Depth Map','Depth or normal-style utility output for relight and VFX.','image -> depth'],
+  ['processing','OpenPose','Pose extraction for controlled generation.','image -> pose'],
+  ['processing','Sketch','Pencil-edge control pass for image workflows.','image -> sketch'],
+  ['processing','RIFE Interpolate','Generate in-between frames for smoother motion.','video -> video'],
+  ['comp','Composite','Two-input blend with screen, multiply, overlay, and opacity.','A+B -> image'],
+  ['output','Output','Preview and collect final graph output.','image -> result']];
+ var GL={io:'Inputs',models:'Models & Agents',generation:'Generation',processing:'Processing',comp:'Composite',output:'Outputs'};
+ var grp='all';
+ function drawPal(){
+  var q=document.getElementById('q').value.toLowerCase(),h='',last='',n=0;
+  PAL.forEach(function(p){
+   if(grp!=='all'&&p[0]!==grp)return; if(q&&(p[1]+p[2]).toLowerCase().indexOf(q)<0)return; n++;
+   if(grp==='all'&&!q&&p[0]!==last){h+='<div class="t-over gh2">'+GL[p[0]]+'</div>';last=p[0]}
+   h+='<button class="pi" aria-label="Add '+p[1]+'"><b>'+p[1]+' <code>'+p[3]+'</code></b><span>'+p[2]+'</span></button>';
+  });
+  document.getElementById('palette').innerHTML=h;document.getElementById('palEmpty').style.display=n?'none':'';
+  document.getElementById('blueprints').style.display=(q||grp!=='all')?'none':'';
+ }
+ document.getElementById('q').addEventListener('input',drawPal);
+ document.querySelectorAll('#chips .chip').forEach(function(c){c.addEventListener('click',function(){
+  document.querySelectorAll('#chips .chip').forEach(function(x){x.classList.toggle('on',x===c)});grp=c.dataset.g;drawPal();});});
+ drawPal();
+
+ /* graph */
+ var N=[
+  {id:'n1',t:'Prompt',ty:'prompt',x:30,y:40,tone:'',d:'Text context for image, video, and agent nodes.',b:'<label>Text</label><input type="text" value="Mira the fox girl finds a jar at the pond market">'},
+  {id:'n2',t:'Camera',ty:'camera',x:30,y:200,tone:'',d:'Shot type, lens and camera movement written into a prompt.',b:'<label>Camera Motion</label><select><option>Slow push in</option><option>Static</option><option>Orbit</option></select>'},
+  {id:'n3',t:'Media In',ty:'imageInput',x:30,y:380,tone:'',d:'Image or video source from upload, URL, or library.',b:'<label>Source</label><input type="text" value="mira-fox-girl-ref.png">'},
+  {id:'n4',t:'LLM Agent',ty:'llm',x:270,y:40,tone:'t-info',d:'Prompt expansion, task planning, and text transforms.',b:'<label>Language model</label><select><option>Gemini 3.1 Pro</option><option>Claude</option></select>'},
+  {id:'n5',t:'Image Model',ty:'model',x:270,y:250,tone:'t-ok',d:'Model-agnostic image generation with references and LoRA.',b:'<label>Model</label><select><option>Nano Banana 2</option></select><label>Aspect ratio</label><select><option>16:9</option></select><label>Picture size</label><select><option>2K</option></select>'},
+  {id:'n6',t:'Sampler',ty:'sampler',x:520,y:250,tone:'t-warn',d:'Passes the model image through unchanged. Sampling is handled by the image provider.',b:'<label>Sampler</label><select><option>Default</option></select>'},
+  {id:'n7',t:'Video Model',ty:'video',x:770,y:120,tone:'t-bad',d:'Prompt or image-to-video generation with aspect control.',b:'<label>Model</label><select><option>VEO 3.1</option></select><label>Aspect ratio</label><select><option>16:9</option></select>'},
+  {id:'n8',t:'Output',ty:'output',x:770,y:400,tone:'',d:'Preview and collect final graph output.',b:'<div class="st2">No result yet</div>'}];
+ var E=[['n1','n4'],['n2','n4'],['n4','n5'],['n3','n5'],['n5','n6'],['n6','n7'],['n6','n8']];
+ var gs=document.getElementById('gs'),els={},sel='n5';
+ N.forEach(function(n){var d=document.createElement('div');d.className='nd '+n.tone;d.style.left=n.x+'px';d.style.top=n.y+'px';
+  d.innerHTML='<span class="pt i"></span><span class="pt o"></span><div class="nh">'+n.t+'</div><div class="nb">'+n.b+'</div>';
+  gs.appendChild(d);els[n.id]=d;
+  d.addEventListener('pointerdown',function(e){select(n.id);if(!e.target.closest('.nh'))return;
+   var sx=e.clientX,sy=e.clientY,ox=n.x,oy=n.y;
+   function mv(ev){n.x=Math.max(0,ox+ev.clientX-sx);n.y=Math.max(0,oy+ev.clientY-sy);d.style.left=n.x+'px';d.style.top=n.y+'px';edges();mini()}
+   function up(){document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up)}
+   document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up)});
+ });
+ function byId(i){return N.filter(function(n){return n.id===i})[0]}
+ function edges(){var h='';E.forEach(function(e){var a=byId(e[0]),b=byId(e[1]),A=els[a.id],B=els[b.id];
+  var x1=a.x+A.offsetWidth,y1=a.y+A.offsetHeight/2,x2=b.x,y2=b.y+B.offsetHeight/2,c=Math.max(40,(x2-x1)/2);
+  h+='<path class="'+((e[0]===sel||e[1]===sel)?'sel':'')+'" d="M'+x1+','+y1+' C'+(x1+c)+','+y1+' '+(x2-c)+','+y2+' '+x2+','+y2+'"/>'});
+  document.getElementById('edges').innerHTML=h}
+ function mini(){var m=document.getElementById('mm'),h='';N.forEach(function(n){h+='<i style="left:'+(n.x/1060*150)+'px;top:'+(n.y/640*96)+'px;width:18px;height:10px"></i>'});m.innerHTML=h}
+ function select(i){sel=i;var n=byId(i);Object.keys(els).forEach(function(k){els[k].classList.toggle('sel',k===i)});
+  document.getElementById('iName').textContent=n.t;document.getElementById('iId').textContent=n.id;document.getElementById('iType').textContent=n.ty;document.getElementById('iDesc').textContent=n.d;
+  var inn=E.filter(function(e){return e[1]===i}).map(function(e){return byId(e[0]).t}),out=E.filter(function(e){return e[0]===i}).map(function(e){return byId(e[1]).t});
+  document.getElementById('iIn').textContent=inn.join(', ')||'none';document.getElementById('iOut').textContent=out.join(', ')||'none';edges()}
+ window.autoSpace=function(){var cols={n1:0,n2:0,n3:0,n4:1,n5:1,n6:2,n7:3,n8:3},cnt={};N.forEach(function(n){var c=cols[n.id];cnt[c]=(cnt[c]||0)+1;n.x=30+c*250;n.y=30+(cnt[c]-1)*190;els[n.id].style.left=n.x+'px';els[n.id].style.top=n.y+'px'});edges();mini()};
+ document.getElementById('delBtn').addEventListener('click',function(){document.getElementById('runStatus').textContent='Delete would remove '+byId(sel).t+' (demo only).'});
+ document.getElementById('dupBtn').addEventListener('click',function(){document.getElementById('runStatus').textContent='Duplicate would copy '+byId(sel).t+' (demo only).'});
+ setTimeout(function(){select('n5');mini()},0);
+
+ /* segmented controls */
+ var pol='draft',staged=false;
+ var MODES={'Local only':'Runs local processors only. Provider-backed nodes are blocked before submission.','Mixed routing':'Each node uses its configured local or provider route. The graph itself still runs in this app.','Provider allowed':'Compatibility alias for saved Cloud graphs. Provider nodes run remotely; orchestration and local processors remain in this app.'};
+ var POLS={draft:['Run immediately','Runs after validation without a separate human approval step.'],review:['Review before run','First click prepares the validated run. A second explicit approval starts provider or local work.'],locked:['Locked','Prevents all execution while keeping the graph editable.']};
+ var mode='Mixed routing';
+ function refresh(){var b=document.getElementById('runBtn'),blocked=null;
+  if(pol==='locked')blocked='Graph is locked. Select Run immediately or Review before run.';
+  else if(mode==='Local only')blocked='Local only cannot run provider-backed nodes. Select Mixed routing or Provider allowed.';
+  b.textContent=pol==='locked'?'Locked':(pol==='review'?(staged?'Approve & run':'Review graph'):'Run graph');
+  b.disabled=!!blocked;b.title=blocked||'Validates the graph, then runs it';
+  document.getElementById('modeTxt').textContent=mode;document.getElementById('truthA').textContent='Routing · '+mode+':';document.getElementById('truthAd').textContent=MODES[mode];
+  document.getElementById('truthB').textContent='Run policy · '+POLS[pol][0]+':';document.getElementById('truthBd').textContent=POLS[pol][1];document.getElementById('inspPol').textContent=POLS[pol][0];}
+ document.querySelectorAll('#execSeg button').forEach(function(b){b.addEventListener('click',function(){document.querySelectorAll('#execSeg button').forEach(function(x){x.classList.toggle('on',x===b)});mode=b.dataset.m;refresh()})});
+ document.querySelectorAll('#polSeg button').forEach(function(b){b.addEventListener('click',function(){document.querySelectorAll('#polSeg button').forEach(function(x){x.classList.toggle('on',x===b)});pol=b.dataset.p;staged=false;refresh()})});
+ window.runClick=function(){var s=document.getElementById('runStatus'),b=document.getElementById('runBtn');
+  if(pol==='review'&&!staged){staged=true;s.textContent='Run prepared and validated. Press Approve & run to start.';refresh();return}
+  staged=false;b.textContent='Running';b.disabled=true;s.textContent='Running 8 nodes…';setTimeout(function(){s.textContent='Done. 1 image, 1 video job queued.';refresh()},900)};
+ document.getElementById('shotSel').addEventListener('change',function(){var v=this.value;document.getElementById('shotMeta').textContent=v;document.getElementById('missShot').style.display=v==='Missing shot'?'':'none'});
+ refresh();
+})();
+try{new Function(document.scripts[document.scripts.length-1].textContent)}catch(e){console.error(e)}
+</script>
+</body></html>

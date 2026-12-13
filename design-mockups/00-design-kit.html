@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><title>New design kit – AI Video Production Editor (mockup)</title>
+<style>
+/* ===== TOKENS (new look: calm neutral base, one indigo accent, spacing on an 8px grid) ===== */
+:root{
+ --bg:#f6f6f9;--surface:#fff;--surface2:#fafafc;--sunken:#f0f0f5;--line:#e4e4ec;--line2:#d3d3df;
+ --fg:#16161f;--fg2:#555568;--fg3:#8a8a9d;
+ --acc:#4f46e5;--acc-h:#4338ca;--acc-soft:#eeedfd;--acc-fg:#fff;
+ --ok:#12805c;--ok-soft:#e3f5ee;--warn:#9a5b00;--warn-soft:#fff3d9;--bad:#c2410c;--bad-soft:#fde9e1;--info:#0369a1;--info-soft:#e0f0fa;
+ --r1:8px;--r2:12px;--r3:16px;--sh:0 1px 2px #1a1a2a14,0 4px 14px #1a1a2a0d;--ring:0 0 0 3px #4f46e540;
+ --rail:#14141f;--rail-fg:#a9a9c0;--rail-on:#fff;--rail-on-bg:#2b2a45;
+}
+[data-theme=dark]{
+ --bg:#0f0f16;--surface:#171722;--surface2:#1c1c29;--sunken:#12121b;--line:#2a2a3b;--line2:#3a3a50;
+ --fg:#ececf6;--fg2:#a8a8bf;--fg3:#7b7b93;
+ --acc:#8b83ff;--acc-h:#a29cff;--acc-soft:#25234a;--acc-fg:#0f0f16;
+ --ok:#4cc79a;--ok-soft:#13302a;--warn:#e9b85d;--warn-soft:#352a12;--bad:#ff8a5c;--bad-soft:#3a1f14;--info:#6cc0f0;--info-soft:#12293a;
+ --sh:0 1px 2px #0006,0 6px 18px #0004;--ring:0 0 0 3px #8b83ff55;--rail:#0a0a10;--rail-on-bg:#25254a;
+}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font:14px/1.5 "Inter",system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--fg)}
+button,select,input,textarea{font:inherit;color:inherit}a{color:var(--acc)}
+h1,h2,h3,h4{margin:0}
+/* ===== TYPE SCALE ===== */
+.t-page{font-size:26px;font-weight:700;letter-spacing:-.02em}.t-section{font-size:16px;font-weight:650}.t-label{font-size:12px;font-weight:600;color:var(--fg2)}
+.t-over{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--fg3)}.t-muted{color:var(--fg2)}.t-small{font-size:12px;color:var(--fg3)}
+/* ===== BUTTONS ===== */
+.btn{display:inline-flex;gap:6px;align-items:center;justify-content:center;border:1px solid var(--line2);background:var(--surface);border-radius:var(--r1);padding:7px 13px;cursor:pointer;white-space:nowrap;font-weight:500;transition:.12s}
+.btn:hover{background:var(--sunken)}.btn:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:0;box-shadow:var(--ring);border-color:var(--acc)}
+.btn.primary{background:var(--acc);border-color:var(--acc);color:var(--acc-fg);font-weight:600}.btn.primary:hover{background:var(--acc-h)}
+.btn.quiet{border-color:transparent;background:transparent;color:var(--fg2)}.btn.quiet:hover{background:var(--sunken);color:var(--fg)}
+.btn.danger{color:var(--bad);border-color:var(--bad)}.btn.sm{padding:4px 10px;font-size:13px}.btn.lg{padding:10px 20px;font-size:15px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.cost::after{content:"credits";margin-left:6px;font-size:10px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;padding:1px 6px;border-radius:99px;background:var(--warn-soft);color:var(--warn)}
+.btn.primary.cost::after{background:#ffffff2e;color:inherit}
+/* ===== FORM ===== */
+.field{display:flex;flex-direction:column;gap:4px;margin-bottom:12px}
+select,input[type=text],input[type=number],input[type=search],textarea{width:100%;border:1px solid var(--line2);background:var(--surface);border-radius:var(--r1);padding:8px 11px}
+.seg{display:inline-flex;background:var(--sunken);border-radius:var(--r1);padding:3px;gap:2px}.seg button{border:0;background:transparent;border-radius:6px;padding:5px 14px;cursor:pointer;color:var(--fg2);font-weight:500}.seg button.on{background:var(--surface);color:var(--fg);box-shadow:var(--sh)}
+.switch{display:inline-flex;gap:8px;align-items:center;cursor:pointer}.switch i{width:34px;height:20px;border-radius:99px;background:var(--line2);position:relative;transition:.15s}.switch i::after{content:"";position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.15s}.switch.on i{background:var(--acc)}.switch.on i::after{left:16px}
+/* ===== CHIPS / BADGES ===== */
+.chip{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:3px 11px;font-size:12px;cursor:pointer;color:var(--fg)}.chip .k{color:var(--fg3)}.chip.on{background:var(--acc-soft);border-color:var(--acc);color:var(--acc)}
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px}.badge.ok{background:var(--ok-soft);color:var(--ok)}.badge.warn{background:var(--warn-soft);color:var(--warn)}.badge.bad{background:var(--bad-soft);color:var(--bad)}.badge.info{background:var(--info-soft);color:var(--info)}.badge.neutral{background:var(--sunken);color:var(--fg2)}.badge.acc{background:var(--acc-soft);color:var(--acc)}
+/* ===== CARDS / PANELS ===== */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);padding:16px;box-shadow:var(--sh)}.card.flat{box-shadow:none}
+.card-h{display:flex;align-items:center;gap:10px;margin-bottom:12px}.card-h .sp{margin-left:auto}
+.callout{display:flex;gap:10px;border-radius:var(--r1);padding:10px 12px;font-size:13px}.callout.info{background:var(--info-soft)}.callout.warn{background:var(--warn-soft)}.callout.bad{background:var(--bad-soft)}.callout.ok{background:var(--ok-soft)}
+/* accordion */
+details.acc{border:1px solid var(--line);border-radius:var(--r1);background:var(--surface);margin:8px 0}details.acc>summary{cursor:pointer;padding:9px 12px;font-weight:600;font-size:13px;list-style:none;display:flex;gap:8px;align-items:center}details.acc>summary::before{content:"›";color:var(--fg3);font-size:16px;line-height:1;transition:.15s}details[open].acc>summary::before{transform:rotate(90deg)}details.acc>summary .meta{margin-left:auto;font-weight:400;color:var(--fg3);font-size:12px}details.acc>.in{padding:2px 12px 12px}
+/* tabs */
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);overflow:auto}.tab{padding:9px 14px;color:var(--fg2);border-bottom:2px solid transparent;cursor:pointer;font-weight:500;white-space:nowrap}.tab.on{color:var(--acc);border-color:var(--acc)}.tab .badge{margin-left:6px}
+/* table */
+table.tbl{width:100%;border-collapse:collapse}.tbl th{text-align:left;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--fg3);padding:8px 12px;border-bottom:1px solid var(--line)}.tbl td{padding:10px 12px;border-bottom:1px solid var(--line)}.tbl tr:hover td{background:var(--surface2)}
+/* action row */
+.act{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.act:first-child{border-top:0}.act .tx{flex:1;min-width:0}.act b{display:block;font-size:13px}.act span{font-size:12px;color:var(--fg3)}
+.prog{height:6px;background:var(--line);border-radius:9px;overflow:hidden}.prog i{display:block;height:100%;background:var(--ok)}
+/* ===== APP SHELL ===== */
+.app{display:grid;grid-template-columns:268px minmax(0,1fr);grid-template-rows:56px minmax(0,1fr);height:760px;transition:.2s;border:1px solid var(--line2);border-radius:var(--r3);overflow:hidden;background:var(--bg);box-shadow:var(--sh)}
+.top{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:0 16px;background:var(--surface);border-bottom:1px solid var(--line)}
+.top .crumb{font-weight:600}.top .sp{margin-left:auto}
+.proj{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:var(--r1);padding:5px 12px;background:var(--surface2)}.dot{width:8px;height:8px;border-radius:50%;background:var(--ok)}
+/* ONE sidebar: current project on top, grouped sections, collapsible to icons */
+.app.mini{grid-template-columns:60px minmax(0,1fr)}
+.nav{background:var(--surface);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.nav .scroll{flex:1;overflow:auto;padding:8px 10px}
+.nav .find{margin:10px 10px 4px;display:flex;gap:8px;align-items:center;border:1px solid var(--line2);border-radius:var(--r1);padding:6px 10px;color:var(--fg3);background:var(--surface2);cursor:text}.nav .find kbd{margin-left:auto;font-size:11px;border:1px solid var(--line2);border-radius:5px;padding:0 5px}
+.pcard{margin:6px 0 4px;border:1px solid var(--line);border-radius:var(--r2);padding:10px 12px;background:var(--surface2)}
+.ng{margin-top:10px}.ng>.gh{display:flex;align-items:center;gap:6px;padding:4px 8px;cursor:pointer}.ng>.gh::after{content:"›";margin-left:auto;color:var(--fg3);transition:.15s}.ng.open>.gh::after{transform:rotate(90deg)}.ng>.items{display:none}.ng.open>.items{display:block}
+.li{display:flex;gap:10px;align-items:center;padding:7px 10px;border-radius:var(--r1);cursor:pointer;color:var(--fg2);position:relative}.li:hover{background:var(--sunken)}.li.on{background:var(--acc-soft);color:var(--acc);font-weight:600}.li .ic{width:18px;text-align:center}.li .st{margin-left:auto;font-size:11px}
+.li.step .n{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;background:var(--sunken);color:var(--fg2)}.li.step.done .n{background:var(--ok-soft);color:var(--ok)}.li.step.on .n{background:var(--acc);color:var(--acc-fg)}
+.nav .foot{border-top:1px solid var(--line);padding:8px 10px}
+.app.mini .nav .tx,.app.mini .nav .find,.app.mini .nav .pcard,.app.mini .nav .gh{display:none}.app.mini .ng>.items{display:block}.app.mini .li{justify-content:center;padding:8px 0}.app.mini .li .st{display:none}
+.content{overflow:auto;padding:20px 24px}
+.actionbar{position:sticky;top:-20px;z-index:5;background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);padding:12px 16px;box-shadow:var(--sh);display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:16px}.actionbar .sp{margin-left:auto}
+.ai{position:absolute;right:20px;bottom:16px}
+/* inspector layout */
+.split{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}.insp{position:sticky;top:76px}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}.thumb{border:2px solid transparent;border-radius:10px;padding:3px;background:var(--surface);cursor:pointer}.thumb.sel{border-color:var(--acc)}.thumb .im{aspect-ratio:16/9;border-radius:7px;background:linear-gradient(135deg,#7c6cf0,#3b3a8f)}.thumb small{display:block;padding:4px 3px 1px;font-size:11px;color:var(--fg2)}
+.empty{text-align:center;padding:32px 16px;border:1px dashed var(--line2);border-radius:var(--r2);color:var(--fg2)}
+.modal-bg{background:#0008;border-radius:var(--r2);padding:30px;display:grid;place-items:center}.modal{width:420px;max-width:100%;background:var(--surface);border-radius:var(--r2);box-shadow:var(--sh);padding:20px}
+.toast{display:inline-flex;gap:10px;align-items:center;background:var(--fg);color:var(--bg);border-radius:var(--r1);padding:10px 14px}
+/* kit page */
+.wrap{max-width:1280px;margin:0 auto;padding:20px 24px 80px}.hdr{display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:50;background:var(--bg);padding:12px 0;border-bottom:1px solid var(--line);margin-bottom:20px}.hdr .sp{margin-left:auto}
+.sec{margin:34px 0}.sec>h2{font-size:20px;margin-bottom:4px}.sec>.d{color:var(--fg2);margin-bottom:14px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}.sw div{border:1px solid var(--line);border-radius:var(--r1);overflow:hidden;font-size:12px}.sw i{display:block;height:44px}.sw span{display:block;padding:6px 8px;color:var(--fg2)}
+.rules li{margin:4px 0}
+</style></head><body>
+<div class="wrap">
+<div class="hdr"><b style="font-size:16px">New design kit</b><span class="t-small">AI Video Production Editor · mockup, not built into the app</span><span class="sp"></span>
+ <button class="btn sm" onclick="var d=document.documentElement;d.dataset.theme=d.dataset.theme=='dark'?'light':'dark'">Light / Dark</button></div>
+
+<div class="sec"><h2>1 · The idea</h2><div class="d">Every page uses the same five building blocks, so the whole app feels like one product.</div>
+<div class="grid2">
+<div class="card flat"><b>1. App shell</b><div class="t-muted">Icon rail → page list → content. Same on every page.</div></div>
+<div class="card flat"><b>2. Sticky action bar</b><div class="t-muted">The one main action of the page and its progress. Always in reach.</div></div>
+<div class="card flat"><b>3. Setup strip + drawer</b><div class="t-muted">Settings show as chips; click one to open details. Nothing is hidden, nothing shouts.</div></div>
+<div class="card flat"><b>4. Content + inspector</b><div class="t-muted">Lists or grids on the left; the selected item's details on the right.</div></div>
+<div class="card flat"><b>5. Quiet, grouped tools</b><div class="t-muted">Tools sit in titled groups with a one-line reason and a credit marker. No loose button rows.</div></div>
+<div class="card flat"><b>Rules</b><ul class="rules t-muted" style="margin:6px 0 0;padding-left:18px"><li>One filled button per view.</li><li>Credit-spending buttons always say "credits".</li><li>Never repeat a sentence per item; show it once per group.</li><li>Empty states say what to do next.</li></ul></div>
+</div></div>
+
+<div class="sec"><h2>2 · Colour, type, space</h2><div class="d">Switch Light / Dark at the top. Semantic colours (ok, warn, bad, info) are used only for status.</div>
+<div class="sw">
+<div><i style="background:var(--bg)"></i><span>bg</span></div><div><i style="background:var(--surface)"></i><span>surface</span></div><div><i style="background:var(--sunken)"></i><span>sunken</span></div><div><i style="background:var(--line2)"></i><span>line</span></div>
+<div><i style="background:var(--fg)"></i><span>text</span></div><div><i style="background:var(--fg2)"></i><span>text 2</span></div><div><i style="background:var(--acc)"></i><span>accent</span></div><div><i style="background:var(--acc-soft)"></i><span>accent soft</span></div>
+<div><i style="background:var(--ok)"></i><span>ok</span></div><div><i style="background:var(--warn)"></i><span>warn / credits</span></div><div><i style="background:var(--bad)"></i><span>bad</span></div><div><i style="background:var(--info)"></i><span>info</span></div></div>
+<div class="card flat" style="margin-top:14px"><div class="t-over">Page title</div><div class="t-page">Filming</div><div class="t-section" style="margin-top:8px">Section title</div><div class="t-label" style="margin-top:6px">Field label</div><div class="t-muted">Body text, 14px, line height 1.5</div><div class="t-small">Hint and caption, 12px</div>
+<div class="t-small" style="margin-top:8px">Spacing: 4 · 8 · 12 · 16 · 24 · 32. Radius: 8 controls, 12 cards, 16 app frame. Font: Inter.</div></div></div>
+
+<div class="sec"><h2>3 · Buttons, fields, chips</h2>
+<div class="grid2">
+<div class="card flat"><div class="t-over" style="margin-bottom:8px">Buttons</div><div class="row"><button class="btn primary">Primary</button><button class="btn primary cost">Film remaining</button><button class="btn">Secondary</button><button class="btn quiet">Quiet</button><button class="btn danger">Delete</button><button class="btn" disabled>Disabled</button><button class="btn sm">Small</button></div></div>
+<div class="card flat"><div class="t-over" style="margin-bottom:8px">Chips and badges</div><div class="row"><span class="chip"><span class="k">Model</span> Veo 3.1</span><span class="chip on">Scene 1</span><span class="badge ok">Done</span><span class="badge warn">Needs key</span><span class="badge bad">Failed</span><span class="badge info">Running</span><span class="badge neutral">Draft</span><span class="badge acc">Recommended</span></div></div>
+<div class="card flat"><div class="t-over" style="margin-bottom:8px">Fields</div><div class="field"><label class="t-label">Video model</label><select><option>Veo 3.1 Lite</option></select></div><div class="field"><label class="t-label">Prompt</label><textarea rows="2">A fox girl at a market stall</textarea><span class="t-small">Hint text sits under the field.</span></div>
+<div class="row"><div class="seg"><button class="on">Manual</button><button>Auto-chain</button></div><span class="switch on"><i></i>Auto-rank refs</span></div></div>
+<div class="card flat"><div class="t-over" style="margin-bottom:8px">Callouts</div><div style="display:grid;gap:8px"><div class="callout info">ℹ Everyone looks toward whoever is speaking.</div><div class="callout warn">⚠ 19 clips will be spoken by the video model.</div><div class="callout bad">✕ No storyboard frame yet.</div><div class="callout ok">✓ Setup ready.</div></div></div>
+</div></div>
+
+<div class="sec"><h2>4 · Tool groups, accordions, table</h2><div class="grid2">
+<div class="card"><div class="card-h"><b class="t-section">Sound</b><span class="sp badge neutral">3 tools</span></div>
+<div class="act"><div class="tx"><b>Remove clip sound</b><span>Takes the model's speech and music off 17 clips.</span></div><button class="btn sm">Remove (17)</button></div>
+<div class="act"><div class="tx"><b>Check sound</b><span>Listens for unwanted speech or music.</span></div><button class="btn sm">Check (17)</button></div>
+<div class="act"><div class="tx"><b>Build soundtrack</b><span>Makes music from your cues.</span></div><button class="btn sm cost" disabled>Build</button></div></div>
+<div class="card"><div class="card-h"><b class="t-section">Settings in accordions</b></div>
+<details class="acc" open><summary>Prompt <span class="meta">edit</span></summary><div class="in"><div class="field"><textarea rows="2"></textarea></div></div></details>
+<details class="acc"><summary>Camera &amp; look <span class="meta">Auto</span></summary><div class="in t-muted">Lens, composition, movement…</div></details>
+<details class="acc"><summary>Frames &amp; references <span class="meta">Manual</span></summary><div class="in t-muted">Start and end frame…</div></details></div>
+<div class="card" style="grid-column:1/-1"><div class="card-h"><b class="t-section">Table</b><button class="btn sm sp">New project</button></div>
+<table class="tbl"><tr><th>Project</th><th>Status</th><th>Shots</th><th>Updated</th><th></th></tr>
+<tr><td><b>The Jar That Lied</b></td><td><span class="badge ok">Production complete</span></td><td>20 / 20</td><td class="t-muted">today</td><td><button class="btn sm quiet">Open</button></td></tr>
+<tr><td><b>Cartoon Test 2 Minutes</b></td><td><span class="badge info">Delivery in progress</span></td><td>12 / 20</td><td class="t-muted">yesterday</td><td><button class="btn sm quiet">Open</button></td></tr></table></div>
+</div></div>
+
+<div class="sec"><h2>5 · Empty state, modal, toast, progress</h2><div class="grid2">
+<div class="empty"><b>No shots yet</b><div class="t-muted" style="margin:4px 0 10px">Make a shot plan in Storyboard first.</div><button class="btn primary">Go to Storyboard</button></div>
+<div class="modal-bg"><div class="modal"><b class="t-section">Film 3 clips?</b><div class="t-muted" style="margin:6px 0 14px">About 5 min and 36 MB. This spends credits.</div><div class="row" style="justify-content:flex-end"><button class="btn">Cancel</button><button class="btn primary cost">Film 3</button></div></div></div>
+<div class="card flat"><div class="row"><div class="toast">✓ Filming finished <a href="#" style="color:inherit;text-decoration:underline">Review</a></div></div><div style="margin-top:14px"><div class="t-label">Production · 20 / 20</div><div class="prog" style="margin-top:4px"><i style="width:100%"></i></div></div></div>
+</div></div>
+
+<div class="sec"><h2>6 · The app shell (click the rail and the list)</h2><div class="d">One sidebar instead of three columns. Click ☰ to shrink it to icons, click a group title to fold it, click any item to select it. Sample shows the Filming page.</div>
+<div class="app" style="position:relative">
+ <div class="top"><button class="btn quiet sm" title="Collapse sidebar" onclick="document.querySelector('.app').classList.toggle('mini')">☰</button><span style="font-weight:700;color:var(--acc)">◆</span><span class="t-muted">Project work</span><span>›</span><span class="crumb">Filming</span><span class="proj"><span class="dot"></span>Cartoon Test 2 Minutes <span class="t-small">Saved</span></span>
+  <span class="sp"></span><button class="btn quiet sm">↶</button><button class="btn quiet sm">↷</button><div class="seg"><button>Simple</button><button>Standard</button><button class="on">Pro</button></div><button class="btn sm">Activity</button><span class="badge acc" style="width:28px;height:28px;justify-content:center;border-radius:50%">D</span></div>
+ <nav class="nav" id="nav"></nav>
+ <main class="content">
+  <div class="row" style="margin-bottom:12px"><div><div class="t-over">Step 5 of 8</div><div class="t-page">Filming</div><div class="t-muted">Film the frames, scene by scene</div></div><span style="margin-left:auto" class="row"><button class="btn">‹ Storyboard</button><button class="btn primary">Next: Review →</button></span></div>
+  <div class="actionbar"><div><b>3 of 20 clips left to film</b><div class="t-small">about 5 min · 36 MB</div></div><div style="width:160px"><div class="prog"><i style="width:85%"></i></div></div><span class="sp"></span><button class="btn cost">↻ Regenerate ▾</button><button class="btn">Review grid</button><button class="btn primary cost">▶ Film remaining (3)</button></div>
+  <div class="row" style="margin-bottom:14px"><b>Setup</b><span class="chip"><span class="k">Model</span> Veo 3.1 Lite · 8s</span><span class="chip"><span class="k">Frames</span> Manual</span><span class="chip"><span class="k">Voice</span> Automatic</span><span class="chip"><span class="k">Sound</span> Auto</span><span class="chip"><span class="k">Music</span> Model's own</span><button class="btn sm sp">Setup &amp; tools ▾</button></div>
+  <div class="split"><div><div class="row" style="margin-bottom:10px"><span class="chip on">All 17/20</span><span class="chip">Sc 1</span><span class="chip">Sc 2</span><span class="chip">Sc 3</span><span class="chip">Sc 4</span></div>
+   <div class="thumbs"><div class="thumb sel"><div class="im"></div><small>1.1 · Market stall</small></div><div class="thumb"><div class="im" style="background:linear-gradient(135deg,#f08a6c,#8f3b3b)"></div><small>1.2 · The jar</small></div><div class="thumb"><div class="im" style="background:linear-gradient(135deg,#4cc79a,#1f6b55)"></div><small>1.3 · Fen speaks</small></div><div class="thumb"><div class="im" style="background:linear-gradient(135deg,#e9b85d,#8f6a1f)"></div><small>1.4 · Nettle</small></div><div class="thumb"><div class="im" style="background:linear-gradient(135deg,#6cc0f0,#1f5f8f)"></div><small>1.5 · The leaf</small></div><div class="thumb"><div class="im"></div><small>2.1 · Hand lens</small></div></div></div>
+   <aside class="card insp"><div class="card-h"><b class="t-section">Shot 1.1</b><span class="sp badge ok">Filmed</span></div><div class="thumb"><div class="im" style="aspect-ratio:16/9"></div></div>
+    <details class="acc" open><summary>Prompt</summary><div class="in"><div class="field"><textarea rows="2">cartoon wide shot…</textarea></div></div></details><details class="acc"><summary>Camera &amp; look</summary></details><details class="acc"><summary>Take review <span class="meta">8.5/10</span></summary></details></aside></div>
+  <button class="btn primary ai">✦ AI Tools</button>
+ </main></div></div>
+
+<div class="sec"><h2>6b · How the single sidebar works</h2><div class="d">Today you have up to three columns of navigation (icon rail, page list, and the 8 pipeline steps inside Project work). They become one.</div>
+<div class="grid2">
+<div class="card flat"><b>What changes</b><ul class="rules t-muted" style="padding-left:18px"><li>The icon rail and the page list merge into one list of grouped, foldable sections.</li><li>The 8 pipeline steps move out of the page and into the sidebar, with ✓ for done and a number for the rest, so progress is always visible.</li><li>The current project sits on top as a small card with its progress.</li><li>A "Find a page or tool" box (Ctrl K) reaches any of the ~55 pages; the app has no command palette today.</li><li>☰ shrinks it to icons for wide editors such as Timeline and Photo.</li></ul></div>
+<div class="card flat"><b>How the groups are arranged (by what you do)</b><ul class="rules t-muted" style="padding-left:18px"><li><b>★ Pinned</b>: your own most-used pages</li><li><b>Workspace</b>: Dashboard, Projects, Distribution, Team</li><li><b>Project pipeline</b>: 9 steps, Export is step 9. Only this group is open by default.</li><li><b>Create</b>: split into Images &amp; design, Video, Audio, 3D &amp; scenes, Batch &amp; import</li><li><b>Edit</b>, <b>Review</b>, <b>Script Generator</b>, <b>Assets</b>: folded until needed</li><li><b>Bottom</b>: Deliver, Help, Settings stay fixed</li></ul></div>
+<div class="card flat"><b>How we'd build it in the app</b><ul class="rules t-muted" style="padding-left:18px"><li>Replace the two sidebar components with one that reads the same group list in <code>src/config/workspaceNav.ts</code> (names, modes and icons stay).</li><li>Move the step list out of the Project work hub into the sidebar; the hub keeps only its content.</li><li>Simple, Standard and Pro keep working: Simple still hides Library, Moodboard and Research.</li><li>Remember which groups are folded and whether it is shrunk.</li><li>A page guide update and tests, as the repo rules require.</li></ul></div>
+<div class="card flat"><b>Open choices for you</b><ul class="rules t-muted" style="padding-left:18px"><li>I read "export as step 9 and current in deliver" as: Export is step 9 of the pipeline <i>and</i> Deliver stays at the bottom as today. Tell me if you meant one or the other.</li><li>Pinned shows three sample pages (Filming, Timeline, Images). In the real app you would choose them.</li><li>Today the pipeline has 8 steps; Export becomes the 9th link here.</li></ul></div>
+</div></div>
+
+<div class="sec"><h2>7 · What each page type gets</h2><div class="d">Every one of the ~55 pages fits one of these templates; page mockups will name which one they use.</div>
+<div class="grid2">
+<div class="card flat"><b>A · Pipeline step</b><div class="t-muted">Header + sticky action bar + setup strip/drawer + content/inspector. (Script, World, Concept, Storyboard, Filming, Review, Director…)</div></div>
+<div class="card flat"><b>B · List / table page</b><div class="t-muted">Header + filters + table or cards + detail drawer. (Projects, Distribution, Library, Team, Plugins, Requests)</div></div>
+<div class="card flat"><b>C · Dashboard</b><div class="t-muted">Stat cards, one timeline card, readiness card, recent projects. (Dashboard)</div></div>
+<div class="card flat"><b>D · Studio / editor</b><div class="t-muted">Full-bleed canvas, left tool rail, right inspector, bottom timeline. (Timeline, Photo, Nodes, Set Design, Compositing, Color)</div></div>
+<div class="card flat"><b>E · Generator</b><div class="t-muted">Prompt + options on the left, results gallery in the middle, history on the right. (Images, Video, Voice, Sound, Avatar, ScriptFlow)</div></div>
+<div class="card flat"><b>F · Wizard</b><div class="t-muted">Numbered steps, one focus per screen, summary on the right. (Script Generator wizard, New project)</div></div>
+<div class="card flat"><b>G · Settings &amp; docs</b><div class="t-muted">Left section list, right content with tabs. (Settings, Guide, Changelog, MCP, Design system)</div></div>
+</div></div>
+</div>
+<script>
+const I=(ic,t,x='')=>`<div class="li ${x}" onclick="pick(this)"><span class="ic">${ic}</span><span class="tx">${t}</span></div>`;
+const SUB=t=>`<div class="t-small" style="padding:8px 10px 2px;font-weight:600">${t}</div>`;
+const S=(n,t,x='')=>`<div class="li step ${x}" onclick="pick(this)"><span class="n">${x.includes('done')?'✓':n}</span><span class="tx">${t}</span></div>`;
+const G=(t,body,open=1)=>`<div class="ng ${open?'open':''}"><div class="gh t-over" onclick="this.parentNode.classList.toggle('open')">${t}</div><div class="items">${body}</div></div>`;
+document.getElementById('nav').innerHTML=`
+ <div class="find"><span>⌕</span><span class="tx">Find a page or tool…</span><kbd>Ctrl K</kbd></div>
+ <div class="scroll">
+  <div class="pcard"><div class="t-over">Current project</div><b>The Jar That Lied</b><div class="t-small">Setup 100% · Production 100% · Delivery 0%</div><div class="prog" style="margin-top:6px"><i style="width:67%"></i></div></div>
+  ${G('★ Pinned',I('★','Filming')+I('★','Timeline')+I('★','Images')+`<div class="t-small" style="padding:2px 10px">Hover any page and click ☆ to pin it. Drag to reorder.</div>`,0)}
+  ${G('Workspace',I('⌂','Dashboard')+I('▤','Projects')+I('⇪','Distribution')+I('☷','Team'),0)}
+  ${G('Project pipeline',S(1,'Script','done')+S(2,'World','done')+S(3,'Concept','done')+S(4,'Storyboard','done')+S(5,'Filming','on')+S(6,'Review')+S(7,'Marketing')+S(8,'Director')+S(9,'Export'))}
+  ${G('Create',SUB('Images &amp; design')+I('✦','Images')+I('▢','Design')+I('☺','Avatar')+I('◍','World')+SUB('Video')+I('▶','Video')+I('⛓','Nodes')+SUB('Audio')+I('♪','Voice')+I('♫','Sound')+SUB('3D &amp; scenes')+I('▦','Set Design')+I('▭','Scene Map')+I('◈','3D Previs')+SUB('Batch &amp; import')+I('≡','ScriptFlow')+I('☰','Bulk queue')+I('⇧','Import'),0)}
+  ${G('Edit',I('✂','Timeline')+I('◧','Photo · Upscale')+I('▣','Composite · Trim · Color'),0)}
+  ${G('Review',I('◎','Analysis')+I('✦','AI Assistant')+I('✓','Director')+I('☰','Requests'),0)}
+  ${G('Script Generator',I('☰','Runs')+I('✧','Wizard')+I('▤','Library')+I('⚙','Generator settings'),0)}
+  ${G('Assets',I('▥','Library')+I('◐','Moodboard')+I('◆','Brand Kit')+I('✎','Research')+I('⬡','Plugins')+I('▮','Microdrama'),0)}
+ </div>
+ <div class="foot">${I('⇪','Deliver')}${I('?','Help')}${I('⚙','Settings')}</div>`;
+function pick(el){document.querySelectorAll('#nav .li').forEach(e=>e.classList.remove('on'));el.classList.add('on')}
+</script></body></html>

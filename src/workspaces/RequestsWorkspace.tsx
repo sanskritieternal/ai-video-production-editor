@@ -1,7 +1,9 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { ReviewData, ShotPrompt, ShotTask, StoryBible } from '../types';
 import { buildRequestsExport, buildRequestsReportHtml, missingShotAssets, setShotTaskStatus, summarizeRequests } from '../services/reviewLogic';
 import { printHtml } from '../utils/helpers';
+import { ActionBar, EmptyState } from '../components/calm/CalmParts';
+import { REQUEST_FILTERS, countTasksByStatus, filterRequestsByStatus, type RequestsStatusFilter } from './requestsFilter';
 
 interface RequestsWorkspaceProps {
   reviewData: ReviewData;
@@ -24,6 +26,10 @@ const RequestsWorkspace: React.FC<RequestsWorkspaceProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [changeRequests, shotPrompts, shotTasks],
   );
+
+  const [statusFilter, setStatusFilter] = useState<RequestsStatusFilter>('all');
+  const taskCounts = useMemo(() => countTasksByStatus(requestSummaries), [requestSummaries]);
+  const visibleRequests = useMemo(() => filterRequestsByStatus(requestSummaries, statusFilter), [requestSummaries, statusFilter]);
 
   const shotByNumber = useMemo(() => {
     const map = new Map<number, ShotPrompt>();
@@ -52,27 +58,38 @@ const RequestsWorkspace: React.FC<RequestsWorkspaceProps> = ({
   };
 
   return (
-    <div className="studio-workspace requests-workspace h-full overflow-y-auto px-6 py-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <p className="text-xs uppercase tracking-[0.3em] text-fg-muted">Requests</p>
-          <h1 className="text-2xl font-semibold">Artist Requests</h1>
-        </div>
-        <div className="flex items-center gap-2">
-          <button className="app-button border border-line-strong/40" onClick={handleExportJson}>
-            Export JSON
+    <div className="studio-workspace requests-workspace app-page-scroll h-full overflow-y-auto px-6 py-6">
+      <ActionBar title="Artist Requests" hint="Changes the director asked for, one task per shot">
+        <button className="app-button app-secondary" onClick={handleExportJson}>
+          Export JSON
+        </button>
+        <button className="app-button app-secondary" onClick={handleExportPdf}>
+          Export PDF
+        </button>
+      </ActionBar>
+
+      <div className="st-filter" role="group" aria-label="Filter tasks by status">
+        {REQUEST_FILTERS.map((option) => (
+          <button
+            key={option.id}
+            type="button"
+            className={`ck-setup__chip${statusFilter === option.id ? ' ck-setup__chip--on' : ''}`}
+            aria-pressed={statusFilter === option.id}
+            onClick={() => setStatusFilter(option.id)}
+          >
+            <span>{option.label}</span>{taskCounts[option.id]}
           </button>
-          <button className="app-button border border-line-strong/40" onClick={handleExportPdf}>
-            Export PDF
-          </button>
-        </div>
+        ))}
       </div>
 
       <div className="mt-6 space-y-4">
         {requestSummaries.length === 0 && (
-          <p className="text-sm text-fg-muted">No requests yet.</p>
+          <EmptyState title="No requests yet." text="Requests are created on the Director page." />
         )}
-        {requestSummaries.map((request) => (
+        {requestSummaries.length > 0 && visibleRequests.length === 0 && (
+          <p className="text-sm text-fg-muted">No tasks with this status.</p>
+        )}
+        {visibleRequests.map((request) => (
           <div key={request.id} className="app-card p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>

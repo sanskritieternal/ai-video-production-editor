@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><title>Generator settings</title>
+<link rel="stylesheet" href="../kit.css">
+<style>
+.set{display:grid;grid-template-columns:220px minmax(0,1fr);gap:20px;align-items:start}
+.sl{position:sticky;top:0;display:flex;flex-direction:column;gap:2px}
+.sl button{display:flex;gap:8px;align-items:center;text-align:left;border:0;background:none;padding:8px 12px;border-radius:var(--r1);cursor:pointer;color:var(--fg2);font-weight:500}
+.sl button:hover{background:var(--sunken)}.sl button.on{background:var(--acc-soft);color:var(--acc);font-weight:600}
+.pane{display:none}.pane.on{display:block}.hide{display:none}
+.opt{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:var(--r2);padding:12px 14px;margin-bottom:10px;cursor:pointer}
+.opt.on{border-color:var(--acc);background:var(--acc-soft)}.opt input{width:auto;margin-top:3px}.opt .tx{flex:1}.opt b{display:block}
+.cnt{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.cnt div{border:1px solid var(--line);border-radius:var(--r1);padding:10px;text-align:center}.cnt b{display:block;font-size:22px}
+.cs{display:inline-flex;gap:8px;align-items:center;cursor:pointer}.cs input{width:auto}
+ul.stat{display:flex;gap:16px;flex-wrap:wrap;list-style:none;margin:16px 0 0;padding:10px 14px;border:1px solid var(--line);border-radius:var(--r1);background:var(--surface2);font-size:12px;color:var(--fg2)}
+.res{margin-top:10px}
+</style></head>
+<body class="page">
+<div id="app"></div>
+<template id="page">
+<!-- Template: G (settings). Left section list, right content. Standard and Pro only. -->
+<div style="margin-bottom:14px"><div class="t-over">Script Generator</div><div class="t-page">Generator settings</div>
+ <div class="t-muted" style="max-width:760px">The Library lives in the app, on this computer. The old generator folder is read once, here; after that you edit in the Library and the folder is not read again.</div></div>
+
+<div class="set">
+ <nav class="sl" id="sl">
+  <button class="on" data-s="ai">Where the AI runs</button>
+  <button data-s="storage">Storage</button>
+  <button data-s="lib">In the Library now</button>
+  <button data-s="imp">Import old folder</button>
+  <button data-s="earlier">Earlier imports <span class="badge neutral" style="margin-left:auto">2</span></button>
+  <button data-s="check">Check a project folder</button>
+ </nav>
+ <div>
+  <!-- AI route -->
+  <section class="card pane on" data-p="ai"><div class="card-h"><h2 class="t-section">Where the AI runs</h2><span class="sp t-small">Your choice saves the moment you pick it.</span></div>
+   <label class="opt on" id="rApp"><input type="radio" name="route" checked><div class="tx"><b>App model</b><span class="t-small">The same text model as the rest of the app (now: Claude Sonnet).</span><div class="res t-small" id="appRes"></div></div><button class="btn sm cost" id="testApp" title="Send one tiny request to the model">Test the app model</button></label>
+   <label class="opt" id="rMcp"><input type="radio" name="route"><div class="tx"><b>MCP agent</b><span class="t-small">A connected agent, for example Claude Code, does the steps through the editor's MCP server. The wizard then shows "Waiting for your agent".</span><div class="res t-small" id="mcpRes"></div></div><button class="btn sm" id="testMcp" title="Check that the editor's MCP server is running">Test the MCP bridge</button></label>
+   <div class="t-small">Test buttons are disabled while busy or when the model is unavailable (the tooltip says why).</div></section>
+
+  <!-- Storage -->
+  <section class="card pane" data-p="storage"><div class="card-h"><h2 class="t-section">Storage</h2></div>
+   <p class="t-muted" style="margin:0 0 8px">Runs and the Library are saved in the app's data on this computer.</p>
+   <div class="act"><div class="tx"><b>Export everything</b><span>One backup file with the whole Library and all runs.</span></div><button class="btn">Export everything</button></div>
+   <div class="act"><div class="tx"><b>Import a backup…</b><span>Choose a backup file (.json). Hidden file input "Backup file".</span><br><label class="cs"><input type="checkbox"> Overwrite items I have edited or runs I changed</label></div><button class="btn">Import a backup…</button></div>
+   <div class="act"><div class="tx"><b>Export one run's files</b><span>Writes the run's package files into a new folder.</span><div style="margin-top:6px;max-width:320px"><label class="t-label">Run to export</label><select><option>The Jar That Lied</option><option>Why kites fly on Makar Sankranti</option><option disabled>No runs yet</option></select></div></div><button class="btn" disabled title="Needs the desktop app and a run. Writes the run's package files into a new folder.">Export a run as folder</button></div>
+   <div class="t-small" style="margin:-4px 0 8px">Exporting a run as a folder needs the desktop app.</div>
+   <div class="act"><div class="tx"><b>Back up a run before redoing</b><span>Setting "backupBeforeRedo": a copy of the run is saved before "Redo with AI" rewrites a step. The checkbox reads: Back up a run before "Redo all with AI" (saves a copy named "… backup")</span></div><label class="switch on" id="bk"><i></i><span class="t-small">On</span></label></div></section>
+
+  <!-- Library now -->
+  <section class="card pane" data-p="lib"><div class="card-h"><h2 class="t-section">In the Library now</h2></div>
+   <div class="cnt"><div><b>4</b>niches</div><div><b>6</b>structures</div><div><b>18</b>visual styles</div><div><b>9</b>music styles</div><div><b>5</b>style variations</div><div><b>3</b>extras</div><div><b>4</b>runs</div></div></section>
+
+  <!-- Import -->
+  <section class="card pane" data-p="imp"><div class="card-h"><h2 class="t-section">Import from the old generator folder (one time)</h2></div>
+   <p class="t-muted" style="margin:0 0 8px">Reads these folders: <b>Niches</b>, <b>Structures</b>, <b>Visual_Styles</b>, <b>Extras</b>.</p>
+   <p class="t-muted" style="margin:0 0 8px">Choose the folder that holds <code>Niches</code>, <code>Structures</code>, <code>Visual_Styles</code> and <code>Extras</code>. You see what was found before anything is saved. The folder itself is never changed.</p>
+   <div class="callout warn" id="deskWarn" style="margin-bottom:10px"><span>!</span><span>Importing a folder needs the desktop app. (Shown only when the app runs in a browser.)</span></div>
+   <div class="row"><button class="btn primary" id="chooseOld">Choose the folder…</button><span class="t-small" id="oldMsg">Disabled without the desktop app or while busy. While reading it says "Reading the folder…".</span></div>
+   <div class="hide res" id="oldRes"><div class="callout ok" style="margin:10px 0"><span>✓</span><span>Read: 4 niches, 6 structures, 18 styles, 3 extras.</span></div>
+    <details class="acc" open><summary>3 thing(s) to know about</summary><div class="in t-muted"><ul style="margin:0;padding-left:18px"><li>Niche "Science in nature" has no default structure.</li><li>Style S07 has no look line.</li><li>Extra "Teacher worksheet" has stale limits.</li></ul></div></details>
+    <label class="cs" style="margin:8px 0"><input type="checkbox"> Overwrite items I have already edited or made in the app</label>
+    <div class="row" style="justify-content:flex-end"><button class="btn" id="cancelOld">Cancel</button><button class="btn primary">Import into the Library</button></div><div class="t-small" style="text-align:right">While running: "Importing…".</div></div></section>
+
+  <!-- Earlier -->
+  <section class="card pane" data-p="earlier"><div class="card-h"><h2 class="t-section">Earlier imports</h2><span class="sp t-small">Only shown when there are any.</span></div>
+   <table class="tbl"><thead><tr><th>When</th><th>Folder</th><th>What came in</th></tr></thead><tbody><tr><td>3 Dec 2026, 10:12</td><td>D:\Old_Generator</td><td>4 niches, 6 structures, 18 styles, 3 extras</td></tr><tr><td>5 Dec 2026, 18:40</td><td>D:\Old_Generator</td><td>2 styles changed</td></tr></tbody></table></section>
+
+  <!-- Check folder -->
+  <section class="card pane" data-p="check"><div class="card-h"><h2 class="t-section">Check a project folder</h2></div>
+   <p class="t-muted" style="margin:0 0 8px">Pick a finished package folder and see whether the app could import it.</p>
+   <p class="t-muted" style="margin:0 0 8px">Runs the generator's checks on a project folder (<code>1_Brief.md</code> to <code>5_Shots.md</code>, and <code>Extras/YouTube_Metadata.md</code> when there). The same rules as <code>check_project.py</code>, using the structures and niches in the Library. Nothing is changed.</p>
+   <div class="callout warn" style="margin-bottom:10px"><span>!</span><span>Checking a folder needs the desktop app. (Shown only when the app runs in a browser.)</span></div>
+   <div class="row"><button class="btn primary" id="chk">Choose a project folder…</button><span class="t-small">While checking: "Checking…". Disabled without the desktop app.</span></div>
+   <div class="hide res" id="chkRes"><details class="acc" open><summary>1 error(s): the project cannot be imported until these are fixed</summary><div class="in t-muted">5_Shots.md: shot 12 has no picture prompt.</div></details>
+    <details class="acc"><summary>2 warning(s)</summary><div class="in t-muted">(open when there are no errors) Sources S3 never opened. Must avoid is empty.</div></details>
+    <div class="t-small" style="margin-top:8px">A clean folder shows: No errors and no warnings.</div></div></section>
+ </div>
+</div>
+
+<ul class="stat" aria-label="Script Generator status"><li><b>Library:</b> 4 niches · 6 structures · 18 styles · 9 music · 3 extras</li><li><b>Runs:</b> 4</li><li><b>Settings:</b> App model route</li><li><b>AI:</b> Claude Sonnet <span class="badge ok">ready</span></li></ul>
+
+<details class="acc" style="margin-top:20px"><summary>Coverage notes</summary><div class="in t-muted">
+<p><b>Covers</b> inventory 03 "SCRIPT_GEN_SETTINGS (Generator settings)". Template G: the seven cards of the real page are split into six sections in a left list (the footer status line is the strip at the bottom).</p>
+<ul>
+<li><b>Where the AI runs</b>: two radios with their test buttons and tooltips; result text appears under each after pressing.</li>
+<li><b>Storage</b>: Export everything, Import a backup… plus "Overwrite" checkbox, Run to export select (with "No runs yet" disabled) and its button, and the "Back up a run before redoing" switch.</li>
+<li><b>In the Library now</b>: counts of niches, structures, styles, music styles, extras and runs.</li>
+<li><b>Import old folder</b>: folder names, desktop warning, Choose the folder…, counts, "N thing(s) to know about" (open), overwrite checkbox, Cancel, "Import into the Library".</li>
+<li><b>Earlier imports</b>: list, only when any. <b>Check a project folder</b>: button and the two result details (errors open; warnings open when no errors).</li>
+<li>The "Test the app model" button may spend a tiny request, so it carries the credits chip. The real app shows no credit text.</li>
+<li><b>Modes</b>: Standard and Pro only. Nothing from this inventory section is left out.</li>
+<li><b>Gap pass</b>: 10 strings added (Storage hint, "Export a run as folder" label and its desktop-app hint, the full backup checkbox wording, "style variations" count, "Choose the folder that holds…" hint, the check-folder description, desktop-app notice and "No errors and no warnings.", the "Script Generator status" label). 0 judged noise on this page. The old "Export run" label was replaced by the real "Export a run as folder".</li>
+</ul></div></details>
+</template>
+<script>window.PAGE={slug:'sg-settings',title:'Generator settings',crumb:'Script Generator'}</script>
+<script src="../shell.js"></script>
+<script>
+(function(){
+ var $=function(i){return document.getElementById(i)};
+ $('sl').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;this.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b)});document.querySelectorAll('[data-p]').forEach(function(p){p.classList.toggle('on',p.dataset.p===b.dataset.s)})});
+ function pick(on){$('rApp').classList.toggle('on',on==='app');$('rMcp').classList.toggle('on',on==='mcp')}
+ $('rApp').addEventListener('click',function(e){if(e.target.tagName!=='BUTTON')pick('app')});$('rMcp').addEventListener('click',function(e){if(e.target.tagName!=='BUTTON')pick('mcp')});
+ $('testApp').onclick=function(e){e.preventDefault();var t=$('appRes');t.textContent='Testing…';setTimeout(function(){t.innerHTML='<span class="badge ok">Works</span> Answered in 1.2 s.'},600)};
+ $('testMcp').onclick=function(e){e.preventDefault();var t=$('mcpRes');t.textContent='Checking…';setTimeout(function(){t.innerHTML='<span class="badge warn">Not running</span> The editor\'s MCP server did not answer.'},600)};
+ $('bk').onclick=function(){this.classList.toggle('on');this.querySelector('span').textContent=this.classList.contains('on')?'On':'Off'};
+ $('chooseOld').onclick=function(){$('oldMsg').textContent='Reading the folder…';setTimeout(function(){$('oldMsg').textContent='Folder read.';$('oldRes').classList.remove('hide')},500)};
+ $('cancelOld').onclick=function(){$('oldRes').classList.add('hide')};
+ $('chk').onclick=function(){this.textContent='Checking…';var b=this;setTimeout(function(){b.textContent='Choose a project folder…';$('chkRes').classList.remove('hide')},500)};
+})();
+</script>
+</body></html>

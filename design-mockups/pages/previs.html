@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><title>3D Previs</title>
+<link rel="stylesheet" href="../kit.css">
+<style>
+.cfm{position:fixed;inset:0;z-index:60;border-radius:0}.cfm.hide{display:none !important}
+.st{margin:-20px -28px 0;height:calc(100vh - 56px);display:flex;flex-direction:column;overflow:hidden;background:var(--bg)}
+.st-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 14px;background:var(--surface);border-bottom:1px solid var(--line)}
+.st-bar .sp{margin-left:auto}
+.body{flex:1;min-height:0;display:grid;grid-template-columns:250px minmax(0,1fr) 300px}
+.pane{background:var(--surface);overflow:auto;min-height:0;min-width:0}.pane.l{border-right:1px solid var(--line)}.pane.r{border-left:1px solid var(--line)}
+.ph{position:sticky;top:0;z-index:3;background:var(--surface);padding:10px 12px;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:center}
+.pb{padding:10px 12px}.sub{margin:14px 0 6px}
+.mid{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--sunken)}
+.stagewrap{flex:1;min-height:0;display:grid;place-items:center;padding:14px}
+.screen{position:relative;aspect-ratio:16/9;height:100%;max-width:100%;border-radius:var(--r2);background:#000;overflow:hidden;box-shadow:var(--sh)}
+.world{position:absolute;inset:0;transition:transform .5s;transform-origin:50% 70%}
+.world .wall{position:absolute;left:0;right:0;top:0;height:58%;background:linear-gradient(#cfe3f3,#e9dcc0)}
+.world .flr{position:absolute;left:0;right:0;bottom:0;height:42%;background:linear-gradient(#9a8a6a,#6f634a)}
+.world .stall{position:absolute;left:12%;top:40%;width:26%;height:26%;background:#a47551;border-radius:6px;display:grid;place-items:center;color:#fff;font-size:12px}
+.world .shelf{position:absolute;right:10%;top:22%;width:20%;height:30%;background:#8b6f47;border-radius:4px;display:grid;place-items:center;color:#fff;font-size:12px}
+.fig{position:absolute;bottom:26%;width:6.5%;height:34%;border-radius:45% 45% 12% 12%;display:grid;place-items:end center;color:#fff;font-size:10px;padding-bottom:4px;transition:left .5s}
+.cam-icon{position:absolute;left:3%;bottom:6%;color:#fff;font-size:12px;background:#000a;border-radius:6px;padding:2px 8px}
+.label{position:absolute;left:12px;top:10px;background:#000b;color:#fff;border-radius:6px;padding:3px 10px;font-size:12px}
+.over{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#ddd;background:#000d;padding:20px}
+.busy{position:absolute;left:0;right:0;bottom:0;background:#000c;color:#fff;padding:6px 12px;font-size:12px;display:none;gap:8px;align-items:center}.busy.on{display:flex}
+.spin{width:12px;height:12px;border-radius:50%;border:2px solid #fff6;border-top-color:#fff;animation:sp .8s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.trans{display:flex;gap:10px;align-items:center;padding:8px 14px;background:var(--surface);border-top:1px solid var(--line)}
+.play{width:40px;height:40px;border-radius:50%;padding:0;border-width:2px;border-color:var(--acc);color:var(--acc);font-size:16px}
+input[type=range]{accent-color:var(--acc)}
+.strip{display:flex;gap:4px;padding:8px 14px;height:62px;background:var(--surface);border-top:1px solid var(--line)}
+.strip button{border:1px solid var(--line2);background:var(--surface2);border-radius:var(--r1);cursor:pointer;text-align:left;padding:4px 8px;font-size:11px;overflow:hidden;white-space:nowrap}.strip button b{display:block;font-size:12px}.strip button.on{border-color:var(--acc);background:var(--acc-soft);color:var(--acc)}
+.status{padding:4px 14px;font-size:12px;color:var(--fg3);background:var(--surface);border-top:1px solid var(--line)}
+.li2{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:var(--r1);padding:7px 10px;margin-bottom:4px;cursor:pointer}.li2.on{border-color:var(--acc);background:var(--acc-soft)}
+.up{display:block;border:1px dashed var(--line2);border-radius:var(--r1);padding:8px 10px;cursor:pointer;text-align:center;font-size:13px}.up:hover{background:var(--sunken)}.up.off{opacity:.45;cursor:not-allowed}
+.hide{display:none !important}
+.cast{display:flex;gap:8px;align-items:center;padding:4px 0}.cast select{width:150px;margin-left:auto}
+.flow{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--fg2);flex-wrap:wrap}.flow b{background:var(--sunken);border-radius:99px;padding:2px 10px;font-weight:600}
+@media(max-width:1280px){.st{height:auto;overflow:visible}.body{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"m m" "l r"}.mid{grid-area:m;height:680px}.pane.l{grid-area:l;max-height:560px;border-top:1px solid var(--line)}.pane.r{grid-area:r;max-height:560px;border-top:1px solid var(--line)}}
+</style></head>
+<body class="page">
+<div id="app"></div>
+<template id="page">
+<!-- Template: D (studio/editor). Scenes and animation library left, 3D picture centre with transport and shot strip, shot inspector right. -->
+<div class="st">
+ <div class="st-bar">
+  <span style="font-size:20px">◈</span><div><b class="t-section">3D Previs</b><div class="t-small">Script to 3D scenes, cameras and an animatic, before any credits are spent on video.</div></div>
+  <div class="flow" style="margin-left:18px"><b>Storyboard</b>→<b>3D scenes</b>→<b>Cameras per shot</b>→<b>Animatic</b>→<b>Frames to storyboard</b></div>
+  <span class="sp"></span><button class="btn sm" id="emptyBtn">Show empty state</button>
+ </div>
+ <div class="body">
+  <aside class="pane l" data-automation-id="previs.workspace">
+   <div class="ph"><b class="t-section">3D Previs</b></div>
+   <div class="pb">
+    <button class="btn primary" style="width:100%" id="build" data-testid="previs.build">✦ Build from storyboard</button>
+    <div class="t-small" style="margin-top:6px">Builds each scene in 3D: the room from the slugline, a figure per cast member, a camera per shot (size, angle, move) and the actions from the description.</div>
+    <div class="t-over sub">Scenes</div>
+    <div id="scenes"></div>
+    <div class="t-small" id="noScene">No scene yet.</div>
+    <div class="t-over sub">Animations</div>
+    <label class="up">Import Mixamo FBX / GLB<input type="file" accept=".fbx,.glb,.gltf" hidden id="mix"></label>
+    <div id="clips" class="t-small" style="margin-top:6px">No imported clips.</div>
+    <div class="t-small" style="margin-top:6px">Built in: stand, walk, run, talk, sit, point, punch, fall, wave, look around. Your own Mixamo clips are retargeted onto the mannequin.</div>
+    <div class="t-over sub">Set</div>
+    <label class="up off cost" id="propUp" title="Build a scene first">Prop from a picture (Trellis 2, paid)<input type="file" accept="image/*" hidden disabled></label>
+    <div class="t-small" style="margin-top:6px" id="propNote">Disabled until a scene exists.</div>
+   </div>
+  </aside>
+
+  <section class="mid">
+   <div class="stagewrap"><div class="screen" id="screen">
+    <div class="world" id="world"><div class="wall"></div><div class="flr"></div><div class="stall">Jar stall</div><div class="shelf">Shelf</div>
+     <div class="fig" id="f1" style="left:42%;background:#f76b15">Mira</div><div class="fig" id="f2" style="left:54%;background:#3a86ff;height:28%">Pip</div><div class="fig" id="f3" style="left:68%;background:#2d6a4f;height:44%">Fen</div></div>
+    <span class="label" id="lbl">Scene 1 · Pond market stall · Shot 1</span><span class="cam-icon">🎥 Cam 1</span>
+    <div class="over" id="overlay"><div><div style="font-size:30px">◈</div><b>No scene yet</b><div>Press "Build from storyboard" to turn your 20 shots into 3D scenes.</div></div></div>
+    <div class="busy" id="busy"><span class="spin"></span><span id="busyTx">Building scene 1 of 4…</span></div>
+   </div></div>
+   <div class="trans">
+    <button class="btn play" id="play" data-testid="previs.play" aria-label="Play" disabled>▶</button>
+    <input type="range" id="scrub" min="0" max="20" step="0.1" value="0" style="flex:1" aria-label="Scrub" disabled>
+    <span id="tc" style="font-variant-numeric:tabular-nums;min-width:90px">0:00.0 / 0:20.0</span>
+    <button class="btn sm" data-testid="previs.frames" id="bFrames" disabled title="Send one frame per shot to the storyboard">Frames → Storyboard</button>
+    <button class="btn sm" data-testid="previs.record" id="bRec" disabled title="Record the playback as a video clip (animatic)">● Record animatic</button>
+   </div>
+   <div class="strip" id="strip"><span class="t-small" style="align-self:center">Shot strip appears after the build. Widths follow shot length.</span></div>
+   <div class="status" id="status">Ready. Build from storyboard to start.</div>
+  </section>
+
+  <aside class="pane r">
+   <div class="ph"><b class="t-section">Selected shot</b><span class="badge neutral" id="shBadge" style="margin-left:auto">none</span></div>
+   <div class="pb">
+    <div class="empty" id="shEmpty">Pick a shot in the strip under the picture.</div>
+    <div id="shForm" class="hide">
+     <div class="field"><label class="t-label">Length (s)</label><input type="number" min="0.5" max="30" step="0.5" id="len" value="4"></div>
+     <div class="field"><label class="t-label">Shot size</label><select id="size"><option value="ECU">ECU · Extreme close-up</option><option value="CU">CU · Close-up</option><option value="MCU">MCU · Medium close-up</option><option value="MS">MS · Medium shot</option><option value="MLS">MLS · Medium long shot</option><option value="WS" selected>WS · Wide shot</option><option value="EWS">EWS · Extreme wide shot</option></select></div>
+     <div class="field"><label class="t-label">Camera angle</label><select><option>Eye level</option><option>Low angle</option><option>High angle</option><option>Top-down</option></select></div>
+     <div class="field"><label class="t-label">Camera move</label><select><option>Static</option><option>Push in</option><option>Pull out</option><option>Truck</option><option>Crane up</option><option>Orbit</option></select></div>
+     <div class="t-over sub">In the shot</div>
+     <div id="castList"></div>
+     <div class="t-small">Actions: Stands, Walks, Runs, Talks, Sits down, Points, Punches, Falls, Waves, Looks around, plus imported "Mixamo · &lt;clip&gt;".</div>
+    </div>
+   </div>
+  </aside>
+ </div>
+</div>
+
+<div class="modal-bg cfm hide" id="cfm" role="dialog" aria-label="Rebuild the previs from the storyboard?"><div class="modal"><b class="t-section">Rebuild the previs from the storyboard?</b><p class="t-muted">The current previs scenes are replaced.</p><div class="row" style="justify-content:flex-end"><button class="btn" id="cfmNo">Cancel</button><button class="btn danger" id="cfmYes">Rebuild</button></div></div></div>
+
+<details class="acc" style="margin:20px 28px"><summary>Coverage notes</summary><div class="in t-muted">
+ <p><b>Inventory section:</b> 03 PREVIS (3D Previs), plus PrevisWorkspace.tsx for the shot-size, angle, move and action lists.</p>
+ <ul>
+  <li><b>Left</b>: title, Build from storyboard (the one primary button) with its hint, Scenes list with empty text, Animations (Mixamo import, built-in list), Set (Prop from a picture, marked <code>cost</code>, disabled until a scene exists). Click Build to see the busy bar and the scenes appear.</li>
+  <li><b>Centre</b>: 16:9 picture with scene label, no-scene overlay and busy bar; transport (play/pause, scrubber 0..total, Frames to storyboard, Record animatic, both disabled while busy or before a build); shot strip (widths by length, label plus SIZE · Ns); status line. The play button is round but not filled, so only one filled button is on the view.</li>
+  <li><b>Right</b>: Length, Shot size (all 7), Camera angle, Camera move, In the shot with a per-actor action select, empty text. Changing size and length in the form updates the strip and the picture zoom.</li>
+  <li><b>Not placed:</b> real 3D rendering (picture is a CSS stand-in); the script-to-scene text parsing (slugline, description) has no UI of its own in the inventory; the full MOVES list is shown, the list of retargeted clip names is a sample.</li>
+  <li><b>Gap pass 2:</b> the transport button now reads "Frames → Storyboard" as in the app; pressing Build from storyboard after scenes exist opens the confirm "Rebuild the previs from the storyboard?" (Cancel / Rebuild).</li>
+  <li><b>Simple:</b> page hidden. <b>Standard / Pro:</b> identical.</li>
+ </ul></div></details>
+</template>
+<script>window.PAGE={slug:'previs',title:'3D Previs',crumb:'Create'}</script>
+<script src="../shell.js"></script>
+<script>
+(function(){
+ var $=function(s){return document.querySelector(s)},$$=function(s){return Array.prototype.slice.call(document.querySelectorAll(s))};
+ var SCN=[{n:'1 · Pond market stall',shots:[['WS',4],['MS',3],['CU',2],['MCU',3],['WS',4]]},{n:'2 · Jar on the shelf',shots:[['MS',3],['CU',3]]},{n:'3 · Fen\'s tower',shots:[['EWS',5],['MLS',4]]},{n:'4 · Night at the pond',shots:[['WS',4],['CU',2]]}];
+ var ZOOM={ECU:3.4,CU:2.5,MCU:1.9,MS:1.5,MLS:1.2,WS:1,EWS:.85};
+ var ACTIONS=['Stands','Walks','Runs','Talks','Sits down','Points','Punches','Falls','Waves','Looks around'];
+ var cur=0,sel=-1,built=false,playing=false,t=0,iv,mixClip=null;
+ function total(){return SCN[cur].shots.reduce(function(a,s){return a+s[1]},0)}
+ function fmt(s){return Math.floor(s/60)+':'+(s%60).toFixed(1).padStart(4,'0')}
+ function drawScenes(){$('#scenes').innerHTML=built?SCN.map(function(s,i){return '<div class="li2 '+(i===cur?'on':'')+'" data-i="'+i+'"><b>'+s.n+'</b><span class="t-small" style="margin-left:auto">'+s.shots.length+' shots</span></div>'}).join(''):'';
+  $('#noScene').style.display=built?'none':'';$$('#scenes .li2').forEach(function(e){e.addEventListener('click',function(){cur=+e.dataset.i;sel=-1;draw()})})}
+ function drawStrip(){var sc=SCN[cur],T=total();$('#strip').innerHTML=sc.shots.map(function(s,i){return '<button style="flex:'+s[1]+' 1 0" class="'+(i===sel?'on':'')+'" data-i="'+i+'"><b>Shot '+(i+1)+'</b>'+s[0]+' · '+s[1]+'s</button>'}).join('');
+  $$('#strip button').forEach(function(b){b.addEventListener('click',function(){sel=+b.dataset.i;drawForm();drawStrip();zoom()})})}
+ function zoom(){var s=SCN[cur].shots[sel<0?0:sel];$('#world').style.transform='scale('+ZOOM[s[0]]+')';$('#lbl').textContent='Scene '+SCN[cur].n+' · Shot '+((sel<0?0:sel)+1)}
+ function actOpts(){return ACTIONS.concat(mixClip?['Mixamo · '+mixClip]:[]).map(function(a){return '<option>'+a+'</option>'}).join('')}
+ function drawForm(){var f=$('#shForm'),e=$('#shEmpty');if(sel<0){f.classList.add('hide');e.classList.remove('hide');$('#shBadge').textContent='none';return}
+  var s=SCN[cur].shots[sel];f.classList.remove('hide');e.classList.add('hide');$('#shBadge').textContent='Shot '+(sel+1);$('#len').value=s[1];$('#size').value=s[0];
+  $('#castList').innerHTML=['Mira','Pip','Fen'].map(function(n,i){return '<div class="cast"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" '+(i<2?'checked':'')+'> '+n+'</label><select>'+actOpts()+'</select></div>'}).join('')}
+ function draw(){drawScenes();drawStrip();drawForm();zoom();$('#scrub').max=total();$('#tc').textContent=fmt(t)+' / '+fmt(total())}
+ $('#len').addEventListener('input',function(){if(sel<0)return;SCN[cur].shots[sel][1]=Math.max(.5,Math.min(30,+this.value||1));drawStrip();$('#scrub').max=total();$('#tc').textContent=fmt(t)+' / '+fmt(total())});
+ $('#size').addEventListener('change',function(){if(sel<0)return;SCN[cur].shots[sel][0]=this.value;drawStrip();zoom()});
+ function enable(on){['#play','#scrub','#bFrames','#bRec'].forEach(function(s){$(s).disabled=!on})}
+ $('#build').addEventListener('click',function(){if(built){$('#cfm').classList.remove('hide');return}doBuild()});
+ $('#cfmNo').addEventListener('click',function(){$('#cfm').classList.add('hide')});
+ $('#cfmYes').addEventListener('click',function(){$('#cfm').classList.add('hide');doBuild()});
+ function doBuild(){var b=$('#busy'),i=0;b.classList.add('on');enable(false);$('#overlay').style.display='none';$('#status').textContent='Building…';
+  var h=setInterval(function(){i++;$('#busyTx').textContent='Building scene '+i+' of 4…';if(i>=4){clearInterval(h);b.classList.remove('on');built=true;sel=0;enable(true);$('#status').textContent='Built 4 scenes, 11 cameras. Press play to preview.';
+   $('#propUp').classList.remove('off');$('#propUp input').disabled=false;$('#propNote').textContent='Pick a picture to build a 3D prop for this scene (paid, Trellis 2).';draw()}},500)}
+ $('#emptyBtn').addEventListener('click',function(){built=false;cur=0;sel=-1;enable(false);$('#overlay').style.display='';$('#strip').innerHTML='<span class="t-small" style="align-self:center">Shot strip appears after the build. Widths follow shot length.</span>';$('#status').textContent='Ready. Build from storyboard to start.';$('#propUp').classList.add('off');$('#propNote').textContent='Disabled until a scene exists.';drawScenes();drawForm()});
+ $('#play').addEventListener('click',function(){playing=!playing;this.textContent=playing?'⏸':'▶';clearInterval(iv);if(playing)iv=setInterval(function(){t+=.1;if(t>=total()){t=0;playing=false;$('#play').textContent='▶';clearInterval(iv)}
+  $('#scrub').value=t;$('#tc').textContent=fmt(t)+' / '+fmt(total());var a=0;SCN[cur].shots.forEach(function(s,i){if(t>=a&&t<a+s[1]&&sel!==i){sel=i;drawStrip();drawForm();zoom()}a+=s[1]})},100)});
+ $('#scrub').addEventListener('input',function(){t=+this.value;$('#tc').textContent=fmt(t)+' / '+fmt(total())});
+ $('#bFrames').addEventListener('click',function(){$('#status').textContent='Sent '+SCN[cur].shots.length+' frames to the storyboard.'});
+ $('#bRec').addEventListener('click',function(){$('#status').textContent='Recording animatic… saved to Media as "Scene '+SCN[cur].n+' animatic".'});
+ $('#mix').addEventListener('change',function(){var f=this.files[0];if(!f)return;mixClip=f.name.replace(/\.[^.]+$/,'');$('#clips').innerHTML='Imported: <b>'+mixClip+'</b>';drawForm()});
+ var fl=$('#f2');drawScenes();drawForm();enable(false);
+})();
+</script>
+</body></html>
