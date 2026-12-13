@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readF32File } from '../readF32.ts';
 
 import { renderOpticsLabCpu, type FloatImage } from './cpu.ts';
 import { OPTICS_DEFAULT_CONTROLS, OPTICS_PRESET_NAMES, controlsFromParams, modelForPreset, prepareOptics } from './model.ts';
@@ -64,7 +65,7 @@ for (const { name, values } of cases) {
     const { frameIndex = 0, ...params } = values;
     const state = prepareOptics({ width: W, height: H, frameIndex }, controlsFromParams(params));
     const output = renderOpticsLabCpu(testImage(), state);
-    const golden = new Float32Array(readFileSync(join(fixtures, `${name}.f32`)).buffer.slice(0));
+    const golden = readF32File(join(fixtures, `${name}.f32`));
     assert.equal(golden.length, output.data.length);
     let maxError = 0;
     let worst = -1;

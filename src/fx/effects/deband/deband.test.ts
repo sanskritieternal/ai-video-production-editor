@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readF32File } from '../readF32.ts';
 
 import { DEBAND } from './index.ts';
 import { DEBAND_DEFAULT_CONTROLS, DEBAND_PRESET_NAMES, controlsFromParams, prepareDeband } from './model.ts';
@@ -10,7 +11,7 @@ import { DEBAND_CASES, DEBAND_PARITY, debandTestImage } from './parity.ts';
 import { DEBAND_FRAGMENT } from './shader.ts';
 
 const fixtures = join(dirname(fileURLToPath(import.meta.url)), '__fixtures__');
-const readF32 = (name: string) => new Float32Array(readFileSync(join(fixtures, `${name}.f32`)).buffer.slice(0));
+const readF32 = (name: string) => readF32File(join(fixtures, `${name}.f32`));
 
 const fileCases = readFileSync(join(fixtures, 'cases.txt'), 'utf8')
   .split('\n')

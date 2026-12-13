@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readF32File } from '../readF32.ts';
 
 import { hash01, looksLikeBlankAdjustment } from './cpu.ts';
 import { FAKE_DIAGNOSTIC } from './index.ts';
@@ -11,7 +12,7 @@ import { FAKE_DIAGNOSTIC_FILE_CASES, FAKE_DIAGNOSTIC_PARITY, fakeDiagnosticTestI
 import { FAKE_DIAGNOSTIC_FRAGMENT, FAKE_GUARD_FRAGMENT } from './shader.ts';
 
 const fixtures = join(dirname(fileURLToPath(import.meta.url)), '__fixtures__');
-const readF32 = (name: string) => new Float32Array(readFileSync(join(fixtures, `${name}.f32`)).buffer.slice(0));
+const readF32 = (name: string) => readF32File(join(fixtures, `${name}.f32`));
 const BOOL_PARAMS = new Set(['temporalAnalysis', 'adjustmentLayerGuard']);
 
 const fileCases = readFileSync(join(fixtures, 'cases.txt'), 'utf8')

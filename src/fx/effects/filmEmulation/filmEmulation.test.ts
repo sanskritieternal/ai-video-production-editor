@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readF32File } from '../readF32.ts';
 
 import { decodeTransfer, encodeTransfer, grainField, grainLayers, renderFilmEmulationCpu, type FloatImage } from './cpu.ts';
 import { FILM_EMULATION } from './index.ts';
@@ -441,7 +442,7 @@ test('texture only leaves colour and tone alone', () => {
 // Parity with the C++ OFX core (golden frames from scripts/fx-probes/film-emulation-probe.cpp)
 
 const fixtures = join(dirname(fileURLToPath(import.meta.url)), '__fixtures__');
-const golden = (name: string) => new Float32Array(readFileSync(join(fixtures, `${name}.f32`)).buffer.slice(0));
+const golden = (name: string) => readF32File(join(fixtures, `${name}.f32`));
 
 // ---------------------------------------------------------------------------
 // Data core (3D LUT from the spectral simulation of the Kodak data sheets)

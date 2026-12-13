@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readF32File } from '../readF32.ts';
 
 import { hash01, renderPhotorealizerCpu } from './cpu.ts';
 import { PHOTOREALIZER_DEFAULT_CONTROLS, controlsFromParams, preparePhotorealizer } from './model.ts';
@@ -79,7 +80,7 @@ test('Photorealizer hash01 matches uint32 C++ arithmetic', () => {
 for (const { name, params, frameIndex } of PHOTOREALIZER_PARITY.cases) {
   test(`Photorealizer CPU reference matches the C++ core: ${name}`, () => {
     const output = PHOTOREALIZER_PARITY.cpu(PHOTOREALIZER_PARITY.image(), params, frameIndex);
-    const golden = new Float32Array(readFileSync(join(fixtures, `${name}.f32`)).buffer.slice(0));
+    const golden = readF32File(join(fixtures, `${name}.f32`));
     assert.equal(golden.length, output.data.length);
     let maxError = 0;
     let worst = -1;
