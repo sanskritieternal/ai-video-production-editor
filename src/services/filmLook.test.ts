@@ -5,6 +5,7 @@ import {
   buildFilmLookPrompt, chooseFilmLook, chooseSecondaryFilmLook, clearFilmLook, describeFilmLook, filmLookBand, filmLookIntensity,
   filmLookLockStatus, filmLookWarnings, isFilmLookEmpty, normalizeFilmLook, refreshLockedFilmLook, setFilmLookIntensity, setFilmLookLocked, setFilmLookSecondaryShare,
 } from './filmLook.ts';
+import { readHubSource } from '../workspaces/project-hub/hubSource.ts';
 
 test('the library has 79 entries in six types with unique ids and the planned counts', () => {
   assert.equal(FILM_LOOKS.length, 79);
@@ -150,7 +151,7 @@ test('a short description for summaries', () => {
 
 test('the film look is added to the project style and to the reference-picture style, between the art style and the world look', async () => {
   const { readFileSync } = await import('node:fs');
-  const hub = readFileSync(new URL('../workspaces/ProjectHubWorkspace.tsx', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+  const hub = readHubSource();
   assert.match(hub, /const filmLookPrompt = useMemo\(\(\) => buildFilmLookPrompt\(storyBible\.filmLook\), \[storyBible\.filmLook\]\);/);
   assert.match(hub, /const projectStyle = joinStyleParts\(buildStylePrompt\(visualStyle\), filmLookPrompt, worldLook\.style\);/);
   assert.match(hub, /const style = joinStyleParts\(buildStylePrompt\(visualStyle\), filmLookPrompt, lookOnly\.length/);

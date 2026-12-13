@@ -1,0 +1,1489 @@
+// Extracted from ProjectHubWorkspace.tsx (audit A-007, L-19): filming one shot into a video clip (Kling multi-frame panel, model settings, prompt shaping, the generate call). Moved as written, no behaviour change.
+import React, { useCallback, useRef } from 'react';
+import { type BurstSave } from '../../components/BurstFrameShotModal';
+import { fitResolution, resolveWantedResolution } from '../../config/videoResolutions';
+import { type PresetOption } from '../../data/shotPresetIds';
+import { appendShotKnowledge, shotVideoLensWords } from '../../knowledge/registry';
+import { notify } from '../../services/appDialogs';
+import { audioPolicyEffects, applyAudioPolicyToPrompt, resolveAudioPolicy, getProjectAudioPolicies } from '../../services/audioPolicy';
+import { BURST_REFERENCE_VIDEO_MODELS } from '../../services/burstFrame';
+import { applyCameraFeelToPrompt } from '../../services/cameraFeelPrompt';
+import { applyCameraMovementsToPrompt, movementHintForWriter } from '../../services/cameraMovementPrompt';
+import { pickChainFrame } from '../../services/chainFrameRead';
+import { CUSTOM_ENDPOINT_PREFIX } from '../../services/customEndpoints';
+import { type MovementPreset } from '../../services/customMovements';
+import { getCustomVideoDurationConfig, getCustomVideoAdapterConfig, generateWithCustomVideoAdapter } from '../../services/customVideoAdapter';
+import { isOnScreenSpeaker, dialogueCapability } from '../../services/dialogueRoute';
+import { generateWithEndpoint } from '../../services/endpointGenerate';
+import { endpointDurations, endpointSpeakingModel, endpointVideoInput } from '../../services/endpointPages';
+import { generateVideoWithFalWanV27Text, generateVideoWithFalKlingV3Text, generateVideoWithFalSeedanceImage, generateVideoWithFalSeedanceReference, generateVideoWithFalSeedance25Image, generateVideoWithFalMinimaxH3Reference, type FalMinimaxH3AspectRatio, type FalMinimaxH3Resolution, generateVideoWithFalSeedance25Reference, generateVideoWithFalSeedance25Text, generateVideoWithFalPixverseC1Reference, generateVideoWithFalWanV27Image, generateVideoWithFalKlingO3, generateVideoWithFalKlingV3Image, generateVideoWithFalFlux3Text, type FalFlux3VideoResolution, generateVideoWithFalFlux3Image, generateVideoWithFalHappyHorseText, generateVideoWithFalHappyHorseImage, generateVideoWithFalGrokImagineI2V, generateVideoWithFalCreatifyAurora } from '../../services/falAiService';
+import { getFalVideoCatalogEntry, isFalCatalogVideoModel, pickCatalogAspect } from '../../services/falVideoCatalog';
+import { stripContinuityAnchors, continuityAnchorSentence } from '../../services/filmingAnchors';
+import { filmingLooksLine } from '../../services/filmingLooks';
+import { geminiQuotaActive, localRankReferences, geminiStepAnnouncer, geminiNoticeTone, isGeminiLimitError, markGeminiQuotaHit } from '../../services/filmingRefine';
+import { missingStartFrameMessage, unreadableStartFrameMessage } from '../../services/filmingStartFrame';
+import { ownStartFramePatch, type ChainPatch, planStartFrame, unchainedPatch, CHAIN_NOTE_PREFIX, chainedPatch, chainSourceOf } from '../../services/frameChain';
+import { isGeminiEmbedding2Configured, type FilmingContextVideoSuggestion, type ReviewRenderedContinuityResult } from '../../services/geminiEmbeddingService';
+import { analyzeImages, generateMotionPromptForShot, generateVideoWithVeo, refineFilmingPromptForContinuity } from '../../services/geminiService';
+import { DOP_ENTRY, higgsfieldHostsVideoModel } from '../../services/higgsfieldService';
+import { runLocalModel } from '../../services/localModelService';
+import { lockedVoiceFacts } from '../../services/lockedVoiceFacts';
+import { MACHGEN_VIDEO_MODELS, generateVideoWithMachgen } from '../../services/machgenService';
+import { isModelTaskSupported } from '../../services/modelCapabilityRegistry';
+import { applyMusicSourceToEffects, resolveMusicSource, getProjectMusicSources } from '../../services/musicSource';
+import { effectiveAudioPolicy } from '../../services/narrationClipSound';
+import { adaptPromptForModel, lockVideoPrompt, promptStyleGuide } from '../../services/promptStyle';
+import { resolveRanking, type RankingSelection } from '../../services/rankingChoice';
+import { type TextProviderId } from '../../services/referenceRankingProviders';
+import { generateVideoWithLtxAudioToVideo, generateVideoWithSeedance, generateVideoWithWanI2V, generateVideoWithLtx23Fast, generateVideoWithLtx23Pro, generateVideoWithPVideo, generateVideoWithKlingMotionControl, generateVideoWithKling, generateVideoWithKling26, generateVideoWithLtx } from '../../services/replicateService';
+import { silenceClip, silenceNote, SOUND_NOTE_PREFIX } from '../../services/silentClip';
+import { checkSpend, recordSpend } from '../../services/spendGuard';
+import { type StyleLock } from '../../services/styleLock';
+import { isVeoModel, isVeoPageModel, VEO_API_MODEL } from '../../services/veoModelNames';
+import { generateCatalogVideo } from '../../services/videoCatalogRouter';
+import { modelSpeaksFromPrompt, planVoice, resolveVoiceSource, applyVoicePlan } from '../../services/videoNarrationPrompt';
+import { videoResolutionSpecForEngine } from '../../services/videoResolutionForEngine';
+import { completeSpeakerFromVoice } from '../../services/voiceTraits';
+import { generateVideoWithGrok } from '../../services/xaiService';
+import { ShotPrompt, MediaItem, ShotContinuityReview, StoryBible, ReferenceItem, type ShotContextReference } from '../../types';
+import { getBase64FromUrl, fileToBase64 } from '../../utils/helpers';
+import { pickVideoModel } from '../../utils/modelAutoSelect';
+import { isStructuredShotPrompt } from '../../utils/shotVideoPrompt';
+import { type AspectRatioOption } from './aspectRatio';
+import { type LensPreset } from './cameraPresets';
+import { FILMING_CONTINUITY_AUTO_REFINE_MAX_ATTEMPTS } from './hubPrefs';
+import { MACHGEN_HUB_VIDEO_IDS, FILMING_VIDEO_MODELS, pickAddedVideoAspect, type FilmingVideoModel } from './modelCatalogs';
+
+export type UseShotVideoGenerationInputs = {
+    KLING_MULTI_FRAME_SLOT_COUNT: 4;
+    klingMultiFrameSourceShots: ShotPrompt[];
+    setShotPrompts: React.Dispatch<React.SetStateAction<ShotPrompt[]>>;
+    setActiveKlingPanelShotId: React.Dispatch<React.SetStateAction<number>>;
+    klingAspectRatio: '16:9' | '9:16' | '1:1';
+    shotPrompts: ShotPrompt[];
+    setError: (value: string | null) => void;
+    setBuildingKlingPanelShotIds: React.Dispatch<React.SetStateAction<number[]>>;
+    klingMultiFrameSourceMap: Map<number, ShotPrompt>;
+    getShotFrameGuideSourceUrl: (shot?: Pick<ShotPrompt, 'imageUrl' | 'startFrameUrl' | 'sketchUrl'> | null) => string;
+    formatShotLabel: (shot: { shot: number; sceneNumber?: number; sceneShotNumber?: number; shotLabel?: string; }) => string;
+    storyBible: StoryBible;
+    pushUiStatus: (message: string) => void;
+    handleError: (e: unknown) => void;
+    videoModel: FilmingVideoModel;
+    klingBindConceptElements: boolean;
+    references: ReferenceItem[];
+    veoElementsText: string;
+    veoBindConceptElements: boolean;
+    getCameraMovementPreset: (presetId?: string) => MovementPreset | (PresetOption & { prompt: string; group?: string; note?: string; caveat?: string; });
+    appendPromptClause: (prompt: string, clause?: string) => string;
+    applyPersonaToPrompt: (prompt: string, shot: ShotPrompt) => string;
+    applyFilmingAspectRatioToPrompt: (prompt: string, shot: ShotPrompt) => string;
+    resolveFilmingDeliveryAspectRatio: () => '16:9' | '9:16' | '4:3' | '3:4' | '3:2' | '2:3' | '1:1';
+    resolveShotEffectiveAspectRatio: (shot: ShotPrompt) => AspectRatioOption;
+    videoDurationSeconds: number;
+    styleLock: StyleLock;
+    klingGenerateAudio: boolean;
+    ltxGenerateAudio: boolean;
+    resolveShotVoiceCharacter: (shot: ShotPrompt) => ReferenceItem;
+    lensPresetId: string;
+    LENS_PRESETS: LensPreset[];
+    useGeminiContextMemory: boolean;
+    isTextOnlyVideoModel: boolean;
+    useFilmingContinuityAutoRefine: boolean;
+    previousShotMap: Map<number, ShotPrompt>;
+    buildShotMotionPromptContext: (shot: ShotPrompt) => string;
+    buildShotStylePrompt: (shot: ShotPrompt) => string;
+    buildFilmingAspectRatioGuidance: (shot: ShotPrompt) => string;
+    klingMultiPromptText: string;
+    klingVoiceIdsText: string;
+    isKlingFalVideoModel: boolean;
+    klingNegativePrompt: string;
+    klingCfgScale: number;
+    handleSuggestGeminiFilmingContextForShot: (shotNumber: number) => Promise<{ addedCount: number; ok: boolean; model: string; imageSuggestions: ShotContextReference[]; videoSuggestions: FilmingContextVideoSuggestion[]; summary: string; error?: string; }>;
+    rankingSelection: RankingSelection;
+    rankingDefault: RankingSelection;
+    rankFilmingReferencesWithModel: (shot: ShotPrompt, previousShot: ShotPrompt | null, choice: { provider: TextProviderId; model: string; }) => Promise<NonNullable<ShotPrompt['contextReferences']>>;
+    referenceAspectRatio: AspectRatioOption;
+    klingShotType: 'static' | 'dynamic' | 'customize' | 'intelligent';
+    ltxAspectRatio: '16:9' | '9:16';
+    ltxFps: 24 | 25 | 48 | 50;
+    ltxCameraMotion: 'none' | 'low' | 'medium' | 'high';
+    pVideoAspectRatio: '16:9' | '9:16' | '4:3' | '3:4' | '3:2' | '2:3' | '1:1';
+    pVideoFps: 24 | 48;
+    pVideoDraftMode: boolean;
+    pVideoPromptUpsampling: boolean;
+    klingUseReferenceVideoForO3: boolean;
+    handleRunGeminiContinuityReview: (targetShots?: number[], options?: { silent?: boolean; nextShots?: ShotPrompt[]; mode?: 'rendered' | 'storyboard'; }) => Promise<ReviewRenderedContinuityResult | { reviewedCount: number; summary: string; shotReviews: any[]; model: string; }>;
+    projectStyle: string;
+    getOutfitLabelsForShot: (shot: ShotPrompt) => string[];
+    upsertFilmingContinuityAutoRefineNote: (notes: string[] | undefined, note: string) => string[];
+    applyGeminiContinuityReviewToShots: (shots: ShotPrompt[], reviews: Array<{ shot: number; review: ShotContinuityReview; }>, targetShots?: number[]) => ShotPrompt[];
+};
+
+export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMultiFrameSourceShots, setShotPrompts, setActiveKlingPanelShotId, klingAspectRatio, shotPrompts, setError, setBuildingKlingPanelShotIds, klingMultiFrameSourceMap, getShotFrameGuideSourceUrl, formatShotLabel, storyBible, pushUiStatus, handleError, videoModel, klingBindConceptElements, references, veoElementsText, veoBindConceptElements, getCameraMovementPreset, appendPromptClause, applyPersonaToPrompt, applyFilmingAspectRatioToPrompt, resolveFilmingDeliveryAspectRatio, resolveShotEffectiveAspectRatio, videoDurationSeconds, styleLock, klingGenerateAudio, ltxGenerateAudio, resolveShotVoiceCharacter, lensPresetId, LENS_PRESETS, useGeminiContextMemory, isTextOnlyVideoModel, useFilmingContinuityAutoRefine, previousShotMap, buildShotMotionPromptContext, buildShotStylePrompt, buildFilmingAspectRatioGuidance, klingMultiPromptText, klingVoiceIdsText, isKlingFalVideoModel, klingNegativePrompt, klingCfgScale, handleSuggestGeminiFilmingContextForShot, rankingSelection, rankingDefault, rankFilmingReferencesWithModel, referenceAspectRatio, klingShotType, ltxAspectRatio, ltxFps, ltxCameraMotion, pVideoAspectRatio, pVideoFps, pVideoDraftMode, pVideoPromptUpsampling, klingUseReferenceVideoForO3, handleRunGeminiContinuityReview, projectStyle, getOutfitLabelsForShot, upsertFilmingContinuityAutoRefineNote, applyGeminiContinuityReviewToShots }: UseShotVideoGenerationInputs) {
+    const normalizeKlingMultiFrameShotNumbers = useCallback((values?: Array<number | null>) => {
+        return Array.from({ length: KLING_MULTI_FRAME_SLOT_COUNT }, (_, index) => {
+            const value = values?.[index];
+            return typeof value === 'number' && Number.isFinite(value) ? value : null;
+        });
+    }, [KLING_MULTI_FRAME_SLOT_COUNT]);
+
+    const buildDefaultKlingMultiFrameShotNumbers = useCallback((shotNumber: number) => {
+        const available = klingMultiFrameSourceShots.map((shot) => shot.shot);
+        const picks: number[] = [];
+        const append = (value?: number | null) => {
+            if (typeof value !== 'number' || !Number.isFinite(value)) return;
+            if (!picks.includes(value)) picks.push(value);
+        };
+
+        if (available.length === 0) {
+            return normalizeKlingMultiFrameShotNumbers();
+        }
+
+        const currentIndex = available.indexOf(shotNumber);
+        if (currentIndex >= 0) {
+            append(available[currentIndex]);
+            for (let offset = 1; picks.length < KLING_MULTI_FRAME_SLOT_COUNT; offset += 1) {
+                const forward = available[currentIndex + offset];
+                const backward = available[currentIndex - offset];
+                if (typeof forward === 'undefined' && typeof backward === 'undefined') break;
+                append(forward);
+                if (picks.length >= KLING_MULTI_FRAME_SLOT_COUNT) break;
+                append(backward);
+            }
+        }
+
+        available.forEach((value) => append(value));
+        return Array.from({ length: KLING_MULTI_FRAME_SLOT_COUNT }, (_, index) => picks[index] ?? null);
+    }, [KLING_MULTI_FRAME_SLOT_COUNT, klingMultiFrameSourceShots, normalizeKlingMultiFrameShotNumbers]);
+
+    const updateShotKlingMultiFrameSlot = (shotNumber: number, slotIndex: number, selectedShotNumber: number | null) => {
+        setShotPrompts((prev) => prev.map((shot) => {
+            if (shot.shot !== shotNumber) return shot;
+            const nextSlots = normalizeKlingMultiFrameShotNumbers(shot.multiFrameShotNumbers);
+            nextSlots[slotIndex] = selectedShotNumber;
+            return {
+                ...shot,
+                multiFrameShotNumbers: nextSlots,
+            };
+        }));
+    };
+
+    const handleOpenKlingMultiFramePanel = (shotNumber: number) => {
+        setShotPrompts((prev) => prev.map((shot) => {
+            if (shot.shot !== shotNumber) return shot;
+            const current = normalizeKlingMultiFrameShotNumbers(shot.multiFrameShotNumbers);
+            const hasAny = current.some((value) => typeof value === 'number' && Number.isFinite(value));
+            return hasAny
+                ? shot
+                : {
+                    ...shot,
+                    multiFrameShotNumbers: buildDefaultKlingMultiFrameShotNumbers(shotNumber),
+                };
+        }));
+        setActiveKlingPanelShotId((prev) => prev === shotNumber ? null : shotNumber);
+    };
+
+    const handleAutofillKlingMultiFramePanel = (shotNumber: number) => {
+        setShotPrompts((prev) => prev.map((shot) => (
+            shot.shot === shotNumber
+                ? {
+                    ...shot,
+                    multiFrameShotNumbers: buildDefaultKlingMultiFrameShotNumbers(shotNumber),
+                }
+                : shot
+        )));
+    };
+
+    const loadImageElementFromUrl = async (url: string): Promise<HTMLImageElement> => {
+        const response = await fetch(url);
+        if (!response.ok) {
+            throw new Error(`Could not load panel source image (${response.status}).`);
+        }
+        const blob = await response.blob();
+        const objectUrl = URL.createObjectURL(blob);
+
+        return new Promise<HTMLImageElement>((resolve, reject) => {
+            const image = new Image();
+            image.onload = () => {
+                URL.revokeObjectURL(objectUrl);
+                resolve(image);
+            };
+            image.onerror = () => {
+                URL.revokeObjectURL(objectUrl);
+                reject(new Error('Could not decode panel source image.'));
+            };
+            image.src = objectUrl;
+        });
+    };
+
+    const drawCoverImage = (
+        ctx: CanvasRenderingContext2D,
+        image: HTMLImageElement,
+        x: number,
+        y: number,
+        width: number,
+        height: number
+    ) => {
+        const scale = Math.max(width / image.width, height / image.height);
+        const drawWidth = image.width * scale;
+        const drawHeight = image.height * scale;
+        const drawX = x + (width - drawWidth) / 2;
+        const drawY = y + (height - drawHeight) / 2;
+        ctx.drawImage(image, drawX, drawY, drawWidth, drawHeight);
+    };
+
+    const getKlingMultiFramePanelDimensions = () => {
+        switch (klingAspectRatio) {
+            case '9:16':
+                return { width: 1152, height: 2048 };
+            case '1:1':
+                return { width: 1600, height: 1600 };
+            case '16:9':
+            default:
+                return { width: 2048, height: 1152 };
+        }
+    };
+
+    const handleBuildKlingMultiFramePanel = async (shotNumber: number) => {
+        const shot = shotPrompts.find((entry) => entry.shot === shotNumber);
+        if (!shot) return;
+
+        const selectedShotNumbers = normalizeKlingMultiFrameShotNumbers(shot.multiFrameShotNumbers);
+        const filledShotNumbers = selectedShotNumbers.filter((value): value is number => typeof value === 'number' && Number.isFinite(value));
+        if (filledShotNumbers.length < KLING_MULTI_FRAME_SLOT_COUNT) {
+            setError('Select 4 source shots for the 2x2 Kling panel.');
+            return;
+        }
+
+        setBuildingKlingPanelShotIds((prev) => prev.includes(shotNumber) ? prev : [...prev, shotNumber]);
+
+        try {
+            const slotSources = await Promise.all(selectedShotNumbers.map(async (sourceShotNumber, index) => {
+                if (typeof sourceShotNumber !== 'number' || !Number.isFinite(sourceShotNumber)) {
+                    throw new Error(`Slot ${index + 1} is empty.`);
+                }
+                const sourceShot = klingMultiFrameSourceMap.get(sourceShotNumber);
+                if (!sourceShot) {
+                    throw new Error(`Shot ${sourceShotNumber} is no longer available for the panel.`);
+                }
+                const sourceUrl = getShotFrameGuideSourceUrl(sourceShot);
+                if (!sourceUrl) {
+                    throw new Error(`Shot ${formatShotLabel(sourceShot)} has no storyboard/start/sketch frame.`);
+                }
+                const image = await loadImageElementFromUrl(sourceUrl);
+                return { sourceShot, image };
+            }));
+
+            const { width, height } = getKlingMultiFramePanelDimensions();
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) {
+                throw new Error('Canvas 2D context is not available for the Kling panel.');
+            }
+
+            const outerPadding = Math.round(Math.min(width, height) * 0.035);
+            const gap = Math.round(Math.min(width, height) * 0.02);
+            const cellWidth = Math.floor((width - (outerPadding * 2) - gap) / 2);
+            const cellHeight = Math.floor((height - (outerPadding * 2) - gap) / 2);
+
+            ctx.fillStyle = '#020617';
+            ctx.fillRect(0, 0, width, height);
+
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.55)';
+            ctx.fillRect(outerPadding - gap / 2, outerPadding - gap / 2, width - (outerPadding * 2) + gap, height - (outerPadding * 2) + gap);
+
+            slotSources.forEach(({ sourceShot, image }, index) => {
+                const col = index % 2;
+                const row = Math.floor(index / 2);
+                const x = outerPadding + (col * (cellWidth + gap));
+                const y = outerPadding + (row * (cellHeight + gap));
+
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(x, y, cellWidth, cellHeight);
+                ctx.clip();
+                drawCoverImage(ctx, image, x, y, cellWidth, cellHeight);
+                ctx.restore();
+
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+                ctx.lineWidth = Math.max(2, Math.round(Math.min(width, height) * 0.003));
+                ctx.strokeRect(x, y, cellWidth, cellHeight);
+
+                const label = `Shot ${formatShotLabel(sourceShot)}`;
+                ctx.font = `700 ${Math.max(18, Math.round(Math.min(width, height) * 0.022))}px Arial`;
+                const textWidth = ctx.measureText(label).width;
+                const badgeHeight = Math.max(34, Math.round(Math.min(width, height) * 0.05));
+                const badgeWidth = textWidth + 28;
+                ctx.fillStyle = 'rgba(2, 6, 23, 0.72)';
+                ctx.fillRect(x + 14, y + 14, badgeWidth, badgeHeight);
+                ctx.fillStyle = '#f8fafc';
+                ctx.fillText(label, x + 28, y + 14 + Math.round(badgeHeight * 0.68));
+            });
+
+            const panelUrl = canvas.toDataURL('image/jpeg', 0.92);
+            setShotPrompts((prev) => prev.map((entry) => (
+                entry.shot === shotNumber
+                    ? {
+                        ...entry,
+                        ...ownStartFramePatch(entry, panelUrl, storyBible.frameMode),
+                        multiFrameShotNumbers: selectedShotNumbers,
+                    }
+                    : entry
+            )));
+            pushUiStatus(`Kling 2x2 panel created for Shot ${formatShotLabel(shot)}.`);
+        } catch (e) {
+            handleError(e);
+        } finally {
+            setBuildingKlingPanelShotIds((prev) => prev.filter((value) => value !== shotNumber));
+        }
+    };
+
+    const parseKlingMultiPrompt = (value: string): Array<{ prompt: string; duration?: number }> => {
+        const lines = (value || '')
+            .split('\n')
+            .map((line) => line.trim())
+            .filter(Boolean);
+        return lines
+            .map((line) => {
+                const durationMatch = line.match(/^(\d+(?:\.\d+)?)\s*[\|:]\s*(.+)$/);
+                if (durationMatch) {
+                    const duration = Number(durationMatch[1]);
+                    const prompt = durationMatch[2].trim();
+                    return {
+                        prompt,
+                        duration: Number.isFinite(duration) && duration > 0 ? duration : undefined,
+                    };
+                }
+                return { prompt: line };
+            })
+            .filter((entry) => !!entry.prompt);
+    };
+
+    const parseCsvList = (value: string): string[] => {
+        return (value || '')
+            .split(',')
+            .map((item) => item.trim())
+            .filter(Boolean);
+    };
+
+    const parseElementList = (value: string): string[] => {
+        return (value || '')
+            .split(/\n|,/g)
+            .map((item) => item.trim())
+            .filter(Boolean);
+    };
+
+    const getVideoDurationConfig = (model: typeof videoModel) => {
+        const catalogEntry = getFalVideoCatalogEntry(model) || (model === 'higgsfield-dop-lite' ? DOP_ENTRY : null);
+        if (catalogEntry) return { supported: !catalogEntry.noDuration, options: catalogEntry.durations, fallback: catalogEntry.defaultDuration };
+        const ownEndpoint = endpointDurations(model);
+        if (ownEndpoint) return ownEndpoint;
+        switch (model) {
+            case 'custom-video':
+                return getCustomVideoDurationConfig();
+            case 'grok-video':
+                return { supported: true, options: [3, 5, 8, 10, 12, 15], fallback: 5 };
+            case 'wan-i2v':
+                return { supported: true, options: [3, 5, 8, 10, 12], fallback: 5 };
+            case 'wan-v27-t2v-fal':
+            case 'wan-v27-i2v-fal':
+                return { supported: true, options: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], fallback: 5 };
+            case 'kling-25':
+                return { supported: false, options: [5], fallback: 5 };
+            case 'flux-3-t2v-fal':
+            case 'flux-3-i2v-fal':
+                return { supported: true, options: [5, 6, 8, 10, 12, 15, 20], fallback: 8 };
+            case 'happy-horse-t2v-fal':
+            case 'happy-horse-i2v-fal':
+                return { supported: true, options: [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], fallback: 5 };
+            case 'kling-26':
+                return { supported: true, options: [5, 10], fallback: 5 };
+            case 'machgen-minimax-h3-turbo':
+            case 'machgen-minimax-h3':
+            case 'machgen-ltx-23-pro':
+            case 'machgen-vidu-q3-turbo':
+            case 'machgen-wan22-a14b': {
+                const durations = MACHGEN_VIDEO_MODELS[MACHGEN_HUB_VIDEO_IDS[model]!].durations;
+                return { supported: model !== 'machgen-wan22-a14b', options: durations, fallback: durations[0] };
+            }
+            case 'kling-motion':
+                return { supported: false, options: [5], fallback: 5 };
+            case 'kling-o3-pro-fal':
+            case 'kling-v3-pro-i2v-fal':
+            case 'kling-v3-pro-t2v-fal':
+                return { supported: true, options: [3, 5, 8, 10, 12, 15], fallback: 5 };
+            case 'grok-imagine-i2v-fal':
+                return { supported: true, options: [3, 5, 6, 8, 10, 12, 15], fallback: 6 };
+            case 'ltx':
+                return { supported: true, options: [6, 8, 10, 12, 14, 16, 18, 20], fallback: 6 };
+            case 'ltx-23-fast':
+                return { supported: true, options: [6, 8, 10, 12, 14, 16, 18, 20], fallback: 6 };
+            case 'ltx-23-pro':
+            case 'ltx-audio':
+                return { supported: true, options: [6, 8, 10], fallback: 6 };
+            case 'p-video':
+                return { supported: true, options: [1, 2, 3, 4, 5, 6, 8, 10], fallback: 5 };
+            case 'aurora-fal':
+                return { supported: false, options: [8], fallback: 8 };
+            case 'ltx-23-local':
+                return { supported: true, options: [4, 5, 6, 8, 10, 12, 15, 20], fallback: 6 };
+            case 'veo-fast':
+            case 'veo':
+                return { supported: false, options: [8], fallback: 8 };
+            case 'gemini-omni':
+            case 'seedance':
+                return { supported: false, options: [5], fallback: 5 };
+            case 'seedance-2-fal':
+            case 'seedance-2-omni-fal':
+                return { supported: true, options: [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], fallback: 10 };
+            case 'seedance-25-t2v-fal':
+            case 'seedance-25-i2v-fal':
+            case 'seedance-25-ref-fal':
+                return { supported: true, options: Array.from({ length: 27 }, (_, index) => index + 4), fallback: 10 };
+            case 'pixverse-c1-ref-fal':
+                return { supported: true, options: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], fallback: 5 };
+            case 'minimax-h3-reference-fal':
+                return { supported: true, options: [5, 6, 8, 10], fallback: 5 };
+            default:
+                return { supported: false, options: [5], fallback: 5 };
+        }
+    };
+
+    const resolveVideoDurationSeconds = (model: typeof videoModel, requested: number) => {
+        const config = getVideoDurationConfig(model);
+        if (!config.supported) return config.fallback;
+        return config.options.reduce((closest, value) => (
+            Math.abs(value - requested) < Math.abs(closest - requested) ? value : closest
+        ), config.options[0]);
+    };
+
+    const buildKlingBindingsForShot = async (shot: ShotPrompt) => {
+        if (!klingBindConceptElements) {
+            return { referenceImages: undefined, elements: undefined };
+        }
+        const targetNames = new Set(
+            [
+                ...(shot.characters || []),
+                ...((shot.products || []) as string[]),
+                shot.environment || '',
+            ]
+                .map((name) => (name || '').trim().toLowerCase())
+                .filter(Boolean)
+        );
+        const matched = references
+            .filter((ref) => ref.imageUrl && targetNames.has(ref.name.trim().toLowerCase()))
+            .slice(0, 4);
+        if (matched.length === 0) {
+            return { referenceImages: undefined, elements: undefined };
+        }
+        const payloads = await Promise.all(matched.map((ref) => getBase64FromUrl(ref.imageUrl!)));
+        return {
+            referenceImages: payloads,
+            elements: payloads.map((payload, index) => ({
+                type: 'image' as const,
+                prompt: `Bind ${matched[index]?.name || `Reference ${index + 1}`}`,
+                image: payload,
+            })),
+        };
+    };
+
+    const buildVeoElementsHintForShot = (shot: ShotPrompt) => {
+        const manual = parseElementList(veoElementsText);
+        const conceptBound = veoBindConceptElements
+            ? references
+                .filter((ref) => ref.imageUrl)
+                .filter((ref) => {
+                    const refName = ref.name.trim().toLowerCase();
+                    return [
+                        ...(shot.characters || []).map((name) => name.toLowerCase()),
+                        ...((shot.products || []) as string[]).map((name) => name.toLowerCase()),
+                        (shot.environment || '').toLowerCase(),
+                    ].some((name) => name && (name.includes(refName) || refName.includes(name)));
+                })
+                .slice(0, 3)
+                .map((ref) => ref.name.trim())
+            : [];
+        const all = Array.from(new Set([...manual, ...conceptBound].filter(Boolean))).slice(0, 6);
+        if (all.length === 0) return '';
+        return `Element guidance: integrate these visual anchors consistently: ${all.join(', ')}.`;
+    };
+
+    /** Store (or clear) the Burst Frame prompt of a shot; Filming uses it verbatim. */
+    const saveShotBurstFrame = useCallback((shotNumber: number, burst: BurstSave | null) => {
+        setShotPrompts((prev) => prev.map((entry) => (entry.shot === shotNumber
+            ? { ...entry, burstFrame: burst ? { prompt: burst.prompt, aspectRatio: burst.aspectRatio, source: burst.source, references: burst.references, updatedAt: new Date().toISOString() } : undefined }
+            : entry)));
+    }, [setShotPrompts]);
+
+    // The three steps below build the text a video model is sent. Filming and the "final prompt" preview both call them, so the two cannot differ.
+    const shapeFilmingPrompt = (shot: ShotPrompt, prompt: string, options: { burstPrompt: string; anchorText: string; hasReferences: boolean }) => {
+        // A Burst Frame prompt gets no persona, aspect, continuity or per-model reshaping.
+        if (options.burstPrompt) return options.burstPrompt;
+        let text = prompt;
+        // A movement line left by an earlier preset choice (older projects) is replaced by the one chosen now; No Movement removes it (APP-183).
+        const movementPreset = getCameraMovementPreset(shot.cameraMovementPreset);
+        if (movementPreset) {
+            text = applyCameraMovementsToPrompt(text, movementPreset.prompt || '', getCameraMovementPreset(shot.cameraMovementPreset2)?.prompt || '');
+        }
+        text = applyCameraFeelToPrompt(text, shot);
+        if (shot.endFrameUrl) text = appendPromptClause(text, 'End frame reference provided; match the final frame composition.');
+        text = applyPersonaToPrompt(text, shot);
+        text = applyFilmingAspectRatioToPrompt(text, shot);
+        if (options.anchorText) text = `${text}. ${options.anchorText}`;
+        // Without a word about sound the video model invents speech or music (seen on clips with no narration).
+        if (!/\b(?:audio|sound|music|ambience|ambient)\b/i.test(text)) {
+            text = shot.voiceoverText?.trim()
+                ? `${text}. No background music`
+                : `${text}. Audio: quiet natural ambience only. No speech, no music`;
+        }
+        // Kling wants short action + separate camera sentences, Veo cinematography-first with audio, Seedance numbered shots…
+        // A painted or drawn project (style lock): the medium at both ends, the looks after it, no photo words (plan 52).
+        return adaptPromptForModel(videoModel, text, {
+            kind: 'video',
+            aspectRatio: resolveFilmingDeliveryAspectRatio() || resolveShotEffectiveAspectRatio(shot),
+            hasReferences: options.hasReferences,
+            durationSeconds: resolveVideoDurationSeconds(videoModel, Number(videoDurationSeconds) || 5),
+            styleLock,
+            looks: styleLock ? filmingLooksLine(shot, references) : undefined,
+        });
+    };
+    /** The last step of every filmed prompt: with a style lock, the medium is put back at both ends after lens, sound and element words were added. */
+    const lockFilmingPrompt = (shot: ShotPrompt, prompt: string, burstPrompt: string) => (
+        styleLock && !burstPrompt ? lockVideoPrompt(prompt, styleLock, { looks: filmingLooksLine(shot, references) }) : prompt
+    );
+    const filmingVoiceFor = (shot: ShotPrompt, model: typeof videoModel, options: { burstPrompt: string; audioFx: ReturnType<typeof audioPolicyEffects>; recordedOnScreenSpeaker: boolean; hasRecording: boolean }) => {
+        const modelSpeaks = options.audioFx.allowModelAudio && modelSpeaksFromPrompt(endpointSpeakingModel(model), {
+            customProtocol: model === 'custom-video' ? getCustomVideoAdapterConfig().protocol : undefined,
+            klingAudio: klingGenerateAudio,
+            ltxAudio: ltxGenerateAudio,
+            catalogAudio: Boolean(getFalVideoCatalogEntry(model)?.audioField),
+        });
+        const voicePlan = options.burstPrompt
+            ? { mode: 'unchanged' as const }
+            : planVoice({
+                // "Recorded voiceover" would tell the model nobody speaks; a recorded on-screen speaker is the opposite (plan 57), so it is filmed as Automatic.
+                source: options.recordedOnScreenSpeaker && resolveVoiceSource(shot.voiceSource, storyBible.voiceSource) !== 'none' ? 'auto' : resolveVoiceSource(shot.voiceSource, storyBible.voiceSource),
+                modelSpeaks,
+                hasLine: Boolean(shot.voiceoverText?.trim()),
+                hasRecording: options.hasRecording,
+            });
+        const narrationSpeaker = voicePlan.mode === 'line' ? resolveShotVoiceCharacter(shot) : undefined;
+        const speakerWords = {
+            type: shot.speakerType || (narrationSpeaker?.voiceOnly ? 'narrator' : shot.characters?.length ? 'character' : 'narrator'),
+            name: narrationSpeaker?.name,
+            voiceNotes: narrationSpeaker?.voiceNotes || narrationSpeaker?.speechStyle,
+            voiceType: narrationSpeaker?.voiceType,
+            about: narrationSpeaker?.description,
+            voiceOnly: narrationSpeaker?.voiceOnly,
+        } as const;
+        return { voicePlan, narrationSpeaker, speakerWords };
+    };
+    const finishFilmingPrompt = (shot: ShotPrompt, prompt: string, options: { burstPrompt: string; voicePlan: Parameters<typeof applyVoicePlan>[1]; speaker: Parameters<typeof applyVoicePlan>[3]; audioFx: ReturnType<typeof audioPolicyEffects> }) => {
+        const { burstPrompt, voicePlan, speaker, audioFx } = options;
+        // A Burst Frame prompt and a structured shot prompt carry their own lens and framing.
+        // A style-locked project gets no lens words: a lens asks for a photograph (plan 52).
+        const framed = burstPrompt || isStructuredShotPrompt(prompt)
+            ? prompt
+            : appendShotKnowledge(prompt, shot, styleLock ? '' : shotVideoLensWords(shot, lensPresetId, (id) => LENS_PRESETS.find((preset) => preset.id === id)?.prompt));
+        return lockFilmingPrompt(shot, applyAudioPolicyToPrompt(
+            applyVoicePlan(framed, voicePlan, shot.voiceoverText, speaker, { music: audioFx.music }),
+            burstPrompt ? { allowModelAudio: true, music: true, promptSuffix: '' } : audioFx,
+        ), burstPrompt);
+    };
+
+    // A narrator recorded once and laid over the clip: with no Sound policy set anywhere, the film's "Clip sound under the narration" decides what the model may still make (plan 56).
+    // A character who speaks on screen to a model that takes the recording moves their mouth to it, so the clip is not told to be voiceless (plan 57).
+    const filmingAudioFor = (shot: ShotPrompt, hasRecording: boolean) => {
+        const recordedOnScreenSpeaker = hasRecording && isOnScreenSpeaker(shot) && ['recording-required', 'recording-optional'].includes(dialogueCapability(endpointSpeakingModel(videoModel)));
+        // Music from my cues or none: the model is asked for no music (plan 70).
+        const audioFx = applyMusicSourceToEffects(audioPolicyEffects(effectiveAudioPolicy(resolveAudioPolicy(shot, getProjectAudioPolicies()), { voiceSource: resolveVoiceSource(shot.voiceSource, storyBible.voiceSource), hasRecording, choice: storyBible.narrationClipSound, onScreenSpeaker: recordedOnScreenSpeaker }).policy), resolveMusicSource(shot, getProjectMusicSources()).source);
+        return { recordedOnScreenSpeaker, audioFx };
+    };
+
+    // Auto-chain (plan 58): a batch films the next shot before the page has drawn the last clip, so the chain reads the shots from here.
+    const chainShotsRef = useRef(shotPrompts);
+    const chainShotsSeenRef = useRef(shotPrompts);
+    if (chainShotsSeenRef.current !== shotPrompts) {
+        chainShotsSeenRef.current = shotPrompts;
+        chainShotsRef.current = shotPrompts;
+    }
+
+    /** Which picture this filming starts from: a frame of the clip before (Auto-chain), or the shot's own. */
+    const resolveFilmingStart = async (shot: ShotPrompt, takesStartFrame: boolean): Promise<{ patch: ChainPatch; note: string }> => {
+        const shots = chainShotsRef.current;
+        const current = shots.find((entry) => entry.shot === shot.shot) || shot;
+        const plan = planStartFrame(shots, shot.shot, storyBible.frameMode);
+        if (plan.kind === 'own') {
+            const patch = plan.restore ? unchainedPatch(current) : {};
+            const note = plan.reason === 'no-clip' && plan.from && takesStartFrame
+                ? `${CHAIN_NOTE_PREFIX} shot ${formatShotLabel(plan.from)} has no clip, so this shot started from its own frame.` : '';
+            return { patch, note };
+        }
+        if (!takesStartFrame) {
+            return { patch: unchainedPatch(current), note: `${CHAIN_NOTE_PREFIX} this model takes no start frame, so the shot was filmed from its prompt.` };
+        }
+        const choose = useGeminiContextMemory && isGeminiEmbedding2Configured() && !geminiQuotaActive() ? analyzeImages : undefined;
+        let problem = 'it had no clean frame';
+        try {
+            const picked = await pickChainFrame(plan.from.videoUrl!, choose);
+            if (picked.frame) {
+                let kept = current;
+                if (current.chainedFromShotId === undefined && current.startFrameUrl && !/^data:/i.test(current.startFrameUrl)) {
+                    // The next save writes the chained frame under the same file name, so the user's frame is held as bytes, not as that address.
+                    const original = await getBase64FromUrl(current.startFrameUrl);
+                    kept = { ...current, startFrameUrl: `data:${original.mimeType};base64,${original.base64}` };
+                }
+                return { patch: chainedPatch(kept, picked.frame, plan.from), note: `${CHAIN_NOTE_PREFIX} started from the end of shot ${formatShotLabel(plan.from)}.` };
+            }
+        } catch (chainError) {
+            console.warn(`Could not read a frame from shot ${plan.from.shot}.`, chainError);
+            problem = chainError instanceof Error ? chainError.message : String(chainError);
+        }
+        const note = `${CHAIN_NOTE_PREFIX} the end of shot ${formatShotLabel(plan.from)} could not be used (${problem.replace(/\.$/, '')}), so this shot started from its own frame.`;
+        notify(`Shot ${formatShotLabel(shot)}: ${note.slice(CHAIN_NOTE_PREFIX.length).trim()}`, { tone: 'warning' });
+        return { patch: unchainedPatch(current), note };
+    };
+
+    const handleGenerateShotVideo = async (shotNumber: number) => {
+        const shot = shotPrompts.find(s => s.shot === shotNumber);
+        const burstReferences = shot?.burstFrame?.prompt?.trim() ? (shot.burstFrame.references || []).filter((ref) => ref.imageUrl) : [];
+        // A references-only burst has no start frame: the reference images carry the scene.
+        let referenceImageUrl = shot?.burstFrame?.source === 'references' && burstReferences.length ? undefined : (shot?.startFrameUrl || shot?.imageUrl);
+        const burstFromReferences = !referenceImageUrl && burstReferences.length > 0;
+        const needsStoryboardFrame = !(isTextOnlyVideoModel || videoModel === 'ltx-audio');
+        if (!shot) return false;
+        if (shot.burstFrame?.prompt?.trim() && resolveVideoDurationSeconds(videoModel, 5) !== 5) {
+            setError('Burst Frame requires exactly 5 seconds. Choose a video model that supports 5 seconds, or remove Burst Frame to film a normal shot.');
+            return false;
+        }
+        if (burstFromReferences && !BURST_REFERENCE_VIDEO_MODELS.includes(videoModel)) {
+            const message = `Burst Frame for shot ${shot.shot} has no start frame: pick a model that films from references (Seedance 2.5 Omni, MiniMax H3 Reference, PixVerse C1 Reference).`;
+            setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, analysisNotes: [...(s.analysisNotes || []).filter((note) => !note.startsWith('Burst Frame')), message] } : s));
+            setError(message);
+            return false;
+        }
+        const chainsByDefault = !shot.burstFrame?.prompt?.trim() && Boolean(chainSourceOf(chainShotsRef.current, shotNumber, storyBible.frameMode)?.videoUrl);
+        // No frame and no clip to chain from: say so and send nothing (plan 52, P0-4). A batch shows this message for the shot.
+        const noFrame = missingStartFrameMessage(formatShotLabel(shot), { needsStartFrame: needsStoryboardFrame, hasStartFrame: Boolean(referenceImageUrl) || chainsByDefault, filmsFromReferences: burstFromReferences });
+        if (noFrame) {
+            setError(noFrame);
+            return false;
+        }
+
+        setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, isFilming: true } : s));
+        const chainStartShot = chainShotsRef.current.find((entry) => entry.shot === shotNumber) || shot;
+        const chain = shot.burstFrame?.prompt?.trim() ? { patch: unchainedPatch(chainStartShot), note: '' } : await resolveFilmingStart(shot, needsStoryboardFrame);
+        if ('startFrameUrl' in chain.patch && !burstFromReferences) referenceImageUrl = chain.patch.startFrameUrl || shot.imageUrl;
+        const noStartFrame = missingStartFrameMessage(formatShotLabel(shot), { needsStartFrame: needsStoryboardFrame, hasStartFrame: Boolean(referenceImageUrl), filmsFromReferences: burstFromReferences });
+        if (noStartFrame) {
+            setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, isFilming: false } : s));
+            setError(noStartFrame);
+            return false;
+        }
+        // Burst Frame (Storyboard button): the prompt carries its own 20-shot list and is used verbatim, 5 s, no audio.
+        const burstPrompt = shot.burstFrame?.prompt?.trim() || '';
+        // Audio policy (project, scene, shot): may the model make sound, and what does the prompt say about music.
+        let audioFx = applyMusicSourceToEffects(audioPolicyEffects(resolveAudioPolicy(shot, getProjectAudioPolicies()).policy), resolveMusicSource(shot, getProjectMusicSources()).source);
+        try {
+            // After a Gemini limit (429) Gemini is skipped for an hour: no ranking call, no review, no self-refine; references are matched by name instead.
+            const geminiOnForShot = !burstPrompt && useGeminiContextMemory && isGeminiEmbedding2Configured();
+            const shouldReviewFilmingContinuity = geminiOnForShot && !geminiQuotaActive();
+            const localFallbackReferences = () => localRankReferences(references, shot).map((ref) => ({
+                id: ref.id, name: ref.name, purpose: 'Matched by name (Gemini over its limit)', imageUrl: ref.imageUrl,
+            })) as NonNullable<ShotPrompt['contextReferences']>;
+            const shouldAutoRefineFilmingContinuity = shouldReviewFilmingContinuity && useFilmingContinuityAutoRefine;
+            const previousShot = previousShotMap.get(shotNumber) || null;
+
+            let motionPrompt = stripContinuityAnchors(burstPrompt || shot.filmingContinuityRefinedPrompt?.trim() || shot.motionPrompt?.trim());
+            const movementPreset = getCameraMovementPreset(shot.cameraMovementPreset);
+            if (!motionPrompt) {
+                motionPrompt = await generateMotionPromptForShot(
+                    storyBible.script,
+                    shot.shot,
+                    [buildShotMotionPromptContext(shot), movementHintForWriter(movementPreset, getCameraMovementPreset(shot.cameraMovementPreset2)), promptStyleGuide(videoModel, 'video', styleLock)].filter(Boolean).join('\n\n'),
+                    buildShotStylePrompt(shot),
+                    buildFilmingAspectRatioGuidance(shot)
+                );
+                motionPrompt = motionPrompt.trim();
+                const autoMotionPrompt = motionPrompt;
+                setShotPrompts((prev) => prev.map((s) => s.shot === shotNumber ? { ...s, motionPrompt: autoMotionPrompt } : s));
+            }
+            const klingMultiPrompt = parseKlingMultiPrompt(klingMultiPromptText);
+            const klingVoiceIds = parseCsvList(klingVoiceIdsText);
+            const klingBindings = isKlingFalVideoModel
+                ? await buildKlingBindingsForShot(shot)
+                : { referenceImages: undefined, elements: undefined };
+            const normalizedDurationSeconds = resolveVideoDurationSeconds(videoModel, burstPrompt ? 5 : Number(videoDurationSeconds) || 5);
+            const klingNegative = klingNegativePrompt.trim();
+            const normalizedKlingCfg = Number.isFinite(klingCfgScale) ? klingCfgScale : 0.5;
+            const veoElementsHint = isVeoModel(videoModel) ? buildVeoElementsHintForShot(shot) : '';
+            let filmingContextImageSuggestions: NonNullable<ShotPrompt['contextReferences']> = [];
+            let filmingContextVideoSuggestions: Array<{ videoUrl: string; name: string; similarityScore?: number }> = [];
+            if (shouldReviewFilmingContinuity) {
+                try {
+                    const contextResult = await handleSuggestGeminiFilmingContextForShot(shotNumber);
+                    filmingContextImageSuggestions = contextResult.imageSuggestions || [];
+                    filmingContextVideoSuggestions = (contextResult.videoSuggestions || []).map((entry) => ({
+                        videoUrl: entry.videoUrl,
+                        name: entry.name,
+                        similarityScore: entry.similarityScore,
+                    }));
+                } catch (contextError) {
+                    console.warn(`Gemini Filming Context failed for shot ${shotNumber}.`, contextError);
+                    const contextNotice = geminiStepAnnouncer('context', contextError);
+                    if (contextNotice) notify(contextNotice, { tone: geminiNoticeTone(contextError) });
+                    if (isGeminiLimitError(contextError)) {
+                        markGeminiQuotaHit();
+                        filmingContextImageSuggestions = localFallbackReferences();
+                    }
+                }
+            } else if (geminiOnForShot) {
+                filmingContextImageSuggestions = localFallbackReferences();
+            }
+            // A chosen ranking model picks the references; moodboard, research and earlier-shot suggestions from Gemini are kept (APP-502).
+            const rankingEffective = resolveRanking(rankingSelection, rankingDefault);
+            if (rankingEffective.mode === 'model' && useGeminiContextMemory && !burstPrompt) {
+                try {
+                    const modelRanked = await rankFilmingReferencesWithModel(shot, previousShot, rankingEffective);
+                    if (modelRanked.length > 0) {
+                        filmingContextImageSuggestions = [...modelRanked, ...filmingContextImageSuggestions.filter((entry) => entry.sourceKind !== 'reference')];
+                    }
+                } catch (rankingError) {
+                    console.warn(`Reference ranking model failed for shot ${shotNumber}; the earlier ranking is used.`, rankingError);
+                }
+            }
+            const filmingContinuityAnchors = Array.from(new Set([
+                ...filmingContextImageSuggestions.map((ref) => ref.name).filter(Boolean),
+                ...filmingContextVideoSuggestions.map((ref) => ref.name).filter(Boolean),
+            ])).slice(0, 4);
+            // The sentence points at the pictures sent with the request; a text-only model gets none, so it gets no such sentence (plan 52, P0-3).
+            const picturesSent = (needsStoryboardFrame && Boolean(referenceImageUrl)) || burstReferences.length > 0;
+            const continuityAnchorText = continuityAnchorSentence(filmingContinuityAnchors.length, shot, { picturesSent });
+            motionPrompt = shapeFilmingPrompt(shot, motionPrompt, { burstPrompt, anchorText: continuityAnchorText, hasReferences: Boolean(referenceImageUrl) });
+            const originalMotionPrompt = motionPrompt;
+            if (!burstPrompt) setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, motionPrompt } : s));
+
+            const burstContextReferences: NonNullable<ShotPrompt["contextReferences"]> = burstReferences.map((ref) => ({ id: ref.id, name: ref.kind ? `${ref.name} (${ref.kind})` : ref.name, purpose: 'Burst Frame reference', imageUrl: ref.imageUrl }));
+            const runtimeContextReferences = Array.from(
+                new Map(
+                    [...burstContextReferences, ...(shot.contextReferences || []), ...filmingContextImageSuggestions]
+                        .filter((ref) => Boolean(ref.imageUrl))
+                        .map((ref) => [`${ref.imageUrl}|${ref.name}`, ref])
+                ).values()
+            );
+            let resolvedKlingBindings = klingBindings;
+            if (isKlingFalVideoModel && runtimeContextReferences.length > 0) {
+                const runtimeKlingRefs = runtimeContextReferences.slice(0, 2);
+                const runtimeKlingPayloads = await Promise.all(
+                    runtimeKlingRefs.map((ref) => getBase64FromUrl(ref.imageUrl!))
+                );
+                resolvedKlingBindings = {
+                    referenceImages: [...(klingBindings.referenceImages || []), ...runtimeKlingPayloads].slice(0, 4),
+                    elements: [
+                        ...(klingBindings.elements || []),
+                        ...runtimeKlingRefs.slice(0, runtimeKlingPayloads.length).map((ref) => ({
+                            type: 'image' as const,
+                            prompt: `Maintain continuity with ${ref.name || 'reference'}`,
+                            image: runtimeKlingPayloads[runtimeKlingRefs.indexOf(ref)],
+                        })),
+                    ].slice(0, 4),
+                };
+            }
+            const resolvedMotionReferenceUrl = shot.motionReferenceUrl || filmingContextVideoSuggestions[0]?.videoUrl;
+            const resolvedMotionReferenceCandidates = Array.from(
+                new Map(
+                    [
+                        ...(resolvedMotionReferenceUrl ? [{
+                            videoUrl: resolvedMotionReferenceUrl,
+                            name: shot.motionReferenceUrl ? 'Manual motion reference' : 'Gemini-ranked motion reference',
+                        }] : []),
+                        ...filmingContextVideoSuggestions,
+                    ].map((entry) => [entry.videoUrl, entry])
+                ).values()
+            );
+            const referencePayload = referenceImageUrl ? await getBase64FromUrl(referenceImageUrl) : undefined;
+            // A frame file that could not be read must not turn into a text-only clip (plan 52, P0-4): stop before any video request.
+            const unreadableFrame = unreadableStartFrameMessage(formatShotLabel(shot), { needsStartFrame: needsStoryboardFrame, filmsFromReferences: burstFromReferences, payload: referencePayload });
+            if (unreadableFrame) throw new Error(unreadableFrame);
+            const endFramePayload = shot.endFrameUrl ? await getBase64FromUrl(shot.endFrameUrl) : undefined;
+            const voiceoverPayload = !burstPrompt && shot.voiceoverUrl ? await getBase64FromUrl(shot.voiceoverUrl) : undefined;
+            const filmingAudio = filmingAudioFor(shot, Boolean(voiceoverPayload));
+            const { recordedOnScreenSpeaker } = filmingAudio;
+            audioFx = filmingAudio.audioFx;
+            const contextReferenceImages = (videoModel === 'seedance-2-omni-fal' || videoModel === 'seedance-25-ref-fal') || videoModel === 'pixverse-c1-ref-fal' || videoModel === 'minimax-h3-reference-fal'
+                ? Array.from(
+                    new Map(
+                        runtimeContextReferences
+                            .filter((ref) => !!ref.imageUrl)
+                            .map((ref) => [ref.imageUrl!, ref])
+                    ).values()
+                )
+                : [];
+            const seedanceOmniImagePayloads = (videoModel === 'seedance-2-omni-fal' || videoModel === 'seedance-25-ref-fal' || videoModel === 'minimax-h3-reference-fal')
+                ? await Promise.all(
+                    [
+                        ...(referenceImageUrl ? [{ url: referenceImageUrl, name: 'Start frame' }] : []),
+                        ...contextReferenceImages.map((ref, index) => ({
+                            url: ref.imageUrl!,
+                            name: ref.name || `Reference ${index + 1}`,
+                        })),
+                    ]
+                        .slice(0, 9)
+                        .map(async (entry) => (
+                            referencePayload && entry.url === referenceImageUrl
+                                ? referencePayload
+                                : getBase64FromUrl(entry.url)
+                        ))
+                )
+                : [];
+            const seedanceOmniVideoPayloads = (videoModel === 'seedance-2-omni-fal' || videoModel === 'seedance-25-ref-fal')
+                ? await Promise.all(
+                    resolvedMotionReferenceCandidates
+                        .slice(0, 3)
+                        .map(async (entry) => getBase64FromUrl(entry.videoUrl))
+                )
+                : [];
+            const pixverseReferencePayloads = videoModel === 'pixverse-c1-ref-fal'
+                ? await Promise.all(
+                    [
+                        ...(referenceImageUrl ? [{ url: referenceImageUrl, name: 'subject' }] : []),
+                        ...contextReferenceImages.map((ref, index) => ({
+                            url: ref.imageUrl!,
+                            name: ref.name || `Reference ${index + 1}`,
+                        })),
+                    ]
+                        .slice(0, 4)
+                        .map(async (entry, index) => ({
+                            refName: index === 0 ? 'subject' : `background_${index}`,
+                            type: index === 0 ? 'subject' as const : 'background' as const,
+                            image: referencePayload && entry.url === referenceImageUrl
+                                ? referencePayload
+                                : await getBase64FromUrl(entry.url),
+                        }))
+                )
+                : [];
+
+            const renderVideoAttempt = async (baseMotionPrompt: string) => {
+                const activeVideoModel = videoModel === 'auto'
+                    ? pickVideoModel({
+                        prompt: baseMotionPrompt,
+                        description: shot.description,
+                        characters: shot.characters,
+                        environment: shot.environment,
+                        products: (shot.products || []) as string[],
+                        hasStartFrame: Boolean(referencePayload),
+                        referenceCount: seedanceOmniImagePayloads.length,
+                        durationSeconds: normalizedDurationSeconds,
+                    }, FILMING_VIDEO_MODELS.filter((id) => id !== 'auto' && id !== 'custom-video'), 'seedance-25-i2v-fal', (id, task) => isModelTaskSupported(id, task, 'auto-routing')).model
+                    : videoModel;
+                if (videoModel === 'auto') console.info(`Auto video model for shot ${shot.shot}: ${activeVideoModel}`);
+                // The size for the engine that will really run: the shot's own choice, else the project's, else the engine's default.
+                const shotResolutionSpec = videoResolutionSpecForEngine(activeVideoModel);
+                const shotFit = shotResolutionSpec ? fitResolution(shotResolutionSpec, resolveWantedResolution(shot, storyBible)) : null;
+                const resolutionApi = shotFit?.api;
+                if (shotFit?.changed && shotFit.note) console.info(`Filming Shot ${shot.shot}: ${shotFit.note}`);
+                // Models that make their own sound voice only what the prompt says. The shot's line
+                // lives in voiceoverText, so the voice source decides what is added to the prompt
+                // that is sent (the saved motion prompt is never changed): the line, an instruction
+                // not to speak, or nothing. A Burst Frame prompt is always sent as written.
+                const { voicePlan, narrationSpeaker, speakerWords } = filmingVoiceFor(shot, activeVideoModel, {
+                    burstPrompt, audioFx, recordedOnScreenSpeaker, hasRecording: Boolean(voiceoverPayload),
+                });
+                // A character the model voices from the prompt: what their own notes leave out (man or woman, accent) is read from the voice locked for them (plan 57).
+                const promptSpeaker = narrationSpeaker && !narrationSpeaker.voiceOnly && speakerWords.type === 'character'
+                    ? completeSpeakerFromVoice({ ...speakerWords }, await lockedVoiceFacts(narrationSpeaker))
+                    : speakerWords;
+                const candidateMotionPrompt = finishFilmingPrompt(shot, baseMotionPrompt, { burstPrompt, voicePlan, speaker: promptSpeaker, audioFx });
+                if (voicePlan.note) {
+                    const voiceNote = `Voice: ${voicePlan.note}`;
+                    setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, analysisNotes: [...(s.analysisNotes || []).filter((note) => !note.startsWith('Voice: ')), voiceNote] } : s));
+                }
+                if (activeVideoModel.startsWith(CUSTOM_ENDPOINT_PREFIX)) {
+                    return generateWithEndpoint(activeVideoModel, 'video', { ...endpointVideoInput(activeVideoModel, {
+                        prompt: candidateMotionPrompt,
+                        aspectRatio: referenceAspectRatio,
+                        durationSeconds: normalizedDurationSeconds,
+                        startFrame: referencePayload,
+                        endFrame: endFramePayload,
+                    }), ...(shotFit && resolutionApi ? { quality: resolutionApi as '720p' | '1080p' } : {}) }, { onProgress: (message) => console.log(`Filming Shot ${shot.shot}: ${message}`) });
+                }
+                if (activeVideoModel === 'custom-video') {
+                    return generateWithCustomVideoAdapter(getCustomVideoAdapterConfig(), {
+                        prompt: candidateMotionPrompt,
+                        durationSeconds: normalizedDurationSeconds,
+                        aspectRatio: referenceAspectRatio,
+                        imageBase64: referencePayload?.base64,
+                        imageMimeType: referencePayload?.mimeType,
+                        ...(shotFit && resolutionApi ? { quality: resolutionApi === '720p' ? '720' as const : '1080' as const } : {}),
+                    }, { onProgress: (message) => console.log(`Filming Shot ${shot.shot}: ${message}`) });
+                }
+                if (activeVideoModel === 'grok-video') {
+                    const publicImageUrl = referenceImageUrl && /^https?:\/\//.test(referenceImageUrl) ? referenceImageUrl : undefined;
+                    return generateVideoWithGrok({
+                        prompt: lockFilmingPrompt(shot, [candidateMotionPrompt, veoElementsHint].filter(Boolean).join(' '), burstPrompt),
+                        duration: normalizedDurationSeconds,
+                        aspectRatio: '16:9',
+                        resolution: resolutionApi as '480p' | '720p',
+                        imageUrl: publicImageUrl,
+                        onProgress: (msg) => console.log(`Filming Shot ${shot.shot}: ${msg}`),
+                    });
+                }
+                if (activeVideoModel === 'ltx-audio') {
+                    if (!voiceoverPayload) {
+                        throw new Error('LTX Audio-to-Video requires a voiceover audio track.');
+                    }
+                    return generateVideoWithLtxAudioToVideo(voiceoverPayload, {
+                        prompt: candidateMotionPrompt,
+                        image: referencePayload,
+                        duration: normalizedDurationSeconds as 6 | 8 | 10,
+                        resolution: resolutionApi as '720p' | '1080p' | '1440p' | '2160p',
+                    });
+                }
+                if (activeVideoModel === 'wan-v27-t2v-fal') {
+                    return generateVideoWithFalWanV27Text(candidateMotionPrompt, {
+                        duration: normalizedDurationSeconds,
+                        aspectRatio: '16:9',
+                        resolution: resolutionApi as '720p' | '1080p',
+                        audio: voiceoverPayload,
+                    });
+                }
+                if (activeVideoModel === 'kling-v3-pro-t2v-fal') {
+                    return generateVideoWithFalKlingV3Text(candidateMotionPrompt, {
+                        duration: normalizedDurationSeconds,
+                        aspectRatio: klingAspectRatio,
+                        generateAudio: !burstPrompt && audioFx.allowModelAudio && (klingGenerateAudio),
+                        negativePrompt: klingNegative || undefined,
+                        cfgScale: normalizedKlingCfg,
+                        voiceIds: klingVoiceIds.length > 0 ? klingVoiceIds : undefined,
+                        multiPrompt: klingMultiPrompt.length > 0 ? klingMultiPrompt : undefined,
+                        shotType: klingShotType,
+                        elements: resolvedKlingBindings.elements,
+                        referenceImages: resolvedKlingBindings.referenceImages,
+                    });
+                }
+                if (activeVideoModel === 'ltx-23-local') {
+                    return runLocalModel('ltx-23-local', referencePayload ? 'i2v' : 't2v', {
+                        prompt: candidateMotionPrompt,
+                        width: 1280,
+                        height: 720,
+                        durationSeconds: normalizedDurationSeconds,
+                        fps: 24,
+                        images: referencePayload ? [referencePayload] : undefined,
+                    }, (message) => console.log(`Filming Shot ${shot.shot}: ${message}`));
+                }
+                if (isVeoPageModel(activeVideoModel)) {
+                    return generateVideoWithVeo(
+                        lockFilmingPrompt(shot, [candidateMotionPrompt, veoElementsHint].filter(Boolean).join(' '), burstPrompt),
+                        (msg) => console.log(`Filming Shot ${shot.shot}: ${msg}`),
+                        // Veo makes 16:9 or 9:16 only: a tall project or shot gets 9:16, anything else 16:9.
+                        (resolveFilmingDeliveryAspectRatio() || resolveShotEffectiveAspectRatio(shot)) === '9:16' ? '9:16' : '16:9',
+                        referencePayload,
+                        VEO_API_MODEL[activeVideoModel],
+                        resolutionApi as '720p' | '1080p' | undefined,
+                        // Veo on Replicate has an off switch for its sound; a Sound policy that allows none turns it off (plan 56).
+                        audioFx.allowModelAudio ? undefined : false
+                    );
+                }
+                if (activeVideoModel === 'seedance') {
+                    return generateVideoWithSeedance(candidateMotionPrompt, referencePayload);
+                }
+                if (activeVideoModel === 'seedance-2-fal') {
+                    if (!referencePayload) {
+                        throw new Error('Seedance 2.0 requires a storyboard or start frame.');
+                    }
+                    return generateVideoWithFalSeedanceImage(candidateMotionPrompt, referencePayload, {
+                        endImage: endFramePayload,
+                        duration: normalizedDurationSeconds,
+                        aspectRatio: '16:9',
+                        resolution: resolutionApi as '480p' | '720p',
+                        generateAudio: !burstPrompt && audioFx.allowModelAudio && (true),
+                    });
+                }
+                if (activeVideoModel === 'seedance-2-omni-fal') {
+                    if (seedanceOmniImagePayloads.length === 0 && seedanceOmniVideoPayloads.length === 0) {
+                        throw new Error('Seedance 2.0 Omni requires a storyboard/start frame or context references.');
+                    }
+                    return generateVideoWithFalSeedanceReference(candidateMotionPrompt, {
+                        images: seedanceOmniImagePayloads.length > 0 ? seedanceOmniImagePayloads : undefined,
+                        videos: seedanceOmniVideoPayloads.length > 0 ? seedanceOmniVideoPayloads : undefined,
+                        audios: voiceoverPayload ? [voiceoverPayload] : undefined,
+                        duration: normalizedDurationSeconds,
+                        aspectRatio: '16:9',
+                        resolution: resolutionApi as '480p' | '720p',
+                        generateAudio: !burstPrompt && audioFx.allowModelAudio && (Boolean(voiceoverPayload)),
+                    });
+                }
+                if (activeVideoModel === 'seedance-25-i2v-fal') {
+                    if (!referencePayload) {
+                        throw new Error('Seedance 2.5 requires a storyboard or start frame.');
+                    }
+                    return generateVideoWithFalSeedance25Image(candidateMotionPrompt, referencePayload, {
+                        endImage: endFramePayload,
+                        duration: normalizedDurationSeconds,
+                        resolution: resolutionApi as '480p' | '720p' | '1080p',
+                        generateAudio: !burstPrompt && audioFx.allowModelAudio && (true),
+                    });
+                }
+                if (activeVideoModel === 'minimax-h3-reference-fal') {
+                    // H3 names references "Image 1", "Image 2" … in the order they are sent.
+                    const imageNames = [
+                        ...(referenceImageUrl ? ['start frame (pose, framing, moment)'] : []),
+                        ...contextReferenceImages.map((ref, index) => ref.name || `Reference ${index + 1}`),
+                    ].slice(0, 9);
+                    const imageMap = imageNames.map((name, index) => `Image ${index + 1} = ${name}`).join('; ');
+                    return generateVideoWithFalMinimaxH3Reference(`${candidateMotionPrompt}\n\nREFERENCE IMAGES: ${imageMap}.`, {
+                        images: seedanceOmniImagePayloads.slice(0, 9),
+                        duration: normalizedDurationSeconds,
+                        aspectRatio: (shot.burstFrame?.aspectRatio as FalMinimaxH3AspectRatio | undefined) || 'adaptive',
+                        resolution: resolutionApi as FalMinimaxH3Resolution,
+                        promptExpansion: burstPrompt ? 'disabled' : 'balanced',
+                    });
+                }
+                if (activeVideoModel === 'seedance-25-ref-fal') {
+                    if (seedanceOmniImagePayloads.length === 0 && seedanceOmniVideoPayloads.length === 0) {
+                        throw new Error('Seedance 2.5 Omni requires a storyboard/start frame or context references.');
+                    }
+                    return generateVideoWithFalSeedance25Reference(candidateMotionPrompt, {
+                        images: seedanceOmniImagePayloads.length > 0 ? seedanceOmniImagePayloads : undefined,
+                        videos: seedanceOmniVideoPayloads.length > 0 ? seedanceOmniVideoPayloads : undefined,
+                        audios: voiceoverPayload ? [voiceoverPayload] : undefined,
+                        duration: normalizedDurationSeconds,
+                        aspectRatio: '16:9',
+                        resolution: resolutionApi as '480p' | '720p' | '1080p',
+                        generateAudio: !burstPrompt && audioFx.allowModelAudio && (Boolean(voiceoverPayload)),
+                    });
+                }
+                if (activeVideoModel === 'seedance-25-t2v-fal') {
+                    return generateVideoWithFalSeedance25Text(candidateMotionPrompt, {
+                        duration: normalizedDurationSeconds,
+                        aspectRatio: '16:9',
+                        resolution: resolutionApi as '480p' | '720p' | '1080p',
+                        generateAudio: !burstPrompt && audioFx.allowModelAudio && (true),
+                    });
+                }
+                if (activeVideoModel === 'pixverse-c1-ref-fal') {
+                    if (pixverseReferencePayloads.length === 0) {
+                        throw new Error('PixVerse C1 Reference requires a storyboard/start frame or context references.');
+                    }
+                    return generateVideoWithFalPixverseC1Reference(candidateMotionPrompt, pixverseReferencePayloads, {
+                        duration: normalizedDurationSeconds,
+                        aspectRatio: '16:9',
+                        resolution: resolutionApi as '720p' | '1080p',
+                        generateAudio: !burstPrompt && audioFx.allowModelAudio && (false),
+                    });
+                }
+                if (activeVideoModel === 'wan-i2v') {
+                    if (!referencePayload) {
+                        throw new Error('Wan 2.2 I2V Fast requires a storyboard or start frame.');
+                    }
+                    return generateVideoWithWanI2V(candidateMotionPrompt, referencePayload, {
+                        fps: 16,
+                        numFrames: Math.max(33, Math.round(normalizedDurationSeconds * 16) + 1),
+                    });
+                }
+                if (activeVideoModel === 'wan-v27-i2v-fal') {
+                    if (!referencePayload) {
+                        throw new Error('WAN 2.7 I2V requires a storyboard or start frame.');
+                    }
+                    return generateVideoWithFalWanV27Image(candidateMotionPrompt, referencePayload, {
+                        endImage: endFramePayload,
+                        duration: normalizedDurationSeconds,
+                        aspectRatio: '16:9',
+                        resolution: resolutionApi as '720p' | '1080p',
+                        audio: voiceoverPayload,
+                    });
+                }
+                if (activeVideoModel === 'ltx-23-fast') {
+                    return generateVideoWithLtx23Fast(candidateMotionPrompt, {
+                        image: referencePayload,
+                        lastFrameImage: endFramePayload,
+                        aspectRatio: ltxAspectRatio,
+                        duration: normalizedDurationSeconds as 6 | 8 | 10 | 12 | 14 | 16 | 18 | 20,
+                        resolution: resolutionApi as '1080p' | '2k' | '4k',
+                        fps: ltxFps,
+                    });
+                }
+                if (activeVideoModel === 'ltx-23-pro') {
+                    return generateVideoWithLtx23Pro(candidateMotionPrompt, {
+                        image: referencePayload,
+                        lastFrameImage: endFramePayload,
+                        audio: voiceoverPayload,
+                        task: voiceoverPayload ? 'audio_to_video' : referencePayload ? 'image_to_video' : 'text_to_video',
+                        aspectRatio: ltxAspectRatio,
+                        duration: normalizedDurationSeconds as 6 | 8 | 10,
+                        resolution: resolutionApi as '1080p' | '2k' | '4k',
+                        fps: ltxFps,
+                        cameraMotion: ltxCameraMotion,
+                        generateAudio: !burstPrompt && audioFx.allowModelAudio && (ltxGenerateAudio),
+                    });
+                }
+                if (activeVideoModel === 'p-video') {
+                    return generateVideoWithPVideo(candidateMotionPrompt, {
+                        image: referencePayload,
+                        audio: voiceoverPayload,
+                        duration: normalizedDurationSeconds,
+                        aspectRatio: pVideoAspectRatio,
+                        resolution: resolutionApi as '720p' | '1080p',
+                        fps: pVideoFps,
+                        draftMode: pVideoDraftMode,
+                        promptUpsampling: pVideoPromptUpsampling,
+                    });
+                }
+                if (activeVideoModel === 'kling-motion') {
+                    if (!referencePayload) {
+                        throw new Error('Kling Motion Control requires a storyboard or start frame.');
+                    }
+                    if (!resolvedMotionReferenceUrl) {
+                        throw new Error('Kling Motion Control requires a reference video.');
+                    }
+                    const refResponse = await fetch(resolvedMotionReferenceUrl);
+                    const refBlob = await refResponse.blob();
+                    const refMimeType = refBlob.type || 'video/mp4';
+                    const refBase64 = await fileToBase64(new File([refBlob], 'motion_ref.mp4', { type: refMimeType }));
+                    return generateVideoWithKlingMotionControl(
+                        candidateMotionPrompt,
+                        referencePayload,
+                        { base64: refBase64, mimeType: refMimeType },
+                        {
+                            mode: shot.motionControlMode || 'std',
+                            characterOrientation: shot.motionControlOrientation || 'image',
+                            keepOriginalSound: shot.motionControlKeepSound ?? false
+                        }
+                    );
+                }
+                if (activeVideoModel === 'kling-25') {
+                    if (!referencePayload) {
+                        throw new Error('Kling 2.5 Turbo requires a storyboard or start frame.');
+                    }
+                    return generateVideoWithKling(candidateMotionPrompt, referencePayload);
+                }
+                if (activeVideoModel === 'kling-o3-pro-fal') {
+                    const referenceVideo = resolvedMotionReferenceUrl
+                        ? await getBase64FromUrl(resolvedMotionReferenceUrl)
+                        : undefined;
+                    if (klingUseReferenceVideoForO3 && !referenceVideo) {
+                        throw new Error('Kling O3 Pro reference mode requires a reference video.');
+                    }
+                    if (!referencePayload) {
+                        throw new Error('Kling O3 Pro requires a storyboard or start frame.');
+                    }
+                    return generateVideoWithFalKlingO3(candidateMotionPrompt, referencePayload, {
+                        endImage: endFramePayload,
+                        duration: normalizedDurationSeconds,
+                        generateAudio: !burstPrompt && audioFx.allowModelAudio && (klingGenerateAudio),
+                        aspectRatio: klingAspectRatio,
+                        multiPrompt: klingMultiPrompt.length > 0 ? klingMultiPrompt : undefined,
+                        shotType: klingShotType === 'static' ? 'static' : 'dynamic',
+                        referenceImages: resolvedKlingBindings.referenceImages,
+                        elements: resolvedKlingBindings.elements,
+                        referenceVideo: klingUseReferenceVideoForO3 ? referenceVideo : undefined,
+                    });
+                }
+                if (activeVideoModel === 'kling-v3-pro-i2v-fal') {
+                    if (!referencePayload) {
+                        throw new Error('Kling v3 Pro I2V requires a storyboard or start frame.');
+                    }
+                    return generateVideoWithFalKlingV3Image(candidateMotionPrompt, referencePayload, {
+                        endImage: endFramePayload,
+                        duration: normalizedDurationSeconds,
+                        aspectRatio: klingAspectRatio,
+                        generateAudio: !burstPrompt && audioFx.allowModelAudio && (klingGenerateAudio),
+                        negativePrompt: klingNegative || undefined,
+                        cfgScale: normalizedKlingCfg,
+                        voiceIds: klingVoiceIds.length > 0 ? klingVoiceIds : undefined,
+                        multiPrompt: klingMultiPrompt.length > 0 ? klingMultiPrompt : undefined,
+                        shotType: klingShotType,
+                        elements: resolvedKlingBindings.elements,
+                        referenceImages: resolvedKlingBindings.referenceImages,
+                    });
+                }
+                // Models added from the Make Video page (APP-458), called the way that page calls them.
+                const addedVideoAspect = pickAddedVideoAspect(activeVideoModel, resolveFilmingDeliveryAspectRatio() || resolveShotEffectiveAspectRatio(shot));
+                const addedVideoAudio = !burstPrompt && audioFx.allowModelAudio;
+                const fiveAspects = addedVideoAspect as '16:9' | '9:16' | '1:1' | '4:3' | '3:4';
+                if (activeVideoModel === 'flux-3-t2v-fal') {
+                    return generateVideoWithFalFlux3Text(candidateMotionPrompt, { duration: normalizedDurationSeconds, aspectRatio: fiveAspects, resolution: resolutionApi as FalFlux3VideoResolution, audio: addedVideoAudio });
+                }
+                if (activeVideoModel === 'flux-3-i2v-fal') {
+                    if (!referencePayload) {
+                        throw new Error('FLUX.3 Video (Image-to-Video) requires a storyboard or start frame.');
+                    }
+                    return generateVideoWithFalFlux3Image(candidateMotionPrompt, referencePayload, { duration: normalizedDurationSeconds, aspectRatio: fiveAspects, resolution: resolutionApi as FalFlux3VideoResolution, audio: addedVideoAudio });
+                }
+                if (activeVideoModel === 'happy-horse-t2v-fal') {
+                    return generateVideoWithFalHappyHorseText(candidateMotionPrompt, { duration: normalizedDurationSeconds, aspectRatio: fiveAspects, resolution: resolutionApi as '720p' | '1080p' });
+                }
+                if (activeVideoModel === 'happy-horse-i2v-fal') {
+                    if (!referencePayload) {
+                        throw new Error('Happy Horse 1.0 (Image-to-Video) requires a storyboard or start frame.');
+                    }
+                    return generateVideoWithFalHappyHorseImage(candidateMotionPrompt, referencePayload, { duration: normalizedDurationSeconds, resolution: resolutionApi as '720p' | '1080p' });
+                }
+                if (activeVideoModel === 'kling-26') {
+                    return generateVideoWithKling26(candidateMotionPrompt, {
+                        startImage: referencePayload,
+                        aspectRatio: addedVideoAspect as '16:9' | '9:16' | '1:1',
+                        duration: normalizedDurationSeconds >= 8 ? 10 : 5,
+                        generateAudio: addedVideoAudio,
+                    });
+                }
+                const addedMachgenModel = MACHGEN_HUB_VIDEO_IDS[activeVideoModel];
+                if (addedMachgenModel) {
+                    return generateVideoWithMachgen(addedMachgenModel, candidateMotionPrompt, {
+                        duration: normalizedDurationSeconds,
+                        aspectRatio: addedVideoAspect,
+                        startImage: referencePayload,
+                        endImage: referencePayload && MACHGEN_VIDEO_MODELS[addedMachgenModel].endFrame ? endFramePayload : undefined,
+                    });
+                }
+                if (isFalCatalogVideoModel(activeVideoModel) || higgsfieldHostsVideoModel(activeVideoModel)) {
+                    const catalogEntry = getFalVideoCatalogEntry(activeVideoModel) || DOP_ENTRY;
+                    if (!referencePayload && !catalogEntry.paths.text && activeVideoModel !== 'higgsfield-dop-lite') {
+                        throw new Error(`${catalogEntry.label} requires a storyboard or start frame.`);
+                    }
+                    if (!referencePayload && activeVideoModel === 'higgsfield-dop-lite') {
+                        throw new Error('Higgsfield DoP needs a storyboard or start frame.');
+                    }
+                    return generateCatalogVideo(activeVideoModel, candidateMotionPrompt, {
+                        image: referencePayload,
+                        endImage: endFramePayload,
+                        duration: normalizedDurationSeconds,
+                        aspectRatio: pickCatalogAspect(catalogEntry, resolveFilmingDeliveryAspectRatio() || resolveShotEffectiveAspectRatio(shot)),
+                        resolution: resolutionApi,
+                        audio: !burstPrompt,
+                        negativePrompt: klingNegative || undefined,
+                    });
+                }
+                if (activeVideoModel === 'grok-imagine-i2v-fal') {
+                    if (!referencePayload) {
+                        throw new Error('Grok Imagine I2V requires a storyboard or start frame.');
+                    }
+                    return generateVideoWithFalGrokImagineI2V(candidateMotionPrompt, referencePayload, {
+                        duration: normalizedDurationSeconds,
+                        aspectRatio: '16:9',
+                        resolution: resolutionApi as '480p' | '720p',
+                    });
+                }
+                if (activeVideoModel === 'aurora-fal') {
+                    if (!voiceoverPayload) {
+                        throw new Error('Creatify Aurora requires a voiceover audio track.');
+                    }
+                    if (!referencePayload) {
+                        throw new Error('Creatify Aurora requires a storyboard or start frame.');
+                    }
+                    return generateVideoWithFalCreatifyAurora(
+                        referencePayload,
+                        voiceoverPayload,
+                        { prompt: candidateMotionPrompt, resolution: resolutionApi as '480p' | '720p' }
+                    );
+                }
+                return generateVideoWithLtx(candidateMotionPrompt, {
+                    image: referencePayload,
+                    duration: normalizedDurationSeconds as 6 | 8 | 10 | 12 | 14 | 16 | 18 | 20,
+                    resolution: resolutionApi as '1080p' | '2k' | '4k' | undefined,
+                });
+            };
+
+            const reviewVideoAttempt = async (candidateUrl: string, candidatePrompt: string) => {
+                if (!shouldReviewFilmingContinuity) return null;
+                try {
+                    const nextShots = shotPrompts.map((entry) => (
+                        entry.shot === shotNumber
+                            ? {
+                                ...entry,
+                                motionPrompt: candidatePrompt,
+                                filmingContinuityRefinedPrompt: candidatePrompt !== originalMotionPrompt ? candidatePrompt : undefined,
+                                videoUrl: candidateUrl,
+                                isFilming: false,
+                            }
+                            : entry
+                    ));
+                    const result = await handleRunGeminiContinuityReview([shotNumber], {
+                        silent: true,
+                        nextShots,
+                        mode: 'rendered',
+                    });
+                    return result.shotReviews?.[0]?.review || null;
+                } catch (reviewError) {
+                    console.warn(`Gemini Continuity Review failed for shot ${shotNumber}.`, reviewError);
+                    const reviewNotice = geminiStepAnnouncer('review', reviewError);
+                    if (reviewNotice) notify(reviewNotice, { tone: geminiNoticeTone(reviewError) });
+                    if (isGeminiLimitError(reviewError)) markGeminiQuotaHit();
+                    return null;
+                }
+            };
+
+            const attemptResults: Array<{
+                promptText: string;
+                video: MediaItem;
+                review: ShotContinuityReview | null;
+                refinementSummary?: string;
+            }> = [];
+
+            let promptText = shot.filmingContinuityRefinedPrompt?.trim() || originalMotionPrompt;
+            let bestAttemptIndex = -1;
+            const totalAttempts = shouldAutoRefineFilmingContinuity ? FILMING_CONTINUITY_AUTO_REFINE_MAX_ATTEMPTS : 1;
+
+            for (let attempt = 1; attempt <= totalAttempts; attempt += 1) {
+                // A refine pass is another paid clip: it is held to the same spending limits as the first one (the batch counted that one).
+                if (attempt > 1) {
+                    const gate = checkSpend({ provider: videoModel });
+                    if (!gate.ok) {
+                        setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, analysisNotes: [...(s.analysisNotes || []).filter((note) => !note.startsWith('Refinement stopped')), `Refinement stopped after ${attempt - 1} clip${attempt === 2 ? '' : 's'}: ${gate.reason || 'the spending limit was reached.'} The best clip so far is kept.`] } : s));
+                        break;
+                    }
+                    recordSpend({ provider: videoModel });
+                }
+                const ratioAwarePrompt = applyFilmingAspectRatioToPrompt(promptText, shot);
+                const renderedVideo = await renderVideoAttempt(ratioAwarePrompt);
+                const review = await reviewVideoAttempt(renderedVideo.url, ratioAwarePrompt);
+                attemptResults.push({
+                    promptText: ratioAwarePrompt,
+                    video: renderedVideo,
+                    review,
+                });
+
+                const currentIndex = attemptResults.length - 1;
+                const currentScore = review?.score ?? -1;
+                const bestScore = bestAttemptIndex >= 0 ? (attemptResults[bestAttemptIndex].review?.score ?? -1) : -1;
+                if (bestAttemptIndex === -1 || currentScore >= bestScore) {
+                    bestAttemptIndex = currentIndex;
+                }
+
+                if (!shouldAutoRefineFilmingContinuity || !review || review.status === 'aligned' || attempt >= totalAttempts) {
+                    break;
+                }
+
+                try {
+                    const refinement = await refineFilmingPromptForContinuity({
+                        script: storyBible.script,
+                        projectTitle: storyBible.title,
+                        projectStyle: storyBible.selectedStyle,
+                        currentPrompt: promptText,
+                        shot: {
+                            shot: shot.shot,
+                            description: shot.description,
+                            prompt: shot.prompt,
+                            environment: shot.environment,
+                            characters: shot.characters,
+                            products: shot.products,
+                            wardrobe: getOutfitLabelsForShot(shot),
+                            contextReferences: runtimeContextReferences.map((ref) => ({
+                                name: ref.name,
+                                purpose: ref.purpose,
+                                tag: ref.tag,
+                            })),
+                            usePreviousShotContext: shot.usePreviousShotContext,
+                            hasStartFrame: Boolean(referenceImageUrl),
+                            hasEndFrame: Boolean(shot.endFrameUrl),
+                            hasMotionReference: Boolean(resolvedMotionReferenceCandidates[0]?.videoUrl),
+                        },
+                        previousShot: previousShot
+                            ? {
+                                shot: previousShot.shot,
+                                description: previousShot.description,
+                                prompt: previousShot.prompt,
+                                environment: previousShot.environment,
+                                characters: previousShot.characters,
+                                wardrobe: getOutfitLabelsForShot(previousShot),
+                            }
+                            : null,
+                        review,
+                    });
+
+                    attemptResults[currentIndex].refinementSummary = refinement.summary;
+                    const nextPrompt = refinement.refinedPrompt?.trim();
+                    if (!refinement.shouldRetry || !nextPrompt || nextPrompt === promptText.trim()) {
+                        break;
+                    }
+                    promptText = nextPrompt;
+                } catch (refinementError) {
+                    console.warn(`Filming continuity auto-refine failed for shot ${shotNumber}.`, refinementError);
+                    break;
+                }
+            }
+
+            const bestAttempt = attemptResults[Math.max(0, bestAttemptIndex)];
+            const attemptedUrls = attemptResults.map((entry) => entry.video.url);
+            // The sound policy allows no model sound, and not every model has a switch for it: a clip that still has some is cleared (APP-558).
+            const silenced = audioFx.allowModelAudio ? null : await silenceClip(bestAttempt.video.url, getBase64FromUrl, window.electron?.media?.stripAudioData);
+            const chosenUrl = silenced ? silenced.url : bestAttempt.video.url;
+            if (silenced?.removed) {
+                attemptedUrls[attemptedUrls.indexOf(bestAttempt.video.url)] = silenced.kept ?? bestAttempt.video.url;
+                attemptedUrls.push(silenced.url);
+            }
+            const soundNote = silenced ? silenceNote(silenced) : '';
+            const refinementSummary = bestAttempt.review
+                ? `Filming Continuity Auto-Refine: ${bestAttempt.review.status} ${bestAttempt.review.score}% after ${attemptResults.length} pass${attemptResults.length === 1 ? '' : 'es'}. ${bestAttempt.refinementSummary || bestAttempt.review.summary}`
+                : attemptResults.length > 1
+                    ? `Filming Continuity Auto-Refine: completed ${attemptResults.length} passes without a review score.`
+                    : '';
+
+            const withNewClip = (entry: ShotPrompt): ShotPrompt => {
+                    if (entry.shot !== shotNumber) return entry;
+                    const nextVersions = [...(entry.videoVersions || [])];
+                    attemptedUrls.forEach((url) => {
+                        if (!nextVersions.includes(url)) {
+                            nextVersions.push(url);
+                        }
+                    });
+                    const cleanedNotes = (entry.analysisNotes || []).filter((item) => !item.startsWith('Filming Continuity Auto-Refine') && !item.startsWith(CHAIN_NOTE_PREFIX));
+                    // A start frame or choice the user changed while the clip was filming stays as they left it.
+                    const untouched = entry.startFrameUrl === chainStartShot.startFrameUrl && entry.frameChain === chainStartShot.frameChain;
+                    return {
+                        ...entry,
+                        ...(untouched ? chain.patch : {}),
+                        videoUrl: chosenUrl,
+                        videoVersions: nextVersions,
+                        selectedVideoIndex: nextVersions.indexOf(chosenUrl),
+                        // A new clip: what was removed from an earlier one says nothing about this one.
+                        audioRemoved: silenced?.removed || undefined,
+                        // The prompt asked the model for no music (Music: Build from my cues or No music, or a Sound policy without music).
+                        filmedNoMusic: audioFx.allowModelAudio && !audioFx.music ? true : undefined,
+                        motionPrompt: bestAttempt.promptText,
+                        isFilming: false,
+                        filmingContinuityRefinedPrompt: bestAttempt.promptText !== originalMotionPrompt ? bestAttempt.promptText : undefined,
+                        filmingContinuityRefinementSummary: refinementSummary || undefined,
+                        filmingContinuityRefinementPasses: attemptResults.length,
+                        analysisNotes: [
+                            ...(refinementSummary ? upsertFilmingContinuityAutoRefineNote(cleanedNotes, refinementSummary) : cleanedNotes).filter((item) => !item.startsWith(SOUND_NOTE_PREFIX)),
+                            ...(soundNote ? [soundNote] : []),
+                            ...(chain.note ? [chain.note] : []),
+                        ],
+                    };
+            };
+            chainShotsRef.current = chainShotsRef.current.map(withNewClip);
+            setShotPrompts((prev) => {
+                return applyGeminiContinuityReviewToShots(
+                    prev.map(withNewClip),
+                    bestAttempt.review ? [{ shot: shotNumber, review: bestAttempt.review }] : [],
+                    [shotNumber],
+                );
+            });
+
+            if (attemptResults.length > 1) {
+                if (bestAttempt.review) {
+                    pushUiStatus(`Shot ${formatShotLabel(shot)} auto-refined to ${bestAttempt.review.score}% filmed continuity after ${attemptResults.length} passes.`);
+                } else {
+                    pushUiStatus(`Shot ${formatShotLabel(shot)} ran ${attemptResults.length} filmed continuity passes.`);
+                }
+            }
+            return true;
+        } catch (e) {
+            console.error(e);
+            setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, isFilming: false } : s));
+            const msg = e instanceof Error ? e.message : String(e);
+            if (msg.includes('403') || msg.includes('PERMISSION_DENIED')) {
+                handleError(e);
+            } else {
+                setError(`Failed to film Shot ${shotNumber}: ${msg}`);
+            }
+            return false;
+        }
+    };
+
+    return { normalizeKlingMultiFrameShotNumbers, updateShotKlingMultiFrameSlot, handleOpenKlingMultiFramePanel, handleAutofillKlingMultiFramePanel, handleBuildKlingMultiFramePanel, getVideoDurationConfig, resolveVideoDurationSeconds, buildVeoElementsHintForShot, saveShotBurstFrame, shapeFilmingPrompt, lockFilmingPrompt, filmingVoiceFor, finishFilmingPrompt, filmingAudioFor, handleGenerateShotVideo };
+}

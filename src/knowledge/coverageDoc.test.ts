@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { KIND_USE, buildKnowledgeCoverageMarkdown } from './coverageDoc.ts';
 import { KNOWLEDGE_KINDS } from './registry.ts';
+import { hubLogicFileNames, readHubSource } from '../workspaces/project-hub/hubSource.ts';
 
 // A Windows checkout may hold CRLF line endings; the generated text uses LF.
 const read = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
@@ -14,7 +15,7 @@ test('the coverage document in docs/ matches the registry (run scripts/generate-
 test('every kind is described, and what the document says about the Director and the prompt is true of the code', () => {
   assert.deepEqual(Object.keys(KIND_USE).sort(), [...KNOWLEDGE_KINDS].sort());
   const director = read('src/utils/directorAgent.ts');
-  const hub = read('src/workspaces/ProjectHubWorkspace.tsx');
+  const hub = readHubSource();
   const tools = read('src/services/projectAgentTools.ts');
   assert.match(director, /directorVocabulary\('shotType'\)/);
   assert.match(director, /directorVocabulary\('lighting'\)/);
@@ -32,9 +33,9 @@ test('no library file imports an image or other asset, so the registry runs in p
 });
 
 test('the Project Hub paths that build a prompt read the camera, lens, shot-type and light words from one helper (L-18)', () => {
-  const hub = read('src/workspaces/ProjectHubWorkspace.tsx');
+  const hub = readHubSource();
   assert.ok((hub.match(/shotLookWords\(shot/g) || []).length >= 3, 'storyboard, filming and the persona/preview path all use shotLookWords');
   // Parts of the Project Hub live in project-hub/; a copy of the lookup there counts too.
-  const parts = readdirSync(new URL('../workspaces/project-hub/', import.meta.url)).map((file) => read(`src/workspaces/project-hub/${file}`));
+  const parts = readdirSync(new URL('../workspaces/project-hub/', import.meta.url)).filter((file) => !hubLogicFileNames().includes(file)).map((file) => read(`src/workspaces/project-hub/${file}`));
   assert.equal(([hub, ...parts].join('\n').match(/SHOT_TYPE_PRESETS\.find\(/g) || []).length <= 2, true, 'no second copy of the shot-type lookup');
 });
