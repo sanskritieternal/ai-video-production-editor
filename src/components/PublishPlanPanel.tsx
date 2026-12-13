@@ -4,6 +4,7 @@ import { notify } from '../services/appDialogs';
 import { PLATFORM_IDS, PLATFORM_PROFILES, platformProfile, type PlatformId, type VideoFacts } from '../services/socialPlatforms';
 import { chosenPlatforms, entryFor, readinessFor, setChosen, updateEntry, type PlatformEntry } from '../services/publishPlan';
 import { canWritePackages, writePackage } from '../services/publishPackageFiles';
+import { clearUploaded, currentRevision, deliveryReview, markUploaded, mediaIdOf, recordExport, recordFailure, replaceVideo, type DeliveryReview } from '../services/publishRevision';
 
 type Props = {
   storyBible: StoryBible;
@@ -16,7 +17,7 @@ type Props = {
 type ProbeBridge = {
   probeVideo?: (payload: { filePath: string }) => Promise<{ ok: boolean; duration?: number; width?: number; height?: number; error?: string }>;
 };
-type ElectronProbe = { window?: { electron?: { analysisTools?: ProbeBridge; publishFiles?: { pickVideo: () => Promise<{ path: string; name: string; bytes: number } | null> } } } };
+type ElectronProbe = { window?: { electron?: { analysisTools?: ProbeBridge; publishFiles?: { pickVideo: () => Promise<{ path: string; name: string; bytes: number; modifiedMs?: number } | null> } } } };
 
 const shapeOf = (width?: number, height?: number): VideoFacts['format'] => {
   if (!width || !height) return null;
@@ -36,6 +37,63 @@ const readVideo = async (filePath: string, bytes: number): Promise<{ facts: Vide
   if (!result.ok) return { facts, error: result.error || 'The video could not be read; length and shape are not checked.' };
   return { facts: { ...facts, seconds: result.duration ?? null, format: shapeOf(result.width, result.height) } };
 };
+
+const STATUS_TEXT: Record<DeliveryReview['status'], string> = {
+  'not-exported': 'Not exported yet',
+  current: 'Package is current',
+  outdated: 'Package is outdated',
+  failed: 'Last export failed',
+};
+
+/** The delivery review of one platform (APP-807): what the package holds, the final caption, and how it compares with the last export. */
+const DeliveryReviewBlock: React.FC<{ review: DeliveryReview; folder?: string; name: string }> = ({ review, folder, name }) => (
+  <div data-delivery-status={review.status} data-upload-status={review.upload} style={{ display: 'grid', gap: 4 }} aria-label={`${name} delivery review`}>
+    <p className={review.status === 'current' || review.status === 'not-exported' ? 'text-fg-muted' : 'text-fg font-semibold'}>
+      {STATUS_TEXT[review.status]}
+      {review.status === 'current' && review.lastExportAt ? ` · exported ${new Date(review.lastExportAt).toLocaleString()}${review.lastExportRevision ? ` · revision ${review.lastExportRevision}` : ''}` : ''}
+    </p>
+    {review.status === 'current' && review.legacy && (
+      <p className="text-fg-subtle">Exported before changes were tracked, so it cannot be compared with what is chosen now.</p>
+    )}
+    {review.status === 'outdated' && (
+      <p className="text-fg-muted">Changed since the last export: {review.changes.length ? review.changes.join(', ') : 'the package'}. Export again to update {folder || 'the folder'}.</p>
+    )}
+    {review.status === 'failed' && review.failure && (
+      <p className="text-fg-muted">{review.failure.reason}{folder && review.lastExportAt ? ` The earlier package is still in ${folder}.` : ''}</p>
+    )}
+    {review.upload === 'older' && (
+      <p className="text-fg-muted">Marked uploaded, but the video or text has changed since. Export and upload the new version, then mark it again.</p>
+    )}
+    <details>
+      <summary className="text-fg-muted" style={{ cursor: 'pointer' }}>Review before export</summary>
+      <div style={{ display: 'grid', gap: 6, marginTop: 6 }}>
+        <div>
+          <span className="text-fg-muted">Files an export writes: </span>
+          <span className="text-fg">{review.files.length ? review.files.join(', ') : 'none yet'}</span>
+        </div>
+        <div>
+          <span className="text-fg-muted">Final caption ({review.captionLength}{review.captionMax ? ` of ${review.captionMax}` : ''} characters): </span>
+          <pre className="bg-panel p-2 rounded border border-line-strong text-fg" style={{ whiteSpace: 'pre-wrap', margin: '4px 0 0' }} data-final-caption>{review.caption || '(empty)'}</pre>
+        </div>
+        {review.title && <div><span className="text-fg-muted">Title: </span><span className="text-fg">{review.title}</span></div>}
+        <div>
+          <span className="text-fg-muted">Video length: </span>
+          <span className="text-fg">{typeof review.seconds === 'number' ? `${Math.round(review.seconds)} s (measured)` : 'not measured'}</span>
+        </div>
+        {review.missing.length > 0 && (
+          <ul style={{ margin: '0 0 0 16px', listStyle: 'disc' }} className="text-fg-muted" aria-label="Missing facts">
+            {review.missing.map((fact) => <li key={fact}>{fact}</li>)}
+          </ul>
+        )}
+        {review.history.length > 0 && (
+          <ul style={{ margin: '0 0 0 16px', listStyle: 'disc' }} className="text-fg-subtle" aria-label="History">
+            {review.history.slice(-5).map((event) => <li key={`${event.kind}-${event.at}`}>{event.kind} {new Date(event.at).toLocaleString()}{event.note ? ` (${event.note})` : ''}</li>)}
+          </ul>
+        )}
+      </div>
+    </details>
+  </div>
+);
 
 export const PublishPlanPanel: React.FC<Props> = ({ storyBible, setStoryBible, projectPath, projectName }) => {
   const [busy, setBusy] = useState<PlatformId | null>(null);
@@ -61,7 +119,8 @@ export const PublishPlanPanel: React.FC<Props> = ({ storyBible, setStoryBible, p
       const picked = await picker();
       if (!picked) return;
       const { facts, error } = await readVideo(picked.path, picked.bytes);
-      change(id, { videoPath: picked.path, video: facts });
+      const mediaId = mediaIdOf(picked.path, picked.bytes, picked.modifiedMs);
+      setStoryBible((prev) => ({ ...prev, publishPlan: replaceVideo(prev.publishPlan, id, prev.publishDetails, { path: picked.path, facts, mediaId }) }));
       if (error) notify(error, { tone: 'warning' });
     } catch (error) {
       notify(error instanceof Error ? error.message : 'The video could not be chosen.', { tone: 'warning' });
@@ -70,24 +129,46 @@ export const PublishPlanPanel: React.FC<Props> = ({ storyBible, setStoryBible, p
 
   const exportOne = async (id: PlatformId) => {
     setBusy(id);
+    // What the package is made from is fixed now. If the video or the text is changed while it is written, the receipt still
+    // says what was written, and the package then shows as outdated instead of certifying the new choice.
+    const entry = entryFor(plan, id);
+    const snapshotDetails = details;
+    const madeFrom = currentRevision(id, entry, snapshotDetails);
     try {
-      const entry = entryFor(plan, id);
       const written = await writePackage(projectPath, {
         projectName,
         platform: id,
         entry,
-        details,
-        videoName: entry.videoPath ? nameOf(entry.videoPath) : undefined,
+        details: snapshotDetails,
         videoPath: entry.videoPath,
         madeAt: new Date().toLocaleString(),
       });
-      change(id, { exportedAt: new Date().toISOString(), exportFolder: written.folder });
-      notify(`${platformProfile(id).name} package written to ${written.folder}.`, { tone: 'success' });
+      const actualMedia = entry.videoPath ? mediaIdOf(entry.videoPath, written.bytes, written.videoModifiedMs) : '';
+      const made = currentRevision(id, { ...entry, mediaId: actualMedia || entry.mediaId }, snapshotDetails);
+      const at = new Date().toISOString();
+      setStoryBible((prev) => {
+        const now = entryFor(prev.publishPlan, id);
+        let next = recordExport(prev.publishPlan, id, made, { at, folder: written.folder, revision: written.revision, files: written.files, seconds: entry.video?.seconds });
+        // The copy is what counts if the file on disk changed after it was picked, unless another video was chosen meanwhile.
+        if (actualMedia && now.videoPath === entry.videoPath && now.mediaId === entry.mediaId) next = updateEntry(next, id, { mediaId: actualMedia });
+        return { ...prev, publishPlan: next };
+      });
+      notify(`${platformProfile(id).name} package written to ${written.folder}.${written.kept.length ? ` Kept your files: ${written.kept.join(', ')}.` : ''}`, { tone: 'success' });
     } catch (error) {
-      notify(error instanceof Error ? error.message : 'The package could not be written.', { tone: 'warning' });
+      const reason = error instanceof Error ? error.message : 'The package could not be written.';
+      setStoryBible((prev) => ({ ...prev, publishPlan: recordFailure(prev.publishPlan, id, madeFrom, { at: new Date().toISOString(), reason }) }));
+      notify(reason, { tone: 'warning' });
     } finally {
       setBusy(null);
     }
+  };
+
+  const setUploaded = (id: PlatformId) => {
+    setStoryBible((prev) => ({ ...prev, publishPlan: markUploaded(prev.publishPlan, id, currentRevision(id, entryFor(prev.publishPlan, id), prev.publishDetails), new Date().toISOString()) }));
+  };
+
+  const unsetUploaded = (id: PlatformId) => {
+    setStoryBible((prev) => ({ ...prev, publishPlan: clearUploaded(prev.publishPlan, id) }));
   };
 
   return (
@@ -111,14 +192,15 @@ export const PublishPlanPanel: React.FC<Props> = ({ storyBible, setStoryBible, p
         {PLATFORM_PROFILES.map((profile) => {
           const entry = entryFor(plan, profile.id);
           const on = entry.chosen;
-          const readiness = on ? readinessFor(profile.id, entry, { caption, hashtags }) : null;
+          const review = on ? deliveryReview(profile.id, entry, details) : null;
+          const readiness = on ? readinessFor(profile.id, entry, { caption, hashtags, title: details?.chosenTitle }) : null;
           return (
             <div key={profile.id} className="text-xs bg-panel p-2 rounded border border-line-strong" data-platform={profile.id} style={{ display: 'grid', gap: 6 }}>
               <label className="flex items-center gap-2 text-fg">
                 <input type="checkbox" checked={on} aria-label={`Post to ${profile.name}`} onChange={(event) => toggle(profile.id, event.target.checked)} />
                 <span className="font-semibold">{profile.name}</span>
                 {profile.directPost === 'export-only' && <span className="text-fg-subtle">export only</span>}
-                {entry.uploadedAt && <span className="text-fg-muted">uploaded {new Date(entry.uploadedAt).toLocaleDateString()}</span>}
+                {entry.uploadedAt && <span className="text-fg-muted">{review?.upload === 'older' ? 'uploaded an earlier version' : 'uploaded'} {new Date(entry.uploadedAt).toLocaleDateString()}</span>}
               </label>
               {on && (
                 <div style={{ display: 'grid', gap: 6, paddingLeft: 22 }}>
@@ -161,11 +243,12 @@ export const PublishPlanPanel: React.FC<Props> = ({ storyBible, setStoryBible, p
                     </button>
                     {entry.exportFolder && <span className="text-fg-muted">in {entry.exportFolder}{entry.exportedAt ? ` · ${new Date(entry.exportedAt).toLocaleString()}` : ''}</span>}
                     {entry.uploadedAt ? (
-                      <button type="button" className="app-button app-secondary" onClick={() => change(profile.id, { uploadedAt: undefined })}>Not uploaded yet</button>
+                      <button type="button" className="app-button app-secondary" onClick={() => unsetUploaded(profile.id)}>Not uploaded yet</button>
                     ) : (
-                      <button type="button" className="app-button app-secondary" onClick={() => change(profile.id, { uploadedAt: new Date().toISOString() })}>Mark uploaded</button>
+                      <button type="button" className="app-button app-secondary" onClick={() => setUploaded(profile.id)}>Mark uploaded</button>
                     )}
                   </div>
+                  {review && <DeliveryReviewBlock review={review} folder={entry.exportFolder} name={profile.name} />}
                   {readiness && !readiness.ready && (
                     <p className="text-fg-subtle">Not ready yet: {readiness.checks.find((check) => check.key !== 'uploaded' && !check.done)?.reason}</p>
                   )}

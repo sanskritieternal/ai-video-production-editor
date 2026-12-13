@@ -327,6 +327,7 @@ contextBridge.exposeInMainWorld('electron', {
   publishFiles: {
     pickVideo: () => ipcRenderer.invoke('publish:pickVideo'),
     copyIntoProject: (payload) => ipcRenderer.invoke('publish:copyIntoProject', payload),
+    writePackage: (payload) => ipcRenderer.invoke('publish:writePackage', payload),
   },
   brandKits: {
     load: () => ipcRenderer.invoke('brandKits:load'),

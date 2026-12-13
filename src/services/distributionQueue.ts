@@ -4,6 +4,7 @@
 
 import type { StoryBible } from '../types.ts';
 import { PLATFORM_IDS, platformProfile, type PlatformId } from './socialPlatforms.ts';
+import { deliveryCurrency, deliveryReview } from './publishRevision.ts';
 import { conflictingItems, entryFor, queueState, readinessFor, sortQueue, type QueueItem, type QueueState } from './publishPlan.ts';
 
 export type QueueProject = { path: string; name: string; storyBible: Pick<StoryBible, 'publishPlan' | 'publishDetails'> };
@@ -18,14 +19,16 @@ export const queueFromProjects = (projects: QueueProject[], now: Date): QueueIte
     for (const id of PLATFORM_IDS) {
       const entry = entryFor(project.storyBible.publishPlan, id);
       if (!entry.chosen) continue;
-      const readiness = readinessFor(id as PlatformId, entry, { caption, hashtags });
+      const readiness = readinessFor(id as PlatformId, entry, { caption, hashtags, title: details?.chosenTitle });
+      const review = deliveryReview(id as PlatformId, entry, details);
       items.push({
         projectPath: project.path,
         projectName: project.name,
         platform: id,
         platformName: platformProfile(id).name,
         scheduledAt: entry.scheduledAt,
-        state: queueState(entry, readiness.ready, now),
+        state: queueState(entry, readiness.ready, now, deliveryCurrency(id as PlatformId, entry, details)),
+        detail: review.status === 'failed' ? 'Last export failed' : review.status === 'outdated' ? 'Changed since the last export' : review.upload === 'older' ? 'Changed since it was uploaded' : undefined,
       });
     }
   }
