@@ -3,8 +3,10 @@ import assert from 'node:assert/strict';
 
 import {
   findUnknownNodeModels, isUnknownNodeModel, migrateNodeModels, NODE_MODELS, NODE_TYPE_MODEL_KINDS,
-  nodeModelId, nodeModelLabel, resolveNodeModelInput, storedNodeSelection,
+  machgenNodeId, nodeModelId, nodeModelLabel, nodeVideoRoute, resolveNodeModelInput, storedNodeSelection,
 } from './nodeModelIds.ts';
+import { FAL_VIDEO_CATALOG, buildCatalogRequestInput, getFalVideoCatalogEntry } from '../services/falVideoCatalog.ts';
+import { MACHGEN_VIDEO_MODELS } from '../services/machgenModels.ts';
 import { NODE_GRAPH_FILE_VERSION, nodeRunFingerprint, parseNodeGraph, serializeNodeGraph } from './nodeGraphFile.ts';
 import { buildNodeCapabilityAudit } from './nodeCapabilityAudit.ts';
 
@@ -87,4 +89,41 @@ test('the run fingerprint matches the one jobs saved before model ids, and ignor
     { id: 'p', type: 'prompt', position, data: { label: 'Prompt', value: 'x', params: { shotId: 'shot_2' } } },
   ], [{ id: 'e', source: 'p', target: 'm', sourceHandle: 'prompt', targetHandle: 'prompt' }], 'hybrid');
   assert.equal(now, legacy);
+});
+
+test('a Video node runs a fal catalog model through the catalog and a MachGen model through MachGen (APP-876)', () => {
+  const kling = FAL_VIDEO_CATALOG.find((entry) => !entry.userAdded)!;
+  assert.deepEqual(nodeVideoRoute(kling.id), { via: 'fal-catalog', id: kling.id });
+  assert.deepEqual(nodeVideoRoute(kling.label), { via: 'fal-catalog', id: kling.id });
+  assert.deepEqual(nodeVideoRoute('machgen-ltx-23-pro'), { via: 'machgen', model: 'LTX-2.3-Pro' });
+  assert.deepEqual(nodeVideoRoute('MiniMax H3 Turbo (MachGen, fast, audio)'), { via: 'machgen', model: 'MiniMax-H3-Turbo' });
+  assert.equal(nodeVideoRoute('veo-3.1'), null);
+  assert.equal(nodeVideoRoute('gemini-pro'), null);
+  assert.equal(nodeVideoRoute('qwen-max-fal-t2i'), null, 'a fal image model is not a video route');
+  assert.equal(nodeVideoRoute('nothing-such'), null);
+});
+
+test('every built-in fal catalog video model and every MachGen video model has a Node Space entry with a route', () => {
+  for (const entry of FAL_VIDEO_CATALOG.filter((item) => !item.userAdded)) {
+    assert.equal(nodeModelLabel(entry.id), entry.label);
+    assert.deepEqual(nodeVideoRoute(entry.id), { via: 'fal-catalog', id: entry.id });
+    assert.equal(resolveNodeModelInput('video', entry.label.toUpperCase()), entry.id);
+  }
+  for (const model of Object.keys(MACHGEN_VIDEO_MODELS)) {
+    assert.deepEqual(nodeVideoRoute(machgenNodeId(model)), { via: 'machgen', model });
+  }
+  assert.equal(machgenNodeId('LTX-2.3-Pro'), 'machgen-ltx-23-pro');
+});
+
+test('a fal catalog node sends what Make Video sends for the same inputs (the body builder is shared)', () => {
+  const entry = getFalVideoCatalogEntry('kling-v3-std-fal')!;
+  const image = 'data:image/png;base64,AAAA';
+  // The node passes the picture, the ratio and audio; the duration and resolution fall to the catalog's own defaults.
+  const body = buildCatalogRequestInput(entry, 'a fox runs', { imageUri: image, aspectRatio: '16:9', audio: true });
+  assert.equal(body.prompt, 'a fox runs');
+  assert.equal(body[entry.imageField], image);
+  assert.equal(body.duration, String(entry.defaultDuration));
+  assert.equal(body.generate_audio, true);
+  assert.equal('aspect_ratio' in body, false, 'image-to-video infers the ratio from the frame');
+  assert.equal(buildCatalogRequestInput(entry, 'a fox runs', { aspectRatio: '9:16' }).aspect_ratio, '9:16');
 });

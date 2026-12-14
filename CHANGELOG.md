@@ -4,6 +4,11 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Added
+
+- Node Space: the Video node offers the nine built-in fal catalog video models and the five MachGen models, run through the same calls as Make Video (APP-876).
+- Filming and Make Video say before anything is made when the chosen video model will change the shot's length, in plain words (for example "makes 6 or 10 s; your 5 s shot will be made at 6 s") (APP-877).
+
 ## [3.2.266] - 2026-12-14
 
 ### Added
