@@ -23,7 +23,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 31 |
-| Owner list (O-, L-) | 99 |
+| Owner list (O-, L-) | 100 |
 | Plans in future-improvements/ | 8 of 79 |
 | Completed or closed tracker rows | 652 (listed at the end) |
 
@@ -170,6 +170,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-225 | Open | Photo selection tools and fill plumbing (APP-715, APP-716): look at Select > Tonal Range and Modify > Border / Smooth in the desktop app; send keys if you want the other fill models and SAM 3 connect… | 1) Merge branch worktree-agent-acdaacb5dee37e113 when you want it (not pushed, no PR). 2) Open a photo, try Select > To… |
 | O-226 | Open | APP-713 float nodes: merge the branch, look at the Nuke view, and decide on 3D/depth | 1) Merge worktree-agent-a0d10148e76191fa6 (not pushed, no PR). 2) In the desktop app open Composite, Nuke view, press T… |
 | L-31 | Later | Plan 96 second pass: what was left on purpose | (1) Concept: the card grid with a sticky per-reference inspector from the mockup, and a Size chip. (2) Script: the insp… |
+| O-253 | Open | Look at 3.2.260 in the QA copy | Release 3.2.260 (PR 525) is plan 96 leftovers: a hidden page heading on the editors, Nodes, Set Design, Scene Map, 3D P… |
 
 ## 3. Plans in future-improvements/
 

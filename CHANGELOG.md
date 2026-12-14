@@ -17,6 +17,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 - Publishing export failures (APP-814): a failed export or video pick no longer shows the Electron text ("Error invoking remote method ...") or a temporary folder path. The message is plain: for example "The app cannot write to this folder. Choose another folder or check its permissions." or "The disk is full." The raw text is still written to the console. Unit-tested only.
 - Effects baked to ProRes (Composite, FX bake): the BT.709 colour tags are now put on the frames as well as on the file, because ffmpeg 7.1 and newer ignored the file options alone and wrote a file with no colour tags (APP-805). The colours themselves were already right. Checked and not checked: unit-tested with ffmpeg 6.1.1, 7.0.2 and 8.0.1; not run with 7.1.5 and no clip was played in an editor.
 
+## [3.2.260] - 2026-12-13
+
 ### Changed
 
 - Model evidence line (APP-812): the line under a model on Images, Video and the Models page is now the size of the text around it (about 12 px, was 10.2 px, 9.5 px at 1024 wide and 10.8 px on Models), shows a disclosure triangle on the Models page, and wraps long words in a note so the Models list gets no sideways scrollbar. Checked and not checked: seen in a dev build in dark and light at 1600 and 1024 wide.
