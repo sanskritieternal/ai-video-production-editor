@@ -23,7 +23,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 34 |
-| Owner list (O-, L-) | 106 |
+| Owner list (O-, L-) | 107 |
 | Plans in future-improvements/ | 10 of 81 |
 | Completed or closed tracker rows | 682 (listed at the end) |
 
@@ -180,6 +180,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-272 | Open | APP-718 Mixamo animation import and 3D Previs animation | Needs your Mixamo (Adobe) account and a decision: say whether you want character animation clips imported from Mixamo i… |
 | O-273 | Open | Look at 3.2.263 in the QA copy | Release 3.2.263 is packaged unpacked in F:/ai-video-production-editor-build-263/release/win-unpacked (tag v3.2.263 loca… |
 | O-280 | Open | Run one real image batch in Concept | 2026-12-14: the batch was run in the packaged 3.2.262 app against a stand-in provider (no credits, no keys): a tile sho… |
+| O-281 | Open | Look at 3.2.265 in the QA copy | Release 3.2.265 (tag v3.2.265 pushed, QA copy updated 2026-12-14) holds the follow-ups APP-860 to APP-871. Seen only in… |
 
 ## 3. Plans in future-improvements/
 
