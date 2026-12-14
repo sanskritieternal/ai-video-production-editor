@@ -2,6 +2,7 @@
  * Building blocks of the set design workspace: bus hook, Blender-style number field,
  * popup menus, collapsible panels and object icons.
  */
+import { evaluateNumberExpression } from '../../setdesign/numberExpression.ts';
 import React, { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
 import {
   Box, ChevronDown, ChevronRight, Circle, Cone, Cylinder, Donut, Lamp, Lightbulb, Package,
@@ -130,14 +131,8 @@ export const NumberField: React.FC<NumberFieldProps> = ({
     else { setText(String(Number(value.toFixed(digits))).replace('.', ',')); setEditing(true); }
   };
   const commitText = () => {
-    const expression = text.replace(/,/g, '.').replace(/[^0-9.+\-*/() eE]/g, '');
-    let parsed: number | null = null;
-    try {
-      // Only digits and operators reach here, so this evaluates simple arithmetic.
-      // eslint-disable-next-line no-new-func
-      const result = expression.trim() ? Function(`"use strict"; return (${expression});`)() : NaN;
-      parsed = typeof result === 'number' && Number.isFinite(result) ? result : null;
-    } catch { parsed = null; }
+    // A small parser, not code evaluation: the content security policy blocks Function() (APP-850).
+    const parsed = evaluateNumberExpression(text);
     setEditing(false);
     if (parsed !== null) { onBegin?.(); onChange(clamp(parsed, min, max)); onEnd?.(true); }
   };

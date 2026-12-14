@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  BYTEPLUS_BASE_URL, BYTEPLUS_UNVERIFIED, BYTEPLUS_VIDEO_MODELS, buildByteplusVideoRequest, byteplusStatusUrl, byteplusSubmitUrl,
+  BYTEPLUS_BASE_URL, BYTEPLUS_UNVERIFIED, BYTEPLUS_VIDEO_HOST, BYTEPLUS_VIDEO_MODELS, buildByteplusVideoRequest, byteplusStatusUrl, byteplusSubmitUrl,
   readByteplusTask, readByteplusTaskId, runByteplusVideo, type ByteplusFetch,
 } from './byteplusModels.ts';
 
@@ -16,8 +16,8 @@ test('request body for text to video', () => {
 
 test('request body clamps unknown values and adds frames', () => {
   const body = buildByteplusVideoRequest('dreamina-seedance-2-5-flash-261115', 'go', { duration: 100, aspectRatio: '7:3', resolution: '8k', imageUri: 'data:image/png;base64,AA', endImageUri: 'https://x/e.png' });
-  assert.equal(body.duration, 12);
-  assert.equal(body.ratio, '16:9');
+  assert.equal(body.duration, 30, 'verified range is 4 to 30 seconds');
+  assert.equal(body.ratio, 'adaptive', 'with a first frame BytePlus accepts only adaptive');
   assert.equal(body.resolution, '720p');
   assert.equal(body.generate_audio, true);
   assert.deepEqual(body.content, [
@@ -29,6 +29,21 @@ test('request body clamps unknown values and adds frames', () => {
   assert.equal((noStart.content as unknown[]).length, 1, 'an end frame alone is not sent');
 });
 
+test('resolutions, ratios, seed and duration follow the docs (create-video-generation-task-api)', () => {
+  assert.equal(buildByteplusVideoRequest(MODEL, 'x', { resolution: '4k' }).resolution, '4k');
+  assert.equal(buildByteplusVideoRequest('dreamina-seedance-2-5-flash-261115', 'x', { resolution: '1080p' }).resolution, '720p', 'flash has only 480p and 720p');
+  assert.equal(buildByteplusVideoRequest(MODEL, 'x', { duration: 1 }).duration, 4);
+  assert.equal(buildByteplusVideoRequest(MODEL, 'x', { aspectRatio: '21:9' }).ratio, '21:9');
+  assert.equal(buildByteplusVideoRequest(MODEL, 'x', { aspectRatio: '2:1' }).ratio, '16:9');
+  assert.equal(buildByteplusVideoRequest(MODEL, 'x', { seed: 2147483648 }).seed, undefined);
+  assert.equal(buildByteplusVideoRequest(MODEL, 'x', { seed: -1 }).seed, -1);
+});
+
+test('the result video host is the one in the docs example and is not the key host', () => {
+  assert.equal(BYTEPLUS_VIDEO_HOST, 'ark-content-generation-ap-southeast-1.tos-ap-southeast-1.volces.com');
+  assert.notEqual(BYTEPLUS_VIDEO_HOST, 'ark.ap-southeast.bytepluses.com');
+});
+
 test('addresses', () => {
   assert.equal(byteplusSubmitUrl(), 'https://ark.ap-southeast.bytepluses.com/api/v3/contents/generations/tasks');
   assert.equal(byteplusStatusUrl('cgt-1/x'), `${BYTEPLUS_BASE_URL}/contents/generations/tasks/cgt-1%2Fx`);
@@ -38,6 +53,8 @@ test('readers', () => {
   assert.equal(readByteplusTaskId({ id: 'cgt-1' }), 'cgt-1');
   assert.throws(() => readByteplusTaskId({}), /no task id/);
   assert.deepEqual(readByteplusTask({ status: 'running' }), { state: 'pending', status: 'running' });
+  assert.deepEqual(readByteplusTask({ status: 'queued' }), { state: 'pending', status: 'queued' });
+  assert.equal(readByteplusTask({ status: 'expired' }).state, 'failed');
   assert.deepEqual(readByteplusTask({ status: 'succeeded', content: { video_url: 'https://v/1.mp4' } }), { state: 'done', videoUrl: 'https://v/1.mp4' });
   assert.equal(readByteplusTask({ status: 'succeeded', content: {} }).state, 'failed');
   assert.deepEqual(readByteplusTask({ status: 'failed', error: { message: 'bad prompt' } }), { state: 'failed', message: 'bad prompt' });
@@ -70,6 +87,7 @@ test('the runner reports a rejected submit, a failed task, a timeout and a missi
 });
 
 test('the unverified list is kept and no model claims a price', () => {
-  assert.ok(BYTEPLUS_UNVERIFIED.length >= 5);
+  assert.ok(BYTEPLUS_UNVERIFIED.length >= 4);
+  assert.ok(BYTEPLUS_UNVERIFIED.some((line) => /price/.test(line)) && BYTEPLUS_UNVERIFIED.some((line) => /Seedream/.test(line)));
   for (const spec of Object.values(BYTEPLUS_VIDEO_MODELS)) assert.equal(spec.usdPerSecond, null);
 });

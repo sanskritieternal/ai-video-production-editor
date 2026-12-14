@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 34 |
-| Owner list (O-, L-) | 103 |
+| Tracker rows (APP, GEN) | 33 |
+| Owner list (O-, L-) | 104 |
 | Plans in future-improvements/ | 10 of 81 |
-| Completed or closed tracker rows | 664 (listed at the end) |
+| Completed or closed tracker rows | 667 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -49,8 +49,7 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-716 | App | Suggestion | Upstream Photo generative fill: non-destructive with layer masks, reference images, fixes | Pending | Done 2026-12-10 (3.2.247): layer masks, non-destructive fill, the result goes to the document it started in. Mask and brush checked in a dev server; no fill wa… |
 | APP-718 | App | Suggestion | Upstream 3D: agentic 3D builder, 3D Previs (storyboard to animated 3D, Mixamo), Set Design animation, MAGI-2 | Pending | Done 2026-12-10 (3.2.247): 3D Previs page and the free 3D libraries (models and HDRI). Libraries use the app's own request bridge, not upstream's separate down… |
 | APP-781 | App | Improvement | A calmer look and one sidebar, built page by page from the 54 design mockups | Pending | Stages 1 to 9 built on branch claude/plan96-redesign-mockups (2026-12-13), unit-tested and typechecked, not yet seen in the desktop app; stage 10 done 2026-12-… |
-| APP-806 | App | Issue | Caption sweep test loses its colour signal (review 14 / MEDIUM) | Pending | — |
-| APP-818 | App | Improvement | Check delivery: one local check of the finished video file (frozen and black frames, silence, loudness, frame rate) beside the existing package review | Pending | Stages 0 to 3 built 2026-12-14 and merged to main by PR 527 (c4fcce02), not released; stage 4 (cost by scene) moved to APP-819; unit-tested with real ffmpeg an… |
+| APP-818 | App | Improvement | Check delivery: one local check of the finished video file (frozen and black frames, silence, loudness, frame rate) beside the existing package review | Pending | Stages 0 to 3 are on main (merged 2026-12-14, not released); stage 4 (cost by scene) moved to APP-819. Audit 2026-12-14 (branch claude/app818-finish, local): a… |
 | APP-819 | App | Improvement | Cost accuracy on the usage ledger: a missing price counted as 0; no scene, shot, job id, attempt or outcome on an entry; a repeated completion counted twice | Pending | Stages 0 to 4 built 2026-12-14 and merged to main by PR 527 (c4fcce02), not released; left: live checks (O-255), saving an estimate to compare with, shot image… |
 | APP-826 | App | Improvement | The scene and shot tag is handed to only a few services (fal and Higgsfield catalog video, Gemini Nano Banana and reference images); the other recordUsage call… | Pending | Not started |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
@@ -165,18 +164,19 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-88 | Open | Plan 52 step 4 (cartoon filming, APP-731) is built on branch claude/plan52-step4, unit-tested only: merge it, then run the live checks | 1) Review and merge the branch (not pushed, no pull request yet). 2) Plan 52 step 3 / step 5: film shot 1.1 of "The Jar… |
 | O-219 | Open | Speaker tools and offline transcription need two real files (APP-137, APP-139) | 1) A recording of 2 or more people talking, 3 to 10 minutes, with the number of speakers and turns known, plus a 10 to… |
 | O-220 | Open | MAGI-2 (APP-711): make one short clip with MAGI-2 (FAL) from text and one from a start frame in Make Video (about $0.50 each at 5 s; costs money). Check that the clip plays, has sound, and that the p… | Check on your machine, with your fal key. |
-| O-224 | Open | BytePlus ModelArk (APP-711): send a BytePlus ModelArk key (or paste it in Settings, AI providers) and say if you want it on Make Video. With the key I run one short Seedance 2.5 clip to confirm the s… | Needs your key and a decision. |
+| O-224 | Open | BytePlus ModelArk (APP-711): send a BytePlus ModelArk key (or paste it in Settings, AI providers) and say if you want it on Make Video. With the key I run one short Seedance 2.5 clip to confirm the p… | Needs your key and a decision. |
 | O-221 | Open | APP-718 3D builder: look at the new set-design tools in the desktop app, then decide on the animation editor UI | 1) Merge claude/app718-3d-builder when you want it (not pushed, no PR). 2) In the desktop app, connect an agent and try… |
 | O-222 | Open | Plan 96 (new look and one sidebar): the ten decisions are answered; look through the updated mockups and send notes | The ten decisions were answered on 2026-12-13 (listed in plan 96 under "Decisions"). Still yours: (1) the mockups were… |
 | O-223 | Open | Plan 96 (new look and one sidebar): look at stages 1 to 9 in the desktop app, then decide on stage 10 | Built by agents on 2026-12-13. Seen live in the browser pane (light, 1600 and 1024, no project folder): sidebar, Ctrl K… |
 | O-225 | Open | Photo selection tools and fill plumbing (APP-715, APP-716): look at Select > Tonal Range and Modify > Border / Smooth in the desktop app; send keys if you want the other fill models and SAM 3 connect… | 1) Merge branch worktree-agent-acdaacb5dee37e113 when you want it (not pushed, no PR). 2) Open a photo, try Select > To… |
 | O-226 | Open | APP-713 float nodes: merge the branch, look at the Nuke view, and decide on 3D/depth | 1) Merge worktree-agent-a0d10148e76191fa6 (not pushed, no PR). 2) In the desktop app open Composite, Nuke view, press T… |
 | O-253 | Open | Look at 3.2.260 in the QA copy | Release 3.2.260 (PR 525) is plan 96 leftovers: a hidden page heading on the editors, Nodes, Set Design, Scene Map, 3D P… |
-| O-254 | Open | Look at Check delivery on the Export page (APP-818, plan 97) | Merged to main (PR 527, c4fcce02); not in a packaged build yet. In the desktop app export a short video, then in the fi… |
+| O-254 | Open | Look at Check delivery on the Export page (APP-818, plan 97) | On main (merged 2026-12-14, not released); a follow-up (per-filter skip note, block styling) is on local branch claude/… |
 | O-255 | Open | Look at the cost screen with an unpriced model (APP-819, plan 98 stage 1) | Merged to main (PR 527, c4fcce02); not in a packaged build yet. In the desktop app open the cost (Pricing) window of a… |
 | O-256 | Open | Decide: do cost budget targets belong to the project or to the person (APP-823) | You had not decided, so targets were built **project-level**: saved with the project (`CostSettings.budgetTargets`), ab… |
 | O-257 | Open | Look at the estimate column, the budget targets and the invoice scene table (APP-822, APP-823, APP-824) | Unit-tested only so far; nothing was seen in the app. In the desktop app: (1) start a Filming batch of a shot with a mo… |
 | O-260 | Open | Check Review with real model feedback and Compare 2 takes | Review and the take compare need a model key and a real film; the 2026-12-14 live check used a seeded project and saw o… |
+| O-272 | Open | APP-718 Mixamo animation import and 3D Previs animation | Needs your Mixamo (Adobe) account and a decision: say whether you want character animation clips imported from Mixamo i… |
 
 ## 3. Plans in future-improvements/
 
@@ -268,7 +268,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>664 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>667 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -867,6 +867,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-803 | Completed | Review snapshots duplicate large files: layout-playful-review.html and layout-white-scroll-review.html are identical, 43,536,966 bytes each… |
 | APP-804 | Completed | Bold Hindi captions extend outside their background box in a Linux render test (review 12 / HIGH) |
 | APP-805 | Completed | ProRes colour metadata is lost on FFmpeg 7.1.5 (review 13 / MEDIUM) |
+| APP-806 | Completed | Caption sweep test loses its colour signal (review 14 / MEDIUM) |
 | APP-807 | Completed | Delivery review: file list, final caption, measured duration, missing facts and changes since last export in the publishing panel (review r… |
 | APP-808 | Completed | Edit and recovery diagnostic: one offline command over a tiny synthetic colour-bar and click-track project (review roadmap 02) |
 | APP-809 | Completed | Model evidence and cost history in the existing model status controls (review roadmap 03) |
@@ -890,6 +891,8 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-840 | Completed | Scene Wall with Auto Sync on: a sync put the cards back in script order and made a second, active card for a scene the user had parked |
 | APP-841 | Completed | Script step: the editor box was about 90 px high inside a 600 px card, and a 110 px blank band sat above the card |
 | APP-842 | Completed | Concept: a grid of tiles with one sticky inspector for characters, environments, props and products |
+| APP-850 | Completed | Typing a number or a sum into a Set Design number field did nothing in the running app |
+| APP-851 | Completed | Set Design in the light theme and in a narrow window: tool strip icons unreadable, viewport header cut off, Timeline keys a 10 px click tar… |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |

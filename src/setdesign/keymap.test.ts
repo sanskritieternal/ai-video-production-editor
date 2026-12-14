@@ -60,3 +60,11 @@ test('numeric input, snapping and header text', () => {
   assert.equal(describeModal('grab', 1.25, { axis: 'x', plane: false }, ''), 'Move: 1.250 m along X');
   assert.equal(describeModal('rotate', 90, { axis: 'z', plane: false }, '90'), 'Rotate: 90.0° around Z [90]');
 });
+
+test('Ctrl+G groups, Ctrl+Alt+G ungroups, I keys the selection', () => {
+  assert.deepEqual(resolveKey(key('g', 'KeyG', { ctrlKey: true }), ctx), { type: 'command', command: 'group.create' });
+  assert.deepEqual(resolveKey(key('g', 'KeyG', { ctrlKey: true, altKey: true }), ctx), { type: 'ui', action: 'ungroup' });
+  assert.deepEqual(resolveKey(key('i'), ctx), { type: 'ui', action: 'setKey' });
+  assert.equal(resolveKey(key('i'), { ...ctx, hasSelection: false }), null);
+  assert.equal(resolveKey(key('g', 'KeyG', { ctrlKey: true }), { ...ctx, hasSelection: false }), null);
+});

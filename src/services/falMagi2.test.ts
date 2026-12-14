@@ -29,3 +29,15 @@ test('MAGI-2 request bodies carry only the documented fields', () => {
   assert.deepEqual(image, { prompt: 'move', image_url: 'data:image/png;base64,AAAA', end_image_url: 'data:image/png;base64,BBBB', aspect_ratio: '9:16', duration: 5, generate_audio: true });
   assert.equal(image.resolution, undefined);
 });
+
+test('MAGI-2 reference-to-video body carries only the published fields (fal llms.txt, 2026-12-14)', async () => {
+  const { buildMagi2ReferenceInput, MAGI2_REFERENCE_ENDPOINT } = await import('./falMagi2Reference.ts');
+  assert.equal(MAGI2_REFERENCE_ENDPOINT, 'sand-ai/magi-2/reference-to-video');
+  assert.deepEqual(buildMagi2ReferenceInput(' a dance ', { imageUrls: ['https://a/1.png'], videoUrls: ['https://a/1.mp4'], audioUrls: ['https://a/1.mp3'], duration: 99, aspectRatio: '2:1', audio: false, seed: 5 }),
+    { prompt: 'a dance', reference_image_urls: ['https://a/1.png'], reference_video_urls: ['https://a/1.mp4'], reference_audio_urls: ['https://a/1.mp3'], aspect_ratio: '16:9', duration: 30, generate_audio: false, seed: 5 });
+  assert.deepEqual(buildMagi2ReferenceInput('', { imageUrls: ['u'] }), { reference_image_urls: ['u'], aspect_ratio: '16:9', duration: 5, generate_audio: true });
+  assert.throws(() => buildMagi2ReferenceInput('  '), /needs a prompt or at least one reference/);
+  assert.throws(() => buildMagi2ReferenceInput('x', { imageUrls: Array(11).fill('u') }), /at most 10/);
+  assert.throws(() => buildMagi2ReferenceInput('x', { videoUrls: Array(6).fill('u') }), /at most 5/);
+  assert.equal(buildMagi2ReferenceInput('x', { seed: 4294967296 }).seed, undefined);
+});
