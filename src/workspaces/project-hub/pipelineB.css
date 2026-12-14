@@ -3,7 +3,7 @@
 .pp-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 .pp-bar-note { display: inline-flex; align-items: center; gap: 0.4rem; font-size: var(--fs-2xs); color: var(--app-muted); }
 .pp-bar-note strong { padding: 0.1rem 0.5rem; border-radius: 999px; background: var(--app-card); color: var(--app-accent); font-weight: 650; }
-.pp-link { border: 0; background: transparent; padding: 0; color: var(--app-accent); font-size: var(--fs-2xs); cursor: pointer; }
+.pp-link { border: 0; background: transparent; padding: 0; min-height: 1.65rem; min-width: 1.65rem; color: var(--app-accent); font-size: var(--fs-2xs); cursor: pointer; }
 .pp-link:hover { color: var(--app-text); }
 .pp-stats { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .pp-stat { min-width: 5.5rem; padding: 0.55rem 0.9rem; border: 1px solid var(--app-border); border-radius: var(--radius-md); background: var(--app-card); text-align: center; }
@@ -21,8 +21,8 @@
 .pp-scope { display: flex; flex-direction: column; gap: 0.6rem; padding: 0.9rem 1rem; border: 1px solid var(--app-border); border-radius: var(--radius-lg); background: var(--app-panel); }
 .pp-wall { height: 74vh; min-height: 40rem; overflow: hidden; border: 1px solid var(--app-border); border-radius: var(--radius-lg); }
 .pp-hidden { display: none; }
-.pp-model-chips { display: flex; flex-wrap: wrap; gap: 0.3rem; max-height: 5rem; overflow-y: auto; margin-top: 0.7rem; }
-.pp-model-chip { padding: 0.15rem 0.6rem; border: 1px solid var(--app-border); border-radius: 999px; background: transparent; color: var(--app-muted); font-size: var(--fs-2xs); font-weight: 600; cursor: pointer; }
+.pp-model-chips { display: flex; align-content: flex-start; flex-wrap: wrap; gap: 0.3rem; max-height: 5rem; overflow-y: auto; margin-top: 0.7rem; }
+.pp-model-chip { padding: 0.15rem 0.6rem; min-height: 1.65rem; flex: none; border: 1px solid var(--app-border); border-radius: 999px; background: transparent; color: var(--app-muted); font-size: var(--fs-2xs); font-weight: 600; cursor: pointer; }
 .pp-model-chip:hover { border-color: var(--app-border-strong); color: var(--app-text); }
 .pp-model-chip--on { border-color: var(--app-accent); background: rgb(var(--app-accent-rgb) / 0.14); color: var(--app-accent-strong); }
 .pp-model-chip:focus-visible { outline: 2px solid var(--app-focus-ring); outline-offset: 2px; }

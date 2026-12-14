@@ -5771,7 +5771,7 @@ body[data-theme="light"] .studio-workspace select, body[data-theme="light"] .pro
 @media (max-width: 1100px) { .lib-workspace { grid-template-columns: 13rem minmax(0, 1fr); } .lib-inspector { display: none; } }
 
 /* Script page (Project hub) ---------------------------------------------- */
-.script-page { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 0.75rem; min-height: calc(100vh - 12rem); }
+.script-page { display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 0.75rem; min-height: calc(100vh - 12rem); }
 .script-page__bar { position: sticky; top: -1.25rem; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.45rem 0.6rem; border: 1px solid var(--shell-hairline); border-radius: 0.7rem; background: rgb(var(--app-panel-rgb) / 0.92); backdrop-filter: blur(16px); box-shadow: 0 8px 22px rgb(0 0 0 / 0.14); }
 .script-page__bar-left, .script-page__bar-right { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
 .script-page__stats { color: var(--app-muted); font-size: 0.74rem; font-variant-numeric: tabular-nums; }
@@ -5785,6 +5785,8 @@ body[data-theme="light"] .studio-workspace select, body[data-theme="light"] .pro
 .script-page__editor { display: flex; flex-direction: column; min-height: 62vh; }
 .script-page__editor > div { flex: 1 1 auto; border-radius: 0.8rem !important; }
 .script-page__editor textarea { font-size: 0.9rem !important; line-height: 1.7 !important; padding: 1.5rem 2rem !important; }
+.script-page__text { display: flex; min-height: 24rem; }
+.script-page__text > textarea { flex: 1 1 auto; height: auto; min-height: 24rem; }
 .script-page__inspector { display: grid; gap: 0.5rem; align-content: start; min-width: 0; }
 .script-section { border: 1px solid var(--shell-hairline); border-radius: 0.7rem; background: rgb(var(--app-panel-rgb) / 0.55); overflow: hidden; }
 .script-section > summary { display: flex; align-items: baseline; gap: 0.5rem; padding: 0.6rem 0.85rem; cursor: pointer; list-style: none; font-size: 0.86rem; font-weight: 650; user-select: none; }
@@ -5796,6 +5798,11 @@ body[data-theme="light"] .studio-workspace select, body[data-theme="light"] .pro
 .script-section > *:not(summary) { padding-left: 0.85rem; padding-right: 0.85rem; }
 .script-section > :last-child:not(summary) { padding-bottom: 0.85rem; }
 .script-section label.uppercase { text-transform: none !important; letter-spacing: 0 !important; }
+.script-section[role="tabpanel"] { padding-top: 0.75rem; }
+.script-insp-tabs { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-bottom: 0.6rem; }
+.script-insp-tabs__tab { padding: 0.3rem 0.7rem; border: 1px solid var(--shell-hairline); border-radius: 999px; background: transparent; color: var(--app-muted); font-size: 0.78rem; font-weight: 600; cursor: pointer; }
+.script-insp-tabs__tab:hover { background: var(--shell-hover); color: var(--app-text); }
+.script-insp-tabs__tab--on { background: var(--shell-hover); border-color: var(--app-accent); color: var(--app-text); }
 .script-page__editor { order: 1; }
 .script-page__inspector { order: 2; }
 .script-page__inspector .grid.md\:grid-cols-2 { grid-template-columns: minmax(0, 1fr); }
@@ -6250,7 +6257,7 @@ body[data-theme="light"] .wb-sheet {
 .wb-picker__tabs--dim { opacity: 0.45; }
 .wb-picker__tab {
   flex: none;
-  height: 1.5rem;
+  height: 1.65rem;
   padding: 0 0.55rem;
   border: 0;
   border-radius: 0.4rem;

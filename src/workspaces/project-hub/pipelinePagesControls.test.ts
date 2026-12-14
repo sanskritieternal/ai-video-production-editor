@@ -23,7 +23,7 @@ test('Script keeps every control of its bar and its inspector, and shows setup c
     'handleSuggestNextBeats', 'handleAnalyzeScriptQuality', 'handleAnalyzeScript', 'Analyze Script', 'Extract characters, locations and assets from the script',
     'Story Bible', 'Project Title', 'Director Persona', 'Persona import, stacks and custom prompt', 'Project group and subgroup', 'setStyleTab', 'setShowPresets', 'Moodboard', 'setShowMoodboard',
   ]);
-  mustHave('Script', script, ['<SetupChips chips={setupChips}', 'open={bibleOpen}', 'open={moodboardOpen}']);
+  mustHave('Script', script, ['<SetupChips chips={setupChips}', 'aria-label="Story, look and moodboard"', "selectInspTab('story')", "selectInspTab('art')", "selectInspTab('film')", "selectInspTab('moodboard')"]);
   assert.equal(script.split('app-primary').length - 1, 1, 'the Script bar has one filled main button');
 });
 
@@ -38,6 +38,15 @@ test('Concept keeps its bar buttons, its image setup and its areas', () => {
   const drawerStart = concept.indexOf('data-automation-id="concept.setup.drawer"');
   const drawer = concept.slice(drawerStart, concept.indexOf('</details>', drawerStart));
   for (const tag of ['<AspectRatioPicker', '{styleRefsButton}', 'setReferenceImageModel', 'LoRA URL (optional)']) assert.ok(drawer.includes(tag), `${tag} must be inside the image setup drawer`);
+});
+
+test('Concept shows tiles and one sticky inspector for characters, environments, props and products', () => {
+  const grid = read('./ReferenceInspectorGrid.tsx');
+  assert.equal(concept.split('<ReferenceInspectorGrid').length - 1, 4, 'four areas use the tile grid');
+  assert.equal(concept.split('<ReferenceCard').length - 1, 4, 'each area still renders the full card, once, inside the inspector');
+  for (const noun of ['character', 'environment', 'prop', 'product']) assert.ok(concept.includes('<ReferenceInspectorGrid noun="' + noun + '"'), noun + ' has the tile grid');
+  for (const text of ['Add Product', 'Add Prop/Emblem']) assert.ok(concept.includes(text), 'the add tile ' + text + ' is kept');
+  mustHave('Inspector grid', grid, ['<SplitWithInspector', 'role="listbox"', 'aria-selected', 'renderCard(selected)', 'item.isGenerating']);
 });
 
 test('World keeps its sections, readiness, navigation and template controls, and shows setup chips', () => {
