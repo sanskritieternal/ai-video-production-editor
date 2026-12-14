@@ -2,7 +2,7 @@
 
 Status: stages 0 to 4 built on 2026-12-14 (committed locally on branch claude/plan97-98-delivery-cost, not pushed, not released); the plan's open items are the live checks and the gaps named under Stage 4. Date: 2026-12-14.
 Owner decisions are marked **Owner**. Each stage ends with a gate: the next stage starts only when its gate passes.
-Tracker: APP-816. Source: Module 2 of `module-recommendations.md`, checked against the code at 3.2.259 on 2026-12-14.
+Tracker: APP-819. Source: Module 2 of `module-recommendations.md`, checked against the code at 3.2.259 on 2026-12-14.
 Written after plan 97 stage 4. Plan 97 first said the ledger "mostly exists" through `spendGuard.ts` and `providerJobLedger.ts`, then that no record exists; both were wrong. The record is `usageLedger`, read below.
 
 ## What exists (read 2026-12-14, nothing run)

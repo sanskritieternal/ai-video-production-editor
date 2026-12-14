@@ -1,7 +1,7 @@
 # Plan 97: Check delivery, one local check of the finished video and its package
 
 Status: stages 0 to 3 built on 2026-12-14 (committed locally on branch claude/plan97-98-delivery-cost, not pushed, not released; the guide line, tests and changelog entry are in); stage 4 moved to plan 98. Seen live in a test copy of the editor on 2026-12-14; not yet in a packaged build (O-254). Date: 2026-12-13.
-Tracker: APP-815. Source: `module-recommendations.md` (snapshot 67e7ca0, v3.2.254), checked against the repository at 3.2.259.
+Tracker: APP-818. Source: `module-recommendations.md` (snapshot 67e7ca0, v3.2.254), checked against the repository at 3.2.259.
 Each stage ends with a gate: the next stage starts only when its gate passes.
 
 ## Why this plan, and why only this part of the recommendations
@@ -79,7 +79,7 @@ Update `docs/pages/PAGE_EXPORT.md`; add the unit tests with the fixture; add a C
 
 ## Stage 4: cost by scene (moved to plan 98)
 
-The read-only look was done on 2026-12-14. A row does not carry scene, shot, job id or outcome, and a missing price was counted as 0, so this is more than a view. It is written up as `future-improvements/98-cost-accuracy.md` (tracker APP-816) and is not part of this plan.
+The read-only look was done on 2026-12-14. A row does not carry scene, shot, job id or outcome, and a missing price was counted as 0, so this is more than a view. It is written up as `future-improvements/98-cost-accuracy.md` (tracker APP-819) and is not part of this plan.
 
 ## What is not in this plan
 

@@ -5126,7 +5126,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
 
                     <div className="mt-4 mb-2">
                       <label className="text-xs uppercase tracking-[0.2em] text-fg-muted mb-2 block">Preset</label>
-                      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2">
+                      <div className="grid grid-cols-[repeat(auto-fill,minmax(6rem,1fr))] gap-2">
                         {RELIGHT_PRESETS.map((preset) => (
                           <button
                             key={preset.id}
@@ -5140,12 +5140,12 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                             {preset.image ? (
                               <img src={preset.image} alt={preset.label} className="absolute inset-0 w-full h-full object-cover group-hover:opacity-90 transition-opacity" />
                             ) : (
-                              <div className="absolute inset-0 flex items-center justify-center bg-card text-fg-subtle">
+                              <div className="absolute inset-0 flex items-start justify-center pt-2 bg-card text-fg-subtle">
                                 <span className="text-[10px] uppercase font-bold text-fg-muted">Custom</span>
                               </div>
                             )}
                             <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent p-2 pt-6">
-                              <span className={`text-[11px] font-medium block text-left ${relightPresetId === preset.id ? 'text-warn' : 'text-fg'}`}>
+                              <span className="picker-tile__label picker-tile__label--wrap">
                                 {preset.label}
                               </span>
                             </div>

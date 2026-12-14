@@ -11,6 +11,7 @@
  */
 
 const { spawn } = require('child_process');
+const { captionFontEnv } = require('./caption-fonts');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -54,7 +55,7 @@ const renderStudioVideo = async ({ width, height, fps, totalSeconds, drawFrame, 
   const frames = Math.max(1, Math.round(totalSeconds * fps));
   const canvas = createCanvas(width, height);
   const ctx = canvas.getContext('2d');
-  const proc = spawn(ffmpegPath || resolveFfmpegPath(), localOnlyInputs(ffmpegArgs), { cwd: workDir, stdio: ['pipe', 'ignore', 'pipe'] });
+  const proc = spawn(ffmpegPath || resolveFfmpegPath(), localOnlyInputs(ffmpegArgs), { cwd: workDir, env: captions && captions.fontsFrom ? captionFontEnv(workDir) : process.env, stdio: ['pipe', 'ignore', 'pipe'] });
   let stderr = '';
   proc.stderr.on('data', (chunk) => { stderr = (stderr + chunk.toString()).slice(-4000); });
   const finished = new Promise((resolve, reject) => {

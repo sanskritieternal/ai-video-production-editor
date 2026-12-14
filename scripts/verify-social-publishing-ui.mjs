@@ -18,6 +18,8 @@ mkdirSync(resultDir, { recursive: true });
 mkdirSync(screenshotDir, { recursive: true });
 
 const now = Date.now();
+// Schedules are set relative to today, so the "overdue" counts do not go stale as the calendar moves on.
+const at = (days, hh) => { const d = new Date(now + days * 86_400_000); const z = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${hh}`; };
 const ALPHA = 'C:/films/alpha';
 const BETA = 'C:/films/beta';
 
@@ -28,8 +30,8 @@ const storyFor = (path) => {
       publishDetails: { titles: [], description: 'Most people think Ayurveda is just herbal remedies.', tags: ['ayurveda', 'doshas'], settings: {} },
       publishPlan: {
         platforms: {
-          youtube: { chosen: true, scheduledAt: '2026-12-10T18:00', videoPath: 'C:/films/alpha/final.mp4', video: { seconds: 60, format: 'horizontal', megabytes: 80 } },
-          tiktok: { chosen: true, scheduledAt: '2026-12-11T09:00', videoPath: 'C:/films/alpha/final.mp4', video: { seconds: 30, format: 'vertical', megabytes: 40 } },
+          youtube: { chosen: true, scheduledAt: at(3, '18:00'), videoPath: 'C:/films/alpha/final.mp4', video: { seconds: 60, format: 'horizontal', megabytes: 80 } },
+          tiktok: { chosen: true, scheduledAt: at(4, '09:00'), videoPath: 'C:/films/alpha/final.mp4', video: { seconds: 30, format: 'vertical', megabytes: 40 } },
         },
       },
     };
@@ -40,8 +42,8 @@ const storyFor = (path) => {
       publishDetails: { titles: [], description: '', tags: [], settings: {} },
       publishPlan: {
         platforms: {
-          youtube: { chosen: true, scheduledAt: '2026-12-10T18:00' },
-          instagram: { chosen: true, scheduledAt: '2026-11-01T09:00' },
+          youtube: { chosen: true, scheduledAt: at(3, '18:00') },
+          instagram: { chosen: true, scheduledAt: at(-30, '09:00') },
         },
       },
     };
@@ -176,7 +178,7 @@ try {
     await check(report, 'Choosing a video reads its length and shape', async () => {
       await page.getByLabel('Post to Instagram (Reels)').check();
       await btn(page.locator('[data-platform="instagram"]'), 'Choose video').click();
-      await page.locator('[data-platform="instagram"]').getByText('final.mp4').waitFor({ timeout: 10000 });
+      await page.locator('[data-platform="instagram"]').getByText('final.mp4').first().waitFor({ timeout: 10000 });
       const text = await page.locator('[data-platform="instagram"]').innerText();
       if (!/60 s/.test(text) || !/horizontal/.test(text)) throw new Error(`video facts not shown: ${text}`);
     });

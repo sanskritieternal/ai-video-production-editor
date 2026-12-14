@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { canWritePackages, writePackage } from './publishPackageFiles.ts';
+import { canWritePackages, plainPublishError, writePackage } from './publishPackageFiles.ts';
 
 type Payload = { folderPath: string; folder: string; files: Array<{ name: string; text: string }>; video?: { sourcePath: string; name: string } };
 
@@ -43,4 +43,41 @@ test('without a saved project or the desktop app there is a plain reason', async
     await assert.rejects(writePackage('C:/proj', { projectName: 'P', platform: 'youtube', entry: { chosen: true }, madeAt: 'now' }), /desktop app/);
   });
   await assert.rejects(writePackage(undefined, { projectName: 'P', platform: 'youtube', entry: { chosen: true }, madeAt: 'now' }), /Save the project first/);
+});
+
+const wrap = (message: string) => new Error(`Error invoking remote method 'publish:writePackage': Error: ${message}`);
+
+test('plainPublishError removes the Electron prefix and keeps our own sentence', () => {
+  assert.equal(
+    plainPublishError(wrap('The chosen video is no longer there. Pick it again.')),
+    'The chosen video is no longer there. Pick it again.',
+  );
+  assert.equal(plainPublishError(new Error('Plain message.')), 'Plain message.');
+});
+
+test('plainPublishError turns permission, disk and busy errors into plain sentences without raw paths', () => {
+  const eperm = plainPublishError(wrap("EPERM: operation not permitted, mkdtemp 'F:/proj/Export/.staging-youtube-XXXXXX'"));
+  assert.equal(eperm, 'The app cannot write to this folder. Choose another folder or check its permissions.');
+  assert.ok(!/staging|XXXXXX|EPERM|invoking/.test(eperm));
+  assert.match(plainPublishError(wrap("EACCES: permission denied, mkdir 'C:/x'")), /cannot write to this folder/);
+  assert.match(plainPublishError(wrap("ENOSPC: no space left on device, write")), /disk is full/);
+  const rename = plainPublishError(wrap("The new package could not be put in place; the earlier one is unchanged. EPERM: operation not permitted, rename 'a' -> 'b'"));
+  assert.match(rename, /cannot write to this folder/);
+  assert.match(rename, /earlier package is unchanged/);
+  assert.ok(!rename.includes("'a'"));
+});
+
+test('plainPublishError falls back for empty or unknown input', () => {
+  assert.equal(plainPublishError(undefined), 'The package could not be written.');
+  assert.equal(plainPublishError(null, 'x'), 'x');
+  assert.equal(plainPublishError(wrap('Something odd happened.')), 'Something odd happened.');
+});
+
+test('writePackage throws the plain reason, not the Electron text', async () => {
+  await withBridge(async () => { throw wrap('The chosen video is no longer there. Pick it again.'); }, async () => {
+    await assert.rejects(
+      writePackage('C:/proj', { projectName: 'P', platform: 'youtube', entry: { chosen: true }, madeAt: 'now' }),
+      (error: Error) => error.message === 'The chosen video is no longer there. Pick it again.',
+    );
+  });
 });
