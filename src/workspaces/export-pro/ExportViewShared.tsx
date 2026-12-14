@@ -118,19 +118,18 @@ const DeliveryCheck: React.FC<{ vm: ExportViewModel; job: ExportJob }> = ({ vm, 
     const checking = vm.checkingJobId === job.id;
     const accept = (key: string, on: boolean) => vm.dispatch('export.queue.acceptFinding', { jobId: job.id, key, accepted: on });
     return (
-        <div className="xp-check" data-automation-id={`export.queue.check.${job.id}`}>
-            <div className="xp-check__head">
+        <div className="xp-delivery" data-automation-id={`export.queue.check.${job.id}`}>
+            <div className="xp-delivery__head">
                 <strong>Check delivery</strong>
                 <span className="xp-job__meta" data-automation-id={`export.queue.check.summary.${job.id}`}>{checking ? 'Reading the file…' : findingsSummary(job, job.acceptedFindings)}</span>
-                <span style={{ flex: 1 }} />
                 {vm.hasElectron ? (
                     <button type="button" className="xp-btn xp-btn--sm" data-automation-id={`export.queue.check.run.${job.id}`} disabled={checking} onClick={() => vm.onCheckDelivery(job)}>{job.checkedAt ? 'Check again' : 'Check delivery'}</button>
                 ) : null}
             </div>
             {open.length ? (
-                <ul className="xp-check__list" data-automation-id={`export.queue.check.open.${job.id}`}>
+                <ul className="xp-delivery__list" data-automation-id={`export.queue.check.open.${job.id}`}>
                     {open.map((finding) => (
-                        <li key={finding.key} className="xp-check__item" data-code={finding.code}>
+                        <li key={finding.key} className="xp-delivery__item" data-code={finding.code}>
                             <span title={finding.evidence}>{finding.message}</span>
                             <button type="button" className="xp-btn xp-btn--sm" data-automation-id={`export.queue.check.accept.${finding.key}`} title="This is intended. The mark stays with this file only." onClick={() => accept(finding.key, true)}>Accept</button>
                         </li>
@@ -138,9 +137,9 @@ const DeliveryCheck: React.FC<{ vm: ExportViewModel; job: ExportJob }> = ({ vm, 
                 </ul>
             ) : null}
             {accepted.length ? (
-                <ul className="xp-check__list xp-check__list--accepted" data-automation-id={`export.queue.check.accepted.${job.id}`}>
+                <ul className="xp-delivery__list xp-delivery__list--accepted" data-automation-id={`export.queue.check.accepted.${job.id}`}>
                     {accepted.map((finding) => (
-                        <li key={finding.key} className="xp-check__item" data-code={finding.code}>
+                        <li key={finding.key} className="xp-delivery__item" data-code={finding.code}>
                             <span title={finding.evidence}>Accepted: {finding.message}</span>
                             <button type="button" className="xp-btn xp-btn--sm" data-automation-id={`export.queue.check.undo.${finding.key}`} onClick={() => accept(finding.key, false)}>Undo</button>
                         </li>

@@ -4,7 +4,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
-const { estimateExportBytes, assertRoomForExport, verifyExport, parseFrameRate, parseDetectorOutput, findDeliveryFindings, inspectFinishedFile } = require('./export-guard');
+const { estimateExportBytes, assertRoomForExport, verifyExport, parseFrameRate, parseDetectorOutput, findDeliveryFindings, inspectFinishedFile, parseFilterNames, listFilters } = require('./export-guard');
 const { renderTimeline, ffmpegBinaryPath } = require('./ffmpeg-handler');
 
 const MB = 1024 * 1024;
@@ -173,4 +173,78 @@ test('a check that is cancelled stops, and a pass that cannot run is named, not 
   const controller = new AbortController();
   const aborted = Object.assign(new Error('aborted'), { name: 'AbortError' });
   await assert.rejects(inspectFinishedFile({ ffmpegPath: 'x', outputPath: 'y', signal: controller.signal, probe: async () => quiet, run: async () => { throw aborted; } }), /aborted/);
+});
+
+// ---- Check delivery: another platform's ffmpeg may lack a filter (plan 97, stage 1) ----
+
+const LINUX_MAC_FILTERS = [
+  'Filters:', '  T.. = Timeline support', '  .S. = Slice threading', '  ..C = Command support', '  A = Audio input/output', '  V = Video input/output', '  N = Dynamic number and/or type of input/output', '  | = Source or sink filter',
+  ' T.. anull             A->A       Pass the source unchanged to the output.',
+  ' ... freezedetect      V->V       Detect frozen video input.',
+  ' ..C blackdetect       V->V       Detect video intervals that are (almost) black.',
+  ' T.. silencedetect     A->A       Detect silence.',
+  ' ... ebur128           N->N       EBU R128 scanner.',
+  ' ... testsrc2          |->V       Generate another test pattern.',
+].join('\n');
+
+test('the filter list of an ffmpeg build is read the same way on Windows, macOS and Linux builds', () => {
+  const names = parseFilterNames(LINUX_MAC_FILTERS);
+  for (const name of ['freezedetect', 'blackdetect', 'silencedetect', 'ebur128', 'anull']) assert.ok(names.has(name), name);
+  assert.equal(names.has('Filters:'), false);
+  assert.equal(parseFilterNames('').size, 0);
+});
+
+test('the bundled ffmpeg for this platform has the four filters the delivery check needs', async () => {
+  // ffmpegBinaryPath is the ffmpeg-static binary of the platform the test runs on (Windows, macOS or Linux CI); a build that drops
+  // one of these filters is found here instead of by a creator.
+  const names = await listFilters(ffmpegBinaryPath);
+  assert.ok(names, 'the filter list could not be read from the bundled ffmpeg');
+  for (const name of ['freezedetect', 'blackdetect', 'silencedetect', 'ebur128']) assert.ok(names.has(name), `missing ${name}`);
+});
+
+test('a binary without one of the filters skips only that check, with a plain note, and still reports the others', async () => {
+  const info = { durationSeconds: 10, hasVideo: true, hasAudio: true, fps: 30 };
+  // What each detector prints, so a pass only prints the text of the filters it was given.
+  const textFor = {
+    freezedetect: ['[freeze] lavfi.freezedetect.freeze_start: 2', 'lavfi.freezedetect.freeze_end: 4'].join('\n'),
+    blackdetect: '[blackdetect @ 1] black_start:5 black_end:7 black_duration:2',
+    silencedetect: ['silence_start: 1', 'silence_end: 3'].join('\n'),
+    ebur128: ['  Integrated loudness:', '    I:         -30.0 LUFS', '  True peak:', '    Peak:      0.0 dBFS', ''].join('\n'),
+  };
+  const all = ['freezedetect', 'blackdetect', 'silencedetect', 'ebur128'];
+  const notes = { freezedetect: /frozen pictures.*skipped.*freezedetect/, blackdetect: /black pictures.*skipped.*blackdetect/, silencedetect: /silence.*skipped.*silencedetect/, ebur128: /loudness and peaks.*skipped.*ebur128/ };
+  const codes = { freezedetect: 'frozen-frames', blackdetect: 'black-frames', silencedetect: 'silence', ebur128: 'audio-clipping' };
+  for (const missing of all) {
+    const have = new Set(all.filter((name) => name !== missing));
+    const chains = [];
+    // A fake binary: it fails the way ffmpeg does when a chain names a filter it does not have, and prints detector text otherwise.
+    const run = async (_path, args) => {
+      const chain = args[args.indexOf(args.includes('-vf') ? '-vf' : '-af') + 1];
+      chains.push(chain);
+      if (all.some((name) => !have.has(name) && chain.includes(name))) return { ok: false, text: `No such filter: '${missing}'` };
+      return { ok: true, text: all.filter((name) => chain.includes(name)).map((name) => textFor[name]).join(String.fromCharCode(10)) };
+    };
+    const result = await inspectFinishedFile({ ffmpegPath: '/usr/local/bin/ffmpeg', outputPath: 'x.mp4', expected: { fps: 30 }, probe: async () => info, run, filters: async () => have });
+    assert.equal(result.skipped.length, 1, `${missing}: ${result.skipped.join(' | ')}`);
+    assert.match(result.skipped[0], notes[missing]);
+    assert.equal(chains.some((chain) => chain.includes(missing)), false, 'a filter the binary lacks is never asked for');
+    const found = result.findings.map((f) => f.code);
+    assert.equal(found.includes(codes[missing]), false, `${missing} cannot report`);
+    for (const other of all.filter((name) => name !== missing)) assert.ok(found.includes(codes[other]), `${other} still reports when ${missing} is missing: ${found.join(',')}`);
+  }
+});
+
+test('a binary with no detector filters at all runs no pass, names every check and never throws', async () => {
+  let runs = 0;
+  const result = await inspectFinishedFile({ ffmpegPath: 'ffmpeg', outputPath: 'x.mp4', probe: async () => ({ durationSeconds: 5, hasVideo: true, hasAudio: true, fps: 30 }), run: async () => { runs += 1; return { ok: true, text: '' }; }, filters: async () => new Set(['anull']) });
+  assert.equal(runs, 0);
+  assert.equal(result.skipped.length, 4);
+  assert.deepEqual(result.findings, []);
+});
+
+test('a filter list that cannot be read does not skip anything: the passes run', async () => {
+  let runs = 0;
+  const result = await inspectFinishedFile({ ffmpegPath: 'ffmpeg', outputPath: 'x.mp4', probe: async () => ({ durationSeconds: 5, hasVideo: true, hasAudio: true, fps: 30 }), run: async () => { runs += 1; return { ok: true, text: '' }; }, filters: async () => null });
+  assert.equal(runs, 2);
+  assert.deepEqual(result.skipped, []);
 });
