@@ -25,7 +25,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Tracker rows (APP, GEN) | 39 |
 | Owner list (O-, L-) | 102 |
 | Plans in future-improvements/ | 10 of 81 |
-| Completed or closed tracker rows | 652 (listed at the end) |
+| Completed or closed tracker rows | 655 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -52,12 +52,12 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-806 | App | Issue | Caption sweep test loses its colour signal (review 14 / MEDIUM) | Pending | — |
 | APP-818 | App | Improvement | Check delivery: one local check of the finished video file (frozen and black frames, silence, loudness, frame rate) beside the existing package review | Pending | Stages 0 to 3 built 2026-12-14 and merged to main by PR 527 (c4fcce02), not released; stage 4 (cost by scene) moved to APP-819; unit-tested with real ffmpeg an… |
 | APP-819 | App | Improvement | Cost accuracy on the usage ledger: a missing price counted as 0; no scene, shot, job id, attempt or outcome on an entry; a repeated completion counted twice | Pending | Stages 0 to 4 built 2026-12-14 and merged to main by PR 527 (c4fcce02), not released; left: live checks (O-255), saving an estimate to compare with, shot image… |
-| APP-820 | App | Improvement | Cost by scene: scene and shot are recorded only while one shot video or one bulk row runs alone; shot images, the other routes and parallel runs fall under No… | Pending | Not started; the tagging helper is withUsageTag in src/utils/usageTracker.ts |
-| APP-821 | App | Bug | A failed Auto-model shot video leaves no ledger row, because the provider is not known when the attempt fails | Pending | Not started |
 | APP-822 | App | Improvement | Save the cost estimate with the shot or project so the cost screen can show it beside the actual | Pending | Not started; estimates are not saved today |
 | APP-823 | App | Improvement | Budget targets per category on the cost screen (images, video, voice) with a warning when a category passes its target | Pending | Not started; owner decision needed on whether targets belong to the project or the person |
 | APP-824 | App | Improvement | The printed invoice and the invoice PDF have no scene column; the on-screen Cost by scene table is not in them | Pending | Not started; the invoice text was read as HTML in a test copy on 2026-12-14, the printed paper was not seen |
 | APP-825 | App | Issue | Flaky test: publish-package-write.test.js, "a copy that comes out short is caught before anything is swapped", failed once in a full run under load and passed… | Pending | Not started; watch CI before spending time on it |
+| APP-826 | App | Improvement | The scene and shot tag is handed to only a few services (fal and Higgsfield catalog video, Gemini Nano Banana and reference images); the other recordUsage call… | Pending | Not started |
+| APP-827 | App | Issue | Cost screen: the list of models that can get a rate is built from every entry, including failed or cancelled attempts, so a model that only ever failed can be… | Pending | Not started |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
 | APP-283 | App | Improvement | Image, video and sound makers that are listed but not wired: Recraft, Luma, SkyReels, Decart, Topaz Labs, Bria AI, VEED, HeyGen, Mirelo AI, MAGI | Blocked (key) | Needs a fal or Replicate key and your say-so to spend credits: each endpoint's exact input fields must be read and one test run made before it is wired |
@@ -272,7 +272,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>652 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>655 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -882,6 +882,9 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-815 | Completed | Model evidence: free checks that are not wired yet (Gemini list, fal, Runway, hosted text providers) |
 | APP-816 | Completed | Sound page, light theme: two low-contrast items at 1600 and 1024 wide |
 | APP-817 | Completed | The UI audit script never reaches the Publishing step: its "project" page has no project loaded |
+| APP-820 | Completed | Cost by scene: scene and shot are recorded only while one shot video or one bulk row runs alone; shot images, the other routes and parallel… |
+| APP-821 | Completed | A failed Auto-model shot video leaves no ledger row, because the provider is not known when the attempt fails |
+| APP-828 | Completed | Cloud route: a failed or cancelled attempt recorded as pending in the usage ledger was still posted to /api/usage/record, which works out a… |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |
