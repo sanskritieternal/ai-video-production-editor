@@ -71,6 +71,20 @@ test('a copy that comes out short is caught before anything is swapped', async (
   noStagingLeft(project);
 });
 
+test('a staging folder that Windows reports busy is still removed after a failed copy (APP-825)', async () => {
+  const project = scratch();
+  await writePackageDirectory(payloadFor(project, makeVideo(64, 1), 'a.mp4'), deps);
+  let busy = 2;
+  const rm = async (...args) => {
+    if (busy > 0) { busy -= 1; throw Object.assign(new Error('EBUSY: resource busy or locked'), { code: 'EBUSY' }); }
+    return fs.promises.rm(...args);
+  };
+  const shortCopy = async (_from, to) => fs.writeFileSync(to, Buffer.alloc(3));
+  await assert.rejects(writePackageDirectory(payloadFor(project, makeVideo(80, 2, 'b.mp4'), 'b.mp4'), deps, { fs: { copyFile: shortCopy, rm } }), /not copied completely/);
+  assert.equal(busy, 0);
+  noStagingLeft(project);
+});
+
 for (const stage of ['start', 'write-text', 'copy-video', 'verify', 'promote']) {
   test(`cancelling at "${stage}" leaves the earlier package unchanged`, async () => {
     const project = scratch();

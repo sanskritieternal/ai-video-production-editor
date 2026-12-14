@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 39 |
+| Tracker rows (APP, GEN) | 38 |
 | Owner list (O-, L-) | 102 |
 | Plans in future-improvements/ | 10 of 81 |
-| Completed or closed tracker rows | 655 (listed at the end) |
+| Completed or closed tracker rows | 656 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -55,7 +55,6 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-822 | App | Improvement | Save the cost estimate with the shot or project so the cost screen can show it beside the actual | Pending | Not started; estimates are not saved today |
 | APP-823 | App | Improvement | Budget targets per category on the cost screen (images, video, voice) with a warning when a category passes its target | Pending | Not started; owner decision needed on whether targets belong to the project or the person |
 | APP-824 | App | Improvement | The printed invoice and the invoice PDF have no scene column; the on-screen Cost by scene table is not in them | Pending | Not started; the invoice text was read as HTML in a test copy on 2026-12-14, the printed paper was not seen |
-| APP-825 | App | Issue | Flaky test: publish-package-write.test.js, "a copy that comes out short is caught before anything is swapped", failed once in a full run under load and passed… | Pending | Not started; watch CI before spending time on it |
 | APP-826 | App | Improvement | The scene and shot tag is handed to only a few services (fal and Higgsfield catalog video, Gemini Nano Banana and reference images); the other recordUsage call… | Pending | Not started |
 | APP-827 | App | Issue | Cost screen: the list of models that can get a rate is built from every entry, including failed or cancelled attempts, so a model that only ever failed can be… | Pending | Not started |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
@@ -272,7 +271,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>655 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>656 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -884,6 +883,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-817 | Completed | The UI audit script never reaches the Publishing step: its "project" page has no project loaded |
 | APP-820 | Completed | Cost by scene: scene and shot are recorded only while one shot video or one bulk row runs alone; shot images, the other routes and parallel… |
 | APP-821 | Completed | A failed Auto-model shot video leaves no ledger row, because the provider is not known when the attempt fails |
+| APP-825 | Completed | Flaky test: publish-package-write.test.js, "a copy that comes out short is caught before anything is swapped", failed once in a full run un… |
 | APP-828 | Completed | Cloud route: a failed or cancelled attempt recorded as pending in the usage ledger was still posted to /api/usage/record, which works out a… |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
