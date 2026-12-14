@@ -25,7 +25,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Tracker rows (APP, GEN) | 33 |
 | Owner list (O-, L-) | 105 |
 | Plans in future-improvements/ | 10 of 81 |
-| Completed or closed tracker rows | 669 (listed at the end) |
+| Completed or closed tracker rows | 670 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -269,7 +269,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>669 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>670 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -896,6 +896,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-844 | Completed | Concept tiles: the Add tile ran 25 px under the inspector, the sticky inspector hid under the sticky Concept bar, and at 1024 a click on a… |
 | APP-850 | Completed | Typing a number or a sum into a Set Design number field did nothing in the running app |
 | APP-851 | Completed | Set Design in the light theme and in a narrow window: tool strip icons unreadable, viewport header cut off, Timeline keys a 10 px click tar… |
+| APP-852 | Completed | Calls to a custom endpoint model (the user's own gateway or the hosted VEO Studio plan) left no row in the usage ledger, so a project made… |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |

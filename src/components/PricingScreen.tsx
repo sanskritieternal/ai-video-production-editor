@@ -342,7 +342,7 @@ const PricingScreen: React.FC<PricingScreenProps> = ({
                                         )}
                                         {summary.lines.map((line) => (
                                             <tr key={`${line.provider}-${line.kind}-${line.model || 'fallback'}`} className="border-t border-line">
-                                                <td className="py-2">{line.provider}</td>
+                                                <td className="py-2">{line.provider === 'custom' ? 'custom endpoint' : line.provider}</td>
                                                 <td className="py-2">{line.model || line.kind}</td>
                                                 <td className="py-2">{line.units.toFixed(2)} {line.unitLabel}</td>
                                                 <td className="py-2">{line.unitCost === null ? <span className="text-fg-subtle" title="No rate is set for this model. Add one under Rates; until then it is not in the total.">Not priced</span> : formatCurrency(toDisplayCurrency(line.unitCost), settings.currency)}</td>

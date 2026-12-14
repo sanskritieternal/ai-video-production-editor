@@ -99,7 +99,7 @@ export const subscribeUsageUpdates = (listener: UpdateListener) => {
 };
 
 /** The usage providers the ledger knows. A model's provider name outside this list gives no failure entry (unknown is not guessed). */
-const KNOWN_PROVIDERS: ReadonlySet<string> = new Set(['gemini', 'replicate', 'fal', 'higgsfield', 'ltx', 'elevenlabs', 'worldlabs', 'xai', 'sonauto', 'sonilo', 'runway', 'machgen', 'deepgram']);
+const KNOWN_PROVIDERS: ReadonlySet<string> = new Set(['gemini', 'replicate', 'fal', 'higgsfield', 'ltx', 'elevenlabs', 'worldlabs', 'xai', 'sonauto', 'sonilo', 'runway', 'machgen', 'deepgram', 'custom']);
 /** The ledger provider for a name, or undefined. "local" is left out on purpose: work on this computer has no bill, so no failed bill either. */
 export const knownUsageProvider = (name: string | undefined): UsageProvider | undefined => (name && KNOWN_PROVIDERS.has(name) ? (name as UsageProvider) : undefined);
 
@@ -112,6 +112,13 @@ export const usageProviderForFailure = (name: string | undefined, autoChoice: bo
   if (name === 'local') return undefined;
   return knownUsageProvider(name) ?? (autoChoice ? 'unknown' : undefined);
 };
+
+/**
+ * The ledger provider for a failed attempt of an engine id. A custom endpoint model (id "ep-...") has no entry in the capability registry,
+ * so its provider name is empty, but it is still a paid call: it is recorded as "custom". Any other id goes by its registry provider.
+ */
+export const usageProviderForEngine = (engine: string | undefined, registryProvider: string | undefined, autoChoice: boolean): UsageProvider | undefined =>
+  engine && engine.startsWith('ep-') ? 'custom' : usageProviderForFailure(registryProvider, autoChoice);
 
 /** What a failed paid attempt is recorded as, when the route knows the provider. */
 export type UsageFailureHint = { provider: UsageProvider | undefined; model?: string; kind: UsageKind; unitLabel: UsageUnit; note?: string };

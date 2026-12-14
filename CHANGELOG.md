@@ -6,6 +6,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Fixed
 
+- Cost screen (APP-852): pictures, clips and voice lines made with a custom endpoint model (your own gateway or the hosted VEO Studio plan) are now written to the usage ledger. Before, they left no row, so a project made only with them showed "No usage recorded yet", no Cost by scene table and an empty invoice. Such a line reads **Not priced** until you add a rate for the model, and it never counts as 0 or goes to the cloud charge route. Filming and storyboard calls carry their scene and shot. Unit-tested; found in a real run on the hosted plan.
 - Scene Wall: the Auto Sync checkbox is no longer cut off in a narrow window, a scene you parked no longer shows an "unmatched shots" warning, and a single loose shot reads "needs" not "need".
 - Concept tiles: the Add tile no longer runs under the inspector, the inspector sticks below the Concept bar, and in a narrow window a click on a tile brings the inspector into view.
 
