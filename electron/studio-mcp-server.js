@@ -184,7 +184,7 @@ const SCREENSHOT_PROPS = {
   workspace: { type: 'string', description: 'Open this page first (id from workspace_list, e.g. EDIT, TRIM, COLOR, SOUND, SET_DESIGN, IMPORT, PROJECT).' },
   workspaces: { type: 'array', items: { type: 'string' }, description: 'Capture several pages in one call (one image each). The page that was open before is restored afterwards.' },
   target: { type: 'string', description: 'Only this UI element: a data-automation-id (e.g. "pp.program.canvas", "cut-viewer-source") or a CSS selector. studio_ui_elements lists the ids that are on screen.' },
-  text: { type: 'string', description: 'Only the smallest visible element whose text contains this (case-insensitive), e.g. a panel title or button label.' },
+  text: { type: 'string', description: 'Only the smallest element whose text contains this (case-insensitive), e.g. a panel title or button label. Visible matches win; if none is visible, text inside a closed drawer or hidden tab is found too and that place is opened first.' },
   region: {
     type: 'object',
     description: 'Only this rectangle of the window in CSS px (x, y from the top-left).',
@@ -199,7 +199,7 @@ const SCREENSHOT_PROPS = {
 const BUILTIN_TOOLS = [
   {
     name: 'studio_screenshot',
-    description: 'Screenshot of the editor as the user sees it: the whole window, one page (workspace), several pages at once (workspaces), one UI element (target = data-automation-id or CSS selector, or text = visible label), or a pixel region. Use it before acting and to check every result. Combine with studio_ui_elements to find targets.',
+    description: 'Screenshot of the editor as the user sees it: the whole window, one page (workspace), several pages at once (workspaces), one UI element (target = data-automation-id or CSS selector, or text = label, also one inside a closed drawer or hidden tab), or a pixel region. Use it before acting and to check every result. Combine with studio_ui_elements to find targets.',
     inputSchema: { type: 'object', properties: SCREENSHOT_PROPS },
   },
   {
@@ -272,6 +272,18 @@ const LOCATE_SCRIPT = (query) => `(async () => {
       if (area < bestArea) { best = node; bestArea = area; }
     }
     el = best;
+    // nothing visible has this text: look in closed drawers and hidden tab panes (the smallest text wins), open them, wait for the draw
+    if (!el) {
+      let foldedBest = null; let foldedLen = Infinity;
+      for (const node of document.querySelectorAll('body *')) {
+        if (!node.closest('details:not([open]), [role=\"tabpanel\"][hidden]')) continue;
+        const own = (node.textContent || node.getAttribute('aria-label') || node.getAttribute('title') || '').toLowerCase();
+        if (!own.includes(needle) || own.length >= foldedLen) continue;
+        foldedBest = node; foldedLen = own.length;
+      }
+      if (foldedBest && revealFolds(foldedBest)) await new Promise((resolve) => setTimeout(resolve, 150));
+      el = foldedBest;
+    }
   }
   if (!el) return null;
   try { el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) { /* ignore */ }
@@ -325,7 +337,7 @@ const captureImage = async (target, args, label) => {
   const padding = Math.max(0, Math.min(400, Number.isFinite(Number(args.padding)) ? Number(args.padding) : 8));
   if (args.target || args.text) {
     const found = await target.webContents.executeJavaScript(LOCATE_SCRIPT({ target: args.target || null, text: args.text || null }), true);
-    if (!found) throw new Error(`UI element not found: ${args.target || `text "${args.text}"`}. studio_ui_elements lists what is on screen.`);
+    if (!found) throw new Error(`UI element not found: ${args.target || `text "${args.text}"`}. studio_ui_elements lists what is on screen (text is also searched in closed drawers and hidden tabs).`);
     await delay(80); // scrollIntoView
     rect = { x: found.x - padding, y: found.y - padding, width: found.width + padding * 2, height: found.height + padding * 2 };
     note = ` element ${found.id || found.tag}`;

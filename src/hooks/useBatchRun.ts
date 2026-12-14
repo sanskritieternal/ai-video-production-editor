@@ -5,8 +5,9 @@ import {
   createBatchRun, createStartGate, planBatchQueue, describeBatchProgress, checkpointFromSnapshot, unresolvedFailures, isBatchSettled, saveBatchCheckpoint, loadBatchCheckpoint, pendingFromCheckpoint, resumeFromCheckpoint, suggestNextStep,
   type StartGate, type BatchCheckpoint, type BatchFailure, type BatchItem, type BatchItemResult, type BatchPlanMode, type BatchPlanOptions, type BatchRun, type BatchSnapshot,
 } from '../services/batchRun';
-import { startTask, type TaskHandle, type TaskKind } from '../services/taskCenter';
-import { confirmAction, notify } from '../services/appDialogs';
+import { dismissFailedTasksForBatch, startTask, type TaskHandle, type TaskKind } from '../services/taskCenter';
+import { confirmAction, dismissNoticesByKey, notify } from '../services/appDialogs';
+import { readableProviderError } from '../services/providerErrorText';
 import { AUTONOMOUS_LOCK_REASON, isAutonomousLocked } from '../services/autonomousLock';
 import { setBatchFailures } from '../services/batchFailures';
 import { beginBatchGuard, freeBytesFor } from '../services/batchGuard';
@@ -139,6 +140,9 @@ export const useBatchRun = (options: UseBatchRunOptions) => {
     target.settled = false;
     // A new batch starts with a clean page, keeping the failures a resumed batch already had.
     setBatchFailures(current.page, carried?.failed || []);
+    // Only the last run counts: the previous run's finish notice and failed toolbar record go (APP-868). A resumed batch keeps its own failures above.
+    dismissNoticesByKey(`batch:${current.page}`);
+    dismissFailedTasksForBatch({ key: `project:${projectId}:batch:${current.page}`, kind: current.kind });
     target.task = startTask({
       key: `project:${projectId}:batch:${current.page}`,
       label: `${current.title} · ${total} ${total === 1 ? current.nouns.one : current.nouns.many}`,
@@ -186,11 +190,13 @@ export const useBatchRun = (options: UseBatchRunOptions) => {
           const recent = next.failed.slice(-3);
           const names = recent.map((failure) => target.labelOf(failure.id)).join(', ');
           const reason = recent[recent.length - 1]?.error;
+          const readableReason = reason ? readableProviderError(reason).message : '';
           const retried = current.retries ? ` after ${current.retries} ${current.retries === 1 ? 'retry' : 'retries'}` : '';
           const failedIds = next.failed.map((failure) => failure.id);
-          notify(`${current.title} paused: ${next.pauseReason}${retried ? ` (tried again${retried})` : ''}${names ? ` Failed: ${names}.` : ''}${reason ? ` Reason: ${reason}` : ''}\nNext step: ${suggestNextStep(reason || next.pauseReason)}\nOpen "${next.failed.length} failed" on the page for the full list.`, {
+          notify(`${current.title} paused: ${next.pauseReason}${retried ? ` (tried again${retried})` : ''}${names ? ` Failed: ${names}.` : ''}${readableReason ? ` Reason: ${readableReason}` : ''}\nNext step: ${suggestNextStep(reason || next.pauseReason)}\nOpen "${next.failed.length} failed" on the page for the full list.`, {
             tone: 'warning',
             sticky: true,
+            key: `batch:${current.page}`,
             actions: [
               { label: 'Resume, skip failed', onSelect: () => target.run?.resume() },
               {
@@ -224,8 +230,9 @@ export const useBatchRun = (options: UseBatchRunOptions) => {
       else if (end.failed.length) target.task?.fail(`${current.title}: ${summary}.`);
       else target.task?.complete(summary);
       target.task = null;
-      if (target.settled) notify(`${current.title}: every ${current.nouns.one} now has a result.`, { tone: 'success' });
-      else notify(`${current.title} ${end.status === 'stopped' ? 'stopped' : 'finished'}: ${summary}.`, { tone: end.failed.length ? 'warning' : 'success' });
+      const finishKey = `batch:${current.page}`;
+      if (target.settled) notify(`${current.title}: every ${current.nouns.one} now has a result.`, { tone: 'success', key: finishKey });
+      else notify(`${current.title} ${end.status === 'stopped' ? 'stopped' : 'finished'}: ${summary}.`, { tone: end.failed.length ? 'warning' : 'success', key: finishKey });
       announce();
       if (end.status === 'finished' && end.completed.length > 0) {
         try { current.onFinished?.({ completed: end.completed, failed: end.failed }); } catch (error) { console.warn('The after-batch step failed.', error); }

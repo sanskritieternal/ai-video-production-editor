@@ -246,6 +246,8 @@ export function useConceptPhase({ setReferences, references, setError, reference
                 ...applyReferenceVersion(ref, finalImage.imageUrl, finalImage.multiAngleUrls, referenceModelLabel, undefined, finalImage.extraVersions),
                 isGenerating: false
             } : ref));
+            // A picture that came back ends the earlier failure shown in the banner (APP-869).
+            setError(null);
         } catch (error) {
             setReferences(prev => prev.map(ref => ref.id === referenceId ? { ...ref, isGenerating: false } : ref));
             handleError(error);

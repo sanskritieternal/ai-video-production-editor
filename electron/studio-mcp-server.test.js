@@ -216,3 +216,75 @@ test('the locate and list scripts reveal folds and list folded controls', () => 
   const list = server.LIST_SCRIPT('', 10);
   assert.match(list, /folded: true/);
 });
+
+// A small fake page for the text lookup: every node says whether it is on screen and whether it sits in a folded place.
+const runLocate = async (nodes, query, tabs = {}) => {
+  const vm = require('vm');
+  const made = nodes.map((spec) => ({
+    nodeType: 1,
+    parentElement: null,
+    tagName: spec.tag || 'DIV',
+    get open() { return spec.open; },
+    set open(value) { spec.open = value; },
+    textContent: spec.text,
+    innerText: spec.visible ? spec.text : '',
+    id: spec.id,
+    attrs: spec.attrs || {},
+    spec,
+    hasAttribute(name) { return name in this.attrs; },
+    getAttribute(name) { return this.attrs[name] || null; },
+    closest() { return spec.folded && !spec.visible ? this : null; },
+    scrollIntoView() {},
+    getBoundingClientRect() { return spec.visible ? { left: 10, top: 20, width: spec.area || 100, height: 10, right: 110, bottom: 30 } : { left: 0, top: 0, width: 0, height: 0, right: 0, bottom: 0 }; },
+  }));
+  made.forEach((node, i) => { if (nodes[i].parent !== undefined) node.parentElement = made[nodes[i].parent]; });
+  const document = {
+    querySelectorAll: (selector) => (selector === 'body *' ? made : []),
+    querySelector: (selector) => { const m = /aria-controls="(.+)"/.exec(selector); return m && tabs[m[1]] ? { click: () => tabs[m[1]](made) } : null; },
+  };
+  const context = vm.createContext({ document, getComputedStyle: () => ({ visibility: 'visible', display: 'block' }), innerWidth: 1600, innerHeight: 900, setTimeout, Promise, JSON });
+  return vm.runInContext(server.LOCATE_SCRIPT(query), context);
+};
+
+test('APP-864: a text lookup opens a closed drawer and a hidden tab pane when nothing visible has the text', async () => {
+  const nodes = [
+    { tag: 'DETAILS', open: false, visible: true, text: 'Filming setup', id: 'd' },
+    { tag: 'DIV', visible: false, folded: true, text: 'Sound & music tab body', id: 'fl-pane-sound', attrs: { role: 'tabpanel', hidden: '' }, parent: 0 },
+    { tag: 'SPAN', visible: false, folded: true, text: 'Sound & music', attrs: { 'data-automation-id': 'x' }, parent: 1 },
+  ];
+  const clicked = [];
+  const found = await runLocate(nodes, { target: null, text: 'sound & MUSIC' }, {
+    'fl-pane-sound': (made) => { clicked.push('tab'); made[2].spec.visible = true; made[2].innerText = 'Sound & music'; made[1].spec.visible = true; },
+  });
+  assert.deepEqual(clicked, ['tab']);
+  assert.equal(found.tag, 'span', 'the smallest folded element was chosen');
+  assert.equal(found.id, 'x');
+  assert.equal(found.width, 100);
+});
+
+test('APP-864: a closed details element is opened for a text lookup', async () => {
+  const nodes = [{ tag: 'P', visible: false, folded: true, text: 'Hidden hint', parent: 1 }, { tag: 'DETAILS', open: false, visible: true, text: 'x' }];
+  const found = await runLocate(nodes, { target: null, text: 'hidden hint' });
+  assert.equal(found.tag, 'p');
+  assert.equal(nodes[1].open, true, 'the drawer was opened');
+});
+
+test('APP-864: a visible match wins over a folded one and nothing is opened', async () => {
+  const nodes = [
+    { tag: 'BUTTON', visible: true, text: 'Sound & music', area: 60 },
+    { tag: 'SPAN', visible: false, folded: true, text: 'Sound & music', attrs: { 'data-automation-id': 'folded' } },
+  ];
+  const found = await runLocate(nodes, { target: null, text: 'sound' }, { never: () => assert.fail('no fold should be opened') });
+  assert.equal(found.tag, 'button');
+  assert.equal(found.width, 60);
+});
+
+test('APP-864: text that is nowhere gives null, so the caller reports not found', async () => {
+  const nodes = [{ tag: 'DIV', visible: true, text: 'Something else' }, { tag: 'DIV', visible: false, folded: true, text: 'Also else' }];
+  assert.equal(await runLocate(nodes, { target: null, text: 'Sound & music' }), null);
+});
+
+test('APP-864: the screenshot tool description says text is also found in folded places', () => {
+  const source = fs.readFileSync(path.join(__dirname, 'studio-mcp-server.js'), 'utf8');
+  assert.match(source, /closed drawer or hidden tab/);
+});

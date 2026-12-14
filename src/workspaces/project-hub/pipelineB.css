@@ -19,7 +19,9 @@
 .pp-note--warn { border-color: var(--app-warm); color: var(--app-warm); }
 .pp-note--bad { border-color: var(--app-danger); color: var(--app-danger); }
 .pp-scope { display: flex; flex-direction: column; gap: 0.6rem; padding: 0.9rem 1rem; border: 1px solid var(--app-border); border-radius: var(--radius-lg); background: var(--app-panel); }
-.pp-wall { height: 74vh; min-height: 40rem; overflow: hidden; border: 1px solid var(--app-border); border-radius: var(--radius-lg); }
+/* the Scene Wall page scrolls as one document, so its bar scrolls away instead of covering the wall heading */
+.pp-swp > .ck-bar { position: static; }
+.pp-wall { overflow: clip; border: 1px solid var(--app-border); border-radius: var(--radius-lg); }
 .pp-hidden { display: none; }
 .pp-model-chips { display: flex; align-content: flex-start; flex-wrap: wrap; gap: 0.3rem; max-height: 5rem; overflow-y: auto; margin-top: 0.7rem; }
 .pp-model-chip { padding: 0.15rem 0.6rem; min-height: 1.65rem; flex: none; border: 1px solid var(--app-border); border-radius: 999px; background: transparent; color: var(--app-muted); font-size: var(--fs-2xs); font-weight: 600; cursor: pointer; }
@@ -78,14 +80,17 @@
 .pp-dshot__why { margin: 0; padding: 0.4rem 0.5rem; border-radius: var(--radius-sm); background: var(--app-panel); font-size: var(--fs-2xs); font-style: italic; color: var(--app-accent); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 
 /* Scene Wall workspace: reels, scene cards and the scene inspector */
-.pp-sw { display: flex; flex-direction: column; height: 100%; background: var(--app-bg); color: var(--app-text); }
+.pp-sw { display: flex; flex-direction: column; background: var(--app-bg); color: var(--app-text); }
 .pp-sw__head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem; padding: 0.75rem 1rem; border-bottom: 1px solid var(--app-border); }
 .pp-sw__title { margin: 0; font-size: var(--fs-md); font-weight: 650; }
 .pp-sw__sub { margin: 0; font-size: var(--fs-xs); color: var(--app-muted); }
 .pp-sw__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
-.pp-sw__body { flex: 1; min-height: 0; display: flex; }
-.pp-sw__reels { flex: 1; min-width: 0; overflow: auto; padding: 0.75rem; }
-.pp-sw__insp { width: 380px; max-width: 42vw; overflow-y: auto; padding: 0.75rem; border-left: 1px solid var(--app-border); background: var(--app-panel); }
+.pp-sw__body { display: flex; align-items: flex-start; }
+/* one horizontal scroll across the reels; the page scrolls vertically, so the wall never holds two scroll axes */
+.pp-sw__reels { flex: 1; min-width: 0; overflow-x: auto; overflow-y: hidden; padding: 0.75rem; }
+.pp-sw__reels::-webkit-scrollbar-corner { background: transparent; }
+.pp-sw__insp { position: sticky; top: 0; width: 380px; max-width: 42vw; max-height: 100vh; overflow-y: auto; padding: 0.75rem; border-left: 1px solid var(--app-border); background: var(--app-panel); }
+@media (max-width: 1100px) { .pp-sw__body { flex-direction: column; align-items: stretch; } .pp-sw__insp { position: static; width: auto; max-width: none; max-height: none; border-left: 0; border-top: 1px solid var(--app-border); } }
 .pp-sw-reel { display: flex; flex-direction: column; min-height: 16rem; border: 1px solid var(--app-border); border-radius: var(--radius-lg); background: var(--app-panel); }
 .pp-sw-reel--parked { border-style: dashed; }
 .pp-sw-reel__head { display: flex; flex-direction: column; padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--app-border); border-top-left-radius: var(--radius-lg); border-top-right-radius: var(--radius-lg); }

@@ -32,3 +32,14 @@
 .cp-insp { scroll-margin-top: 7.5rem; }
 /* the sticky Concept bar is about 6.5rem tall: the inspector sticks below it */
 .pf-split.cp-split .ck-insp { top: 7.5rem; max-height: calc(100vh - 11rem); }
+
+/* Concept action bar (APP-870): the batch controls flow into the bar's own wrapping row instead of wrapping inside it, so a batch with failures (chips, Retry, progress text) stays near two rows and the sticky bar does not cover the first row of tiles. */
+.cp-page .ck-bar__end { flex: 1 1 22rem; justify-content: flex-end; gap: 0.4rem; }
+.cp-page .ck-bar .batch-controls { display: contents; }
+.cp-page .ck-bar .batch-controls__status { max-width: 18rem; white-space: normal; line-height: 1.25; }
+.cp-page .ck-bar .batch-controls__resume { max-width: 26rem; }
+/* In a narrow window the bar can need three rows: it scrolls away with the page instead of covering tiles, and the inspector then sticks at the top. */
+@media (max-width: 1280px) { .cp-page .ck-bar { position: static; } .pf-split.cp-split .ck-insp { top: 1rem; max-height: calc(100vh - 2rem); } }
+/* the failure note on a reference picture sits over the empty picture label: give it a solid ground */
+.ref-card__media .pk-alert--warn { background: var(--app-panel); }
+.perr__detail { display: block; margin-top: 0.15rem; font-size: var(--fs-xs); font-weight: 500; opacity: 0.75; }

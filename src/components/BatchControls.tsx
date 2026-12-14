@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import type { BatchItem } from '../services/batchRun';
 import type { BatchRunController } from '../hooks/useBatchRun';
 import { PauseIcon, PlayIcon, RedoIcon, XIcon } from './icons';
+import { ProviderErrorText } from './ProviderErrorText';
 
 type Props = {
   batch: BatchRunController;
@@ -188,7 +189,7 @@ const FailedList: React.FC<{ failures: BatchRunController['failures'] }> = ({ fa
           {failures.map((failure, index) => (
             <div key={`${failure.id}-${index}`} className="batch-failed__row" role="listitem">
               <strong>{failure.label}</strong>
-              <span>{failure.error || 'No reason was reported.'}</span>
+              <ProviderErrorText error={failure.error || 'No reason was reported.'} />
             </div>
           ))}
         </div>

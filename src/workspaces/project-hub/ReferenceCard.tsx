@@ -1,9 +1,10 @@
-import React, { useState, useRef } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { APPROVAL_STATES, DEFAULT_PRIORITY, readApproval, readPriority } from '../../services/referenceApproval';
 import type { ReferenceItem } from '../../types';
 import { confirmAction } from '../../services/appDialogs';
 import { resolveVoiceType, VOICE_TYPES, VOICE_TYPE_LABELS, type VoiceType } from '../../services/videoNarrationPrompt';
-import { useBatchFailure } from '../../services/batchFailures';
+import { clearBatchFailure, useBatchFailure } from '../../services/batchFailures';
+import { ProviderErrorText } from '../../components/ProviderErrorText';
 import PromptPreview from '../../components/PromptPreview';
 import { MagicWandIcon, UserCircleIcon, LandscapeIcon, BoxIcon, AudioIcon } from '../../components/icons';
 import { getReferenceAngleMeta } from './anglePresets';
@@ -40,6 +41,13 @@ export const ReferenceCard: React.FC<{
 }) => {
     // Set when this reference failed in the last Concept batch.
     const referenceFailure = useBatchFailure('concept', reference.id);
+    // A new picture (made by hand, by a later batch, or uploaded) ends the old failure mark (APP-868).
+    const lastImageRef = useRef(reference.imageUrl);
+    useEffect(() => {
+        if (lastImageRef.current === reference.imageUrl) return;
+        lastImageRef.current = reference.imageUrl;
+        clearBatchFailure('concept', reference.id);
+    }, [reference.imageUrl, reference.id]);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const angleMeta = getReferenceAngleMeta(reference);
     const multiAngleUrls = angleMeta.map((meta) => meta.url).filter(Boolean);
@@ -131,7 +139,7 @@ export const ReferenceCard: React.FC<{
 
                 {referenceFailure && !reference.isGenerating && (
                     <div className="pk-alert pk-alert--warn" role="alert" style={{ position: 'absolute', left: '0.4rem', right: '0.4rem', bottom: '0.4rem', zIndex: 2, fontSize: '0.72rem', lineHeight: 1.35, maxHeight: '45%', overflow: 'auto' }}>
-                        <strong>Failed in the last batch.</strong> {referenceFailure}
+                        <strong>Failed in the last batch.</strong> <ProviderErrorText error={referenceFailure} />
                     </div>
                 )}
 

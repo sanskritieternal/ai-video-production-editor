@@ -5,7 +5,6 @@
  * shows a short static logo fade instead of the flight.
  */
 import React, { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { renderSplashFrame, splashDuration, type SplashVariant } from './renderSplashFrame.ts';
 import { playStartSound, type StartSoundHandle } from './startSoundPlayer.ts';
 import type { WordmarkMode } from '../brand/brandTokens.ts';
@@ -159,8 +158,10 @@ export default function SplashOverlay({ variant, sound, volume, wordmark, reduce
     skipRef.current();
   };
 
+  // Not a portal into document.body: the app's fatal-error screen empties the body, and React then failed with "removeChild: not a child" when the splash
+  // ended (APP-866). It renders inside its own #splash-root instead; position: fixed still covers the window.
   if (typeof document === 'undefined') return null;
-  return createPortal(
+  return (
     <div
       role="presentation"
       aria-hidden="true"
@@ -172,7 +173,6 @@ export default function SplashOverlay({ variant, sound, volume, wordmark, reduce
       }}
     >
       <canvas ref={canvasRef} style={{ display: 'block', width: '100%', height: '100%' }} />
-    </div>,
-    document.body,
+    </div>
   );
 }

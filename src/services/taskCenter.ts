@@ -85,6 +85,8 @@ const restore = () => {
     saved.slice(0, MAX_HISTORY).forEach((record) => {
       if (!record?.id || !record.label) return;
       const wasActive = record.status === 'running' || record.status === 'queued';
+      // A batch's failures are listed on its page while it is open; a failed batch from an earlier session is not shown as a new failure.
+      if (record.key?.includes(':batch:') && (record.status === 'failed' || wasActive)) return;
       const restored: TaskRecord = {
         ...record,
         status: wasActive ? 'interrupted' : record.status,
@@ -239,6 +241,21 @@ export const dismissTask = (id: string) => {
   if (!task || task.status === 'running' || task.status === 'queued') return;
   tasks.delete(id);
   emit();
+};
+
+/**
+ * Removes the failed records a page's batch leaves behind when it runs again, so the toolbar counts only its last run:
+ * the batch's own record (its key) and the single provider calls of the same kind made from a project page (they have no key).
+ * Another page's batch record is kept.
+ */
+export const dismissFailedTasksForBatch = (match: { key: string; kind: TaskKind }) => {
+  let changed = false;
+  snapshot().forEach((task) => {
+    if (task.status !== 'failed' && task.status !== 'interrupted') return;
+    const ours = task.key ? task.key === match.key : task.kind === match.kind && String(task.workspaceId || '').startsWith('project');
+    if (ours) { tasks.delete(task.id); changed = true; }
+  });
+  if (changed) emit();
 };
 
 export const clearFinishedTasks = () => {
