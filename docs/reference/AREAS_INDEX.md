@@ -42,7 +42,7 @@
 | [Review](34-review.md) | 1 | - | 12 | 0 | 1 |
 | [Review: Analysis](35-review-analysis.md) | 1 | - | 3 | 0 | 0 |
 | [Review: Requests](36-review-requests.md) | 1 | - | 4 | 0 | 0 |
-| [Deliver: Export](37-deliver.md) | 17 | - | 3 | 0 | 1 |
+| [Deliver: Export](37-deliver.md) | 18 | - | 3 | 0 | 1 |
 
 
 ## Workspace screens not linked to an area

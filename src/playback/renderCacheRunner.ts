@@ -8,6 +8,8 @@
  */
 import type { MediaItem, TimelineClip, TimelineTrack } from '../types.ts';
 import { createCompositorScratch, drawFrame } from './compositor.ts';
+import { FramePipeline } from './renderCachePipeline.ts';
+import { createJpegEncoder } from './renderJpegEncoder.ts';
 import type { RenderSegment } from './renderSegments.ts';
 
 export type PlaybackCacheRenderApi = {
@@ -29,6 +31,8 @@ export type RenderSceneInput = {
 };
 
 const EPS = 1e-6;
+/** The page shows the progress of a section; no need to tell it about every frame. */
+const PROGRESS_INTERVAL_MS = 200;
 
 /** Time of each frame of a section: the start of the frame, from the section start. */
 export function segmentFrameTimes(start: number, end: number, fps: number): number[] {
@@ -49,15 +53,17 @@ export class RenderCancelled extends Error {
 
 const waitFor = (element: HTMLVideoElement, timeoutMs: number) => new Promise<void>((resolve) => {
     let finished = false;
+    // A seek is over at 'seeked'; a late 'canplay' of the seek before must not end the wait for this one.
+    const names = element.seeking ? ['seeked', 'error'] : ['seeked', 'loadeddata', 'canplay', 'error'];
     const done = () => {
         if (finished) return;
         finished = true;
         window.clearTimeout(timer);
-        ['seeked', 'loadeddata', 'canplay', 'error'].forEach((name) => element.removeEventListener(name, done));
+        names.forEach((name) => element.removeEventListener(name, done));
         resolve();
     };
     const timer = window.setTimeout(done, timeoutMs);
-    ['seeked', 'loadeddata', 'canplay', 'error'].forEach((name) => element.addEventListener(name, done));
+    names.forEach((name) => element.addEventListener(name, done));
 });
 
 const loadElements = async (media: MediaItem[]) => {
@@ -85,17 +91,6 @@ const loadElements = async (media: MediaItem[]) => {
     return elements;
 };
 
-const canvasToJpeg = (canvas: HTMLCanvasElement) => new Promise<Uint8Array>((resolve, reject) => {
-    try {
-        canvas.toBlob((blob) => {
-            if (!blob) { reject(new Error('The picture of a frame could not be read.')); return; }
-            blob.arrayBuffer().then((buffer) => resolve(new Uint8Array(buffer)), reject);
-        }, 'image/jpeg', 0.92);
-    } catch (error) {
-        reject(error instanceof Error ? error : new Error(String(error)));
-    }
-});
-
 export type RenderSectionOptions = {
     api: PlaybackCacheRenderApi;
     segment: RenderSegment;
@@ -113,7 +108,21 @@ export async function renderSegmentToCache(options: RenderSectionOptions): Promi
     if (!started.ok || !started.id) throw new Error(started.error || 'The render could not start.');
     const id = started.id;
     let finished = false;
+    // Finished pictures are encoded on other threads and sent on in order while the next frame is drawn (APP-892).
+    let lastReport = 0;
+    const encoder = createJpegEncoder();
+    const pipeline = new FramePipeline(async (data) => {
+        const sent = await api.frame(id, data);
+        if (!sent.ok) throw new Error(sent.error || 'The frame could not be saved.');
+    }, 4, (count) => {
+        // Every report redraws the Edit page, which competes with the seeks for the page's thread: report a few times a second.
+        const now = performance.now();
+        if (count < times.length && now - lastReport < PROGRESS_INTERVAL_MS) return;
+        lastReport = now;
+        onProgress?.(count, times.length);
+    });
     try {
+        await encoder.ready();
         const ids = new Set(segment.clipIds);
         const used = new Set(scene.clips.filter((clip) => ids.has(clip.id)).map((clip) => clip.mediaId));
         const elements = await loadElements(scene.media.filter((item) => used.has(item.id)));
@@ -129,17 +138,20 @@ export async function renderSegmentToCache(options: RenderSectionOptions): Promi
             if (signal?.aborted) throw new RenderCancelled();
             const env = { canvas, playhead: times[index], isPlaying: false, clips: scene.clips, trackMap, trackIndexMap, mediaMap, elements, fxMaxDimension: scene.fxMaxDimension, scratch };
             // Drawing starts the seeks; a frame is only right once every video has arrived at its time, so draw again after they have.
+            // The first pass only moves the videos (no picture is drawn yet, which for a heavy section is most of the work).
+            drawFrame({ ...env, skipPicture: true });
+            const arriving = videos.filter((video) => video.seeking || video.readyState < 2);
+            if (arriving.length > 0) await Promise.all(arriving.map((video) => waitFor(video, 4000)));
             for (let attempt = 0; attempt < 4; attempt += 1) {
                 drawFrame(env);
                 const pending = videos.filter((video) => video.seeking || video.readyState < 2);
                 if (pending.length === 0) break;
                 await Promise.all(pending.map((video) => waitFor(video, 4000)));
             }
-            const jpeg = await canvasToJpeg(canvas);
-            const sent = await api.frame(id, jpeg);
-            if (!sent.ok) throw new Error(sent.error || 'The frame could not be saved.');
-            onProgress?.(index + 1, times.length);
+            // The canvas is copied when the encoding starts, so the next frame can be drawn on it at once.
+            await pipeline.add(encoder.encode(canvas));
         }
+        await pipeline.drain();
         if (signal?.aborted) throw new RenderCancelled();
         const done = await api.finish(id);
         finished = true;
@@ -147,6 +159,9 @@ export async function renderSegmentToCache(options: RenderSectionOptions): Promi
         videos.forEach((video) => { video.removeAttribute('src'); video.load(); });
         return { bytes: done.bytes ?? 0, frames: done.frames ?? times.length };
     } finally {
+        // A picture may still be on its way to the main process: let it land (or fail) before the session is closed.
+        await pipeline.drain().catch(() => undefined);
+        encoder.dispose();
         if (!finished) await api.cancel(id).catch(() => undefined);
     }
 }

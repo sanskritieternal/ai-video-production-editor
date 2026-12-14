@@ -83,4 +83,4 @@ const applyAutoDuck = (entries, duck) => {
     });
 };
 
-module.exports = { DEFAULT_DUCK, audioRoleOf, voiceWindowsOf, mergeVoiceWindows, buildDuckExpression, applyAutoDuck };
+module.exports = { DEFAULT_DUCK, VOICE_MAKER, audioRoleOf, voiceWindowsOf, mergeVoiceWindows, buildDuckExpression, applyAutoDuck };

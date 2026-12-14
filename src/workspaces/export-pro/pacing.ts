@@ -8,6 +8,7 @@
  * the distinct moments a picture clip starts after the first one.
  */
 import type { MediaItem, TimelineClip, TimelineTrack } from '../../types';
+import { isVoiceMedia } from './voiceClip.ts';
 
 export type PacingNumbers = {
   shotCount: number;
@@ -82,10 +83,8 @@ export const measurePacing = (clips: TimelineClip[], tracks: TimelineTrack[], me
   }
 
   const audioClips = clips.filter((clip) => live(clip) && !clip.textConfig && mediaById.get(clip.mediaId)?.type === 'audio' && trackById.get(clip.trackId)?.type === 'audio');
-  const isVoice = (clip: TimelineClip) => {
-    const item = mediaById.get(clip.mediaId);
-    return Boolean(item?.wordTimings?.length || item?.speechRuns?.length);
-  };
+  // The same rule the music lowering uses (voiceClip.ts): word times, speech runs or a voice maker.
+  const isVoice = (clip: TimelineClip) => isVoiceMedia(mediaById.get(clip.mediaId));
   const sound = union(audioClips.map((clip) => ({ start: clip.start, end: clip.end })));
   const voices = union(audioClips.filter(isVoice).map((clip) => ({ start: clip.start, end: clip.end })));
 

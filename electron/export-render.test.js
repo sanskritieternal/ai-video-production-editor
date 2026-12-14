@@ -255,3 +255,47 @@ test('text clips are drawn and a cross fade blends, without changing the length'
     assert.notDeepEqual(frameAt(withFade, 2.0), frameAt(plain, 2.0), 'the middle of the fade differs from a hard cut');
     assert.deepEqual(frameAt(withFade, 0.5), frameAt(plain, 0.5), 'clips away from the fade are untouched');
 });
+
+test('the finished export reports the video encoder, and a lowering setting the Sound mix ignored', { skip: !hasFfmpeg, timeout: 120000 }, async () => {
+    const handler = require('./ffmpeg-handler');
+    const { dir, project } = makeFixture();
+    handler.setSoundMixdownForTests({
+        mixdownAudio: async (args) => {
+            const wav = path.join(dir, 'mixdown-notice.wav');
+            run(['-f', 'lavfi', '-i', `sine=frequency=220:sample_rate=${args.sampleRate}:d=${args.range.end - args.range.start}`, '-ac', String(args.channels), wav]);
+            return { path: wav };
+        },
+    });
+    const noticesOf = (progress) => progress.filter((p) => Array.isArray(p.notices)).flatMap((p) => p.notices);
+    try {
+        const withMix = [];
+        await renderTimeline(dir, { ...project, soundMix: { version: 1 } }, {
+            ...baseSettings, filename: 'notice-mix', delivery: { outputKind: 'video', range: { start: 0, end: 1 }, audio: { enabled: true, autoDuck: true } },
+        }, (p) => withMix.push(p));
+        assert.deepEqual(noticesOf(withMix), [
+            'Video encoder: CPU x264 (libx264).',
+            'Lower music under voices was not applied: this project has a Sound mix (use Sound > Duck music).',
+        ]);
+        const fromClips = [];
+        await renderTimeline(dir, project, {
+            ...baseSettings, filename: 'notice-clips', delivery: { outputKind: 'video', range: { start: 0, end: 1 }, audio: { enabled: true, autoDuck: true } },
+        }, (p) => fromClips.push(p));
+        assert.deepEqual(noticesOf(fromClips), ['Video encoder: CPU x264 (libx264).']);
+        // a card that is not there: the reason and the CPU are both named
+        const missing = [];
+        await renderTimeline(dir, project, {
+            ...baseSettings, gpuAcceleration: 'qsv', filename: 'notice-qsv', delivery: { outputKind: 'video', range: { start: 0, end: 1 } },
+        }, (p) => missing.push(p));
+        const lines = noticesOf(missing);
+        assert.equal(lines.length, 1);
+        // this PC may have the card (the line then names it) or not (the line then gives the reason and the CPU)
+        assert.ok(lines[0] === 'Video encoder: Intel Quick Sync H.264 (h264_qsv).'
+            || (lines[0].startsWith('Intel Quick Sync H.264 is not available on this PC.') && lines[0].endsWith('Video encoder: CPU x264 (libx264).')), lines[0]);
+        // audio-only exports have no video encoder to report
+        const audioOnly = [];
+        await renderTimeline(dir, project, { ...baseSettings, filename: 'notice-audio', delivery: { outputKind: 'audio', range: { start: 0, end: 1 } } }, (p) => audioOnly.push(p));
+        assert.deepEqual(noticesOf(audioOnly), []);
+    } finally {
+        handler.setSoundMixdownForTests(undefined);
+    }
+});

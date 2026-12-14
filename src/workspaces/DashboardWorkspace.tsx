@@ -7,6 +7,7 @@ import { isLocalAgentConnected, isLocalAgentsAvailable, listLocalAgents, type Lo
 import { TaskRecord } from '../services/taskCenter';
 import { useDesignLayout } from '../services/designStyle';
 import VividHome from './VividHome';
+import { recentProjectsView } from './dashboardCounts';
 import SceneProgressCard from '../components/SceneProgressCard';
 import { ActionBar, EmptyState, ToolGroup } from '../components/calm/CalmParts';
 import './calmPages.css';
@@ -161,7 +162,7 @@ const DashboardWorkspace: React.FC<DashboardWorkspaceProps> = ({
         () => [...tasks].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 6),
         [tasks],
     );
-    const otherProjects = recentProjects.filter((project) => project.path !== projectPath).slice(0, 6);
+    const { shown: otherProjects, total: recentTotal, countLabel: recentCountLabel } = recentProjectsView(recentProjects, projectPath);
     const [confirmingDelete, setConfirmingDelete] = useState<string | null>(null);
     const [deleting, setDeleting] = useState<string | null>(null);
     const [deleteError, setDeleteError] = useState<{ path: string; message: string } | null>(null);
@@ -326,7 +327,7 @@ const DashboardWorkspace: React.FC<DashboardWorkspaceProps> = ({
             <div className="ws-stats">
                 <div className="ws-stat">
                     <div className="ws-stat__label">Recent projects</div>
-                    <div className="ws-stat__value">{recentProjects.length}</div>
+                    <div className="ws-stat__value">{recentTotal}</div>
                 </div>
                 <div className="ws-stat">
                     <div className="ws-stat__label">Shots filmed</div>
@@ -377,7 +378,7 @@ const DashboardWorkspace: React.FC<DashboardWorkspaceProps> = ({
                 </ToolGroup>
             )}
 
-            <ToolGroup title="Recent projects" count={String(otherProjects.length)}>
+            <ToolGroup title="Recent projects" count={recentCountLabel}>
                 {otherProjects.length === 0 ? (
                     <EmptyState title="No other projects yet" text="Projects you open appear here." />
                 ) : (

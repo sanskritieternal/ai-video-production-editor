@@ -413,6 +413,21 @@ const describeAudioSource = ({ mixdownAvailable, hasSoundMix, fromMixer }) => {
     return { source: 'clips', why: 'Clip levels and volume keyframes (the project has no Sound page mix).' };
 };
 
+/**
+ * Lines the person reads after an export (the job detail): which video encoder really ran, and a switch that did nothing.
+ * `encoder` is { codec, label, fallbackReason } of the encoder that made the file (video only, else null).
+ * `duckNotApplied` is true when "Lower music under voices" was on but the audio came from the Sound mix, which has its own Duck music.
+ */
+const buildExportNotices = ({ encoder = null, duckNotApplied = false } = {}) => {
+    const notices = [];
+    if (encoder && encoder.label) {
+        const used = `Video encoder: ${encoder.label}${encoder.codec ? ` (${encoder.codec})` : ''}.`;
+        notices.push(encoder.fallbackReason ? `${String(encoder.fallbackReason).trim()} ${used}` : used);
+    }
+    if (duckNotApplied) notices.push('Lower music under voices was not applied: this project has a Sound mix (use Sound > Duck music).');
+    return notices;
+};
+
 const resolveAudioCodec = (codec) => AUDIO_CODECS[codec] || AUDIO_CODECS.aac;
 
 /** Audio encoder options; ProRes/MOV get PCM if AAC isn't wanted, MP4 can't carry PCM. */
@@ -545,6 +560,7 @@ const cancelSentinelName = (jobId) => `.cancel-${jobId}`;
 
 module.exports = {
     describeAudioSource,
+    buildExportNotices,
     AUDIO_CODECS,
     IMAGE_FORMATS,
     PRORES_PROFILES,

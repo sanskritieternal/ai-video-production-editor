@@ -255,3 +255,15 @@ test('one decision picks the audio source and both sources share the final audio
   assert.equal(missing.source, 'clips');
   assert.match(missing.why, /not available/);
 });
+
+test('buildExportNotices names the video encoder, a fallback and a duck setting the Sound mix ignored', () => {
+  const { buildExportNotices } = require('./export-settings');
+  assert.deepEqual(buildExportNotices({ encoder: { codec: 'h264_nvenc', label: 'NVIDIA H.264', fallbackReason: null } }), ['Video encoder: NVIDIA H.264 (h264_nvenc).']);
+  assert.deepEqual(
+    buildExportNotices({ encoder: { codec: 'libx264', label: 'CPU x264', fallbackReason: 'Intel Quick Sync H.264 is not available on this PC. Using CPU x264.' } }),
+    ['Intel Quick Sync H.264 is not available on this PC. Using CPU x264. Video encoder: CPU x264 (libx264).'],
+  );
+  assert.deepEqual(buildExportNotices({ encoder: null, duckNotApplied: true }), ['Lower music under voices was not applied: this project has a Sound mix (use Sound > Duck music).']);
+  assert.deepEqual(buildExportNotices({}), []);
+  assert.deepEqual(buildExportNotices(), []);
+});

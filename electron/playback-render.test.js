@@ -28,7 +28,10 @@ test('buildRenderArgs: JPEG pictures in, H.264 MP4 out, even size, no sound', ()
   assert.deepEqual(args.slice(args.indexOf('-f'), args.indexOf('-f') + 2), ['-f', 'image2pipe']);
   assert.ok(args.includes('-an'));
   assert.ok(args.includes('libx264'));
-  assert.ok(args.includes('scale=1280:720:flags=bicubic,format=yuv420p'));
+  const filter = args[args.indexOf('-vf') + 1];
+  assert.ok(filter.startsWith('scale=1280:720:flags=bicubic'), 'even size');
+  assert.ok(filter.includes('out_color_matrix=bt709') && filter.includes('out_range=tv') && filter.endsWith('format=yuv420p'), 'BT.709 limited range');
+  assert.equal(args[args.indexOf('-colorspace') + 1], 'bt709', 'the file says BT.709');
   assert.equal(args[args.indexOf('-framerate') + 1], '29.97');
   assert.equal(args.at(-1), 'x.mp4.part');
   assert.equal(render.evenSize(undefined, 640), 640);
@@ -79,6 +82,8 @@ test('cancel kills ffmpeg, removes the part file and lets the machine sleep agai
   const cancelled = await ipc.call('playbackRender:cancel', { id: started.id });
   assert.equal(cancelled.cancelled, true);
   assert.deepEqual(awake, ['on', 'off']);
+  // On Windows the file is removed once ffmpeg has really ended, so give it a moment.
+  for (let i = 0; i < 50 && fs.existsSync(cache.partPath(cacheDir, KEY_B)); i += 1) await new Promise((resolve) => setTimeout(resolve, 100));
   assert.equal(fs.existsSync(cache.partPath(cacheDir, KEY_B)), false);
   const late = await ipc.call('playbackRender:frame', { id: started.id, data: frames[1] });
   assert.equal(late.ok, false);
@@ -118,4 +123,27 @@ test('a render that gets no picture for a while stops by itself', async () => {
   assert.deepEqual(awake, ['on', 'off']);
   assert.equal((await ipc.call('playbackRender:frame', { id: started.id, data: Buffer.from([1]) })).ok, false);
   fs.rmSync(scratch, { recursive: true, force: true });
+});
+
+// A browser plays an H.264 file without colour tags as BT.709. The pictures come from a canvas as JPEG (BT.601, full range), so the render
+// must convert them to BT.709 limited range itself and say so in the file, or the cached picture is hue-shifted against the live one.
+test('a rendered section keeps its colours: JPEG pictures come back within a few levels as BT.709', () => {
+  const dir = makeDir();
+  try {
+    const colours = [[200, 60, 60], [60, 200, 60], [60, 60, 200], [128, 128, 128], [230, 200, 40]];
+    for (const [r, g, b] of colours) {
+      const hex = '0x' + [r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('');
+      const jpg = path.join(dir, 'in.jpg');
+      execFileSync(render.resolveFfmpegPath(), ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=' + hex + ':size=320x180:rate=30', '-frames:v', '1', '-q:v', '1', jpg]);
+      const jpeg = fs.readFileSync(jpg);
+      const out = path.join(dir, 'out.mp4');
+      const args = render.buildRenderArgs({ width: 320, height: 180, fps: 30, outPath: out });
+      const run = spawnSync(render.resolveFfmpegPath(), args, { input: Buffer.concat([jpeg, jpeg, jpeg]), encoding: 'buffer' });
+      assert.equal(run.status, 0, String(run.stderr));
+      const raw = execFileSync(render.resolveFfmpegPath(), ['-hide_banner', '-loglevel', 'error', '-i', out, '-frames:v', '1', '-vf', 'scale=in_color_matrix=bt709:in_range=tv:out_range=full,format=rgb24', '-f', 'rawvideo', '-']);
+      const at = (90 * 320 + 160) * 3;
+      const got = [raw[at], raw[at + 1], raw[at + 2]];
+      for (let i = 0; i < 3; i += 1) assert.ok(Math.abs(got[i] - [r, g, b][i]) <= 6, 'colour ' + [r, g, b] + ' came back as ' + got);
+    }
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });

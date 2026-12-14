@@ -802,14 +802,23 @@ ipcMain.handle('project:readFile', async (_event, { filePath }) => {
   return data;
 });
 
-ipcMain.handle('project:prepareVideoForEditing', async (_event, { filePath, fileName }) => {
+ipcMain.handle('project:prepareVideoForEditing', async (_event, { filePath, fileName, reuseOnly, alsoFrom }) => {
   await assertNotSensitivePath(filePath);
   const cacheRoot = path.join(app.getPath('userData'), 'media-cache', 'video-proxies');
   const sourcePath = path.resolve(filePath);
+  const otherFiles = [];
+  if (reuseOnly === true && Array.isArray(alsoFrom)) {
+    for (const entry of alsoFrom.slice(0, 4)) {
+      if (typeof entry !== 'string' || !entry) continue;
+      try { await assertNotSensitivePath(entry); otherFiles.push(entry); } catch { /* not looked at */ }
+    }
+  }
   const sourceInfo = await prepareVideoProxy({
     sourcePath,
     cacheRoot,
     fileName,
+    reuseOnly: reuseOnly === true,
+    alsoFrom: otherFiles,
   });
   const proxyPath = sourceInfo.proxyPath;
 
@@ -818,7 +827,7 @@ ipcMain.handle('project:prepareVideoForEditing', async (_event, { filePath, file
     sourcePath,
     sourceUrl: pathToFileURL(sourcePath).toString(),
     proxyPath,
-    proxyUrl: pathToFileURL(proxyPath).toString(),
+    proxyUrl: proxyPath ? pathToFileURL(proxyPath).toString() : null,
     durationSeconds: typeof sourceInfo.durationSeconds === 'number' ? sourceInfo.durationSeconds : null,
   };
 });
@@ -920,14 +929,17 @@ ipcMain.handle('project:exportVideo', async (event, { folderPath, project, setti
     // Check delivery (plan 97): what the file check of the finished video found. Warnings only; the export is already saved.
     const findings = [];
     const checkSkipped = [];
+    // Lines for the job detail after the export: the video encoder that ran, a setting that was not applied.
+    const notices = [];
     const outputPath = await renderTimeline(folderPath, project, settings, (progress) => {
+      if (Array.isArray(progress?.notices)) { notices.push(...progress.notices); return; }
       if (Array.isArray(progress?.warnings)) warnings.push(...progress.warnings);
       if (Array.isArray(progress?.findings)) findings.push(...progress.findings);
       if (Array.isArray(progress?.skipped)) checkSkipped.push(...progress.skipped);
       const percent = typeof progress?.percent === 'number' ? progress.percent : 0;
       event.sender.send('export:progress', { ...progress, percent });
     });
-    return { ok: true, outputPath, warnings, findings, checkSkipped };
+    return { ok: true, outputPath, warnings, findings, checkSkipped, notices };
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
     return { ok: false, error: reason };

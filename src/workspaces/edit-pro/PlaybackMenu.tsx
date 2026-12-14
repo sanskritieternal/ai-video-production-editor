@@ -25,12 +25,17 @@ type Props = {
 export const PlaybackMenu: React.FC<Props> = ({ resolution, onResolution, cache, rangeIn, rangeOut, proxies }) => {
     const [open, setOpen] = useState(false);
     const rootRef = useRef<HTMLDivElement>(null);
-    // The monitor bar sits at the foot of a panel that clips what overflows it, so the list is fixed to the screen and opens upward.
-    const [anchor, setAnchor] = useState<{ left: number; bottom: number; maxHeight: number } | null>(null);
+    // The monitor bar sits at the foot of a panel that clips what overflows it, so the list is fixed to the screen. It opens upward, or downward when there is more room below the button (a short window).
+    const [anchor, setAnchor] = useState<{ left: number; bottom?: number; top?: number; maxHeight: number } | null>(null);
     const toggle = () => {
         if (open) { setOpen(false); return; }
         const rect = rootRef.current?.getBoundingClientRect();
-        if (rect) setAnchor({ left: Math.max(4, Math.min(rect.left, window.innerWidth - 280)), bottom: window.innerHeight - rect.top + 4, maxHeight: Math.max(160, rect.top - 12) });
+        if (rect) {
+            const left = Math.max(4, Math.min(rect.left, window.innerWidth - 280));
+            const below = window.innerHeight - rect.bottom;
+            if (below > rect.top) setAnchor({ left, top: rect.bottom + 4, maxHeight: Math.max(160, below - 12) });
+            else setAnchor({ left, bottom: window.innerHeight - rect.top + 4, maxHeight: Math.max(160, rect.top - 12) });
+        }
         setOpen(true);
     };
     useEffect(() => {
@@ -76,7 +81,7 @@ export const PlaybackMenu: React.FC<Props> = ({ resolution, onResolution, cache,
                 <Gauge size={13} />
             </button>
             {open && (
-                <div className="ppx-menu__list" role="menu" style={{ position: 'fixed', right: 'auto', top: 'auto', left: anchor?.left ?? 0, bottom: anchor?.bottom ?? 0, maxHeight: anchor?.maxHeight, minWidth: 260 }}>
+                <div className="ppx-menu__list" role="menu" style={{ position: 'fixed', right: 'auto', top: anchor?.top ?? 'auto', left: anchor?.left ?? 0, bottom: anchor?.bottom ?? 'auto', maxHeight: anchor?.maxHeight, minWidth: 260 }}>
                     <div className="ppx-menu__item" style={{ cursor: 'default', opacity: 0.7, fontSize: 11 }}>Playback resolution</div>
                     {PLAYBACK_RESOLUTIONS.map((entry) => item(entry.label, () => onResolution(entry.id), { checked: resolution === entry.id, id: `resolution.${entry.id}` }))}
                     <div className="ppx-menu__sep" />

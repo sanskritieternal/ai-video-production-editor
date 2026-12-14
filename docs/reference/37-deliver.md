@@ -23,6 +23,7 @@
 - `src/workspaces/export-pro/pacing.ts`
 - `src/workspaces/export-pro/preflight.ts`
 - `src/workspaces/export-pro/projectReset.ts`
+- `src/workspaces/export-pro/voiceClip.ts`
 
 ## Records and fields
 

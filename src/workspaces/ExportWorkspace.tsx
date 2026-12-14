@@ -62,7 +62,7 @@ interface ExportWorkspaceProps {
 
 const CANCELLED = 'Export cancelled.';
 type ElectronProject = {
-    exportVideo?: (payload: { folderPath: string; project: unknown; settings: unknown }) => Promise<{ ok: boolean; outputPath?: string; error?: string; warnings?: string[]; findings?: unknown[]; checkSkipped?: string[] }>;
+    exportVideo?: (payload: { folderPath: string; project: unknown; settings: unknown }) => Promise<{ ok: boolean; outputPath?: string; error?: string; warnings?: string[]; findings?: unknown[]; checkSkipped?: string[]; notices?: string[] }>;
     checkDelivery?: (payload: { outputPath: string; fps?: number; loudnessLufs?: number | null }) => Promise<{ ok: boolean; error?: string; findings?: unknown[]; skipped?: string[] }>;
     onExportProgress?: (callback: (progress: Record<string, unknown>) => void) => void;
     removeExportProgressListener?: () => void;
@@ -222,6 +222,8 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
     /** What the check of the last FFmpeg export found wrong with the file. */
     const exportWarningsRef = useRef<string[]>([]);
     /** Check delivery: what the file check of the last FFmpeg export found (plan 97). Kept on the finished job. */
+    /** Lines the finished export reports: the video encoder that ran, a setting that was not applied. */
+    const exportNoticesRef = useRef<string[]>([]);
     const exportFindingsRef = useRef<{ findings: DeliveryFinding[]; skipped: string[] } | null>(null);
     /** The job a manual Check delivery is reading now. */
     const [checkingJobId, setCheckingJobId] = useState<string | null>(null);
@@ -436,6 +438,7 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
         ipc.onExportProgress?.((p) => {
             if (p.jobId && p.jobId !== job.id) return;
             const stage = typeof p.stage === 'string' ? p.stage : 'render';
+            if (stage === 'notices') return;
             const detail = [stage === 'audio-mixdown' ? 'Audio mixdown' : stage, typeof p.encoder === 'string' ? p.encoder : '', typeof p.note === 'string' ? p.note : ''].filter(Boolean).join(' · ');
             onProgress(typeof p.percent === 'number' ? p.percent : -1, detail);
         });
@@ -447,6 +450,7 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
             });
             if (!result.ok || !result.outputPath) throw new Error(result.error || 'Unknown error.');
             exportWarningsRef.current = result.warnings || [];
+            exportNoticesRef.current = Array.isArray(result.notices) ? result.notices.filter((line): line is string => typeof line === 'string') : [];
             exportFindingsRef.current = { findings: sanitizeFindings(result.findings), skipped: sanitizeSkipped(result.checkSkipped) };
             return result.outputPath;
         } finally {
@@ -468,6 +472,7 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
             let outputPath: string;
             let detail = '';
             exportWarningsRef.current = [];
+            exportNoticesRef.current = [];
             exportFindingsRef.current = null;
             if (job.kind === 'interchange') {
                 const done = await runInterchange(job);
@@ -481,11 +486,12 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
                 detail = 'PNG downloaded from the preview.';
             } else {
                 outputPath = await renderWithFfmpeg(job, onProgress);
-                detail = 'Saved.';
+                detail = ['Saved.', ...exportNoticesRef.current].join(' ');
             }
             const warnings = job.kind === 'interchange' ? [] : exportWarningsRef.current;
             exportWarningsRef.current = [];
-            if (warnings.length) detail = `Saved, but check the file. ${warnings.join(' ')}`;
+            if (warnings.length) detail = `Saved, but check the file. ${warnings.join(' ')}${exportNoticesRef.current.length ? ` ${exportNoticesRef.current.join(' ')}` : ''}`;
+            exportNoticesRef.current = [];
             const checked = exportFindingsRef.current;
             exportFindingsRef.current = null;
             patchJob(job.id, { status: 'done', progress: 100, detail, outputPath, ...(checked ? { findings: checked.findings, findingsSkipped: checked.skipped, acceptedFindings: [], checkedAt: Date.now() } : {}) });
@@ -663,6 +669,7 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
         state,
         dispatch,
         hasElectron,
+        hasSoundMix: Boolean(soundMix),
         subtitleClipCount: timelineClips.filter((clip) => clip.subtitleSegment && String(clip.textConfig?.content ?? '').trim()).length,
         pickFolder: hasElectron ? () => { void pickFolder(); } : undefined,
         pickFile: hasElectron ? (target) => { void pickFile(target); } : undefined,

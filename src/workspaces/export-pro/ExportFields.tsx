@@ -29,6 +29,8 @@ export type FieldEnv = {
     pickFile?: (target: 'overlay' | 'lut') => void;
     /** How many subtitle clips the timeline has, for the captions note. */
     subtitleClipCount?: number;
+    /** The project has a Sound page mix: the export then uses it as its audio and ignores "Lower music under voices". */
+    hasSoundMix?: boolean;
 };
 
 const patch = (dispatch: ExportDispatch, section: SettingsSection, value: Record<string, unknown>) => dispatch('export.settings.patch', { section, patch: value });
@@ -343,7 +345,7 @@ const audioCodecOptions = (container: string, includeContainerless: boolean): Op
     return all.map((codec) => ({ value: codec, label: AUDIO_CODEC_LABELS[codec] }));
 };
 
-export const AudioFields: React.FC<FieldEnv> = ({ settings, dispatch }) => {
+export const AudioFields: React.FC<FieldEnv> = ({ settings, dispatch, hasSoundMix }) => {
     const { audio, video } = settings;
     const browser = settings.engine === 'browser';
     const container = video.codec === 'prores' ? 'mov' : video.container;
@@ -375,7 +377,7 @@ export const AudioFields: React.FC<FieldEnv> = ({ settings, dispatch }) => {
                     <Check aid="export.settings.audio.limiter" label="Limit peaks (stops loud clips from clipping)" checked={audio.limiter !== false} onChange={(limiter) => a({ limiter })} />
                     <Check aid="export.settings.audio.autoDuck" label="Lower music under voices" checked={audio.autoDuck === true} onChange={(autoDuck) => a({ autoDuck })} />
                     {audio.autoDuck ? (
-                        <Field label="Lower by" hint="A voice is a clip with word times or from a voice maker. Other audio clips are lowered while it speaks. Not used with Audio from Mixer.">
+                        <Field label="Lower by" hint={`A voice is a clip with word times or from a voice maker. Other audio clips are lowered while it speaks. ${hasSoundMix || audio.fromMixer ? 'Not applied: this export uses the Sound mix (use Sound > Duck music).' : 'Not used when the project has a Sound mix or Audio from Mixer is on.'}`}>
                             <Select aid="export.settings.audio.autoDuckDb" value={String(audio.autoDuckDb ?? 10)} options={[6, 8, 10, 12, 15].map((db) => ({ value: String(db), label: `${db} dB` }))} onChange={(value) => a({ autoDuckDb: Number(value) })} />
                         </Field>
                     ) : null}

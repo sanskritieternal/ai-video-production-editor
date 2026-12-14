@@ -72,3 +72,14 @@ test('the lines read back the same numbers', () => {
   assert.ok(lines.includes('1 stretch with no picture (1 s in all)'));
   assert.ok(lines.includes('Voices speak for 29% of the picture · 6 s with no sound clip'));
 });
+
+test('a clip made by a voice maker counts as a voice even without word times, as the music lowering treats it', () => {
+  const items = [
+    { id: 'm1', name: 'Wide', type: 'video', url: '', source: 'upload' },
+    { id: 'vo2', name: 'Line', type: 'audio', url: '', source: 'generated', generatedBy: 'Voiceover' },
+    { id: 'mu2', name: 'Theme', type: 'audio', url: '', source: 'generated', generatedBy: 'Lyria music' },
+  ] as MediaItem[];
+  const p = measurePacing([clip('s1', 'm1', 'v1', 0, 10), clip('v', 'vo2', 'a1', 0, 5), clip('m', 'mu2', 'a1', 0, 10)], tracks, items);
+  assert.ok(p);
+  assert.equal(p.speechShare, 0.5);
+});
