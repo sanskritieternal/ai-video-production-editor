@@ -20,6 +20,7 @@ import { getCommand } from '../../setdesign/commands.ts';
 import { describeCamera, LENS_PRESETS_MM, lensForVerticalFov, SENSOR_PRESETS, verticalFovDeg } from '../../setdesign/cameraMath.ts';
 import { toBlenderLocation } from '../../setdesign/coords.ts';
 import { resolveKey, STATUS_HINTS } from '../../setdesign/keymap.ts';
+import { groupOf } from '../../setdesign/sceneGroups.ts';
 import { findSceneObject, getActiveCamera, LIGHT_TYPES, PRIMITIVES } from '../../setdesign/sceneModel.ts';
 import { hasAnimation } from '../../setdesign/sceneAnimation.ts';
 import Viewport3D, { type ViewportHandle } from './Viewport3D.tsx';
@@ -215,6 +216,19 @@ const SetProWorkspace: React.FC<Props> = ({ mediaItems, references = [], shotPro
           if (intent.action === 'walk') viewportRef.current?.startWalk();
           if (intent.action === 'rename' && bus.getUi().activeId) setRenamingId(bus.getUi().activeId);
           if (intent.action === 'capture') void capture();
+          if (intent.action === 'setKey') {
+            // I: key every selected object as it is now at the playhead (the Timeline's Set key).
+            const at = bus.getUi().animationTime;
+            for (const id of bus.getUi().selectedIds) run('animation.set_key', { object: id, time: at });
+            setTimelineOpen(true);
+          }
+          if (intent.action === 'ungroup') {
+            const seen = new Set<string>();
+            for (const id of bus.getUi().selectedIds) {
+              const g = groupOf(bus.getScene(), id);
+              if (g && !seen.has(g.id)) { seen.add(g.id); run('group.ungroup', { group: g.id }); }
+            }
+          }
           if (intent.action === 'cameraFromSelection') {
             const id = bus.getUi().activeId;
             const ref = id ? findSceneObject(bus.getScene(), id) : null;

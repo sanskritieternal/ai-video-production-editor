@@ -241,3 +241,26 @@ test('seeking remembers the playhead, and a key can change its easing', async ()
   await assert.rejects(call('setdesign_set_keyframe_easing', { object: crate.id, id: key.id, easing: 'bouncy' }), /easing must be/);
   await assert.rejects(call('setdesign_set_keyframe_easing', { object: crate.id, id: 'nope', easing: 'linear' }), /No keyframe/);
 });
+
+test('edit a key: values, channels taken out, a new time; nothing else changes', async () => {
+  const { call, scene } = setup();
+  await call('setdesign_add_primitive', { primitive: 'box', name: 'Crate' });
+  const crate = scene().assets[0];
+  await call('setdesign_set_keyframes', { object: crate.id, keys: [{ time: 0, location: [0, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1] }, { time: 2, location: [4, 0, 0] }] });
+  const first = scene().animation!.tracks[crate.id][0];
+  const second = scene().animation!.tracks[crate.id][1];
+  await call('setdesign_edit_keyframe', { object: crate.id, id: first.id, location: [1, 2, 3] });
+  let keys = scene().animation!.tracks[crate.id];
+  assert.deepEqual(keys[0].position, { x: 1, y: 3, z: -2 }, 'Blender (1,2,3) is three.js (1,3,-2)');
+  assert.deepEqual(keys[0].rotation, first.rotation, 'other channels stay');
+  assert.deepEqual(keys[1], second, 'other keys stay');
+  await call('setdesign_edit_keyframe', { object: crate.id, id: first.id, clear: ['rotation', 'scale'] });
+  keys = scene().animation!.tracks[crate.id];
+  assert.equal(keys[0].rotation, undefined);
+  assert.equal(keys[0].scale, undefined);
+  await assert.rejects(call('setdesign_edit_keyframe', { object: crate.id, id: first.id, clear: ['location'] }), /at least one channel/);
+  await call('setdesign_edit_keyframe', { object: crate.id, id: first.id, time: 1 });
+  assert.equal(scene().animation!.tracks[crate.id][0].time, 1);
+  await assert.rejects(call('setdesign_edit_keyframe', { object: crate.id, id: 'nope', location: [0, 0, 0] }), /No keyframe/);
+  await assert.rejects(call('setdesign_edit_keyframe', { object: crate.id, id: first.id, lensMm: 50 }), /camera/);
+});

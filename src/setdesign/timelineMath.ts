@@ -79,3 +79,80 @@ export const rulerMarks = (durationS: number, widthPx: number, targetPx = 70): n
   for (let t = 0; t <= durationS + 1e-9; t += step) marks.push(round3(t));
   return marks;
 };
+
+// ---------------------------------------------------------------------------
+// Channels of a key (dope sheet) and editing a key's values directly
+
+export type TimelineChannel = 'location' | 'rotation' | 'scale' | 'lens' | 'power';
+export const TIMELINE_CHANNELS: TimelineChannel[] = ['location', 'rotation', 'scale', 'lens', 'power'];
+export const CHANNEL_LABELS: Record<TimelineChannel, string> = { location: 'Location', rotation: 'Rotation', scale: 'Scale', lens: 'Focal length', power: 'Power' };
+
+/** The key field behind each channel. */
+const CHANNEL_FIELD = { location: 'position', rotation: 'rotation', scale: 'scale', lens: 'lensMm', power: 'power' } as const;
+
+/** Which channels an object of this row type can carry (cameras: lens; lights: power; meshes and models: scale). */
+export const channelsForType = (type: string): TimelineChannel[] => {
+  if (type === 'camera') return ['location', 'rotation', 'lens'];
+  if (['point', 'spot', 'sun', 'area', 'directional', 'ambient', 'light'].includes(type)) return ['location', 'rotation', 'power'];
+  return ['location', 'rotation', 'scale'];
+};
+
+export const keyHasChannel = (key: SetDesignKeyframe, channel: TimelineChannel): boolean => key[CHANNEL_FIELD[channel]] !== undefined;
+
+/** The channels a key sets, in the order of TIMELINE_CHANNELS. */
+export const keyChannels = (key: SetDesignKeyframe): TimelineChannel[] => TIMELINE_CHANNELS.filter((channel) => keyHasChannel(key, channel));
+
+export type ChannelRow = { channel: TimelineChannel; label: string; keys: SetDesignKeyframe[] };
+
+/** The dope sheet lines of one object: one per channel that at least one of its keys sets. */
+export const channelRows = (keys: SetDesignKeyframe[]): ChannelRow[] =>
+  TIMELINE_CHANNELS
+    .map((channel) => ({ channel, label: CHANNEL_LABELS[channel], keys: keys.filter((key) => keyHasChannel(key, channel)) }))
+    .filter((row) => row.keys.length > 0);
+
+export type KeyEdit = {
+  position?: SetDesignKeyframe['position'];
+  rotation?: SetDesignKeyframe['rotation'];
+  scale?: SetDesignKeyframe['scale'];
+  lensMm?: number;
+  power?: number;
+  easing?: SetDesignKeyframe['easing'];
+  /** Channels to take out of the key. A key must keep at least one channel. */
+  clear?: TimelineChannel[];
+};
+
+const isFiniteNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
+const isVec = (value: unknown): boolean => !!value && typeof value === 'object' && isFiniteNumber((value as { x?: unknown }).x) && isFiniteNumber((value as { y?: unknown }).y) && isFiniteNumber((value as { z?: unknown }).z);
+
+/**
+ * Change the values of one existing key: set channel values and/or take channels out. The key
+ * keeps its id and time. Throws on a missing key, a value that is not a number, a lens that is
+ * not above 0, a negative power, or when no channel would be left.
+ */
+export const editKeyChannels = (animation: SetDesignAnimation, objectId: string, keyId: string, edit: KeyEdit): SetDesignAnimation => {
+  const keys = animation.tracks[objectId] || [];
+  const key = keys.find((entry) => entry.id === keyId);
+  if (!key) throw new Error(`No keyframe ${keyId} on that object.`);
+  const next: SetDesignKeyframe = { ...key };
+  for (const name of ['position', 'rotation', 'scale'] as const) {
+    if (edit[name] === undefined) continue;
+    if (!isVec(edit[name])) throw new Error(`${name} needs numbers for x, y and z.`);
+    const v = edit[name]!;
+    next[name] = { x: v.x, y: v.y, z: v.z };
+  }
+  if (edit.lensMm !== undefined) {
+    if (!isFiniteNumber(edit.lensMm) || edit.lensMm <= 0) throw new Error('The focal length must be a number above 0.');
+    next.lensMm = edit.lensMm;
+  }
+  if (edit.power !== undefined) {
+    if (!isFiniteNumber(edit.power) || edit.power < 0) throw new Error('The power must be a number of 0 or more.');
+    next.power = edit.power;
+  }
+  if (edit.easing !== undefined) next.easing = edit.easing;
+  for (const channel of edit.clear || []) {
+    if (!TIMELINE_CHANNELS.includes(channel)) throw new Error(`Unknown channel "${String(channel)}". Use ${TIMELINE_CHANNELS.join(', ')}.`);
+    delete next[CHANNEL_FIELD[channel]];
+  }
+  if (keyChannels(next).length === 0) throw new Error('A key needs at least one channel; delete the key instead.');
+  return { ...animation, tracks: { ...animation.tracks, [objectId]: keys.map((entry) => (entry.id === keyId ? next : entry)) } };
+};
