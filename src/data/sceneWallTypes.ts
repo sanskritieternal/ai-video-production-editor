@@ -437,10 +437,21 @@ export const buildSceneWallFromProjectContext = ({
   const initiallyParkedScenes = (existing?.scenes || []).filter((scene) => scene.parked)
     .map(scene => scene.parked ? scene : { ...scene, parked: true, originalReelId: scene.reelId });
 
+  // A card the user parked on purpose keeps its place: its heading may still be in the script, and a sync
+  // must not make a second, active card for it.
+  const claimedParked = new Set<string>();
+  const takeParkedScene = (sourceSlugline: string) => {
+    const key = normalizeText(sourceSlugline);
+    const match = initiallyParkedScenes.find((scene) => !claimedParked.has(scene.id) && normalizeText(scene.sourceSlugline || scene.slugline) === key);
+    if (match) claimedParked.add(match.id);
+    return match;
+  };
+
   const nextActiveScenes: SceneWallSceneCard[] = [];
   for (let sceneNumber = 1; sceneNumber <= totalScenes; sceneNumber += 1) {
     const reel = getReelForSceneNumber(reels, sceneNumber) || reels[reels.length - 1];
     const sourceSlugline = sluglines[sceneNumber - 1] || shotPrompts.find(shot => shot.sceneNumber === sceneNumber)?.sceneSlugline || getDefaultSlugline(sceneNumber);
+    if (scriptSluglines.length > 0 && takeParkedScene(sourceSlugline)) continue;
     const previous = takeExistingScene(sceneNumber, sourceSlugline);
     const previousReelStillExists = previous?.reelId && reels.some((item) => item.id === previous.reelId);
     const assignedReelId = previousReelStillExists ? previous?.reelId : reel?.id;
@@ -472,7 +483,8 @@ export const buildSceneWallFromProjectContext = ({
     nextActiveScenes.push(
       createSceneWallSceneCard(sceneNumber, assignedReelId, {
         id: previous?.id || `scene-wall-${sceneNumber}-${Math.random().toString(36).slice(2, 7)}`,
-        order: sceneNumber,
+        // A card keeps the place the user gave it inside its reel; only a new card starts at its scene number.
+        order: previous && Number.isFinite(previous.order) ? previous.order : sceneNumber,
         // Keep a user's edited display heading while retaining the authoritative
         // screenplay heading separately for future synchronization.
         slugline: previous?.sourceSlugline

@@ -24,6 +24,7 @@
 - `src/workspaces/project-hub/PipelineSetup.tsx`
 - `src/workspaces/project-hub/RankingWeightsPanel.tsx`
 - `src/workspaces/project-hub/ReferenceCard.tsx`
+- `src/workspaces/project-hub/ReferenceInspectorGrid.tsx`
 - `src/workspaces/project-hub/RelightModal.tsx`
 - `src/workspaces/project-hub/ResolutionSelect.tsx`
 - `src/workspaces/project-hub/ReviewPhase.tsx`

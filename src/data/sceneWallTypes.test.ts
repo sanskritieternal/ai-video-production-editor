@@ -107,3 +107,27 @@ test('chapters written as reels before the wall has scenes keep their names and 
   // With neither reels nor scenes the defaults are unchanged.
   assert.equal(normalizeSceneWallState({ scenes: [], reels: [] } as any).reels[0].name, 'Reel 1');
 });
+
+test('Auto Sync keeps the order the user gave cards inside a reel', () => {
+  const scriptText = ['INT. A - DAY', 'INT. B - DAY', 'INT. C - DAY', 'INT. D - DAY'].join(String.fromCharCode(10));
+  const first = buildSceneWallFromProjectContext({ scriptText });
+  const reelId = first.reels[0].id;
+  const byHeading = (wall: typeof first, heading: string) => wall.scenes.find((scene) => scene.sourceSlugline === heading)!;
+  // the user drags D in front of A
+  const moved = moveSceneWallScene(first, byHeading(first, 'INT. D - DAY').id, { reelId, parked: false, targetSceneId: byHeading(first, 'INT. A - DAY').id });
+  const synced = buildSceneWallFromProjectContext({ scriptText, existing: moved });
+  const inReel = (wall: typeof first) => wall.scenes.filter((scene) => !scene.parked && scene.reelId === reelId).sort((a, b) => a.order - b.order).map((scene) => scene.sourceSlugline);
+  assert.deepEqual(inReel(synced), inReel(moved));
+  assert.equal(inReel(synced)[0], 'INT. D - DAY');
+});
+
+test('Auto Sync does not make a second card for a scene the user parked', () => {
+  const scriptText = ['INT. A - DAY', 'INT. B - DAY', 'INT. C - DAY'].join(String.fromCharCode(10));
+  const first = buildSceneWallFromProjectContext({ scriptText });
+  const parked = moveSceneWallScene(first, first.scenes.find((scene) => scene.sourceSlugline === 'INT. C - DAY')!.id, { parked: true });
+  const synced = buildSceneWallFromProjectContext({ scriptText, existing: parked });
+  const cards = synced.scenes.filter((scene) => scene.sourceSlugline === 'INT. C - DAY');
+  assert.equal(cards.length, 1, 'one card for the parked scene');
+  assert.equal(cards[0].parked, true);
+  assert.equal(synced.scenes.filter((scene) => !scene.parked).length, 2);
+});

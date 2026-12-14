@@ -40,6 +40,15 @@ test('Concept keeps its bar buttons, its image setup and its areas', () => {
   for (const tag of ['<AspectRatioPicker', '{styleRefsButton}', 'setReferenceImageModel', 'LoRA URL (optional)']) assert.ok(drawer.includes(tag), `${tag} must be inside the image setup drawer`);
 });
 
+test('Concept shows tiles and one sticky inspector for characters, environments, props and products', () => {
+  const grid = read('./ReferenceInspectorGrid.tsx');
+  assert.equal(concept.split('<ReferenceInspectorGrid').length - 1, 4, 'four areas use the tile grid');
+  assert.equal(concept.split('<ReferenceCard').length - 1, 4, 'each area still renders the full card, once, inside the inspector');
+  for (const noun of ['character', 'environment', 'prop', 'product']) assert.ok(concept.includes('<ReferenceInspectorGrid noun="' + noun + '"'), noun + ' has the tile grid');
+  for (const text of ['Add Product', 'Add Prop/Emblem']) assert.ok(concept.includes(text), 'the add tile ' + text + ' is kept');
+  mustHave('Inspector grid', grid, ['<SplitWithInspector', 'role="listbox"', 'aria-selected', 'renderCard(selected)', 'item.isGenerating']);
+});
+
 test('World keeps its sections, readiness, navigation and template controls, and shows setup chips', () => {
   mustHave('World', world, [
     'aria-label="World sections"', 'ready</span>', 'title="Universe, map, factions and places"', 'onBack', 'onOpenConcept', 'Next: {nextLabel}', 'Readiness',

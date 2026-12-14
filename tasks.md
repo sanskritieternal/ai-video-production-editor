@@ -25,7 +25,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Tracker rows (APP, GEN) | 36 |
 | Owner list (O-, L-) | 108 |
 | Plans in future-improvements/ | 8 of 79 |
-| Completed or closed tracker rows | 644 (listed at the end) |
+| Completed or closed tracker rows | 647 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -175,7 +175,6 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-225 | Open | Photo selection tools and fill plumbing (APP-715, APP-716): look at Select > Tonal Range and Modify > Border / Smooth in the desktop app; send keys if you want the other fill models and SAM 3 connect… | 1) Merge branch worktree-agent-acdaacb5dee37e113 when you want it (not pushed, no PR). 2) Open a photo, try Select > To… |
 | O-226 | Open | APP-713 float nodes: merge the branch, look at the Nuke view, and decide on 3D/depth | 1) Merge worktree-agent-a0d10148e76191fa6 (not pushed, no PR). 2) In the desktop app open Composite, Nuke view, press T… |
 | L-30 | Later | Engineering review of 2026-12-13 (v3.2.254): which of its findings to take first, and the transcript-quality item | The review (review.pdf, 14 findings, 5 high) is now tracker rows APP-794 to APP-809. Its own ids APP-781 to 797 clashed… |
-| L-31 | Later | Plan 96 second pass: what was left on purpose | (1) Concept: the card grid with a sticky per-reference inspector from the mockup (the Size chip is DONE; the inspector… |
 | O-228 | Open | Publishing batch (APP-795 to 798, 801, 807): look at it in the running editor and confirm two choices | 1) Branch claude/batch1-publishing-delivery (not pushed, no PR): in the desktop app open a saved project, Publishing st… |
 | O-229 | Open | Look at frame-accurate editing in the desktop app at 30 and 29.97 DF (APP-794) and decide on the batch branch | Branch claude/batch2-editing-frames (APP-794, APP-808), not pushed, no PR, no version bump. Unit-tested and run by the… |
 | O-231 | Open | Run the caption and ProRes tests on Linux with FFmpeg 7.1.5 (APP-804, APP-805, APP-806 did not reproduce on Windows) | On this PC (Windows, Node 24.15, bundled ffmpeg-static 6.1.1) `node --test electron/caption-devanagari-lines.test.js el… |
@@ -184,6 +183,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-251 | Open | Look at the model evidence line (APP-809) and decide on real checks | Branch claude/batch5-model-evidence (not pushed, no PR). In the Images and Video pages open the line under the selected… |
 | O-252 | Open | Look at 3.2.259 in the QA copy | Release 3.2.259 is merged (PR 522, main ceb4a6b6) and tag v3.2.259 is pushed. The QA copy holds it (480 files equal by… |
 | O-253 | Open | Look at 3.2.260 in the QA copy | Release 3.2.260 (PR 525) is plan 96 leftovers: a hidden page heading on the editors, Nodes, Set Design, Scene Map, 3D P… |
+| O-260 | Open | Check Review with real model feedback and Compare 2 takes | Review and the take compare need a model key and a real film; the 2026-12-14 live check used a seeded project and saw o… |
 
 ## 3. Plans in future-improvements/
 
@@ -273,7 +273,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>644 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>647 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -875,6 +875,9 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-808 | Completed | Edit and recovery diagnostic: one offline command over a tiny synthetic colour-bar and click-track project (review roadmap 02) |
 | APP-809 | Completed | Model evidence and cost history in the existing model status controls (review roadmap 03) |
 | APP-810 | Completed | The state and handlers of ProjectHubWorkspace.tsx moved out of the main component, 12,904 to 5,691 lines (audit A-007, L-19) |
+| APP-840 | Completed | Scene Wall with Auto Sync on: a sync put the cards back in script order and made a second, active card for a scene the user had parked |
+| APP-841 | Completed | Script step: the editor box was about 90 px high inside a 600 px card, and a 110 px blank band sat above the card |
+| APP-842 | Completed | Concept: a grid of tiles with one sticky inspector for characters, environments, props and products |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |

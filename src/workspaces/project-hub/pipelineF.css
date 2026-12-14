@@ -14,3 +14,18 @@
 .cp-areas { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem; border-bottom: 1px solid var(--app-border); }
 .cp-areas__label { margin-right: 0.6rem; font-size: var(--fs-2xs); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--app-muted); }
 .cp-areas .settings-tab small { padding: 0 0.4rem; border-radius: 999px; background: var(--app-card); }
+
+/* Concept: reference tiles with one sticky inspector (L-31 item 1) */
+.cp-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: 0.7rem; }
+.cp-tile { display: flex; flex-direction: column; gap: 0.25rem; padding: 0.4rem; border: 1px solid var(--app-border); border-radius: var(--radius-md); background: var(--app-panel); color: var(--app-text); text-align: left; cursor: pointer; }
+.cp-tile:hover { border-color: var(--app-border-strong); }
+.cp-tile:focus-visible { outline: 2px solid var(--app-focus-ring); outline-offset: 2px; }
+.cp-tile--on { border-color: var(--app-accent); background: rgb(var(--app-accent-rgb) / 0.1); }
+.cp-tile__pic { display: flex; align-items: center; justify-content: center; aspect-ratio: 3 / 4; overflow: hidden; border-radius: var(--radius-sm); background: var(--app-card); }
+.cp-tile__pic img { width: 100%; height: 100%; object-fit: cover; }
+.cp-tile__none { padding: 0.4rem; font-size: var(--fs-2xs); color: var(--app-muted); text-align: center; }
+.cp-tile__name { font-size: var(--fs-xs); font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cp-tile__state { font-size: var(--fs-2xs); color: var(--app-muted); }
+.cp-tiles__add { display: flex; min-height: 8rem; }
+.cp-tiles__add > button { flex: 1; }
+.cp-insp > * { max-width: 100%; }

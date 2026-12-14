@@ -1281,7 +1281,7 @@ const ScriptPhase: React.FC<ScriptPhaseProps> = ({
                                             </div>
                                         )}
 
-                                        <div className="relative flex-grow">
+                                        <div className="relative flex-grow script-page__text">
                                             <textarea
                                                 ref={scriptTextAreaRef}
                                                 value={storyBible.script}

@@ -6,10 +6,14 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Changed
 
+- Concept: characters, environments, props and products now show a grid of small tiles (picture, name, state) with one sticky inspector that holds the full reference card of the tile you pick; a reference that is being made opens in the inspector.
 - Script: the panel beside the script now has four tabs (Story, Art style, Film look, Moodboard) in place of two folding sections, and the chips under the bar open the matching tab. Concept: a Size chip joins the Aspect and Model chips for image models that have a size choice, and opens the Image setup drawer at the size control.
 
 ### Fixed
 
+- Scene Wall: with Auto Sync on, a sync no longer puts the cards back in script order and no longer makes a second, active card for a scene you parked.
+- Script: the script editor box is tall again (it had shrunk to about two lines) and the blank band above it is gone.
+- The Marketing model chips and the World picker tabs reach the minimum click size at 1024 wide.
 - Effects baked to ProRes (Composite, FX bake): the BT.709 colour tags are now put on the frames as well as on the file, because ffmpeg 7.1 and newer ignored the file options alone and wrote a file with no colour tags (APP-805). The colours themselves were already right. Checked and not checked: unit-tested with ffmpeg 6.1.1, 7.0.2 and 8.0.1; not run with 7.1.5 and no clip was played in an editor.
 
 ## [3.2.260] - 2026-12-13
