@@ -4,6 +4,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [3.2.266] - 2026-12-14
+
 ### Added
 
 - Edit page: a render cache. A Playback menu in the Program monitor renders heavy sections (many effects) to a file that plays smoothly; a green, amber or accent strip over the ruler shows which sections are rendered; an edit makes a section draw live again at once. Eight playback_* tools for agents, and Use proxies and Make proxies controls.
