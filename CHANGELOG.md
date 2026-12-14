@@ -4,6 +4,10 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Added
+
+- Model evidence (APP-809 follow-up, O-251): Settings, **Test key** for Replicate, ElevenLabs and xAI now adds a free "Credentials checked" line (cost 0, once a day) to every model of that maker when the key is accepted. These three tests only read account details and send no prompt. The Google Gemini test is not recorded because it also sends a one-token request that can cost a little, and no button that runs a paid sample was built. No key or key ending is stored. Checked and not checked: unit-tested with stand-ins only; no real provider was called and the new line was not seen in the running editor.
+
 ### Fixed
 
 - Effects baked to ProRes (Composite, FX bake): the BT.709 colour tags are now put on the frames as well as on the file, because ffmpeg 7.1 and newer ignored the file options alone and wrote a file with no colour tags (APP-805). The colours themselves were already right. Checked and not checked: unit-tested with ffmpeg 6.1.1, 7.0.2 and 8.0.1; not run with 7.1.5 and no clip was played in an editor.
