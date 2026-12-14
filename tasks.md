@@ -22,8 +22,8 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 35 |
-| Owner list (O-, L-) | 107 |
+| Tracker rows (APP, GEN) | 36 |
+| Owner list (O-, L-) | 108 |
 | Plans in future-improvements/ | 10 of 81 |
 | Completed or closed tracker rows | 708 (listed at the end) |
 
@@ -52,6 +52,7 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-818 | App | Improvement | Check delivery: one local check of the finished video file (frozen and black frames, silence, loudness, frame rate) beside the existing package review | Pending | Stages 0 to 3 are on main (merged 2026-12-14, not released); stage 4 (cost by scene) moved to APP-819. Audit 2026-12-14 (branch claude/app818-finish, local): a… |
 | APP-819 | App | Improvement | Cost accuracy on the usage ledger: a missing price counted as 0; no scene, shot, job id, attempt or outcome on an entry; a repeated completion counted twice | Pending | Stages 0 to 4 built 2026-12-14 and merged to main by PR 527 (c4fcce02), not released; left: live checks (O-255), saving an estimate to compare with, shot image… |
 | APP-826 | App | Improvement | The scene and shot tag is handed to only a few services (fal and Higgsfield catalog video, Gemini Nano Banana and reference images); the other recordUsage call… | Pending | Partly done 2026-12-14 (branch claude/open-items-1, unit-tested only, no real run): the tag is now passed by the shot image and shot video routes to Replicate… |
+| APP-897 | App | Improvement | The Edit page asks fonts.gstatic.com for IBM Plex Mono (Google Fonts) when it opens, so a desktop app that should work offline makes an outside request | Pending |  |
 | APP-898 | App | Improvement | Node Space: BytePlus Seedance is not in the Video node model list | Pending |  |
 | APP-899 | App | Issue | Video models that are not in a typed catalog (Veo, Kling 2.5 and similar) still round a shot length without saying so | Pending |  |
 | APP-900 | App | Issue | Node Space: a graph "Image In to Video" with an empty Image In node stops with "Image In ... is empty", so a text-only run needs that node deleted | Pending |  |
@@ -182,6 +183,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-280 | Open | Run one real image batch in Concept | 2026-12-14: the batch was run in the packaged 3.2.262 app against a stand-in provider (no credits, no keys): a tile sho… |
 | O-281 | Open | Look at 3.2.265 in the QA copy | Release 3.2.265 (tag v3.2.265 pushed, QA copy updated 2026-12-14) holds the follow-ups APP-860 to APP-871. Seen only in… |
 | O-282 | Open | Look at the Edit render cache in the packaged app | Stages 1 and 4 to 7 of plan 89 (APP-892 to APP-896) were seen only in Electron run against a fresh renderer build. When… |
+| O-283 | Open | Look at 3.2.266 in the QA copy | Release 3.2.266 holds PR 543 (render cache for the Edit page, usage tags in more generators, audit slices, music duckin… |
 
 ## 3. Plans in future-improvements/
 

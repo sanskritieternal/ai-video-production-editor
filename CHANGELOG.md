@@ -8,6 +8,11 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Node Space: the Video node offers the nine built-in fal catalog video models and the five MachGen models, run through the same calls as Make Video (APP-876).
 - Filming and Make Video say before anything is made when the chosen video model will change the shot's length, in plain words (for example "makes 6 or 10 s; your 5 s shot will be made at 6 s") (APP-877).
+
+## [3.2.266] - 2026-12-14
+
+### Added
+
 - Edit page: a render cache. A Playback menu in the Program monitor renders heavy sections (many effects) to a file that plays smoothly; a green, amber or accent strip over the ruler shows which sections are rendered; an edit makes a section draw live again at once. Eight playback_* tools for agents, and Use proxies and Make proxies controls.
 - Projects page: a Duplicate button copies a project folder next to the original (audit A-014).
 - Dashboard: progress by scene and a Needs attention list of out-of-date shots (audit A-033).
