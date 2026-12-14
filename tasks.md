@@ -25,7 +25,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Tracker rows (APP, GEN) | 34 |
 | Owner list (O-, L-) | 104 |
 | Plans in future-improvements/ | 10 of 81 |
-| Completed or closed tracker rows | 660 (listed at the end) |
+| Completed or closed tracker rows | 661 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -269,7 +269,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>660 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>661 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -887,6 +887,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-825 | Completed | Flaky test: publish-package-write.test.js, "a copy that comes out short is caught before anything is swapped", failed once in a full run un… |
 | APP-827 | Completed | Cost screen: the list of models that can get a rate is built from every entry, including failed or cancelled attempts, so a model that only… |
 | APP-828 | Completed | Cloud route: a failed or cancelled attempt recorded as pending in the usage ledger was still posted to /api/usage/record, which works out a… |
+| APP-829 | Completed | The cost window logged a React warning ("two children with the same key") because the default rates for LTX 2.5 Pro (FAL) had the same id f… |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |
