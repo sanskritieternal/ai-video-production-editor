@@ -102,7 +102,7 @@ export const FAL_VIDEO_CATALOG: FalVideoCatalogEntry[] = [
     // MAGI-2 (Sand AI) on fal. Fields read from fal's public pages for sand-ai/magi-2/text-to-video and /image-to-video (2026-12-13):
     // prompt, duration 4-30, generate_audio, aspect_ratio (six values); image-to-video adds image_url and end_image_url. Always 1080p, 25 fps.
     // costPerSecond 0.10 is fal's listed 1080p price, UNVERIFIED: no run was made, so the first real bill is not checked (O-219).
-    // The reference-to-video endpoint is left out: its field names are not published on the pages that could be read.
+    // Reference-to-video fields are published (fal llms.txt, 2026-12-14); its body builder is src/services/falMagi2Reference.ts, not wired to a page (no reference-video control exists on Make Video).
     id: 'magi-2-fal', label: 'MAGI-2 (FAL)', goodFor: 'Long single clips, 4 to 30 s at 1080p with sound; start + optional end frame',
     paths: { text: 'sand-ai/magi-2/text-to-video', image: 'sand-ai/magi-2/image-to-video' },
     imageField: 'image_url', endField: 'end_image_url', aspectRatios: ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9'],
