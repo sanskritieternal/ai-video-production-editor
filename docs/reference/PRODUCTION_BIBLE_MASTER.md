@@ -7,8 +7,8 @@
 | Part | Count |
 |---|---|
 | Script-package bible fields | 124 |
-| Typed record shapes (src/types.ts) | 153 |
-| Enumerations (src/types.ts) | 62 |
+| Typed record shapes (src/types.ts) | 154 |
+| Enumerations (src/types.ts) | 64 |
 | Catalogs (presets and libraries) | 1353 |
 | Agent tools | 59 |
 | Package files | 6 |
@@ -2045,11 +2045,27 @@ Several takes of one shot watched side by side; the reviewer picks the one to cu
 | `outcome?` | 'succeeded' \| 'failed' \| 'cancelled' |  | field |
 | `basis?` | 'estimated' \| 'confirmed' | Where the cost comes from: the app's own guess (the default) or a charge the provider reported. | field |
 
+#### `CostEstimateEntry`
+
+A cost ESTIMATE made before a batch started (plan 98 follow-up, APP-822). It is a guess from the app's own price list, in US dollars, for one shot; it is never a charge and is shown beside the actual cost, labelled as an estimate. One record per page and shot: a newer estimate for the same shot replaces the older one.
+
+| Field | Type | What it holds | Kind |
+|---|---|---|---|
+| `id` | string |  | field |
+| `createdAt` | string |  | internal state |
+| `page` | string | The page whose batch made the estimate (today only 'filming'). | field |
+| `sceneNumber?` | number |  | field |
+| `shot` | number |  | field |
+| `amount` | number | US dollars, like the rates. | field |
+| `source` | 'listed' | Where the number comes from. Only the app's price list is saved; a price the user typed has no known currency. | field |
+| `note?` | string | What the guess assumed, for example the clip length. | field |
+
 #### `UsageLedger`
 
 | Field | Type | What it holds | Kind |
 |---|---|---|---|
 | `entries` | UsageEntry[] |  | field |
+| `estimates?` | CostEstimateEntry[] | Estimates made before batches (APP-822). Absent in older projects. | field |
 
 #### `CostRate`
 
@@ -2075,6 +2091,7 @@ Several takes of one shot watched side by side; the reviewer picks the one to cu
 
 | Field | Type | What it holds | Kind |
 |---|---|---|---|
+| `budgetTargets?` | BudgetTargets | Budget targets per category (APP-823). They belong to the project (saved with its cost settings) and only warn; they never stop work. | field |
 | `currency` | 'USD' \| 'EUR' |  | field |
 | `usdToEurRate` | number |  | field |
 | `visibility` | { artist: boolean; director: boolean; } |  | field |
@@ -2366,6 +2383,8 @@ Several takes of one shot watched side by side; the reviewer picks the one to cu
 
 | Type | Values | What it is |
 |---|---|---|
+| BudgetCategory | `images`, `video`, `audio` | The groups a budget target can be set for (APP-823). Analysis, 3D and other work are not budgeted. |
+| BudgetTargets | `Partial<Record<BudgetCategory, number>>` | US dollars per category, like the rates. A category with no value has no target. |
 | CollaborativeStoryboardShot | `ShotPrompt & { shotId: string; updatedAt?: string; }` |  |
 | CollaborativeTimelineClip | `TimelineClip & { updatedAt?: string; reviewNotes?: string; }` |  |
 | CreativeDNACameraBehavior | `locked`, `gliding`, `handheld`, `aggressive` |  |

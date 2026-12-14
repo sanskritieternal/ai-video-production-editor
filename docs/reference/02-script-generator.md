@@ -539,6 +539,28 @@ A look the user defined themselves; its id starts with "custom:" and can sit in 
 
 > 10 internal state fields are not listed here. See generated/PRODUCTION_BIBLE_MASTER.md, section 2.
 
+#### `UsageLedger`
+
+| Field | Type | What it holds |
+|---|---|---|
+| `entries` | UsageEntry[] |  |
+| `estimates?` | CostEstimateEntry[] | Estimates made before batches (APP-822). Absent in older projects. |
+
+#### `CostSettings`
+
+| Field | Type | What it holds |
+|---|---|---|
+| `budgetTargets?` | BudgetTargets | Budget targets per category (APP-823). They belong to the project (saved with its cost settings) and only warn; they never stop work. |
+| `currency` | 'USD' \| 'EUR' |  |
+| `usdToEurRate` | number |  |
+| `visibility` | { artist: boolean; director: boolean; } |  |
+| `includeSoftwareFee` | boolean |  |
+| `softwareFee` | number |  |
+| `softwareLabel` | string |  |
+| `rates` | CostRate[] |  |
+| `extraLineItems?` | CostLineItem[] |  |
+| `invoiceNotes?` | string |  |
+
 ## Bible lists
 
 #### `BASICS_FIELDS`
