@@ -4,19 +4,10 @@ What changed in the app source since the previous sync. The time and commit of e
 
 | Change | Count |
 |---|---|
-| New | 6 |
+| New | 0 |
 | Removed | 0 |
 | Changed | 0 |
 
-
-## New
-
-- `type:UsageEntry.attempt`
-- `type:UsageEntry.basis`
-- `type:UsageEntry.jobId`
-- `type:UsageEntry.outcome`
-- `type:UsageEntry.sceneNumber`
-- `type:UsageEntry.shot`
 
 ## Counts
 
