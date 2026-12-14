@@ -6,6 +6,7 @@ import { bibleOf } from './bible.ts';
 import { parseNumber, plannedShots, type Brief } from './brief.ts';
 import { SLUG } from './checker/text.ts';
 import { loreGlossaryWarning } from './loreCheck.ts';
+import { missingDisclaimerNotes } from './nicheCompliance.ts';
 import { researchOf } from './research.ts';
 import type { Niche, Run, Script, ScriptChapter, ScriptLine, ScriptScene, Structure } from './types.ts';
 
@@ -219,6 +220,7 @@ export const scriptIssues = (run: Run): ScriptIssue[] => {
 
   const lore = loreWarning(run);
   if (lore && script.scenes.some((scene) => scene.lines.some((line) => line.text.trim()))) warn(lore);
+  for (const note of missingDisclaimerNotes(run.snapshots.niche, script.scenes.flatMap((scene) => scene.lines.map((line) => line.text)).join(String.fromCharCode(10)))) warn(note);
   script.chapters.forEach((chapter, index) => {
     if (framed && !chapter.title.trim()) err(`Chapter ${index + 1} has no title (its banner shows it).`);
     if (!script.scenes.some((scene) => scene.chapter === index)) err(`Chapter ${index + 1}${chapter.title ? ` "${chapter.title}"` : ''} has no scene yet.`);

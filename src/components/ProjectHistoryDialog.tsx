@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { notify } from '../services/appDialogs';
 import { keepProjectVersion, listProjectHistory, restoreProjectVersion, type ProjectHistoryEntry } from '../services/projectService';
 import { describeHistoryEntry, keepReasonFor } from '../services/projectHistoryView';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 
 type Props = {
   folderPath: string;
@@ -15,6 +16,8 @@ const ProjectHistoryDialog: React.FC<Props> = ({ folderPath, onClose, onRestored
   const [entries, setEntries] = useState<ProjectHistoryEntry[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const dialogRef = React.useRef<HTMLDivElement>(null);
+  useDialogFocus(dialogRef, true, () => { if (!busy) onClose(); });
   // The question is asked inside this dialog: a second overlay from the app's confirm host would open underneath it.
   const [asking, setAsking] = useState<string | null>(null);
   const [keepName, setKeepName] = useState('');
@@ -58,7 +61,7 @@ const ProjectHistoryDialog: React.FC<Props> = ({ folderPath, onClose, onRestored
   };
 
   return (
-    <div className="app-confirm__backdrop" role="dialog" aria-modal="true" aria-label="Earlier versions of this project" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+    <div ref={dialogRef} className="app-confirm__backdrop" role="dialog" aria-modal="true" aria-label="Earlier versions of this project" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <div className="app-confirm" style={{ maxWidth: 560, width: '92vw' }}>
         <h2 className="app-confirm__title">Earlier versions</h2>
         <p className="app-confirm__message">The editor keeps a few older copies of this project. Restoring one replaces the open project with it.</p>

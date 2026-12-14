@@ -328,7 +328,7 @@ export const VideoFields: React.FC<FieldEnv & { sourceLabel?: string }> = ({ set
                         <Select
                             aid="export.settings.video.gpu"
                             value={video.gpuAcceleration}
-                            options={[{ value: 'auto', label: 'Automatic' }, { value: 'videotoolbox', label: 'Apple VideoToolbox' }, { value: 'nvenc', label: 'NVIDIA NVENC' }, { value: 'off', label: 'CPU only' }]}
+                            options={[{ value: 'auto', label: 'Automatic' }, { value: 'videotoolbox', label: 'Apple VideoToolbox' }, { value: 'nvenc', label: 'NVIDIA NVENC' }, { value: 'amf', label: 'AMD AMF' }, { value: 'qsv', label: 'Intel Quick Sync' }, { value: 'off', label: 'CPU only' }]}
                             onChange={(value) => v({ gpuAcceleration: value })}
                         />
                     </Field>
@@ -373,6 +373,12 @@ export const AudioFields: React.FC<FieldEnv> = ({ settings, dispatch }) => {
                         <Select aid="export.settings.audio.loudness" value={audio.loudnessLufs == null ? 'off' : String(audio.loudnessLufs)} options={LOUDNESS_TARGETS} onChange={(value) => a({ loudnessLufs: value === 'off' ? null : Number(value) })} />
                     </Field>
                     <Check aid="export.settings.audio.limiter" label="Limit peaks (stops loud clips from clipping)" checked={audio.limiter !== false} onChange={(limiter) => a({ limiter })} />
+                    <Check aid="export.settings.audio.autoDuck" label="Lower music under voices" checked={audio.autoDuck === true} onChange={(autoDuck) => a({ autoDuck })} />
+                    {audio.autoDuck ? (
+                        <Field label="Lower by" hint="A voice is a clip with word times or from a voice maker. Other audio clips are lowered while it speaks. Not used with Audio from Mixer.">
+                            <Select aid="export.settings.audio.autoDuckDb" value={String(audio.autoDuckDb ?? 10)} options={[6, 8, 10, 12, 15].map((db) => ({ value: String(db), label: `${db} dB` }))} onChange={(value) => a({ autoDuckDb: Number(value) })} />
+                        </Field>
+                    ) : null}
                     <Check aid="export.settings.audio.fromMixer" label="Audio from Mixer (Sound Mixdown)" checked={audio.fromMixer} onChange={(fromMixer) => a({ fromMixer })} />
                     <span className="xp-field__hint" style={{ gridColumn: 1 }}>Uses the Sound page mixdown when the project has a mix or this is on; otherwise clip levels and volume keyframes. Both end in the same stage: loudness target, then the peak limiter.</span>
                 </>

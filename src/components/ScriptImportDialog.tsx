@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ASK_ABOVE_WORDS, IMPORT_LIMITS, chaptersToText, describeImport, limitScriptText, type ImportedScript } from '../services/scriptImport';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 
 type Props = {
   script: ImportedScript;
@@ -12,6 +13,8 @@ type Props = {
 
 /** A document with many chapters (a book) asks which to load: a whole book would be thousands of lines. */
 const ScriptImportDialog: React.FC<Props> = ({ script, purpose, onUse, onCancel }) => {
+  const dialogRef = React.useRef<HTMLDivElement>(null);
+  useDialogFocus(dialogRef);
   const [chosen, setChosen] = useState<number[]>(() => script.chapters.map((_chapter, index) => index));
 
   useEffect(() => {
@@ -30,7 +33,7 @@ const ScriptImportDialog: React.FC<Props> = ({ script, purpose, onUse, onCancel 
   };
 
   return (
-    <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-label="Choose chapters to load"
+    <div ref={dialogRef} className="fixed inset-0 z-[90] flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-label="Choose chapters to load"
       onMouseDown={(event) => { if (event.target === event.currentTarget) onCancel(); }}>
       <div className="flex max-h-[85vh] w-full max-w-xl flex-col overflow-hidden rounded-xl border border-fg/10 bg-panel text-fg shadow-xl" data-testid="script-import-dialog">
         <div className="border-b border-fg/10 px-4 py-3">

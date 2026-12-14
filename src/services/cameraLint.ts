@@ -13,7 +13,7 @@
  * Shots with no movement, "none" or an id that is not a preset are skipped without a warning.
  */
 import { CAMERA_MOVEMENT_PRESETS } from '../data/shotPresetIds.ts';
-import { isCloseSize } from '../data/shotTypeAxes.ts';
+import { coverageSizeOfId, isCloseSize } from '../data/shotTypeAxes.ts';
 
 export type CameraLintShot = {
   id?: string | number;
@@ -28,10 +28,12 @@ export type CameraLintShot = {
   characters?: string[];
   /** The words about the angle ("wide, eye level"). */
   cameraAngle?: string;
+  /** The picture prompt; read only to see whether it names a different size than the shot type (audit B-027). */
+  prompt?: string;
 };
 
 export type CameraWarning = {
-  code: 'opposite-direction' | 'needs-wide-frame' | 'screen-side-flip' | 'same-eyeline-direction' | 'jump-cut';
+  code: 'opposite-direction' | 'needs-wide-frame' | 'screen-side-flip' | 'same-eyeline-direction' | 'jump-cut' | 'size-mismatch';
   /** The shot the note belongs to (the later one of a pair). */
   shot: string;
   text: string;
@@ -56,6 +58,28 @@ const OPPOSITES: Array<[string, string]> = [
 ];
 
 const isOpposite = (a: string, b: string): boolean => OPPOSITES.some(([x, y]) => (a === x && b === y) || (a === y && b === x));
+
+const CLOSE_SIZE_WORDS = /\b(?:extreme close[- ]?up|big close[- ]?up|close[- ]?up|macro shot|tight shot)\b/i;
+const WIDE_SIZE_WORDS = /\b(?:extreme wide shot|extreme long shot|wide shot|wide[- ]angle shot|long shot|establishing shot|full[- ]body shot|full shot)\b/i;
+
+/**
+ * A plain-text note when the shot type and the prompt name opposite sizes: a wide shot type with a prompt that asks for a
+ * close-up, or a close shot type with a prompt that asks for a wide shot (audit B-027, the part that needs no picture).
+ * Only when the prompt names one side and not the other, so "a close-up of the key on a wide table" is left alone.
+ * Nothing is said for a shot type that fixes no size (low angle, tracking) or a prompt that names no size.
+ */
+export const sizeVsPromptNote = (shot: Pick<CameraLintShot, 'shotTypePresetId' | 'prompt'>, label: string): string | null => {
+  const size = coverageSizeOfId(shot.shotTypePresetId);
+  const prompt = shot.prompt || '';
+  if (!prompt) return null;
+  const asksClose = CLOSE_SIZE_WORDS.test(prompt);
+  const asksWide = WIDE_SIZE_WORDS.test(prompt);
+  if (asksClose === asksWide) return null;
+  const type = (shot.shotTypePresetId || '').replace(/_/g, ' ');
+  if (size === 'wide' && asksClose) return `${label}: the shot type is ${type} (a wide frame) but the prompt asks for a close shot. The picture will follow the prompt; change one of the two.`;
+  if ((size === 'close' || size === 'insert') && asksWide) return `${label}: the shot type is ${type} (a close frame) but the prompt asks for a wide shot. The picture will follow the prompt; change one of the two.`;
+  return null;
+};
 
 const presetOf = (id: string | undefined) => CAMERA_MOVEMENT_PRESETS.find((preset) => preset.id === id);
 
@@ -111,6 +135,8 @@ export const cameraDirectionWarnings = (shots: CameraLintShot[]): CameraWarning[
           warnings.push({ code: 'same-eyeline-direction', shot: labelOf(shot, index), text: `${labelOf(shot, index)}: two different people in a row both look ${looks[0] === 'off_left' ? 'to the left' : 'to the right'}. In a conversation they look toward each other, so one eyeline should face the other way.` });
         }
       }
+      const sizeNote = sizeVsPromptNote(shot, labelOf(shot, index));
+      if (sizeNote) warnings.push({ code: 'size-mismatch', shot: labelOf(shot, index), text: sizeNote });
       const movement = presetOf(shot.cameraMovementPreset);
       if (!movement || movement.id === 'none') return;
       const label = labelOf(shot, index);

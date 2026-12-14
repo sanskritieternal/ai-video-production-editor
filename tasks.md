@@ -25,7 +25,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Tracker rows (APP, GEN) | 34 |
 | Owner list (O-, L-) | 107 |
 | Plans in future-improvements/ | 10 of 81 |
-| Completed or closed tracker rows | 682 (listed at the end) |
+| Completed or closed tracker rows | 706 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -51,8 +51,9 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-781 | App | Improvement | A calmer look and one sidebar, built page by page from the 54 design mockups | Pending | Stages 1 to 9 built on branch claude/plan96-redesign-mockups (2026-12-13), unit-tested and typechecked, not yet seen in the desktop app; stage 10 done 2026-12-… |
 | APP-818 | App | Improvement | Check delivery: one local check of the finished video file (frozen and black frames, silence, loudness, frame rate) beside the existing package review | Pending | Stages 0 to 3 are on main (merged 2026-12-14, not released); stage 4 (cost by scene) moved to APP-819. Audit 2026-12-14 (branch claude/app818-finish, local): a… |
 | APP-819 | App | Improvement | Cost accuracy on the usage ledger: a missing price counted as 0; no scene, shot, job id, attempt or outcome on an entry; a repeated completion counted twice | Pending | Stages 0 to 4 built 2026-12-14 and merged to main by PR 527 (c4fcce02), not released; left: live checks (O-255), saving an estimate to compare with, shot image… |
-| APP-826 | App | Improvement | The scene and shot tag is handed to only a few services (fal and Higgsfield catalog video, Gemini Nano Banana and reference images); the other recordUsage call… | Pending | Not started |
-| APP-872 | App | Issue | Concept: a failed reference counts twice in the header "failed" chip (the batch record and the single provider call) | Pending |  |
+| APP-826 | App | Improvement | The scene and shot tag is handed to only a few services (fal and Higgsfield catalog video, Gemini Nano Banana and reference images); the other recordUsage call… | Pending | Partly done 2026-12-14 (branch claude/open-items-1, unit-tested only, no real run): the tag is now passed by the shot image and shot video routes to Replicate… |
+| APP-876 | App | Issue | Node Space lists none of the 9 fal catalog and 5 MachGen video models (BytePlus Seedance is only in Settings) | Pending |  |
+| APP-877 | App | Bug | `pickCatalogDuration` rounds a shot length to the nearest allowed value without telling anyone: a 5 s shot on Hailuo 2.3 (6 or 10 s only) is made and billed as… | Pending |  |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
 | APP-283 | App | Improvement | Image, video and sound makers that are listed but not wired: Recraft, Luma, SkyReels, Decart, Topaz Labs, Bria AI, VEED, HeyGen, Mirelo AI, MAGI | Blocked (key) | Needs a fal or Replicate key and your say-so to spend credits: each endpoint's exact input fields must be read and one test run made before it is wired |
@@ -65,7 +66,6 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-135 | App | Issue | Local voices follow-ups: check the packaged app, the macOS universal build, no Gujarati voice, slow on this PC | On hold | Only the macOS universal build is left; it waits for a Mac (you have none) |
 | APP-151 | App | Issue | GitHub Actions shows no runs for the release tags (v3.2.123, v3.2.125): the only runs are from 2026-11-18 and ended in startup_failure | On hold | On hold (your choice, 2026-12-03): you will not fix the payment now. Nothing needed from you; if you fix it later, enable the two disabled workflows on the Act… |
 | APP-420 | App | Issue | The first start with a new profile takes a long time before the automation tools answer | On hold | 3.2.214 for the message and log line |
-| APP-549 | App | Suggestion | The Concept page still receives four unused ElevenLabs voice-list props (elevenLabsVoices, handleLoadElevenLabsVoices, voiceListStatus, voiceListError) now tha… | On hold | Later: to be talked over with the owner first; not started |
 | APP-702 | App | Suggestion | Bring upstream OpenEXR support into this app (decoder, layers in the comp, Write EXR) | On hold | See plan 95 (2026-12-10): needs the float compositing nodes first. 5 conflicted files after the others. Not built. |
 
 ## 2. Owner list (needs the user, or work saved for later)
@@ -127,7 +127,6 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-59 | Open | Python checker in `D:\` generator folder: change "the app's 13 formats" to "16 formats" in the productionFormat message (and accept arch-viz, travel, devotional), so the frozen comparison test passes… | Audit C-014, new formats |
 | O-63 | Open | Publishing accounts: create a developer app on each platform (Google for YouTube, TikTok, Meta for Instagram, Facebook and Threads, X, Pinterest, LinkedIn, Vimeo, Dailymotion; BotFather for Telegram)… | Tracker: APP-541. |
 | L-27 | Later | Teach the Python script generator folder (D:\AI Video Production Editor Script Generator Main Files) to write the narrator in the characters line of a narrated shot, as the app's own generator now do… | tracker/SCRIPT_GENERATOR.md GEN-010 |
-| L-28 | Later | Remove four unused ElevenLabs voice-list props from the Concept page (APP-549), after we talk it over | Dead code left by the Character Sheet picker (plan 55); no visible change, low priority; best bundled with the next Con… |
 | L-29 | Later | Add "ambience-only" to the Python script generator folder (D:\AI Video Production Editor Script Generator Main Files): its per-shot sound list and checker are their own copy of the app\s Sound polici… | The in-app Script Generator already lists it and its checker accepts it; the Python folder is outside this repository,… |
 | O-64 | Open | Try on your own machine what was only unit-tested on 2026-12-09: (1) Dub a clip with a Hindi or Gujarati recording and Tell the speakers apart on: the note shows and fewer labels appear; (2) transcri… | tracker/APP.md APP-480, APP-481, APP-464; tracker/SCRIPT_GENERATOR.md GEN-010 |
 | O-65 | Open | Try the 3.2.227 build (F:/ai-video-production-editor-build/release-3.2.227/win-unpacked): the checks of O-64 in the package (speaker note and 0.7 for Hindi or Gujarati in Dub a clip; the Gujarati err… | qa-reports/release-3.2.227-2026-12-09.md |
@@ -181,6 +180,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-273 | Open | Look at 3.2.263 in the QA copy | Release 3.2.263 is packaged unpacked in F:/ai-video-production-editor-build-263/release/win-unpacked (tag v3.2.263 loca… |
 | O-280 | Open | Run one real image batch in Concept | 2026-12-14: the batch was run in the packaged 3.2.262 app against a stand-in provider (no credits, no keys): a tile sho… |
 | O-281 | Open | Look at 3.2.265 in the QA copy | Release 3.2.265 (tag v3.2.265 pushed, QA copy updated 2026-12-14) holds the follow-ups APP-860 to APP-871. Seen only in… |
+| O-282 | Open | Look at the Edit render cache in the packaged app | Stages 1 and 4 to 7 of plan 89 (APP-892 to APP-896) were seen only in Electron run against a fresh renderer build. When… |
 
 ## 3. Plans in future-improvements/
 
@@ -272,7 +272,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>682 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>706 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -790,6 +790,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-546 | Completed | Character Sheet voice boxes offer only ElevenLabs, while the Voice page has eight engines |
 | APP-547 | Completed | Filming Narrator offers a fixed list of three providers with a free-text voice and ignores locked character voices |
 | APP-548 | Completed | Per-shot voiceover in Filming always calls ElevenLabs (or one endpoint) and ignores a character locked to another engine and the Settings d… |
+| APP-549 | Completed | The Concept page still receives four unused ElevenLabs voice-list props (elevenLabsVoices, handleLoadElevenLabsVoices, voiceListStatus, voi… |
 | APP-550 | Completed | More ready-made Quick add buttons on Custom endpoints, including Gull Auto Boot |
 | APP-551 | Completed | The offline OCR reads every page with English, Hindi and Gujarati together, which puts junk Latin and wrong-script letters into a pure Hind… |
 | APP-552 | Completed | A two-column scanned page is read straight across both columns |
@@ -912,6 +913,29 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-869 | Completed | Concept: a failed generation showed the provider's raw JSON in the red banner, and it did not clear on the next success |
 | APP-870 | Completed | Concept: the sticky action bar grew to about 4 rows with failures and covered the first row of tiles |
 | APP-871 | Completed | Other click targets under 22 px: the sidebar pin stars, the aspect ratio buttons, one icon button, two small checkboxes |
+| APP-872 | Completed | Concept: a failed reference counts twice in the header "failed" chip (the batch record and the single provider call) |
+| APP-873 | Completed | Audit D-002 and D-005: one place for what a video model can take, a shot check and a constraint router on it |
+| APP-874 | Completed | Audit D-034 and D-037 part: a vision check that a character's locked details show in a frame (the pure part) |
+| APP-875 | Completed | Audit D-001 and D-006: a test that every catalog video model is on the Make Video page and in the Project hub |
+| APP-878 | Completed | Audit F-031: the desktop build packed the website pages (landing, pricing, portal and more) with the editor |
+| APP-879 | Completed | Audit C-009 part: a niche's camera bans and required disclaimers were only prompt text; they are now checked, and its must and never lines… |
+| APP-880 | Completed | Audit C-026 part: the shot a microdrama adds to the storyboard had a made-up environment, a subgenre id as the lighting preset and a lens a… |
+| APP-881 | Completed | Audit C-018 part: Script flow imports a scene list from CSV and JSON files and reads a Fountain screenplay by its parts |
+| APP-882 | Completed | Audit A-014 part: a Duplicate button on the Projects page copies a project folder next to the original |
+| APP-883 | Completed | Audit A-018 part: dialogs keep keyboard focus inside, give it back, and close on Escape |
+| APP-884 | Completed | Audit A-033 part: the dashboard shows progress by scene and a Needs attention list of out-of-date shots |
+| APP-885 | Completed | Audit A-015 part: the recent-projects list is also saved in the editor's data folder and restored when localStorage is empty |
+| APP-886 | Completed | Audit E-025: no automatic lowering of music under narration in the export |
+| APP-887 | Completed | Audit E-012 part: AMD and Intel graphics-card encoders, and a real try before a card encoder is chosen |
+| APP-888 | Completed | Audit E-022 part: the Export page shows pacing numbers counted from the clips |
+| APP-889 | Completed | Audit B-016 part: the Director style (persona or Creative DNA mode) is now a shot-size mix, preferred and avoided camera moves, lens habit… |
+| APP-890 | Completed | Audit B-031 part: genre text was matched by separate substring tests ("Surrealism" counted as "realism", i.e. drama) |
+| APP-891 | Completed | Audit B-027 part: nothing compared a shot's type with its own prompt (a wide shot type with a close-up prompt passed) |
+| APP-892 | Completed | Edit render cache, stage 1: the preview drawing code moved out of PreviewPlayer.tsx into src/playback/compositor.ts |
+| APP-893 | Completed | Edit render cache, stage 4: render a section to H.264 and play it from the file |
+| APP-894 | Completed | Edit render cache, stage 5: a render bar over the timeline ruler and a Playback menu in the Program monitor |
+| APP-895 | Completed | Edit render cache, stage 6: 8 playback_* MCP tools |
+| APP-896 | Completed | Edit render cache, stage 7: proxy controls (Use proxies, Make proxies) |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |

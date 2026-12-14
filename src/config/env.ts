@@ -4,7 +4,8 @@
  */
 
 const getEnvVar = (key: string, required: boolean = false): string => {
-    const value = import.meta.env[key];
+    // import.meta.env does not exist when node runs a test; Vite fills it in for the app
+    const value = import.meta.env?.[key];
     if (required && !value) {
         console.error(`Missing required environment variable: ${key}`);
         // In development, we might want to throw to make it obvious

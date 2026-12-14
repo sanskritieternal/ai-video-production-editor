@@ -935,6 +935,7 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
                         resolution: resolutionApi as '480p' | '720p',
                         imageUrl: publicImageUrl,
                         onProgress: (msg) => console.log(`Filming Shot ${shot.shot}: ${msg}`),
+                        usage,
                     });
                 }
                 if (activeVideoModel === 'ltx-audio') {
@@ -946,6 +947,7 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
                         image: referencePayload,
                         duration: normalizedDurationSeconds as 6 | 8 | 10,
                         resolution: resolutionApi as '720p' | '1080p' | '1440p' | '2160p',
+                        usage,
                     });
                 }
                 if (activeVideoModel === 'wan-v27-t2v-fal') {
@@ -990,17 +992,19 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
                         VEO_API_MODEL[activeVideoModel],
                         resolutionApi as '720p' | '1080p' | undefined,
                         // Veo on Replicate has an off switch for its sound; a Sound policy that allows none turns it off (plan 56).
-                        audioFx.allowModelAudio ? undefined : false
+                        audioFx.allowModelAudio ? undefined : false,
+                        usage
                     );
                 }
                 if (activeVideoModel === 'seedance') {
-                    return generateVideoWithSeedance(candidateMotionPrompt, referencePayload);
+                    return generateVideoWithSeedance(candidateMotionPrompt, referencePayload, { usage });
                 }
                 if (activeVideoModel === 'seedance-2-fal') {
                     if (!referencePayload) {
                         throw new Error('Seedance 2.0 requires a storyboard or start frame.');
                     }
                     return generateVideoWithFalSeedanceImage(candidateMotionPrompt, referencePayload, {
+                        usage,
                         endImage: endFramePayload,
                         duration: normalizedDurationSeconds,
                         aspectRatio: '16:9',
@@ -1013,6 +1017,7 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
                         throw new Error('Seedance 2.0 Omni requires a storyboard/start frame or context references.');
                     }
                     return generateVideoWithFalSeedanceReference(candidateMotionPrompt, {
+                        usage,
                         images: seedanceOmniImagePayloads.length > 0 ? seedanceOmniImagePayloads : undefined,
                         videos: seedanceOmniVideoPayloads.length > 0 ? seedanceOmniVideoPayloads : undefined,
                         audios: voiceoverPayload ? [voiceoverPayload] : undefined,
@@ -1136,6 +1141,7 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
                         fps: pVideoFps,
                         draftMode: pVideoDraftMode,
                         promptUpsampling: pVideoPromptUpsampling,
+                        usage,
                     });
                 }
                 if (activeVideoModel === 'kling-motion') {
@@ -1156,7 +1162,8 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
                         {
                             mode: shot.motionControlMode || 'std',
                             characterOrientation: shot.motionControlOrientation || 'image',
-                            keepOriginalSound: shot.motionControlKeepSound ?? false
+                            keepOriginalSound: shot.motionControlKeepSound ?? false,
+                            usage,
                         }
                     );
                 }
@@ -1164,7 +1171,7 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
                     if (!referencePayload) {
                         throw new Error('Kling 2.5 Turbo requires a storyboard or start frame.');
                     }
-                    return generateVideoWithKling(candidateMotionPrompt, referencePayload);
+                    return generateVideoWithKling(candidateMotionPrompt, referencePayload, { usage });
                 }
                 if (activeVideoModel === 'kling-o3-pro-fal') {
                     const referenceVideo = resolvedMotionReferenceUrl
@@ -1220,13 +1227,13 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
                     return generateVideoWithFalFlux3Image(candidateMotionPrompt, referencePayload, { duration: normalizedDurationSeconds, aspectRatio: fiveAspects, resolution: resolutionApi as FalFlux3VideoResolution, audio: addedVideoAudio });
                 }
                 if (activeVideoModel === 'happy-horse-t2v-fal') {
-                    return generateVideoWithFalHappyHorseText(candidateMotionPrompt, { duration: normalizedDurationSeconds, aspectRatio: fiveAspects, resolution: resolutionApi as '720p' | '1080p' });
+                    return generateVideoWithFalHappyHorseText(candidateMotionPrompt, { duration: normalizedDurationSeconds, aspectRatio: fiveAspects, resolution: resolutionApi as '720p' | '1080p', usage });
                 }
                 if (activeVideoModel === 'happy-horse-i2v-fal') {
                     if (!referencePayload) {
                         throw new Error('Happy Horse 1.0 (Image-to-Video) requires a storyboard or start frame.');
                     }
-                    return generateVideoWithFalHappyHorseImage(candidateMotionPrompt, referencePayload, { duration: normalizedDurationSeconds, resolution: resolutionApi as '720p' | '1080p' });
+                    return generateVideoWithFalHappyHorseImage(candidateMotionPrompt, referencePayload, { duration: normalizedDurationSeconds, resolution: resolutionApi as '720p' | '1080p', usage });
                 }
                 if (activeVideoModel === 'kling-26') {
                     return generateVideoWithKling26(candidateMotionPrompt, {
@@ -1243,6 +1250,7 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
                         aspectRatio: addedVideoAspect,
                         startImage: referencePayload,
                         endImage: referencePayload && MACHGEN_VIDEO_MODELS[addedMachgenModel].endFrame ? endFramePayload : undefined,
+                        usage,
                     });
                 }
                 if (isFalCatalogVideoModel(activeVideoModel) || higgsfieldHostsVideoModel(activeVideoModel)) {

@@ -444,16 +444,16 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                     imageMedia = images[0];
                 } else if (activeReferenceModel === 'qwen-2512') {
                     const baseImage = qwenInputs[0];
-                    imageMedia = await generateImageWithQwenImage(qwen2512Prompt, modelAspectRatio, baseImage);
+                    imageMedia = await generateImageWithQwenImage(qwen2512Prompt, modelAspectRatio, baseImage, { usage });
                 } else if (activeReferenceModel === 'qwen-max-fal-t2i') {
-                    imageMedia = await generateImageWithFalQwenImageMax(fullPrompt, { aspectRatio: modelAspectRatio });
+                    imageMedia = await generateImageWithFalQwenImageMax(fullPrompt, { aspectRatio: modelAspectRatio, usage });
                 } else if (activeReferenceModel === 'seedream-v5-lite-fal') {
-                    imageMedia = await generateImageWithFalSeedreamV5Lite(fullPrompt, { aspectRatio: modelAspectRatio });
+                    imageMedia = await generateImageWithFalSeedreamV5Lite(fullPrompt, { aspectRatio: modelAspectRatio, usage });
                 } else if (activeReferenceModel === 'seedream-v5-pro-fal') {
-                    imageMedia = await generateImageWithFalSeedreamV5Pro(fullPrompt, { aspectRatio: modelAspectRatio, resolution: imageSize === '1K' ? '1K' : '2K', outputFormat: 'png' });
+                    imageMedia = await generateImageWithFalSeedreamV5Pro(fullPrompt, { aspectRatio: modelAspectRatio, resolution: imageSize === '1K' ? '1K' : '2K', outputFormat: 'png', usage });
                 } else if (activeReferenceModel === 'seedream-v5-pro-fal-edit') {
                     if (gptInputs.length === 0) {
-                        imageMedia = await generateImageWithFalSeedreamV5Pro(fullPrompt, { aspectRatio: modelAspectRatio, resolution: imageSize === '1K' ? '1K' : '2K', outputFormat: 'png' });
+                        imageMedia = await generateImageWithFalSeedreamV5Pro(fullPrompt, { aspectRatio: modelAspectRatio, resolution: imageSize === '1K' ? '1K' : '2K', outputFormat: 'png', usage });
                     } else {
                         const edited = await editImageWithFalSeedreamV5Pro(gptImage2Prompt, gptInputs.slice(0, 10), { aspectRatio: modelAspectRatio, numOutputs: 1, outputFormat: 'png' });
                         if (!edited.length) {
@@ -462,22 +462,23 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                         imageMedia = edited[0];
                     }
                 } else if (isHiggsfieldImageModel(activeReferenceModel)) {
-                    imageMedia = await generateImageWithHiggsfield(activeReferenceModel, fullPrompt, { aspectRatio: effectiveAspectRatio });
+                    imageMedia = await generateImageWithHiggsfield(activeReferenceModel, fullPrompt, { aspectRatio: effectiveAspectRatio, usage });
                 } else if (activeReferenceModel === 'krea-2-large-fal' || activeReferenceModel === 'krea-2-turbo-fal') {
                     const kreaAspect = modelAspectRatio === '3:4' ? '4:5' : modelAspectRatio;
                     imageMedia = await generateImageWithFalKrea2(fullPrompt, {
+                        usage,
                         variant: activeReferenceModel === 'krea-2-large-fal' ? 'large' : 'turbo',
                         aspectRatio: kreaAspect,
                         styleReferences: activeReferenceModel === 'krea-2-large-fal' && gptInputs.length > 0 ? gptInputs.slice(0, 3) : undefined,
                     });
                 } else if (activeReferenceModel === 'ideogram-v4-fal') {
-                    imageMedia = await generateImageWithFalIdeogramV4(fullPrompt, { aspectRatio: modelAspectRatio, renderingSpeed: imageSize === '1K' ? 'TURBO' : 'QUALITY' });
+                    imageMedia = await generateImageWithFalIdeogramV4(fullPrompt, { aspectRatio: modelAspectRatio, renderingSpeed: imageSize === '1K' ? 'TURBO' : 'QUALITY', usage });
                 } else if (activeReferenceModel === 'krea-3-fal' || (activeReferenceModel === 'krea-3-fal-edit' && gptInputs.length === 0)) {
-                    imageMedia = await generateImageWithFalKrea3(fullPrompt, { aspectRatio: modelAspectRatio, variant: imageSize === '1K' ? 'jam' : 'berry' });
+                    imageMedia = await generateImageWithFalKrea3(fullPrompt, { aspectRatio: modelAspectRatio, variant: imageSize === '1K' ? 'jam' : 'berry', usage });
                 } else if (activeReferenceModel === 'krea-3-fal-edit') {
                     imageMedia = (await editImageWithFalKrea3(gptImage2Prompt, gptInputs.slice(0, 8), { aspectRatio: modelAspectRatio, variant: imageSize === '1K' ? 'jam' : 'berry' }))[0];
                 } else if (activeReferenceModel === 'flux-3-fal' || (activeReferenceModel === 'flux-3-fal-edit' && gptInputs.length === 0)) {
-                    imageMedia = await generateImageWithFalFlux3(fullPrompt, toFlux3Options(effectiveAspectRatio, imageSize));
+                    imageMedia = await generateImageWithFalFlux3(fullPrompt, { ...toFlux3Options(effectiveAspectRatio, imageSize), usage });
                 } else if (activeReferenceModel === 'flux-3-fal-edit') {
                     imageMedia = (await editImageWithFalFlux3(gptImage2Prompt, gptInputs.slice(0, 10), toFlux3Options(effectiveAspectRatio, imageSize)))[0];
                 } else if (isMultiAngleModel) {
@@ -502,6 +503,7 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                     });
                 } else if (activeReferenceModel === 'gpt-image-2-fal') {
                     imageMedia = await generateImageWithFalGptImage2(fullPrompt, {
+                        usage,
                         aspectRatio: modelAspectRatio,
                         numOutputs: 1,
                         quality: 'high',
@@ -522,17 +524,18 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                     }
                     imageMedia = edited[0];
                 } else if (activeReferenceModel === 'gpt-image-1-5') {
-                    imageMedia = await generateImageWithGptImage15(fullPrompt, modelAspectRatio, gptInputs);
+                    imageMedia = await generateImageWithGptImage15(fullPrompt, modelAspectRatio, gptInputs, { usage });
                 } else if (activeReferenceModel === 'grok-image') {
-                    imageMedia = await generateImageWithGrok(fullPrompt);
+                    imageMedia = await generateImageWithGrok(fullPrompt, { usage });
                 } else if (activeReferenceModel === 'grok-image-fal') {
-                    imageMedia = await generateImageWithFalGrokImagine(fullPrompt, { aspectRatio: modelAspectRatio });
+                    imageMedia = await generateImageWithFalGrokImagine(fullPrompt, { aspectRatio: modelAspectRatio, usage });
                 } else if (activeReferenceModel === 'wan-v27-image-pro-replicate') {
                     imageMedia = await generateImageWithWan27ImagePro(
                         fullPrompt,
                         modelAspectRatio,
                         imageSize,
-                        qwenInputs.length > 0 ? qwenInputs.slice(0, 9) : undefined
+                        qwenInputs.length > 0 ? qwenInputs.slice(0, 9) : undefined,
+                        { usage }
                     );
                 } else if (activeReferenceModel === 'wan-v27-pro-fal') {
                     if (wanInputs.length > 0) {
@@ -545,7 +548,7 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                         }
                         imageMedia = edited[0];
                     } else {
-                        imageMedia = await generateImageWithFalWanV27Pro(fullPrompt, { aspectRatio: modelAspectRatio });
+                        imageMedia = await generateImageWithFalWanV27Pro(fullPrompt, { aspectRatio: modelAspectRatio, usage });
                     }
                 } else if (activeReferenceModel === 'nano-banana-2-fal' || activeReferenceModel === 'nano-banana-21-fal') {
                     const version = activeReferenceModel === 'nano-banana-21-fal' ? '2.1' : '2';
@@ -563,6 +566,7 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                         imageMedia = edited[0];
                     } else {
                         imageMedia = await generateImageWithFalNanoBanana2(fullPrompt, {
+                            usage,
                             aspectRatio: modelAspectRatio,
                             resolution: imageSize,
                             version,
@@ -591,26 +595,28 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                     }
                     imageMedia = await editImageWithFireRed(fireRedPrompt, qwenInputs, { aspectRatio: modelAspectRatio });
                 } else if (activeReferenceModel === 'z-image') {
-                    imageMedia = await generateImageWithZImage(fullPrompt, modelAspectRatio, loraOptions);
+                    imageMedia = await generateImageWithZImage(fullPrompt, modelAspectRatio, { ...loraOptions, usage });
                 } else if (activeReferenceModel === 'flux-2-klein') {
                     const baseImage = supplementalReferences[0];
-                    imageMedia = await generateImageWithFluxKlein(fullPrompt, modelAspectRatio, baseImage, loraOptions);
+                    imageMedia = await generateImageWithFluxKlein(fullPrompt, modelAspectRatio, baseImage, { ...loraOptions, usage });
                 } else if (activeReferenceModel === 'flux-2-turbo') {
                     const baseImage = supplementalReferences[0];
-                    imageMedia = await generateImageWithFlux2Turbo(fullPrompt, modelAspectRatio, baseImage, loraOptions);
+                    imageMedia = await generateImageWithFlux2Turbo(fullPrompt, modelAspectRatio, baseImage, { ...loraOptions, usage });
                 } else if (activeReferenceModel === 'seedream') {
                     if (seedreamInputs.length > 0) {
                         imageMedia = await generateImageWithSeedreamReferences(
                             seedreamPrompt,
                             seedreamInputs,
                             modelAspectRatio,
-                            seedreamSize
+                            seedreamSize,
+                            { usage }
                         );
                     } else {
                         imageMedia = await generateImageWithSeedream(
                             fullPrompt,
                             modelAspectRatio,
-                            seedreamSize
+                            seedreamSize,
+                            { usage }
                         );
                     }
                 } else if (ADDED_IMAGE_MODELS.has(activeReferenceModel)) {

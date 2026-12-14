@@ -3,6 +3,7 @@
 // in export-render.test.js, run through a real ffmpeg binary.
 
 const path = require('path');
+const { applyAutoDuck } = require('./export-autoduck.js');
 const { CAPTION_STYLES, normalizeCaptionOverrides } = require('../src/captionStyles/captionStyles.ts');
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
@@ -107,6 +108,9 @@ const normalizeDeliveryOptions = (raw = {}) => {
             limiter: audioIn.limiter !== false,
             // Target programme loudness in LUFS (for example -14 for streaming, -23 for broadcast); null leaves the mix as it is.
             loudnessLufs: audioIn.loudnessLufs === null || audioIn.loudnessLufs === undefined || audioIn.loudnessLufs === '' || !Number.isFinite(Number(audioIn.loudnessLufs)) ? null : clamp(Number(audioIn.loudnessLufs), -40, -5),
+            // Lower the background sound (music, ambience) under voices; off unless switched on (audit E-025). amountDb is how far it goes down.
+            autoDuck: Boolean(audioIn.autoDuck),
+            autoDuckDb: clamp(finite(audioIn.autoDuckDb, 10), 3, 30),
             codec: audioCodec,
             sampleRate: [44100, 48000, 96000].includes(Number(audioIn.sampleRate)) ? Number(audioIn.sampleRate) : 48000,
             channels: Number(audioIn.channels) === 1 ? 1 : 2,
@@ -352,11 +356,12 @@ const filterEntriesForRange = (entries, range) => (Array.isArray(entries) ? entr
  * volume, volumeExpr? }. Times are timeline seconds; the result is trimmed to `range` and
  * padded to exactly range.duration so it lines up with the picture.
  */
-const buildAudioGraph = ({ entries, range, sampleRate = 48000, channels = 2, outLabel = 'aout', limiter = false, loudnessLufs = null }) => {
+const buildAudioGraph = ({ entries, range, sampleRate = 48000, channels = 2, outLabel = 'aout', limiter = false, loudnessLufs = null, autoDuck = null }) => {
     const layout = channels === 1 ? 'mono' : 'stereo';
     const filters = [];
     const labels = [];
-    const active = filterEntriesForRange(entries, range);
+    // Audit E-025: background clips get a dip under the voices (entries carry role 'voice' or 'background').
+    const active = autoDuck ? applyAutoDuck(filterEntriesForRange(entries, range), autoDuck) : filterEntriesForRange(entries, range);
     active.forEach((entry, index) => {
         const label = `a${index}`;
         const speed = Math.max(0.05, Number(entry.speed) || 1);
@@ -371,6 +376,7 @@ const buildAudioGraph = ({ entries, range, sampleRate = 48000, channels = 2, out
             + `${buildAtempoChain(speed).map((part) => `${part},`).join('')}`
             + `atrim=duration=${fmt(visible)},`
             + `${volume},`
+            + `${entry.duckExpr ? `volume='${entry.duckExpr}':eval=frame,` : ''}`
             + `aresample=${sampleRate},aformat=sample_fmts=fltp:channel_layouts=${layout},`
             + `adelay=${delayMs}:all=1[${label}]`,
         );
@@ -463,7 +469,7 @@ const applyProfileOverrides = (options, { codec, profile, level, proresProfile }
         replace('-pix_fmt ', codec === 'prores_videotoolbox' && variant.profile < 4 ? 'p210le' : variant.pixFmt);
         return next;
     }
-    if (profile && (codec === 'libx264' || codec === 'libx265' || codec.includes('_nvenc') || codec.includes('_videotoolbox'))) {
+    if (profile && (codec === 'libx264' || codec === 'libx265' || codec.includes('_nvenc') || codec.includes('_qsv') || codec.includes('_videotoolbox'))) {
         replace('-profile:v ', profile);
     }
     if (level && codec === 'libx264') replace('-level ', level);

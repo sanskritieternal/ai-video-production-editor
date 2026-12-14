@@ -1,15 +1,15 @@
 
-import { BRIA_VIDEO_MODEL, briaScaleFactor } from '../data/briaVideo';
-import { unfinishedJob } from './providerJobLedger';
+import { BRIA_VIDEO_MODEL, briaScaleFactor } from '../data/briaVideo.ts';
+import { unfinishedJob } from './providerJobLedger.ts';
 import { providerFetch } from './providerAbort.ts';
 import { directProviderUrl } from './browserDirectCall.ts';
-import { MediaItem } from '../types';
+import { type MediaItem } from '../types.ts';
 import { providerKeyHint } from './providerKeyHint.ts';
-import { getVideoDuration } from '../utils/helpers';
-import { registerBlobUrl } from '../utils/blobRegistry';
-import { recordUsage } from '../utils/usageTracker';
-import { byokProxyBinaryUrl, byokProxyJson, shouldUseByokProxy } from './byokProxyClient';
-import { startTask, type TaskKind } from './taskCenter';
+import { getVideoDuration } from '../utils/helpers.ts';
+import { registerBlobUrl } from '../utils/blobRegistry.ts';
+import { recordUsage, usageFields, type UsageTag } from '../utils/usageTracker.ts';
+import { byokProxyBinaryUrl, byokProxyJson, shouldUseByokProxy } from './byokProxyClient.ts';
+import { startTask, type TaskKind } from './taskCenter.ts';
 
 // Models
 const MODELS = {
@@ -1218,7 +1218,7 @@ export const generateImageWithFluxKlein = async (
     prompt: string,
     aspectRatio: string = "16:9",
     image?: { base64: string; mimeType: string },
-    opts?: { loraUrl?: string; loraScale?: number }
+    opts?: { usage?: UsageTag; loraUrl?: string; loraScale?: number }
 ): Promise<MediaItem> => {
     const normalizedRatio = normalizeAspectRatio(aspectRatio);
     const dataUri = image
@@ -1278,6 +1278,7 @@ export const generateImageWithFluxKlein = async (
         units: 1,
         unitLabel: 'image',
         note: 'Flux 2 Klein generation',
+        ...usageFields(opts?.usage),
     });
     return item;
 };
@@ -1286,7 +1287,7 @@ export const generateImageWithFlux2Turbo = async (
     prompt: string,
     aspectRatio: string = "16:9",
     image?: { base64: string; mimeType: string },
-    opts?: { loraUrl?: string; loraScale?: number }
+    opts?: { usage?: UsageTag; loraUrl?: string; loraScale?: number }
 ): Promise<MediaItem> => {
     const normalizedRatio = normalizeAspectRatio(aspectRatio);
     const dataUri = image
@@ -1346,6 +1347,7 @@ export const generateImageWithFlux2Turbo = async (
         units: 1,
         unitLabel: 'image',
         note: 'Flux 2 Turbo generation',
+        ...usageFields(opts?.usage),
     });
     return item;
 };
@@ -1403,7 +1405,7 @@ export const generateImageWithZTurbo = async (
 export const generateImageWithZImage = async (
     prompt: string,
     aspectRatio: string = "16:9",
-    opts?: { loraUrl?: string; loraScale?: number }
+    opts?: { usage?: UsageTag; loraUrl?: string; loraScale?: number }
 ): Promise<MediaItem> => {
     // Uses prunaai/z-image (base)
     const { width, height } = aspectRatioToSize(aspectRatio, 1024);
@@ -1451,6 +1453,7 @@ export const generateImageWithZImage = async (
         units: 1,
         unitLabel: 'image',
         note: loraValues ? 'Z-Image LoRA generation' : 'Z-Image generation',
+        ...usageFields(opts?.usage),
     });
     return item;
 };
@@ -1513,7 +1516,8 @@ export const generateImageWithZTurboImg2Img = async (
 export const generateImageWithGptImage15 = async (
     prompt: string,
     aspectRatio: string = "16:9",
-    referenceImages?: { base64: string; mimeType: string }[]
+    referenceImages?: { base64: string; mimeType: string }[],
+    opts?: { usage?: UsageTag }
 ): Promise<MediaItem> => {
     const { width, height } = aspectRatioToSize(aspectRatio, 1024);
     const imageInput = referenceImages && referenceImages.length > 0
@@ -1582,6 +1586,7 @@ export const generateImageWithGptImage15 = async (
         units: 1,
         unitLabel: 'image',
         note: 'GPT Image 1.5 generation',
+        ...usageFields(opts?.usage),
     });
     return item;
 };
@@ -1847,7 +1852,8 @@ export const generateImageWithGemini3ProReplicateOnly = async (
 export const generateImageWithQwenImage = async (
     prompt: string,
     aspectRatio: string = "16:9",
-    image?: { base64: string; mimeType: string }
+    image?: { base64: string; mimeType: string },
+    opts?: { usage?: UsageTag }
 ): Promise<MediaItem> => {
     const normalizedRatio = normalizeAspectRatio(aspectRatio);
     const dataUri = image
@@ -1886,6 +1892,7 @@ export const generateImageWithQwenImage = async (
         units: 1,
         unitLabel: 'image',
         note: 'Qwen image generation',
+        ...usageFields(opts?.usage),
     });
     return item;
 };
@@ -1893,7 +1900,8 @@ export const generateImageWithQwenImage = async (
 export const generateImageWithSeedream = async (
     prompt: string,
     aspectRatio: string = "16:9",
-    size: '2K' | '4K' = '2K'
+    size: '2K' | '4K' = '2K',
+    opts?: { usage?: UsageTag }
 ): Promise<MediaItem> => {
     const normalizedSize = size === '4K' ? '4K' : '2K';
     const normalizedRatio = normalizeAspectRatio(aspectRatio);
@@ -1922,6 +1930,7 @@ export const generateImageWithSeedream = async (
         units: 1,
         unitLabel: 'image',
         note: 'Seedream image generation',
+        ...usageFields(opts?.usage),
     });
     return item;
 };
@@ -1930,7 +1939,8 @@ export const generateImageWithSeedreamReferences = async (
     prompt: string,
     referenceImages: { base64: string; mimeType: string }[],
     aspectRatio: string = "16:9",
-    size: '2K' | '4K' = '2K'
+    size: '2K' | '4K' = '2K',
+    opts?: { usage?: UsageTag }
 ): Promise<MediaItem> => {
     const normalizedSize = size === '4K' ? '4K' : '2K';
     const normalizedRatio = normalizeAspectRatio(aspectRatio);
@@ -1961,6 +1971,7 @@ export const generateImageWithSeedreamReferences = async (
         units: 1,
         unitLabel: 'image',
         note: 'Seedream reference image generation',
+        ...usageFields(opts?.usage),
     });
     return item;
 };
@@ -1971,6 +1982,7 @@ export const generateImageWithWan27ImagePro = async (
     size: '1K' | '2K' | '4K' = '1K',
     referenceImages?: { base64: string; mimeType: string }[],
     opts?: {
+        usage?: UsageTag;
         thinkingMode?: boolean;
         seed?: number;
         numOutputs?: number;
@@ -2020,6 +2032,7 @@ export const generateImageWithWan27ImagePro = async (
         units: 1,
         unitLabel: 'image',
         note: hasReferences ? 'Wan 2.7 Image Pro edit' : 'Wan 2.7 Image Pro generation',
+        ...usageFields(opts?.usage),
     });
     return item;
 };
@@ -2720,7 +2733,8 @@ export const generateVideoWithVeoReplicate = async (
     onProgress?: (message: string) => void,
     resolution: '720p' | '1080p' = '720p',
     /** false = ask Veo for a silent clip (its generate_audio switch, on by default). Left out when true or unset. */
-    generateAudio?: boolean
+    generateAudio?: boolean,
+    usage?: UsageTag
 ): Promise<MediaItem> => {
     const normalizedRatio = normalizeAspectRatio(aspectRatio);
     const imageUri = referenceImage ? `data:${referenceImage.mimeType};base64,${referenceImage.base64}` : undefined;
@@ -2765,6 +2779,7 @@ export const generateVideoWithVeoReplicate = async (
         units: duration || 8,
         unitLabel: 'second',
         note: 'Veo video generation (Replicate)',
+        ...usageFields(usage),
     });
 
     return {
@@ -2823,7 +2838,8 @@ export const generateVideoWithWanI2V = async (
 
 export const generateVideoWithSeedance = async (
     prompt: string,
-    image?: { base64: string; mimeType: string }
+    image?: { base64: string; mimeType: string },
+    opts?: { usage?: UsageTag }
 ): Promise<MediaItem> => {
     const imageUri = image ? `data:${image.mimeType};base64,${image.base64}` : undefined;
     const input: Record<string, any> = { prompt };
@@ -2849,6 +2865,7 @@ export const generateVideoWithSeedance = async (
         units: duration || 5,
         unitLabel: 'second',
         note: 'Seedance video',
+        ...usageFields(opts?.usage),
     });
 
     return {
@@ -3008,7 +3025,8 @@ export const generateVideoWithKling26 = async (
 
 export const generateVideoWithKling = async (
     prompt: string,
-    image: { base64: string; mimeType: string }
+    image: { base64: string; mimeType: string },
+    opts?: { usage?: UsageTag }
 ): Promise<MediaItem> => {
     const dataUri = `data:${image.mimeType};base64,${image.base64}`;
     const output = await runReplicate(MODELS.KLING_V2_5_TURBO_PRO, {
@@ -3033,6 +3051,7 @@ export const generateVideoWithKling = async (
         units: duration || 5,
         unitLabel: 'second',
         note: 'Kling Turbo video',
+        ...usageFields(opts?.usage),
     });
 
     return {
@@ -3049,7 +3068,7 @@ export const generateVideoWithKlingMotionControl = async (
     prompt: string,
     image: { base64: string; mimeType: string },
     video: { base64: string; mimeType: string },
-    opts?: { mode?: 'std' | 'pro'; keepOriginalSound?: boolean; characterOrientation?: 'image' | 'video' }
+    opts?: { usage?: UsageTag; mode?: 'std' | 'pro'; keepOriginalSound?: boolean; characterOrientation?: 'image' | 'video' }
 ): Promise<MediaItem> => {
     const imageUri = `data:${image.mimeType};base64,${image.base64}`;
     const videoUri = `data:${video.mimeType};base64,${video.base64}`;
@@ -3079,6 +3098,7 @@ export const generateVideoWithKlingMotionControl = async (
         units: duration || 5,
         unitLabel: 'second',
         note: 'Kling motion control',
+        ...usageFields(opts?.usage),
     });
 
     return {
@@ -3302,6 +3322,7 @@ export const generateVideoWithLtx23Pro = async (
 export const generateVideoWithLtxAudioToVideo = async (
     audio: { base64: string; mimeType: string },
     opts?: {
+        usage?: UsageTag;
         prompt?: string;
         image?: { base64: string; mimeType: string };
         duration?: 6 | 8 | 10;
@@ -3337,6 +3358,7 @@ export const generateVideoWithLtxAudioToVideo = async (
         units: duration || opts?.duration || 6,
         unitLabel: 'second',
         note: 'LTX audio-to-video',
+        ...usageFields(opts?.usage),
     });
 
     return {
@@ -3352,6 +3374,7 @@ export const generateVideoWithLtxAudioToVideo = async (
 export const generateVideoWithPVideo = async (
     prompt: string,
     opts?: {
+        usage?: UsageTag;
         image?: { base64: string; mimeType: string };
         audio?: { base64: string; mimeType: string };
         duration?: number;
@@ -3396,6 +3419,7 @@ export const generateVideoWithPVideo = async (
         units: duration || safeDuration,
         unitLabel: 'second',
         note: opts?.draftMode ? 'P-Video draft' : 'P-Video',
+        ...usageFields(opts?.usage),
     });
 
     return {

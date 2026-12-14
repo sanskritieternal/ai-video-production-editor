@@ -710,14 +710,19 @@ const buildColorMetadataOptions = (metadata) => {
     return options;
 };
 
+const hardwareEncoders = require('./hardware-encoders.js');
+
 const getEncoderPreference = async (preference = 'auto', outputCodec = 'h264', bitDepth = 8) => {
     const pref = String(preference || 'auto').toLowerCase();
     const codec = normalizeOutputCodec(outputCodec);
     const encoders = await discoverEncoders();
     const hasH264VideoToolbox = encoders.has('h264_videotoolbox');
-    const hasH264Nvenc = encoders.has('h264_nvenc');
+    // NVIDIA, AMD and Intel encoders are only used when a one-picture try shows they run on this PC (audit E-012).
+    const hardwareFamilies = hardwareEncoders.HARDWARE_FAMILIES.map((family) => family.id);
+    const chooseHardware = (kind, preference, exclude = []) => hardwareEncoders.chooseHardwareEncoder({
+        codec: kind, preference, exclude, compiled: encoders, works: (name) => hardwareEncoders.probeEncoder(ffmpegBinaryPath, name),
+    });
     const hasHevcVideoToolbox = encoders.has('hevc_videotoolbox');
-    const hasHevcNvenc = encoders.has('hevc_nvenc');
     const hasProresVideoToolbox = encoders.has('prores_videotoolbox');
     const hasProresKs = encoders.has('prores_ks');
     const hasProres = encoders.has('prores');
@@ -751,9 +756,10 @@ const getEncoderPreference = async (preference = 'auto', outputCodec = 'h264', b
             return buildEncoderConfig('libx265', 'CPU x265', 'VideoToolbox HEVC unavailable, fallback to CPU x265.');
         }
 
-        if (pref === 'nvenc') {
-            if (hasHevcNvenc) return buildEncoderConfig('hevc_nvenc', 'NVIDIA HEVC', null);
-            return buildEncoderConfig('libx265', 'CPU x265', 'HEVC NVENC unavailable, fallback to CPU x265.');
+        if (hardwareFamilies.includes(pref)) {
+            const hw = await chooseHardware('hevc', pref, bitDepth > 8 ? ['amf'] : []);
+            if (hw.name) return buildEncoderConfig(hw.name, hw.label, null);
+            return buildEncoderConfig('libx265', 'CPU x265', `${hw.reason || 'That hardware encoder is not available.'} Using CPU x265.`);
         }
 
         if (pref === 'off') {
@@ -763,9 +769,8 @@ const getEncoderPreference = async (preference = 'auto', outputCodec = 'h264', b
         if (process.platform === 'darwin' && hasHevcVideoToolbox) {
             return buildEncoderConfig('hevc_videotoolbox', 'VideoToolbox HEVC', null);
         }
-        if (hasHevcNvenc) {
-            return buildEncoderConfig('hevc_nvenc', 'NVIDIA HEVC', null);
-        }
+        const hwAuto = await chooseHardware('hevc', 'auto', bitDepth > 8 ? ['amf'] : []);
+        if (hwAuto.name) return buildEncoderConfig(hwAuto.name, hwAuto.label, null);
         return buildEncoderConfig('libx265', 'CPU x265', null);
     }
 
@@ -782,17 +787,17 @@ const getEncoderPreference = async (preference = 'auto', outputCodec = 'h264', b
         return buildEncoderConfig('libx264', 'CPU x264', 'VideoToolbox H.264 unavailable, fallback to CPU x264.');
     }
 
-    if (pref === 'nvenc') {
-        if (hasH264Nvenc) return buildEncoderConfig('h264_nvenc', 'NVIDIA H.264', null);
-        return buildEncoderConfig('libx264', 'CPU x264', 'H.264 NVENC unavailable, fallback to CPU x264.');
+    if (hardwareFamilies.includes(pref)) {
+        const hw = await chooseHardware('h264', pref);
+        if (hw.name) return buildEncoderConfig(hw.name, hw.label, null);
+        return buildEncoderConfig('libx264', 'CPU x264', `${hw.reason || 'That hardware encoder is not available.'} Using CPU x264.`);
     }
 
     if (process.platform === 'darwin' && hasH264VideoToolbox) {
         return buildEncoderConfig('h264_videotoolbox', 'VideoToolbox H.264', null);
     }
-    if (hasH264Nvenc) {
-        return buildEncoderConfig('h264_nvenc', 'NVIDIA H.264', null);
-    }
+    const hwAuto = await chooseHardware('h264', 'auto');
+    if (hwAuto.name) return buildEncoderConfig(hwAuto.name, hwAuto.label, null);
     return buildEncoderConfig('libx264', 'CPU x264', null);
 };
 
@@ -831,6 +836,73 @@ const buildVideoEncodingOptions = (encoderConfig, outputSettings, bitrateKbps, s
             `-bufsize ${bufsize}k`,
             '-pix_fmt yuv420p',
             '-profile:v high',
+            ...colorOptions,
+            '-movflags +faststart',
+            '-an',
+            '-y',
+        ];
+    }
+
+    if (codec === 'h264_qsv') {
+        return [
+            '-c:v h264_qsv',
+            `-preset ${stylePass ? 'slower' : 'medium'}`,
+            `-b:v ${bitrate}k`,
+            `-maxrate ${maxrate}k`,
+            `-bufsize ${bufsize}k`,
+            '-pix_fmt nv12',
+            '-profile:v high',
+            ...colorOptions,
+            '-movflags +faststart',
+            '-an',
+            '-y',
+        ];
+    }
+
+    if (codec === 'h264_amf') {
+        return [
+            '-c:v h264_amf',
+            `-quality ${stylePass ? 'quality' : 'balanced'}`,
+            '-rc vbr_peak',
+            `-b:v ${bitrate}k`,
+            `-maxrate ${maxrate}k`,
+            `-bufsize ${bufsize}k`,
+            '-pix_fmt yuv420p',
+            '-profile:v high',
+            ...colorOptions,
+            '-movflags +faststart',
+            '-an',
+            '-y',
+        ];
+    }
+
+    if (codec === 'hevc_qsv') {
+        return [
+            '-c:v hevc_qsv',
+            `-preset ${stylePass ? 'slower' : 'medium'}`,
+            `-b:v ${bitrate}k`,
+            `-maxrate ${maxrate}k`,
+            `-bufsize ${bufsize}k`,
+            `-pix_fmt ${bitDepth > 8 ? 'p010le' : 'nv12'}`,
+            `-profile:v ${bitDepth > 8 ? 'main10' : 'main'}`,
+            '-tag:v hvc1',
+            ...colorOptions,
+            '-movflags +faststart',
+            '-an',
+            '-y',
+        ];
+    }
+
+    if (codec === 'hevc_amf') {
+        return [
+            '-c:v hevc_amf',
+            `-quality ${stylePass ? 'quality' : 'balanced'}`,
+            '-rc vbr_peak',
+            `-b:v ${bitrate}k`,
+            `-maxrate ${maxrate}k`,
+            `-bufsize ${bufsize}k`,
+            '-pix_fmt yuv420p',
+            '-tag:v hvc1',
             ...colorOptions,
             '-movflags +faststart',
             '-an',
@@ -1593,6 +1665,10 @@ const resolveOverlayFontFile = () => (OVERLAY_FONT_CANDIDATES[process.platform] 
         try { return fs.existsSync(candidate); } catch { return false; }
     }) || null;
 
+const autoDuckModule = require('./export-autoduck.js');
+/** The dip under voices when it is switched on in the export settings, else null. */
+const autoDuckSetting = (audio) => (audio?.autoDuck ? { ...autoDuckModule.DEFAULT_DUCK, amountDb: audio.autoDuckDb } : null);
+
 const toAudioGraphEntry = (entry, inputIndex) => {
     const clip = entry.clip || {};
     const volume = clip.volume !== undefined ? clamp(Number(clip.volume) || 0, 0, 1) : 1;
@@ -1605,6 +1681,9 @@ const toAudioGraphEntry = (entry, inputIndex) => {
         sourceOut: entry.sourceOut,
         speed: entry.speed,
         volume,
+        // Audit E-025: which audio clips are voices and which are background, for the optional dip under voices.
+        role: autoDuckModule.audioRoleOf(entry.mediaItem),
+        speechRuns: Array.isArray(entry.mediaItem?.speechRuns) ? entry.mediaItem.speechRuns : null,
         volumeExpr: volumeKeyframes.length > 0
             ? buildAnimatedValueExpression({ baseValue: volume, keyframes: volumeKeyframes, speed: entry.speed, timeVar: 't', minValue: 0, maxValue: 1 })
             : null,
@@ -1657,6 +1736,7 @@ const finishDeliveryCommand = ({ cmd, complexFilter, canvasLabel, inputIndex, wi
             channels: options.audio.channels,
             limiter: options.audio.limiter,
             loudnessLufs: options.audio.loudnessLufs,
+            autoDuck: autoDuckSetting(options.audio),
         });
         complexFilter.push(...graph.filters);
         audioLabel = graph.outLabel;
@@ -1731,7 +1811,7 @@ const buildAudioOnlyCommand = ({ deliveryJob, outputPath }) => {
     if (graphEntries.length === 0) {
         throw new Error('The selected range contains no audible clips, so audio-only export is unavailable.');
     }
-    const graph = delivery.buildAudioGraph({ entries: graphEntries, range, sampleRate: options.audio.sampleRate, channels: options.audio.channels, limiter: options.audio.limiter, loudnessLufs: options.audio.loudnessLufs });
+    const graph = delivery.buildAudioGraph({ entries: graphEntries, range, sampleRate: options.audio.sampleRate, channels: options.audio.channels, limiter: options.audio.limiter, loudnessLufs: options.audio.loudnessLufs, autoDuck: autoDuckSetting(options.audio) });
     cmd.complexFilter(graph.filters);
     cmd.outputOptions(['-map', `[${graph.outLabel}]`, '-vn']);
     cmd.outputOptions(...delivery.buildAudioEncodingOptions(options.audio, 'audio'));
@@ -2177,4 +2257,6 @@ module.exports = {
     buildGlowFilters,
     exactFps,
     BLEND_MODES,
+    getEncoderPreference,
+    buildVideoEncodingOptions,
 };

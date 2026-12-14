@@ -1,4 +1,4 @@
-import { ClipEffectLayer, EffectType, TimelineClip } from '../types';
+import { type ClipEffectLayer, EffectType, type TimelineClip } from '../types.ts';
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 

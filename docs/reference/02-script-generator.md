@@ -43,6 +43,7 @@
 - `src/scriptgen/libraryUse.ts`
 - `src/scriptgen/loreCheck.ts`
 - `src/scriptgen/music.ts`
+- `src/scriptgen/nicheCompliance.ts`
 - `src/scriptgen/nicheRules.ts`
 - `src/scriptgen/package.ts`
 - `src/scriptgen/packageView.ts`

@@ -31,10 +31,11 @@ if (testFiles.length === 0) {
   process.exit(1);
 }
 
+// --experimental-transform-types lets a test load a module that uses an enum or a constructor parameter property (src/types.ts has enums).
 // Several integration suites create local HTTP servers and FFmpeg processes.
 // Running every file concurrently can starve the proxy worker on Windows and
 // produce an 8-second file-level timeout even though the suite passes alone.
-const result = spawnSync(process.execPath, ['--test', '--test-concurrency=1', ...testFiles], {
+const result = spawnSync(process.execPath, ['--experimental-transform-types', '--test', '--test-concurrency=1', ...testFiles], {
   cwd: root,
   stdio: 'inherit',
 });

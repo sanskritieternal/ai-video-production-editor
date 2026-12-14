@@ -17,6 +17,8 @@ interface VividHomeProps {
   progress: ProjectProgressSummary;
   recentProjects: React.ReactNode;
   providers: React.ReactNode;
+  /** Progress by scene (audit A-033); left out when the project has no shots. */
+  scenes?: React.ReactNode;
   onOpenProjectPicker: () => void;
   onNewProject: () => void;
   onOpenWorkspace: (workspace: Workspace) => void;
@@ -249,6 +251,12 @@ const VividHome: React.FC<VividHomeProps> = (props) => {
             <p className="app-page__note">Counted on this computer from the day this page was added.</p>
           </Card>
         </div>
+
+        {props.scenes && (
+          <div className="vrow">
+            <div className="vcard"><div className="text-xs mb-2" style={{ color: 'var(--app-muted)' }}>Progress by scene</div>{props.scenes}</div>
+          </div>
+        )}
 
         <div className="vrow vrow--two">
           <div className="vcard">{props.recentProjects}</div>

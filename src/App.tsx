@@ -186,11 +186,13 @@ import {
     deleteProjectMetaFile,
     trashProjectFolder,
     renameProjectFolder,
+    duplicateProjectFolder,
     readProjectBinaryFile,
     writeProjectBinaryFile,
     statProjectAsset,
     collectMediaIntoProject,
 } from './services/projectService';
+import { chooseRecentProjects, readSavedRecentProjects, writeSavedRecentProjects } from './services/recentProjectsStore';
 import {
     generateImageWithFlux,
     editImageWithFlux,
@@ -2722,17 +2724,26 @@ function App() {
     }, [pushRealtimePresence]);
 
 
+    // The list is also kept in the editor's data folder (audit A-015). It is read back only when the page's own copy is
+    // missing; nothing is written there until that check is done, so an empty list on screen cannot erase the saved copy.
+    const [recentProjectsReady, setRecentProjectsReady] = useState(false);
     useEffect(() => {
         const stored = localStorage.getItem('recent_projects_v1');
-        if (!stored) return;
-        try {
-            const parsed = JSON.parse(stored) as RecentProject[];
-            if (Array.isArray(parsed)) {
-                setRecentProjects(parsed);
-            }
-        } catch {
-            setRecentProjects([]);
+        const chosen = chooseRecentProjects(stored, []);
+        if (chosen.source === 'page') {
+            setRecentProjects(chosen.list || []);
+            setRecentProjectsReady(true);
+        } else {
+            void readSavedRecentProjects().then((saved) => {
+                const fallback = chooseRecentProjects(null, saved);
+                if (fallback.list) {
+                    setRecentProjects(fallback.list);
+                    try { localStorage.setItem('recent_projects_v1', JSON.stringify(fallback.list)); } catch { /* storage full: the saved copy still has it */ }
+                }
+                setRecentProjectsReady(true);
+            });
         }
+        if (!stored) return;
 
         const storedProfiles = localStorage.getItem('user_profiles_v1');
         if (storedProfiles) {
@@ -3227,6 +3238,10 @@ ${recoveredPath}`, {
         );
     };
 
+    useEffect(() => {
+        if (recentProjectsReady) writeSavedRecentProjects(recentProjects);
+    }, [recentProjects, recentProjectsReady]);
+
     const upsertRecentProject = useCallback((entry: RecentProject) => {
         setRecentProjects(prev => {
             const existing = prev.find(item => item.path === entry.path);
@@ -3267,6 +3282,20 @@ ${recoveredPath}`, {
             localStorage.setItem('recent_projects_v1', JSON.stringify(next));
             return next;
         });
+    }, []);
+
+    // Copies a project folder next to the original (audit A-014) and lists the copy. The copy is not opened.
+    const handleDuplicateRecentProject = useCallback(async (path: string) => {
+        const copy = await duplicateProjectFolder(path);
+        const now = new Date().toISOString();
+        setRecentProjects(prev => {
+            const source = prev.find(item => item.path === path);
+            const entry: RecentProject = { path: copy.path, name: copy.name, lastOpened: now, lastSavedAt: source?.lastSavedAt ?? null, projectGroup: source?.projectGroup, projectSubgroup: source?.projectSubgroup };
+            const next = [entry, ...prev.filter(item => item.path !== copy.path)].slice(0, 8);
+            localStorage.setItem('recent_projects_v1', JSON.stringify(next));
+            return next;
+        });
+        return copy.name;
     }, []);
 
     const refreshProjectFileMtime = useCallback(async (folderOverride?: string) => {
@@ -9732,6 +9761,7 @@ Or add the new clips after the last one?`,
                     onOpenRecentProject={handleOpenRecentProject}
                     onDeleteProject={handleDeleteRecentProject}
                     onRenameProject={handleRenameRecentProject}
+                    onDuplicateProject={handleDuplicateRecentProject}
                     onOpenProjectPicker={() => handleLoadProject()}
                     onCreateNewProject={handleCreateNewProject}
                     onRunAutonomous={(paths) => { void autonomousRun.run(paths); }}

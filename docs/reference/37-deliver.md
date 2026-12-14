@@ -20,6 +20,7 @@
 - `src/workspaces/export-pro/interchangeBuild.ts`
 - `src/workspaces/export-pro/interchangeCompatibility.ts`
 - `src/workspaces/export-pro/interchangeSave.ts`
+- `src/workspaces/export-pro/pacing.ts`
 - `src/workspaces/export-pro/preflight.ts`
 - `src/workspaces/export-pro/projectReset.ts`
 

@@ -2146,6 +2146,9 @@ A cost ESTIMATE made before a batch started (plan 98 follow-up, APP-822). It is 
 | `trashFolder?` | (payload: { folderPath: string }) => Promise<{ ok: boolean; movedTo?: string; alreadyGone?: boolean }> |  | field |
 | `statSummary?` | (payload: { folderPath: string }) => Promise<{ shotsTotal: number; shotsFramed: number; shotsFilmed: number; referencesTotal: number; referencesWithImage: number; timelineClipsCount: number; savedAt: string \| null; } \| null> |  | field |
 | `renameProject?` | (payload: { folderPath: string; name: string }) => Promise<{ ok: boolean }> |  | field |
+| `duplicateProject?` | (payload: { folderPath: string }) => Promise<{ ok: boolean; path: string; name: string }> |  | field |
+| `readRecentProjects?` | () => Promise<RecentProject[]> |  | field |
+| `writeRecentProjects?` | (payload: { projects: RecentProject[] }) => Promise<{ ok: boolean; count: number }> |  | field |
 | `readFile?` | (payload: { filePath: string }) => Promise<Uint8Array> |  | field |
 | `prepareVideoForEditing?` | (payload: { filePath: string; fileName?: string }) => Promise<{ ok: boolean; sourcePath: string; sourceUrl: string; proxyPath: string; proxyUrl: string; durationSeconds?: number \| null; }> |  | field |
 | `openFolder?` | (payload: { folderPath: string }) => Promise<{ ok: boolean; error: string \| null }> |  | field |

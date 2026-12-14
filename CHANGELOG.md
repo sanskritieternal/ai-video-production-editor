@@ -4,6 +4,32 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Added
+
+- Edit page: a render cache. A Playback menu in the Program monitor renders heavy sections (many effects) to a file that plays smoothly; a green, amber or accent strip over the ruler shows which sections are rendered; an edit makes a section draw live again at once. Eight playback_* tools for agents, and Use proxies and Make proxies controls.
+- Projects page: a Duplicate button copies a project folder next to the original (audit A-014).
+- Dashboard: progress by scene and a Needs attention list of out-of-date shots (audit A-033).
+- Script flow reads a scene list from CSV and JSON files and a Fountain screenplay by its parts, and names the columns it used (audit C-018).
+- Export: "Lower music under voices" (off by default) dips music 0.15 s before a voice and brings it back 0.4 s after; a Hardware encoder choice for AMD AMF and Intel Quick Sync, and Automatic now tries each card once before using it (audit E-025, E-012).
+- Export page: pacing numbers counted from the clips (shot length, cuts per minute, gaps, share spoken) (audit E-022).
+- Director prompt: the chosen persona or Creative DNA mode gives a shot-size mix, preferred and avoided moves, lens habit and pace (audit B-016).
+- Coverage review: a warning when a shot's type and its own prompt disagree on size (audit B-027).
+- Script and shots checks: a niche's camera bans and required disclaimers are checked, and its must and never lines reach the shots prompt (audit C-009).
+- Dialogs keep keyboard focus inside, give it back, and close on Escape (audit A-018).
+- The recent-projects list is also saved in the editor's data folder and restored if the page's own storage is cleared (audit A-015).
+
+### Changed
+
+- The desktop build packs only the editor page, not the website pages (audit F-031).
+- Concept page: four unused ElevenLabs voice-list props are removed (APP-549).
+
+### Fixed
+
+- Concept: a failed picture counts once in the header "failed" chip, not twice (APP-872).
+- Microdrama: the shot it adds to the storyboard no longer gets a made-up environment, a subgenre id as the lighting preset or a lens as the camera angle (audit C-026).
+- Genre matching: "Surrealism" no longer counts as "realism" (drama) in camera feel and starters (audit B-031).
+- Cost: more shot image and video routes pass their scene and shot to the usage ledger (APP-826, partly).
+
 ## [3.2.265] - 2026-12-14
 
 ### Fixed
@@ -431,6 +457,7 @@ Checked and not checked: seen working in an isolated copy of the editor with a s
 - Agents (Claude Code, Codex, Gemini CLI) now start in the open project folder instead of your home folder, or in the editor's agent workspace when no project is open. (APP-529)
 - Create Images and Create Videos: **Upscale to 8K** under a finished picture and **Upscale to 4K** under a finished clip open the Upscale page with that file and the size already set. Clips stop at 4K because the video upscalers there do. (APP-511)
 - Project Hub: "Tips for ..." under the Format choice now also names a colour grade to start from on the Color page and the image and video engines that suit the format. They are suggestions only; nothing is switched for you. (APP-521)
+
 ### Added
 
 - Library: an **Upload files** button in the toolbar adds your own pictures, video and audio to the project (the same import as the Media Bin). It is hidden on the Stock and Asset packs views. Checked in the dev server in the browser pane with an image, a WAV and a WebM; the packaged app is checked in 3.2.226. (APP-516)
@@ -527,6 +554,7 @@ Checked and not checked: seen working in an isolated copy of the editor with a s
 - Settings → **Publishing accounts** (new tab): sign in to YouTube, TikTok, Instagram, Facebook Pages, Threads, X, Pinterest, LinkedIn, Vimeo and Dailymotion with your own developer app, or to Telegram with a bot token. The sign-in opens in your browser and comes back to this computer; tokens and secrets are kept encrypted by the operating system and are never shown on screen. Not checked against any real platform account yet (APP-541).
 - Publishing: the Publishing step has a **Platforms and schedule** panel. Tick the platforms a film goes to (16 are listed, from YouTube to Rumble), set a time for each, and choose the finished video. Each platform shows a checklist and any length, size, shape or caption limit it breaks. **Export package** writes a folder per platform into the project (Export/…) with the caption, tags, a readme and the video; **Mark uploaded** records an upload you did by hand. Nothing is posted from the app (APP-467).
 - **Distribution** sidebar page: every chosen platform of your recent projects in one list, with its time, its state (not ready, ready to export, exported, uploaded, overdue) and a flag when two projects share a platform and a minute. Read only; open a project to change it (APP-467).
+
 ### Changed
 
 - Offline transcription: choosing Gujarati with Whisper small or turbo now says plainly that they cannot read Gujarati speech (a real-file check showed wrong words and one word repeated to the limit), and points to another provider.

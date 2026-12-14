@@ -4,6 +4,7 @@ import { type RuleFinding, planFindings, ruleShotOf } from '../../services/camer
 import { transcribeVideo, transcribeAudio, generateViMaxStoryboardSceneByScene } from '../../services/geminiService';
 import { DirectorTreatment, ShotPrompt, DirectorSceneSelectionScope, DirectorStoryboardSnapshot, ReferenceItem, StoryBible } from '../../types';
 import { directorMovementFields } from '../../utils/directorAgent';
+import { directorBiasFor, directorBiasRule } from '../../data/directorBias';
 import { validateDirectorTreatment, preserveShotProductionData } from '../../utils/directorPlanValidation';
 import { shotsReplacedByMerge, mergeShotsIntoScenes } from '../../utils/directorScenes';
 import { fileToBase64 } from '../../utils/helpers';
@@ -329,6 +330,11 @@ export function useDirectorPhase({ directorSceneRangeStart, directorSceneRangeEn
                 aspectRatio: referenceAspectRatio,
                 productionFormat: storyBible.productionFormat,
                 commercialSubject: storyBible.commercialSubject,
+                // Persona first, else the Creative DNA mode the project saved; nothing when it chose neither (audit B-016).
+                directorStyleRule: (() => {
+                    const bias = directorBiasFor({ personaId: directorPersona, dnaMode: storyBible.creativeDNA?.directorMode });
+                    return bias ? directorBiasRule(bias) : undefined;
+                })(),
             };
             const treatment = await generateViMaxStoryboardSceneByScene(
                 scriptForDirector,

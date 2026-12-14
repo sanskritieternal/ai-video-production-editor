@@ -78,6 +78,8 @@ const { resolveProjectPath, toFileUrl } = require('./projectPaths');
 const { createQuitCoordinator } = require('./quitCoordinator');
 const { createDevServerLoader } = require('./dev-server-loader');
 const { unsafeToTrashReason } = require('./trash-guard');
+const { duplicateProjectFolder } = require('./project-duplicate');
+const { createRecentProjectsStore } = require('./recent-projects-store');
 const { redactSecrets } = require('./redactSecrets');
 const { spawn } = require('child_process');
 const { renderTimeline, prepareVideoProxy, resolveSourcePath, ffmpegBinaryPath } = require('./ffmpeg-handler');
@@ -739,6 +741,28 @@ ipcMain.handle('project:renameProject', async (_event, { folderPath, name }) => 
   return { ok: true };
 });
 
+// Makes a full copy of a project folder next to the original (audit A-014). The same guard as "delete files too"
+// keeps a broad folder (a drive, the home folder, the editor's own folder) from being copied by mistake.
+ipcMain.handle('project:duplicateProject', async (_event, { folderPath }) => {
+  if (!folderPath || typeof folderPath !== 'string') throw new Error('A project folder path is required.');
+  const unsafe = unsafeToTrashReason(folderPath, [
+    { path: process.execPath, label: 'the editor itself' },
+    { path: app.getAppPath(), label: 'the editor itself' },
+    { path: app.getPath('userData'), label: "the editor's own data" },
+    { path: app.getPath('home'), label: 'your user folder' },
+  ]);
+  if (unsafe) throw new Error('This project folder holds more than a project (a whole drive, your user folder or the editor itself), so it is not copied.');
+  return duplicateProjectFolder(folderPath, {
+    readProject: async (folder) => parseProjectJsonAsync(await fs.readFile(path.join(folder, PROJECT_FILE_NAME), 'utf8'), PROJECT_FILE_NAME),
+    writeProject: (folder, data) => writeProjectJsonAtomic(folder, data),
+  });
+});
+
+// A second copy of the recent-projects list in the editor's data folder (audit A-015), for when the page's own copy is lost.
+const recentProjectsStore = createRecentProjectsStore({ dir: app.getPath('userData') });
+ipcMain.handle('project:readRecentProjects', () => recentProjectsStore.read());
+ipcMain.handle('project:writeRecentProjects', async (_event, { projects }) => ({ ok: true, count: await recentProjectsStore.write(projects) }));
+
 ipcMain.handle('project:statPath', async (_event, { folderPath, relativePath }) => {
   const targetPath = resolveProjectPath(folderPath, relativePath);
   try {
@@ -1102,7 +1126,7 @@ require('./explainer-ipc').registerExplainerIpc({ ipcMain, app, dialog, BrowserW
 require('./stickman-ipc').registerStickmanIpc({ ipcMain, app, dialog, BrowserWindow });
 require('./explainer-drafts').register({ ipcMain, app });
 require('./caption-fonts-ipc').registerCaptionFontsIpc({ ipcMain });
-require('./playback-cache').registerPlaybackCacheIpc({ ipcMain, getDir: () => path.join(app.getPath('userData'), 'playback-cache') });
+require('./playback-cache').registerPlaybackCacheIpc({ ipcMain, getDir: () => path.join(app.getPath('userData'), 'playback-cache'), render: { batchGuard, ffmpegPath: ffmpegBinaryPath } });
 require('./site-reader').register({ ipcMain });
 require('./site-capture').register({ ipcMain, BrowserWindow, session });
 require('./voice-history').register({ ipcMain, app });

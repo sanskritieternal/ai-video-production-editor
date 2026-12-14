@@ -17,7 +17,7 @@ import { enabledClips } from '../../workspaces/edit-pro/clipEnable.ts';
 /** Same values as the Export page's style select (local FFmpeg filter). */
 export const STYLE_TRANSFER_PRESETS = ['none', 'van-gogh', 'anime', 'watercolor', 'comic', 'cinematic-noir'];
 const COLOR_PROFILES = ['source', 'rec709', 'rec2020-hlg', 'rec2020-pq'];
-const GPU_OPTIONS = ['auto', 'videotoolbox', 'nvenc', 'off'];
+const GPU_OPTIONS = ['auto', 'videotoolbox', 'nvenc', 'amf', 'qsv', 'off'];
 const FORMATS = INTERCHANGE_FORMATS.map((entry) => entry.id);
 
 type ExportLib = {

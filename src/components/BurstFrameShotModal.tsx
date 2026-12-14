@@ -8,6 +8,7 @@ import BurstFramePanel from './BurstFramePanel';
 import { BURST_FRAME_SETTINGS, checkBurstFramePrompt } from '../services/burstFrame';
 import { conceptReferenceToBurst, sceneConceptReferences, type BurstReference } from '../services/burstReferences';
 import type { ReferenceItem, ShotPrompt } from '../types';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 
 export type BurstSave = { prompt: string; aspectRatio?: string; references?: BurstReference[]; source?: 'start-frame' | 'references' };
 
@@ -35,6 +36,8 @@ const shotLabel = (shot: ShotPrompt) => shot.shotLabel || `Shot ${shot.shot}`;
 export const shotStartFrame = (shot: ShotPrompt | undefined) => shot?.startFrameUrl || shot?.imageUrl || null;
 
 const BurstFrameShotModal: React.FC<Props> = ({ shots, shotNumber, references, videoModelTakesReferences, onPickReferenceModel, onSelectShot, aspectOptions, videoModelLabel, videoModelTakesStartFrame, analysisReady, canFilm, onSave, onFilm, onPickImageModel, onClose }) => {
+  const dialogRef = React.useRef<HTMLDivElement>(null);
+  useDialogFocus(dialogRef);
   const shot = shots.find((entry) => entry.shot === shotNumber);
   const frame = shotStartFrame(shot);
   const stored = shot?.burstFrame?.prompt || '';
@@ -54,7 +57,7 @@ const BurstFrameShotModal: React.FC<Props> = ({ shots, shotNumber, references, v
   }, [onClose]);
 
   return (
-    <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-label="Burst Frame" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }} data-automation-id="storyboard.burst-frame.modal">
+    <div ref={dialogRef} className="fixed inset-0 z-[90] flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-label="Burst Frame" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }} data-automation-id="storyboard.burst-frame.modal">
       <div className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-fg/10 bg-panel p-5 shadow-2xl">
         <div className="mb-4 flex items-start justify-between gap-3">
           <div>

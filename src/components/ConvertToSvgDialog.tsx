@@ -10,6 +10,7 @@ import {
   type ConvertChoice,
 } from '../services/convertToSvg';
 import { convertPicture, hasFalKeyForConvert, type ConvertedPicture } from '../services/convertToSvgClient';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 
 type Props = {
   source: MediaItem;
@@ -20,6 +21,8 @@ type Props = {
 
 /** Asks Standard or Detailed (and the most Detailed may spend), shows the price, converts, and saves the SVG as a new picture. */
 const ConvertToSvgDialog: React.FC<Props> = ({ source, onClose, onSaved }) => {
+  const dialogRef = React.useRef<HTMLDivElement>(null);
+  useDialogFocus(dialogRef);
   const [choice, setChoice] = useState<ConvertChoice>('standard');
   const [limit, setLimit] = useState<number>(DEFAULT_DETAILED_LIMIT);
   const [busy, setBusy] = useState(false);
@@ -58,7 +61,7 @@ const ConvertToSvgDialog: React.FC<Props> = ({ source, onClose, onSaved }) => {
 
   return (
     <div className="app-confirm__backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) onClose(); }}>
-      <div className="app-confirm" role="dialog" aria-modal="true" aria-labelledby="convert-svg-title" data-automation-id="convert-svg.dialog" style={{ maxWidth: 520 }}>
+      <div ref={dialogRef} className="app-confirm" role="dialog" aria-modal="true" aria-labelledby="convert-svg-title" data-automation-id="convert-svg.dialog" style={{ maxWidth: 520 }}>
         <h2 id="convert-svg-title" className="app-confirm__title">Convert to SVG</h2>
         {done ? (
           <>

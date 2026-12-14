@@ -42,6 +42,8 @@ interface TimelineProps {
   trimMode: 'normal' | 'ripple' | 'roll' | 'slip' | 'slide';
   onTrimModeChange?: (mode: 'normal' | 'ripple' | 'roll' | 'slip' | 'slide') => void;
   waveformCache: WaveformCache;
+  /** Render cache bar along the foot of the ruler (plan 89): one piece per section of the timeline. */
+  renderBar?: Array<{ start: number; end: number; status: 'light' | 'heavy' | 'rendered' | 'rendering' | 'queued' }>;
   /** Program in/out marks, drawn on the ruler. */
   rangeIn?: number | null;
   rangeOut?: number | null;
@@ -151,6 +153,7 @@ const Timeline: React.FC<TimelineProps> = (props) => {
     onDropEffectStack,
     onSmartFill,
     onMatchGap,
+    renderBar,
     rangeIn = null,
     rangeOut = null,
     onDeleteClip,
@@ -1555,6 +1558,15 @@ const Timeline: React.FC<TimelineProps> = (props) => {
               {contentDuration > 0 && (
                 <div className="tl-ruler__content" style={{ width: `${contentDuration * pxPerSec}px` }} />
               )}
+              {(renderBar ?? []).filter((piece) => piece.status !== 'light').map((piece) => (
+                <div
+                  key={`${piece.start}-${piece.end}`}
+                  className={`absolute bottom-0 h-[3px] pointer-events-none ${piece.status === 'rendered' ? 'bg-success' : piece.status === 'heavy' ? 'bg-warn' : piece.status === 'rendering' ? 'bg-accent' : 'bg-accent/50'}`}
+                  style={{ left: `${piece.start * pxPerSec}px`, width: `${Math.max(1, (piece.end - piece.start) * pxPerSec)}px` }}
+                  title={piece.status === 'rendered' ? 'Rendered: plays from a file' : piece.status === 'heavy' ? 'Heavy: may drop frames. Render it from the Playback menu.' : piece.status === 'rendering' ? 'Rendering now' : 'Waiting to be rendered'}
+                  data-automation-id={`pp.timeline.renderbar.${piece.status}`}
+                />
+              ))}
               {(rangeIn !== null || rangeOut !== null) && (
                 <div
                   className="tl-ruler__range"

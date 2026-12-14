@@ -1,12 +1,12 @@
-import { unfinishedJob } from './providerJobLedger';
+import { unfinishedJob } from './providerJobLedger.ts';
 import { providerFetch } from './providerAbort.ts';
 import { directProviderUrl } from './browserDirectCall.ts';
-import { MediaItem } from '../types';
+import { type MediaItem } from '../types.ts';
 import { providerKeyHint } from './providerKeyHint.ts';
-import { getVideoDuration } from '../utils/helpers';
-import { recordUsage } from '../utils/usageTracker';
-import { byokProxyJson, shouldUseByokProxy } from './byokProxyClient';
-import { trackTask } from './taskCenter';
+import { getVideoDuration } from '../utils/helpers.ts';
+import { recordUsage, usageFields, type UsageTag } from '../utils/usageTracker.ts';
+import { byokProxyJson, shouldUseByokProxy } from './byokProxyClient.ts';
+import { trackTask } from './taskCenter.ts';
 
 const XAI_BASE_URL = 'https://api.x.ai/v1';
 export const GROK_IMAGE_MODEL = 'grok-2-image';
@@ -89,7 +89,7 @@ const extractImageUrl = (payload: any): string => {
   return '';
 };
 
-export const generateImageWithGrok = async (prompt: string): Promise<MediaItem> => {
+export const generateImageWithGrok = async (prompt: string, opts?: { usage?: UsageTag }): Promise<MediaItem> => {
   const payload = {
     model: GROK_IMAGE_MODEL,
     prompt,
@@ -117,6 +117,7 @@ export const generateImageWithGrok = async (prompt: string): Promise<MediaItem> 
     units: 1,
     unitLabel: 'image',
     note: 'Grok image generation',
+    ...usageFields(opts?.usage),
   });
 
   return {
@@ -151,6 +152,7 @@ const generateVideoWithGrokInner = async (options: {
   imageUrl?: string;
   onProgress?: (message: string) => void;
   isCancelled?: () => boolean;
+  usage?: UsageTag;
 }): Promise<MediaItem> => {
   const {
     prompt,
@@ -225,6 +227,7 @@ const generateVideoWithGrokInner = async (options: {
         units: clipDuration,
         unitLabel: 'second',
         note: 'Grok video generation',
+        ...usageFields(options.usage),
       });
 
       return {

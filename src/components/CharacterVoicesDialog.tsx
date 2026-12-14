@@ -21,6 +21,7 @@ import { VOICE_ENGINE_LABELS, bytesToUrl, engineIsPaid, synthesizeVoice, type Vo
 import { buildVoiceExport, exportFileName, parseVoiceExport, planVoiceImport, resolveVoiceImport, type ImportRow } from '../services/voiceExport';
 import { downloadTextFile } from '../utils/fcpxmlExport';
 import VoiceConsentCard from './VoiceConsentCard';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 
 type Props = {
   references: ReferenceItem[];
@@ -49,6 +50,8 @@ const hasElevenLabsKey = () => { try { return Boolean(window.localStorage.getIte
 const heading = 'text-[11px] font-semibold uppercase tracking-wide text-fg-muted';
 
 const CharacterVoicesDialog: React.FC<Props> = ({ references, setReferences, settings, mediaItems, onAddMedia, initialCharacterId, initialSamples, onClose }) => {
+  const dialogRef = React.useRef<HTMLDivElement>(null);
+  useDialogFocus(dialogRef);
   const characters = useMemo(() => references.filter((reference) => reference.type === 'character'), [references]);
   const [selectedId, setSelectedId] = useState<string | null>(() => initialCharacterId && characters.some((entry) => entry.id === initialCharacterId) ? initialCharacterId : characters[0]?.id ?? null);
   const [samples, setSamples] = useState<Record<string, SampleEntry[]>>(() => Object.fromEntries(Object.entries(initialSamples || {}).map(([id, inputs]) => [
@@ -336,7 +339,7 @@ This replaces the voice ${character.name} has now (${describeProfile(character.v
   const lockedCount = characters.filter((entry) => entry.voiceProfile).length;
 
   return (
-    <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-label="Character voices"
+    <div ref={dialogRef} className="fixed inset-0 z-[90] flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-label="Character voices"
       onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) onClose(); }}>
       <div className="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-fg/10 bg-panel text-fg shadow-xl" data-testid="character-voices-dialog">
         <div className="flex items-center gap-3 border-b border-fg/10 px-4 py-3">

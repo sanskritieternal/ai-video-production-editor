@@ -5,6 +5,7 @@
  * Starters are suggestions for a genre: three per genre, shown first when the project genre matches.
  */
 import { WORLD_GENRE_GROUPS } from './worldChipLists.ts';
+import { genrePieces, matchGenre } from './genreMatch.ts';
 
 export type CinematicPreset = {
   id: string;
@@ -137,10 +138,11 @@ const chipsOf = (group: GenreStarterGroup): Set<string> => {
 export const matchGenreIds = (genreText: string | undefined): string[] => {
   const text = (genreText || '').toLowerCase().trim();
   if (!text) return [];
-  const pieces = text.split(/[,;/]+/).map((piece) => piece.trim()).filter(Boolean);
+  const pieces = genrePieces(text);
+  const byKeyword = new Set(matchGenre(text, GENRE_STARTER_GROUPS).map((group) => group.genreId));
   return GENRE_STARTER_GROUPS.filter((group) => {
     const chips = chipsOf(group);
-    return pieces.some((piece) => chips.has(piece)) || group.keywords.some((word) => text.includes(word));
+    return pieces.some((piece) => chips.has(piece)) || byKeyword.has(group.genreId);
   }).map((group) => group.genreId);
 };
 

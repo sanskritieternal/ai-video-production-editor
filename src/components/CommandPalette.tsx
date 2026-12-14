@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { filterPalette, type PaletteEntry } from '../config/commandPalette';
 import { SearchIcon } from './icons';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 
 interface CommandPaletteProps {
   entries: PaletteEntry[];
@@ -15,6 +16,8 @@ const CommandPalette: React.FC<CommandPaletteProps> = ({ entries, onChoose, onCl
   const [index, setIndex] = useState(0);
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLUListElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(dialogRef);
   const shown = useMemo(() => filterPalette(entries, query), [entries, query]);
   const current = Math.min(index, Math.max(0, shown.length - 1));
 
@@ -30,7 +33,7 @@ const CommandPalette: React.FC<CommandPaletteProps> = ({ entries, onChoose, onCl
 
   return createPortal(
     <div className="cmdk-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <div className="cmdk" role="dialog" aria-modal="true" aria-label="Find a page or tool" onKeyDown={onKeyDown}>
+      <div ref={dialogRef} className="cmdk" role="dialog" aria-modal="true" aria-label="Find a page or tool" onKeyDown={onKeyDown}>
         <div className="cmdk__field">
           <SearchIcon className="w-4 h-4" />
           <input

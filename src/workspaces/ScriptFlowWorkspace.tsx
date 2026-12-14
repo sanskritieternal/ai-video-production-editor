@@ -6,6 +6,7 @@ import { confirmAction, notify } from '../services/appDialogs';
 import ScriptImportDialog from '../components/ScriptImportDialog';
 import { SCRIPT_IMPORT_ACCEPT, isBookFileName } from '../services/scriptFileImport';
 import { readScriptFileOffering } from '../services/scriptOcrFlow';
+import { looksLikeFountain, scenesFromCsv, scenesFromFountain, scenesFromJson, type ImportedScene } from '../services/sceneTableImport';
 import { ASK_ABOVE_WORDS, chaptersToText, describeImport, limitScriptText, type ImportedScript } from '../services/scriptImport';
 import { upsertShots } from '../services/projectAgentTools';
 import { addBulkPrompts } from '../services/bulkQueue';
@@ -142,8 +143,36 @@ const ScriptFlowWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, onA
     notify(`${preview.length} scene${preview.length === 1 ? '' : 's'} ready. Next: write the prompts.`, { tone: 'success' });
   };
 
+  /** Scenes that came ready-made from a spreadsheet, a JSON list or a Fountain file (audit C-018): they replace the scene list, with their prompts when the file has them. */
+  const takeImportedScenes = async (imported: ImportedScene[], what: string) => {
+    if (scenes.some((scene) => scene.prompt.trim()) && !(await confirmAction(`Replace the ${scenes.length} current scenes and their prompts with the ${imported.length} scenes of this file?`, { title: 'Import the scenes?', confirmLabel: 'Replace scenes', danger: true }))) return;
+    setScenes(makeScenes(imported).map((scene, index) => (imported[index].prompt ? { ...scene, prompt: imported[index].prompt!, status: 'done' as const } : scene)));
+    notify(`${imported.length} scene${imported.length === 1 ? '' : 's'} read from ${what}.`, { tone: 'success' });
+  };
+
   const importScript = async (file: File | undefined) => {
     if (!file) return;
+    const lowerName = file.name.toLowerCase();
+    if (lowerName.endsWith('.csv') || lowerName.endsWith('.json')) {
+      if (file.size > 5_000_000) { notify('That file is larger than 5 MB.', { tone: 'warning' }); return; }
+      try {
+        const result = lowerName.endsWith('.csv') ? scenesFromCsv(await file.text()) : scenesFromJson(await file.text());
+        const columns = Object.entries(result.read).map(([name, field]) => `${name} = ${field}`).join(', ');
+        await takeImportedScenes(result.scenes, `${file.name} (${columns}${result.unused.length ? `; not used: ${result.unused.join(', ')}` : ''})`);
+      } catch (error) {
+        notify(errorText(error), { tone: 'warning' });
+      }
+      return;
+    }
+    if (lowerName.endsWith('.fountain') && file.size <= 2_000_000) {
+      const text = await file.text();
+      if (looksLikeFountain(text)) {
+        const imported = scenesFromFountain(text);
+        if (imported.length) { await takeImportedScenes(imported, `${file.name} (Fountain)`); return; }
+      }
+      setScript(text);
+      return;
+    }
     if (isBookFileName(file.name)) {
       try {
         const book = await readScriptFileOffering(file);
@@ -426,7 +455,7 @@ const ScriptFlowWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, onA
           <div className="flex items-center justify-between">
             <span className={labelClass}>1 · Script</span>
             <button type="button" className="app-button app-secondary text-xs" onClick={() => fileRef.current?.click()}><UploadIcon className="h-3.5 w-3.5" /> Import file</button>
-            <input ref={fileRef} type="file" accept={SCRIPT_IMPORT_ACCEPT} hidden data-testid="scriptflow-import-input" onChange={(event) => { void importScript(event.target.files?.[0]); event.target.value = ''; }} />
+            <input ref={fileRef} type="file" accept={`${SCRIPT_IMPORT_ACCEPT},.csv,.json`} hidden data-testid="scriptflow-import-input" onChange={(event) => { void importScript(event.target.files?.[0]); event.target.value = ''; }} />
           </div>
           <textarea
             className="app-input min-h-[200px] flex-1 resize-none font-mono text-xs leading-relaxed"

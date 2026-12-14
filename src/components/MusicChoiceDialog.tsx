@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { answerMusicChoices, getMusicChoiceQuestions, subscribeMusicChoices, type MusicChoice, type MusicChoices, type MusicChoiceQuestion } from '../services/musicChoice';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 
 /**
  * One question before the soundtrack is built: the clips below may already have the video model's music. For each shot,
@@ -23,12 +24,14 @@ const MusicChoiceDialog: React.FC = () => {
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);
   }, [currentId]);
+  const dialogRef = React.useRef<HTMLDivElement>(null);
+  useDialogFocus(dialogRef, currentId !== null);
   if (!current) return null;
   const setAll = (value: MusicChoice) => setPicked(Object.fromEntries(current.rows.map((row) => [row.shot, value])));
   const replaced = current.rows.filter((row) => picked[row.shot] === 'replace').length;
   return (
     <div className="app-confirm__backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) answerMusicChoices(current.id, null); }}>
-      <div className="app-confirm" role="dialog" aria-modal="true" aria-labelledby="music-choice-title" data-automation-id="music.choice.dialog" style={{ maxWidth: 560 }}>
+      <div ref={dialogRef} className="app-confirm" role="dialog" aria-modal="true" aria-labelledby="music-choice-title" data-automation-id="music.choice.dialog" style={{ maxWidth: 560 }}>
         <h2 id="music-choice-title" className="app-confirm__title">These clips may already have music</h2>
         <p className="app-confirm__message">
           {current.rows.length === 1 ? 'This clip was filmed before the video model was asked for no music, so it may have its own.' : 'These clips were filmed before the video model was asked for no music, so they may have their own.'}

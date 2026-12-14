@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { RecentProject } from '../types';
 import { statProjectSummary, selectProjectFolder } from '../services/projectService';
-import { FolderIcon, AddIcon, SearchIcon, TrashIcon, EditIcon, CheckCircleIcon, XIcon } from '../components/icons';
+import { FolderIcon, AddIcon, SearchIcon, TrashIcon, EditIcon, DuplicateIcon, CheckCircleIcon, XIcon } from '../components/icons';
 import { ActionBar, EmptyState } from '../components/calm/CalmParts';
 import './calmPages.css';
 
@@ -11,6 +11,8 @@ interface ProjectsTableViewProps {
     onOpenRecentProject: (path: string) => void;
     onDeleteProject?: (path: string, mode: 'files' | 'list') => Promise<void>;
     onRenameProject?: (path: string, name: string) => Promise<void>;
+    /** Copies the project folder next to the original and lists the copy. Resolves with the name of the copy. */
+    onDuplicateProject?: (path: string) => Promise<string>;
     onOpenProjectPicker: () => void;
     onCreateNewProject: (folderPath: string, name: string, startIn?: 'PROJECT' | 'MICRODRAMA' | 'NODES', options?: { voice?: 'ask' | 'provider' | 'model' }) => Promise<boolean>;
     /** Runs the selected projects one after another without asking. Hidden when the editor cannot do it. */
@@ -85,6 +87,7 @@ const ProjectsTableView: React.FC<ProjectsTableViewProps> = ({
     onOpenRecentProject,
     onDeleteProject,
     onRenameProject,
+    onDuplicateProject,
     onOpenProjectPicker,
     onCreateNewProject,
     onRunAutonomous,
@@ -102,6 +105,8 @@ const ProjectsTableView: React.FC<ProjectsTableViewProps> = ({
     const [renameValue, setRenameValue] = useState('');
     const [renameSaving, setRenameSaving] = useState(false);
     const [renameError, setRenameError] = useState<{ path: string; message: string } | null>(null);
+    const [duplicating, setDuplicating] = useState<string | null>(null);
+    const [duplicateNote, setDuplicateNote] = useState<{ path: string; message: string; failed: boolean } | null>(null);
     const [newProjectOpen, setNewProjectOpen] = useState(false);
     const [newProjectName, setNewProjectName] = useState('');
     const [newProjectStartIn, setNewProjectStartIn] = useState<'PROJECT' | 'MICRODRAMA' | 'NODES'>('PROJECT');
@@ -199,6 +204,20 @@ const ProjectsTableView: React.FC<ProjectsTableViewProps> = ({
         } finally {
             setDeleting(null);
             setConfirmingDelete(null);
+        }
+    };
+
+    const handleDuplicateClick = async (path: string) => {
+        if (!onDuplicateProject || duplicating) return;
+        setDuplicating(path);
+        setDuplicateNote(null);
+        try {
+            const name = await onDuplicateProject(path);
+            setDuplicateNote({ path, message: `Made "${name}".`, failed: false });
+        } catch (error) {
+            setDuplicateNote({ path, message: error instanceof Error ? error.message : 'Could not duplicate this project.', failed: true });
+        } finally {
+            setDuplicating(null);
         }
     };
 
@@ -482,6 +501,9 @@ const ProjectsTableView: React.FC<ProjectsTableViewProps> = ({
                                             {deleteError?.path === project.path && (
                                                 <div className="text-[11px] mb-1 text-right" style={{ color: 'var(--app-danger)' }}>{deleteError.message}</div>
                                             )}
+                                            {duplicateNote?.path === project.path && (
+                                                <div className="text-[11px] mb-1 text-right" role="status" style={{ color: duplicateNote.failed ? 'var(--app-danger)' : 'var(--app-muted)' }}>{duplicateNote.message}</div>
+                                            )}
                                             <div className="flex items-center justify-end gap-1.5">
                                                 {confirmingDelete === project.path ? (
                                                     <>
@@ -509,6 +531,18 @@ const ProjectsTableView: React.FC<ProjectsTableViewProps> = ({
                                                     </>
                                                 ) : (
                                                     <>
+                                                        {onDuplicateProject && (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => handleDuplicateClick(project.path)}
+                                                                disabled={duplicating !== null}
+                                                                className="app-icon-button disabled:opacity-40"
+                                                                aria-label={`Duplicate ${project.name || basename(project.path)}`}
+                                                                title={duplicating === project.path ? 'Copying…' : isCurrent ? 'Duplicate: make a copy of this project as last saved' : 'Duplicate: make a copy of this project in the same folder'}
+                                                            >
+                                                                <DuplicateIcon className="w-3.5 h-3.5" />
+                                                            </button>
+                                                        )}
                                                         {onDeleteProject && (
                                                             <button
                                                                 type="button"

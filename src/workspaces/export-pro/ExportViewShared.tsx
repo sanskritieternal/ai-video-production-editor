@@ -12,6 +12,7 @@ import {
 import type { ExportJob, ExportPageState, JobStatus } from './exportState';
 import { canCheckDelivery, findingsSummary, splitFindings } from './deliveryFindings';
 import { Field, NumberInput, Select, type ExportDispatch } from './ExportFields';
+import { measurePacing, pacingLines } from './pacing';
 
 export type ExportViewModel = {
     state: ExportPageState;
@@ -111,6 +112,21 @@ export const PreflightList: React.FC<{ items: string[] }> = ({ items }) => (item
         {items.length > 4 ? <div>… {items.length - 4} weitere</div> : null}
     </div>
 ));
+
+/** Pacing numbers counted from the clips (audit E-022): what the timeline will feel like, before the file is made. */
+export const PacingNote: React.FC<{ vm: Pick<ExportViewModel, 'timelineClips' | 'timelineTracks' | 'mediaItems'> }> = ({ vm }) => {
+    const lines = React.useMemo(() => {
+        const numbers = measurePacing(vm.timelineClips, vm.timelineTracks, vm.mediaItems);
+        return numbers ? pacingLines(numbers) : [];
+    }, [vm.timelineClips, vm.timelineTracks, vm.mediaItems]);
+    if (lines.length === 0) return null;
+    return (
+        <div className="xp-note" data-automation-id="export.pacing">
+            <strong>Pacing:</strong>
+            {lines.map((line) => <div key={line}>{line}</div>)}
+        </div>
+    );
+};
 
 /** Check delivery (plan 97): problems of the finished file first, accepted ones second. It only warns; it never blocks an export. */
 const DeliveryCheck: React.FC<{ vm: ExportViewModel; job: ExportJob }> = ({ vm, job }) => {

@@ -100,7 +100,7 @@ import {
 } from '../../services/geminiService';
 import { buildLoreSuggestionPrompt, parseLoreSuggestions } from '../../data/loreGuide';
 import { summarizeWorld } from '../../data/worldbuildingPresets';
-import { generateSpeechWithElevenLabs, fetchElevenLabsVoices, ElevenLabsVoice } from '../../services/elevenLabsService';
+import { generateSpeechWithElevenLabs } from '../../services/elevenLabsService';
 import {
     generateImageWithZTurbo,
     generateImageWithZImage,
@@ -450,7 +450,6 @@ export type ConceptPhaseProps = {
   conceptEnvironmentSubtab: ConceptEnvironmentSubtab;
   conceptPropSubtab: ConceptPropSubtab;
   customCoverageZoneDrafts: Record<string, string>;
-  elevenLabsVoices: ElevenLabsVoice[];
   ensureReferencePrompt: (referenceId: string) => Promise<ReferenceItem | undefined>;
   environment3dEngine: Environment3dEngine;
   environmentWorldModel: AnyWorldModelId;
@@ -477,7 +476,6 @@ export type ConceptPhaseProps = {
   handleGenerateOutfitGarmentPiece: (characterId: string, outfitId: string, category: GarmentCategory) => Promise<void>;
   handleGenerateReferenceAngles: (referenceId: string) => Promise<void>;
   handleGenerateStoryboard: () => Promise<void>;
-  handleLoadElevenLabsVoices: () => Promise<void>;
   handleReferenceUpload: (id: string, file: File) => Promise<void>;
   handleRegenerateOutfitImage: (characterId: string, outfitId: string) => Promise<void>;
   imagePromptBrief: (model: string) => string;
@@ -540,8 +538,6 @@ export type ConceptPhaseProps = {
   updateReferenceItem: (referenceId: string, updates: Partial<ReferenceItem>) => void;
   upsertOutfitGarmentPiece: (characterId: string, outfitId: string, category: GarmentCategory, updates: Partial<OutfitGarmentPiece>) => void;
   veoJobStatus: string;
-  voiceListError: string;
-  voiceListStatus: "idle" | "error" | "loading" | "ready";
 };
 
 const ConceptPhase: React.FC<ConceptPhaseProps> = ({
@@ -566,7 +562,6 @@ const ConceptPhase: React.FC<ConceptPhaseProps> = ({
   conceptEnvironmentSubtab,
   conceptPropSubtab,
   customCoverageZoneDrafts,
-  elevenLabsVoices,
   ensureReferencePrompt,
   environment3dEngine,
   environmentWorldModel,
@@ -593,7 +588,6 @@ const ConceptPhase: React.FC<ConceptPhaseProps> = ({
   handleGenerateOutfitGarmentPiece,
   handleGenerateReferenceAngles,
   handleGenerateStoryboard,
-  handleLoadElevenLabsVoices,
   handleReferenceUpload,
   handleRegenerateOutfitImage,
   imagePromptBrief,
@@ -656,8 +650,6 @@ const ConceptPhase: React.FC<ConceptPhaseProps> = ({
   updateReferenceItem,
   upsertOutfitGarmentPiece,
   veoJobStatus,
-  voiceListError,
-  voiceListStatus,
 }) => {
     const [setupOpen, setSetupOpen] = useState(false);
     const [setupFocus, setSetupFocus] = useState<{ id: string; stamp: number } | null>(null);

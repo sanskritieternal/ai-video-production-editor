@@ -8,7 +8,7 @@ The Projects page lists your saved projects. Use it to start a new project or sw
 - Create a project with "New Project", or open one with "Open Project Folder".
 - Filter the list by All, Pending, Active, Paused or Completed, and search by name or folder.
 - See shots filmed, last saved time and folder for each project.
-- Rename a project with the pencil button, or delete it with the trash button.
+- Rename a project with the pencil button, make a copy with "Duplicate", or delete it with the trash button.
 - Tick several projects and press "Run autonomous" to run them one after another.
 
 ## Steps
@@ -22,6 +22,7 @@ The Projects page lists your saved projects. Use it to start a new project or sw
 - Creating and opening project folders needs the desktop app.
 - The status is worked out from the project's contents. "Pending" means it has no shots or no references. "Completed" means every shot is filmed. "Paused" means it has not been touched for 14 days or more.
 - You cannot rename the project that is open now. Close it first.
+- "Duplicate" copies the whole project folder next to the original, named "<name> copy" (then "copy 2" and so on), and adds the copy to the list. It does not open the copy. The copy is made from what is saved on disk, and it does not keep the cloud sync link of the original.
 - "Remove from list" keeps the files on disk. "Delete files too" moves the folder to the app's DeletedProjects recovery folder.
 - "Run autonomous" imports each project's script folder and generates everything without asking. This can use paid credits from your providers. You can pause or stop the run. A project that fails shows "Needs you" with "Retry" and "Change script folder".
 - The app runs one window and one project at a time. Starting it a second time brings the open window forward instead of opening another. To work on another project, open it from here.
