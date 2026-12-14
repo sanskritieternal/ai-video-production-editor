@@ -339,3 +339,78 @@ test('a failing project write does not crash the queue, and a row that was runni
   assert.match(getBulkQueue().rows[0].error || '', /may already have charged/);
   resetBulkQueueForTests();
 });
+
+// ---- Scene and shot on a bulk row (plan 98 follow-up, APP-820) ----
+
+test('an imported file may name the scene and shot of a row; only whole numbers from 1 are taken', () => {
+  const json = parsePromptImport(JSON.stringify([{ prompt: 'a', scene: 2, shot: '3' }, { prompt: 'b', 'Scene Number': 4 }, { prompt: 'c', scene: 'two', shot: 0 }, { prompt: 'd', scene: 2.5, shot: '-1' }]), 'json');
+  assert.deepEqual(json.map((p) => [p.sceneNumber, p.shot]), [[2, 3], [4, undefined], [undefined, undefined], [undefined, undefined]]);
+  const csv = parsePromptImport('prompt,scene,shot\nfox,1,2\nbird,,\n', 'csv');
+  assert.deepEqual(csv.map((p) => [p.sceneNumber, p.shot]), [[1, 2], [undefined, undefined]]);
+});
+
+test('rows carry the scene and shot only when the import had them; an old queue opens and saves unchanged', () => {
+  const rows = makeRows([{ prompt: 'a', sceneNumber: 2, shot: 5 }, { prompt: 'b' }], DEFAULT_BULK_SETTINGS);
+  assert.deepEqual([rows[0].sceneNumber, rows[0].shot], [2, 5]);
+  assert.equal('sceneNumber' in rows[1] || 'shot' in rows[1], false);
+  const reopened = deserializeQueue(serializeQueue({ rows, settings: { ...DEFAULT_BULK_SETTINGS } }));
+  assert.deepEqual([reopened.rows[0].sceneNumber, reopened.rows[0].shot], [2, 5]);
+  assert.deepEqual(JSON.parse(JSON.stringify(reopened.rows[1])), JSON.parse(JSON.stringify(rows[1])));
+  const oldFile = JSON.stringify({ settings: {}, rows: [{ id: 'x', number: 1, prompt: 'old', kind: 'video', route: 'custom-video', aspectRatio: '16:9', seconds: 5, status: 'done', attempts: 1 }] });
+  assert.equal(JSON.stringify(deserializeQueue(oldFile).rows[0]).includes('scene'), false);
+});
+
+test('two rows running together on one provider each get their own scene and shot, because the tag goes to the route; a row without them gets a job id and outcome only', async () => {
+  const { subscribeUsage, subscribeUsageUpdates, appendUsageEntry, applyUsageUpdate, recordUsage, usageFields } = await import('../utils/usageTracker.ts');
+  resetBulkQueueForTests();
+  resetBulkRunnerForTests();
+  const { setBulkQueue } = await import('./bulkQueue.ts');
+  addBulkPrompts([{ prompt: 'one', sceneNumber: 1, shot: 1 }, { prompt: 'two', sceneNumber: 2, shot: 4 }, { prompt: 'three' }]);
+  setBulkQueue((previous) => ({ ...previous, settings: { ...previous.settings, concurrency: 3, retries: 0 } }));
+  let ledgerEntries: import('../types').UsageEntry[] = [];
+  const off1 = subscribeUsage((entry) => { ledgerEntries = appendUsageEntry(ledgerEntries, entry); });
+  const off2 = subscribeUsageUpdates((id, patch) => { ledgerEntries = applyUsageUpdate(ledgerEntries, id, patch); });
+  try {
+    await runBulkQueue({
+      addMedia: () => undefined,
+      generate: async (row, _progress, usage) => {
+        await new Promise((resolve) => setTimeout(resolve, row.number === 1 ? 6 : 2));
+        // Rows 1 and 2 use a service that takes the tag; row 3's service does not, and three rows are open at once.
+        recordUsage({ provider: 'fal', kind: 'video', units: 1, unitLabel: 'clip', model: 'm', ...(row.number < 3 ? usageFields(usage) : {}) });
+        await new Promise((resolve) => setTimeout(resolve, 8));
+        return fakeItem(row);
+      },
+    });
+  } finally { off1(); off2(); }
+  const byJob = (suffix: string) => ledgerEntries.find((entry) => entry.jobId?.endsWith(suffix));
+  const rows = getBulkQueue().rows;
+  const e1 = ledgerEntries.find((entry) => entry.jobId === `bulk:${rows[0].id}`)!;
+  const e2 = ledgerEntries.find((entry) => entry.jobId === `bulk:${rows[1].id}`)!;
+  assert.deepEqual([e1.sceneNumber, e1.shot, e1.outcome, e1.attempt], [1, 1, 'succeeded', 1]);
+  assert.deepEqual([e2.sceneNumber, e2.shot, e2.outcome, e2.attempt], [2, 4, 'succeeded', 1]);
+  const untagged = ledgerEntries.filter((entry) => entry.jobId === undefined);
+  assert.equal(untagged.length, 1, 'row 3 recorded while three calls were open: it cannot be attributed, so it stays untagged');
+  assert.equal(untagged[0].sceneNumber, undefined);
+  assert.equal(byJob(rows[2].id), undefined);
+  resetBulkQueueForTests();
+  resetBulkRunnerForTests();
+});
+
+test('a single bulk row without scene or shot is claimed with job id and outcome only, and a failed row is recorded as pending against its provider', async () => {
+  const { subscribeUsage, subscribeUsageUpdates, appendUsageEntry, applyUsageUpdate } = await import('../utils/usageTracker.ts');
+  resetBulkQueueForTests();
+  resetBulkRunnerForTests();
+  const { setBulkQueue } = await import('./bulkQueue.ts');
+  addBulkPrompts([{ prompt: 'broken', route: 'fal:wan-3.0-fal', kind: 'video' }]);
+  setBulkQueue((previous) => ({ ...previous, settings: { ...previous.settings, concurrency: 1, retries: 0 } }));
+  let ledgerEntries: import('../types').UsageEntry[] = [];
+  const off1 = subscribeUsage((entry) => { ledgerEntries = appendUsageEntry(ledgerEntries, entry); });
+  const off2 = subscribeUsageUpdates((id, patch) => { ledgerEntries = applyUsageUpdate(ledgerEntries, id, patch); });
+  try {
+    await runBulkQueue({ addMedia: () => undefined, generate: async () => { throw new Error('provider said no'); } });
+  } finally { off1(); off2(); }
+  assert.equal(ledgerEntries.length, 1);
+  assert.deepEqual([ledgerEntries[0].provider, ledgerEntries[0].outcome, ledgerEntries[0].sceneNumber, ledgerEntries[0].shot], ['fal', 'failed', undefined, undefined]);
+  resetBulkQueueForTests();
+  resetBulkRunnerForTests();
+});

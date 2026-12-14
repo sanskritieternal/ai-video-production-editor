@@ -21,6 +21,9 @@ export type BulkRow = {
   status: BulkRowStatus;
   error?: string;
   attempts: number;
+  /** The scene and shot the row is for, when the imported file said so (columns "scene" and "shot"). They go on the row's cost entries. */
+  sceneNumber?: number;
+  shot?: number;
   resultUrl?: string;
   mediaId?: string;
   mediaType?: 'video' | 'image';
@@ -54,7 +57,7 @@ const maxRows = () => (binding ? MAX_ROWS : MAX_ROWS_UNBOUND);
 export const BULK_QUEUE_STORAGE_KEY = 'bulk_queue_v1';
 
 /** One prompt read from a file or a paste, with optional per-row overrides. */
-export type ImportedPrompt = { prompt: string; aspectRatio?: string; seconds?: number; kind?: BulkKind; route?: string };
+export type ImportedPrompt = { prompt: string; aspectRatio?: string; seconds?: number; kind?: BulkKind; route?: string; sceneNumber?: number; shot?: number };
 export type ImportFormat = 'auto' | 'lines' | 'csv' | 'json';
 
 const ASPECTS = ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9'];
@@ -70,6 +73,13 @@ const normalizeAspect = (value: unknown): string | undefined => {
 const normalizeSeconds = (value: unknown): number | undefined => {
   const n = typeof value === 'number' ? value : parseFloat(String(value ?? '').replace(/s(ec(onds?)?)?$/i, ''));
   return Number.isFinite(n) && n > 0 && n <= 60 ? Math.round(n) : undefined;
+};
+/** A scene or shot number written in a file: a whole number from 1 up. Anything else (empty, text, 0, 2.5) is not a number to trust. */
+const normalizeSceneOrShot = (value: unknown): number | undefined => {
+  const text = String(value ?? '').trim();
+  if (!/^\d{1,5}$/.test(text)) return undefined;
+  const n = Number(text);
+  return n >= 1 ? n : undefined;
 };
 const normalizeKind = (value: unknown): BulkKind | undefined => {
   const text = String(value ?? '').trim().toLowerCase();
@@ -127,6 +137,10 @@ const fromRecord = (entry: Record<string, unknown>): ImportedPrompt | null => {
   if (seconds) result.seconds = seconds;
   if (kind) result.kind = kind;
   if (route) result.route = route;
+  const sceneNumber = normalizeSceneOrShot(lower.scene ?? lower.scenenumber);
+  const shot = normalizeSceneOrShot(lower.shot ?? lower.shotnumber);
+  if (sceneNumber !== undefined) result.sceneNumber = sceneNumber;
+  if (shot !== undefined) result.shot = shot;
   return result;
 };
 
@@ -227,6 +241,8 @@ export const makeRows = (prompts: ImportedPrompt[], settings: BulkSettings, exis
       seconds: entry.seconds ?? settings.seconds,
       status: 'queued',
       attempts: 0,
+      ...(entry.sceneNumber !== undefined ? { sceneNumber: entry.sceneNumber } : {}),
+      ...(entry.shot !== undefined ? { shot: entry.shot } : {}),
     };
   });
 };
