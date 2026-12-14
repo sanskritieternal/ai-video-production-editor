@@ -102,7 +102,7 @@ import { EDIT_LIVE } from '../mcp/modules/timelineTools';
 import { PLAYBACK_LIVE } from '../mcp/modules/playbackTools';
 import { RenderCacheContext } from '../playback/RenderCacheContext';
 import { useRenderCache } from '../playback/useRenderCache';
-import { monitorMediaItems, proxyCandidates, withProxy, USE_PROXIES_KEY } from '../playback/proxyControls';
+import { monitorMediaItems, proxyCandidates, proxyLookups, withProxy, USE_PROXIES_KEY } from '../playback/proxyControls';
 import { segmentsInRange } from '../playback/renderSegments';
 import { startTask } from '../services/taskCenter';
 import { PlaybackMenu } from './edit-pro/PlaybackMenu';
@@ -1933,6 +1933,27 @@ const EditWorkspace: React.FC<EditWorkspaceProps> = (props) => {
         }
         return { made, failed };
     }, [props.onUpdateMediaItem]);
+    // A proxy that was made but not saved with the project (the project is saved a little after a change, and a project can be reopened
+    // before that) is still in the cache folder: pick it up again, so "Make proxies" does not offer it and the monitor plays it (APP-893).
+    const proxyLookedAtRef = useRef<WeakSet<MediaItem>>(new WeakSet());
+    useEffect(() => {
+        const prepare = window.electron?.project?.prepareVideoForEditing;
+        if (!prepare || makingProxies) return;
+        const todo = proxyLookups(mediaItems, proxyLookedAtRef.current);
+        if (todo.length === 0) return;
+        todo.forEach((candidate) => proxyLookedAtRef.current.add(candidate.item));
+        void (async () => {
+            for (const candidate of todo) {
+                try {
+                    const result = await prepare({ filePath: candidate.filePath, fileName: candidate.item.name, reuseOnly: true, alsoFrom: candidate.alsoFrom });
+                    // The item as it is now, not as it was when the look started.
+                    const latest = mediaItemsRef.current.find((entry) => entry.id === candidate.item.id);
+                    const next = latest && !latest.proxyPreview ? withProxy(latest, { proxyUrl: result.proxyUrl, sourceUrl: latest.sourceUrl || latest.url, durationSeconds: result.durationSeconds }) : null;
+                    if (next) props.onUpdateMediaItem(next);
+                } catch { /* the Make proxies button still makes it */ }
+            }
+        })();
+    }, [mediaItems, makingProxies, props.onUpdateMediaItem]);
     const trackLevels = useTrackLevels(timelineTracks, timelineClips, mediaItems, waveformCache, props.playheadPosition);
     const sessionHistory = useSessionHistory(timelineClips, timelineTracks, mediaItems);
     const trackLabelById = useMemo(() => {

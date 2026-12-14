@@ -154,7 +154,11 @@ textarea.xp-input { height: 52px; padding: 5px 7px; resize: vertical; }
 /* ─── Premiere layout ─── */
 /* Preview first (plan 96): the picture is the big left part; destinations sit over the settings on the right. */
 .xp-premiere { grid-template-columns: minmax(360px, 1.5fr) minmax(300px, 1fr); grid-template-rows: minmax(140px, 0.4fr) minmax(0, 1fr); grid-template-areas: "preview dest" "preview settings"; }
-.xp-premiere__preview { grid-area: preview; }
+/* The preview panel scrolls inside itself when the picture, range, summary and notes do not fit; the picture never drops under 14rem. */
+.xp-premiere__preview { grid-area: preview; overflow-y: auto; }
+.xp-premiere__preview > * { flex: none; }
+.xp-premiere__preview > .xp-viewer { flex: 1 0 auto; }
+.xp-premiere__preview .xp-viewer__stage { flex: 1 0 14rem; }
 .xp-premiere__dest { grid-area: dest; }
 .xp-premiere__settings { grid-area: settings; }
 .xp-preview-meta { display: grid; gap: 6px; padding: 10px; border-top: 1px solid var(--xp-line); }
@@ -219,7 +223,10 @@ textarea.xp-input { height: 52px; padding: 5px 7px; resize: vertical; }
 @media (max-width: 1100px) {
   .xp-premiere { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-template-areas: "preview" "dest" "settings"; overflow-y: auto; }
   .xp-premiere > .xp-panel { min-height: 16rem; }
-  .xp-premiere > .xp-premiere__preview { min-height: 32rem; }
+  /* Stacked: the preview panel grows to its content (the page scrolls) instead of squashing the picture and overlapping the controls. */
+  .xp-premiere > .xp-premiere__preview { min-height: auto; overflow: visible; }
+  .xp-premiere__preview .xp-viewer { flex: none; }
+  .xp-premiere__preview .xp-viewer__stage { flex: none; height: clamp(14rem, 42vh, 30rem); }
   .xp-davinci { grid-template-columns: 300px minmax(260px, 1fr) 240px; }
 }
 

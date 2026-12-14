@@ -258,12 +258,13 @@ declare global {
                     recovery?: { source: string; primaryError: string; readOnlyUntilExplicitSave: boolean } | null;
                 }>;
                 readFile: (payload: { filePath: string }) => Promise<Uint8Array>;
-                prepareVideoForEditing?: (payload: { filePath: string; fileName?: string }) => Promise<{
+                /** `reuseOnly`: make nothing, only look for a proxy made before (also for the files in `alsoFrom` when they have the same size); `proxyPath` and `proxyUrl` are then null when there is none. */
+                prepareVideoForEditing?: (payload: { filePath: string; fileName?: string; reuseOnly?: boolean; alsoFrom?: string[] }) => Promise<{
                     ok: boolean;
                     sourcePath: string;
                     sourceUrl: string;
-                    proxyPath: string;
-                    proxyUrl: string;
+                    proxyPath: string | null;
+                    proxyUrl: string | null;
                     durationSeconds?: number | null;
                 }>;
                 openFolder: (payload: { folderPath: string }) => Promise<{ ok: boolean; error: string | null }>;

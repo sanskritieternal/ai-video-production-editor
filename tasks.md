@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 36 |
+| Tracker rows (APP, GEN) | 38 |
 | Owner list (O-, L-) | 108 |
 | Plans in future-improvements/ | 10 of 81 |
-| Completed or closed tracker rows | 708 (listed at the end) |
+| Completed or closed tracker rows | 717 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -56,6 +56,8 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-898 | App | Improvement | Node Space: BytePlus Seedance is not in the Video node model list | Pending |  |
 | APP-899 | App | Issue | Video models that are not in a typed catalog (Veo, Kling 2.5 and similar) still round a shot length without saying so | Pending |  |
 | APP-900 | App | Issue | Node Space: a graph "Image In to Video" with an empty Image In node stops with "Image In ... is empty", so a text-only run needs that node deleted | Pending |  |
+| APP-903 | App | Improvement | Edit render cache: a 6 s section took about 100 s to render (17 times real time) | Pending | 1.5x to 2x faster 2026-12-15 (branch claude/open-items-3); 3x not reached |
+| APP-906 | App | Issue | Edit render cache: an edited section leaves its old file in the cache until the size limit or Clear; making proxies changes every section key, so earlier rende… | Pending |  |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
 | APP-283 | App | Improvement | Image, video and sound makers that are listed but not wired: Recraft, Luma, SkyReels, Decart, Topaz Labs, Bria AI, VEED, HeyGen, Mirelo AI, MAGI | Blocked (key) | Needs a fal or Replicate key and your say-so to spend credits: each endpoint's exact input fields must be read and one test run made before it is wired |
@@ -275,7 +277,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>708 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>717 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -941,6 +943,15 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-894 | Completed | Edit render cache, stage 5: a render bar over the timeline ruler and a Playback menu in the Program monitor |
 | APP-895 | Completed | Edit render cache, stage 6: 8 playback_* MCP tools |
 | APP-896 | Completed | Edit render cache, stage 7: proxy controls (Use proxies, Make proxies) |
+| APP-901 | Completed | Edit render cache: a section played from its file looked slightly different from the live picture (hues shifted, mean difference about 4 of… |
+| APP-902 | Completed | Edit Playback menu was cut off at 1024x700: only 8 of 11 rows visible, covering the header |
+| APP-904 | Completed | Edit: after a reload the Make proxies count was back to 3 although the proxy files exist |
+| APP-905 | Completed | Edit render cache: cancelling a render left a .mp4.part file on Windows |
+| APP-907 | Completed | Export: "Lower music under voices" did nothing for a project with a Sound page mix and said nothing |
+| APP-908 | Completed | Export: the finished job said only "Saved." so you could not tell whether NVIDIA, Intel or the CPU encoded it |
+| APP-909 | Completed | Export: the Pacing note counted a voice clip only with word times or speech runs, while the ducking also counted a voice-maker clip |
+| APP-910 | Completed | Export page at 1024x700: the preview was squashed to about 100 px and the transport row was overlapped by the Range and Scaling labels when… |
+| APP-911 | Completed | Dashboard: the Recent projects tile said 8 while the section heading said 6 |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |

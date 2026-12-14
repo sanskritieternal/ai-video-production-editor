@@ -4,30 +4,10 @@ What changed in the app source since the previous sync. The time and commit of e
 
 | Change | Count |
 |---|---|
-| New | 6 |
+| New | 0 |
 | Removed | 0 |
-| Changed | 8 |
+| Changed | 0 |
 
-
-## New
-
-- `catalog:src/data/nodeModelIds.ts:NODE_MODELS:35`
-- `catalog:src/data/nodeModelIds.ts:NODE_MODELS:36`
-- `catalog:src/data/nodeModelIds.ts:NODE_MODELS:37`
-- `catalog:src/data/nodeModelIds.ts:NODE_MODELS:38`
-- `catalog:src/data/nodeModelIds.ts:NODE_MODELS:39`
-- `catalog:src/data/nodeModelIds.ts:NODE_MODELS:40`
-
-## Changed
-
-- `catalog:src/data/nodeModelIds.ts:NODE_MODELS:27`
-- `catalog:src/data/nodeModelIds.ts:NODE_MODELS:28`
-- `catalog:src/data/nodeModelIds.ts:NODE_MODELS:29`
-- `catalog:src/data/nodeModelIds.ts:NODE_MODELS:30`
-- `catalog:src/data/nodeModelIds.ts:NODE_MODELS:31`
-- `catalog:src/data/nodeModelIds.ts:NODE_MODELS:32`
-- `catalog:src/data/nodeModelIds.ts:NODE_MODELS:33`
-- `catalog:src/data/nodeModelIds.ts:NODE_MODELS:34`
 
 ## Counts
 

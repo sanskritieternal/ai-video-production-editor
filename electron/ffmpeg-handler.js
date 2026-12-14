@@ -413,7 +413,7 @@ const sanitizeFileStem = (value) => String(value || 'video')
 
 const pixelFormatHasAlpha = (pixelFormat) => /^(yuva|rgba|bgra|argb|abgr|gbrap|ya\d)/i.test(String(pixelFormat || ''));
 
-const prepareVideoProxy = async ({ sourcePath, cacheRoot, fileName, maxWidth = 1280, crf = 23, preset = 'veryfast' }) => {
+const prepareVideoProxy = async ({ sourcePath, cacheRoot, fileName, maxWidth = 1280, crf = 23, preset = 'veryfast', reuseOnly = false, alsoFrom = [] }) => {
     if (!sourcePath || !fs.existsSync(sourcePath)) {
         throw new Error('Source video file is missing.');
     }
@@ -421,11 +421,34 @@ const prepareVideoProxy = async ({ sourcePath, cacheRoot, fileName, maxWidth = 1
     await fs.promises.mkdir(cacheRoot, { recursive: true });
 
     const stats = await fs.promises.stat(sourcePath);
-    const cacheKey = crypto
+    const proxyKeyOf = (file, info) => crypto
         .createHash('sha1')
-        .update(`${sourcePath}:${stats.size}:${stats.mtimeMs}`)
+        .update(`${file}:${info.size}:${info.mtimeMs}`)
         .digest('hex')
         .slice(0, 12);
+    const cacheKey = proxyKeyOf(sourcePath, stats);
+
+    if (reuseOnly) {
+        // Only looks for a proxy that was made before (whatever file name it was made under): nothing is made. The key comes from the
+        // source's path, size and date, so a changed file finds no proxy. `alsoFrom`: other files that may be the same video (the file
+        // the project copied it from); one only counts when it has the same size. Used when a project is opened (APP-893).
+        const names = await fs.promises.readdir(cacheRoot);
+        const keys = [cacheKey];
+        for (const other of alsoFrom) {
+            const otherPath = typeof other === 'string' && other ? path.resolve(other) : '';
+            const otherInfo = otherPath && otherPath !== sourcePath ? await fs.promises.stat(otherPath).catch(() => null) : null;
+            if (otherInfo && otherInfo.isFile() && otherInfo.size === stats.size) keys.push(proxyKeyOf(otherPath, otherInfo));
+        }
+        for (const key of keys) {
+            for (const name of names) {
+                if (!name.endsWith(`-${key}.mp4`) && !name.endsWith(`-${key}-alpha.webm`)) continue;
+                const found = path.join(cacheRoot, name);
+                const info = await fs.promises.stat(found).catch(() => null);
+                if (info && info.size > 0) return { proxyPath: found, durationSeconds: null };
+            }
+        }
+        return { proxyPath: null, durationSeconds: null };
+    }
 
     const stem = sanitizeFileStem(fileName || path.basename(sourcePath));
     const sourceInfo = await inspectVideoStream(sourcePath);
@@ -2030,6 +2053,13 @@ const renderDelivery = async (folderPath, project, settings, onProgress) => {
         || deliveryJob.visualEntries.some((entry) => entry.hasAudio) || deliveryJob.bumpers.some((bumper) => bumper.hasAudio));
     const warnings = await exportGuard.verifyExport({ ffmpegPath: ffmpegBinaryPath, outputPath: target.resultPath, outputKind: options.outputKind, expectedSeconds, expectAudio });
     if (warnings.length && onProgress) onProgress({ stage: 'check', percent: 100, warnings, note: warnings.join(' '), jobId: options.jobId });
+
+    // What the person should know about the finished file: the video encoder that really ran, and a duck setting the Sound mix ignored.
+    const notices = delivery.buildExportNotices({
+        encoder: isAudio || isImage ? null : encoderConfig,
+        duckNotApplied: Boolean(deliveryJob.soundMix && options.audio.enabled && options.audio.autoDuck),
+    });
+    if (notices.length && onProgress) onProgress({ stage: 'notices', percent: 100, notices, jobId: options.jobId });
 
     // Check delivery (plan 97, stage 1): the finished video is read for frozen or black frames, silence, loudness and frame rate.
     // A finding is a warning only; it never fails or blocks the export, and a cancel (the same sentinel file) just ends the check.

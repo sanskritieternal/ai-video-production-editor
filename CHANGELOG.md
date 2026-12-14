@@ -9,6 +9,13 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 - Node Space: the Video node offers the nine built-in fal catalog video models and the five MachGen models, run through the same calls as Make Video (APP-876).
 - Filming and Make Video say before anything is made when the chosen video model will change the shot's length, in plain words (for example "makes 6 or 10 s; your 5 s shot will be made at 6 s") (APP-877).
 
+### Fixed
+
+- Edit render cache: a section played from its file keeps the colours of the live picture (the file is now BT.709 and tagged), cancelling a render no longer leaves a .part file on Windows, a reloaded project knows its proxies exist, and renders are 1.5 to 2 times faster (APP-901, 903 to 905).
+- Edit Playback menu: opens downward when there is more room below, so it is not cut off in a short window (APP-902).
+- Export: Lower music under voices says when it is not applied because the project has a Sound mix; the finished job names the video encoder used; the Pacing note and the ducking use one rule for what is a voice (APP-907 to APP-909).
+- Export page at 1024 wide keeps a usable preview and the transport row is no longer overlapped (APP-910). Dashboard: the Recent projects tile and its heading agree (APP-911).
+
 ## [3.2.266] - 2026-12-14
 
 ### Added

@@ -45,8 +45,10 @@ const buildRenderArgs = ({ width, height, fps, outPath }) => {
     '-hide_banner', '-loglevel', 'error', '-y',
     '-f', 'image2pipe', '-framerate', String(rate), '-c:v', 'mjpeg', '-i', 'pipe:0',
     '-an',
-    '-vf', `scale=${w}:${h}:flags=bicubic,format=yuv420p`,
+    // The JPEG pictures are BT.601 full range; the file is BT.709 limited range and says so, so a player shows the colours of the live picture.
+    '-vf', `scale=${w}:${h}:flags=bicubic:in_range=full:in_color_matrix=bt601:out_range=tv:out_color_matrix=bt709,format=yuv420p`,
     '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18', '-pix_fmt', 'yuv420p', '-g', String(Math.max(1, Math.round(rate))),
+    '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv',
     '-movflags', '+faststart',
     '-f', 'mp4', outPath,
   ];
@@ -84,13 +86,24 @@ const registerPlaybackRender = ({ ipcMain, getDir, getLimitBytes = () => cache.D
     if (batchGuard) { try { batchGuard.release(); } catch { /* ignore */ } }
   };
 
+  const removeFileWhenFree = (file, ended, tries = 20) => {
+    const attempt = (left) => {
+      try { fs.unlinkSync(file); } catch (error) {
+        if (error && error.code === 'ENOENT') return;
+        if (left > 0) setTimeout(() => attempt(left - 1), 100);
+      }
+    };
+    Promise.resolve(ended).then(() => attempt(tries), () => attempt(tries));
+  };
+
   const abort = (session, reason) => {
     if (session.closed) return;
     session.closed = true;
     session.error = session.error || reason;
     try { session.child.stdin.destroy(); } catch { /* ignore */ }
     try { session.child.kill('SIGKILL'); } catch { /* ignore */ }
-    try { fs.unlinkSync(session.partPath); } catch { /* not there */ }
+    // On Windows the file stays locked until ffmpeg has really ended: remove it after the process is gone, and try again if it is still busy.
+    removeFileWhenFree(session.partPath, session.exited);
     drop(session);
   };
 
