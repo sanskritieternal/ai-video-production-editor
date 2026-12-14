@@ -3,7 +3,7 @@ import type { StoryBible } from '../types';
 import { notify } from '../services/appDialogs';
 import { PLATFORM_IDS, PLATFORM_PROFILES, platformProfile, type PlatformId, type VideoFacts } from '../services/socialPlatforms';
 import { chosenPlatforms, entryFor, readinessFor, setChosen, updateEntry, type PlatformEntry } from '../services/publishPlan';
-import { canWritePackages, writePackage } from '../services/publishPackageFiles';
+import { canWritePackages, plainPublishError, writePackage } from '../services/publishPackageFiles';
 import { clearUploaded, currentRevision, deliveryReview, markUploaded, mediaIdOf, recordExport, recordFailure, replaceVideo, type DeliveryReview } from '../services/publishRevision';
 
 type Props = {
@@ -123,7 +123,8 @@ export const PublishPlanPanel: React.FC<Props> = ({ storyBible, setStoryBible, p
       setStoryBible((prev) => ({ ...prev, publishPlan: replaceVideo(prev.publishPlan, id, prev.publishDetails, { path: picked.path, facts, mediaId }) }));
       if (error) notify(error, { tone: 'warning' });
     } catch (error) {
-      notify(error instanceof Error ? error.message : 'The video could not be chosen.', { tone: 'warning' });
+      console.warn('[publish] pickVideo failed:', error);
+      notify(plainPublishError(error, 'The video could not be chosen.'), { tone: 'warning' });
     }
   };
 
@@ -155,7 +156,7 @@ export const PublishPlanPanel: React.FC<Props> = ({ storyBible, setStoryBible, p
       });
       notify(`${platformProfile(id).name} package written to ${written.folder}.${written.kept.length ? ` Kept your files: ${written.kept.join(', ')}.` : ''}`, { tone: 'success' });
     } catch (error) {
-      const reason = error instanceof Error ? error.message : 'The package could not be written.';
+      const reason = plainPublishError(error);
       setStoryBible((prev) => ({ ...prev, publishPlan: recordFailure(prev.publishPlan, id, madeFrom, { at: new Date().toISOString(), reason }) }));
       notify(reason, { tone: 'warning' });
     } finally {
