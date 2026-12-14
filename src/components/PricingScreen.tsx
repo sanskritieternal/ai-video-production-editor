@@ -1,12 +1,12 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { CostLineItem, CostRate, CostSettings, SubscriptionPlan, UsageLedger, UsageProvider, UsageKind, UsageUnit } from '../types';
+import { CostLineItem, CostRate, CostSettings, SubscriptionPlan, UsageLedger } from '../types';
 import { LockIcon } from './icons';
 import { STRIPE_PLANS } from '../config/stripe';
 import { subscriptionService } from '../services/subscriptionService';
 import { printHtml } from '../utils/helpers';
 import { notify } from '../services/appDialogs';
-import { partialNote, summarizeByScene, summarizeUsage } from '../utils/usageCost';
+import { observedModelsWithoutRate, partialNote, summarizeByScene, summarizeUsage } from '../utils/usageCost';
 import { buildInvoiceHtml, formatCurrency } from '../utils/invoiceHtml';
 import { anyOverBudget, describeBudget, summarizeBudget, withBudgetTarget } from '../utils/costBudget';
 
@@ -87,22 +87,7 @@ const PricingScreen: React.FC<PricingScreenProps> = ({
     const modelRates = settings.rates.filter((rate) => rate.model);
     const fallbackRates = settings.rates.filter((rate) => !rate.model);
 
-    const observedModels = useMemo(() => {
-        const map = new Map<string, { provider: UsageProvider; kind: UsageKind; unitLabel: UsageUnit }>();
-        entries.forEach((entry) => {
-            if (!entry.model) return;
-            if (!map.has(entry.model)) {
-                map.set(entry.model, {
-                    provider: entry.provider,
-                    kind: entry.kind,
-                    unitLabel: entry.unitLabel,
-                });
-            }
-        });
-        return Array.from(map.entries())
-            .filter(([model]) => !modelRates.some((rate) => rate.model === model))
-            .map(([model, info]) => ({ model, ...info }));
-    }, [entries, modelRates]);
+    const observedModels = useMemo(() => observedModelsWithoutRate(entries, settings.rates), [entries, settings.rates]);
 
     const updateSettings = (updates: Partial<CostSettings>) => {
         if (!onUpdateCostSettings) return;

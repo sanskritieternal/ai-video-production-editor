@@ -180,3 +180,20 @@ export const summarizeByScene = (entries: UsageEntry[], rates: CostRate[], estim
   const topScene = numbered.reduce<SceneCost | null>((best, scene) => (scene.cost > 0 && (!best || scene.cost > best.cost) ? scene : best), null);
   return { scenes, topScene, tagged: numbered.length > 0, pricedTotal: scenes.reduce((sum, scene) => sum + scene.cost, 0) };
 };
+
+export type ObservedModel = { model: string; provider: UsageProvider; kind: UsageKind; unitLabel: UsageEntry['unitLabel'] };
+
+/**
+ * The models that can be given a rate: every model seen in the ledger that has no model rate yet. A failed or cancelled attempt is
+ * pending and never priced (APP-827), so it does not offer a model by itself; a model that only ever failed has nothing to price.
+ */
+export const observedModelsWithoutRate = (entries: UsageEntry[], rates: CostRate[]): ObservedModel[] => {
+  const rated = new Set(rates.filter((rate) => rate.model).map((rate) => rate.model));
+  const seen = new Map<string, ObservedModel>();
+  entries.forEach((entry) => {
+    if (!entry.model || entry.outcome === 'failed' || entry.outcome === 'cancelled') return;
+    if (rated.has(entry.model) || seen.has(entry.model)) return;
+    seen.set(entry.model, { model: entry.model, provider: entry.provider, kind: entry.kind, unitLabel: entry.unitLabel });
+  });
+  return Array.from(seen.values());
+};

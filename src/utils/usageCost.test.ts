@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { partialNote, summarizeByScene, summarizeUsage } from './usageCost.ts';
+import { observedModelsWithoutRate, partialNote, summarizeByScene, summarizeUsage } from './usageCost.ts';
 import type { CostEstimateEntry, CostRate, UsageEntry } from '../types.ts';
 
 let n = 0;
@@ -189,4 +189,15 @@ test('adding estimates changes no actual number: costs, totals and counts are th
   const b = summarizeByScene(entries, rates, [est('filming', 1, 1, 100)]);
   assert.equal(a.pricedTotal, b.pricedTotal);
   assert.deepEqual(a.scenes.map(({ estimate: _e, ...rest }) => rest), b.scenes.map(({ estimate: _e, ...rest }) => rest));
+});
+
+test('a model that only ever failed or was cancelled is not offered a rate; a later success is (APP-827)', () => {
+  const failed = { ...entry('replicate', 'only-failed', 'video', 5), outcome: 'failed' as const };
+  const cancelled = { ...entry('replicate', 'only-cancelled', 'video', 5), outcome: 'cancelled' as const };
+  const ok = { ...entry('replicate', 'worked', 'video', 5), outcome: 'succeeded' as const };
+  const mixed = [{ ...entry('replicate', 'mixed', 'video', 5), outcome: 'failed' as const }, entry('replicate', 'mixed', 'video', 5)];
+  const unknownProvider = { ...entry('unknown', undefined, 'video', 0), outcome: 'failed' as const };
+  const list = observedModelsWithoutRate([failed, cancelled, ok, ...mixed, unknownProvider], []);
+  assert.deepEqual(list.map((item) => item.model).sort(), ['mixed', 'worked']);
+  assert.deepEqual(observedModelsWithoutRate([ok], [rate('replicate', 'video', 0.1, 'worked')]), []);
 });

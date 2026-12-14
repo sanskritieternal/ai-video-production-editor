@@ -16,6 +16,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Fixed
 
+- Cost screen (APP-827): a model that only ever failed or was cancelled is no longer offered under "Add rates for newly used models"; a failed attempt is never priced, so there was nothing to give a rate to. Unit-tested.
 - Cost screen (APP-821, plan 98): a shot video or shot image that fails or is cancelled while the model is on **Auto** is now recorded as an attempt with no known charge, against the engine Auto picked (or as "unknown" when that could not be told), instead of leaving no row. It is never priced and never counted as 0; the total says Partial. Checked by unit tests only.
 - Cloud accounts (APP-828): a failed or cancelled attempt kept in the usage ledger as pending is no longer sent to the usage service to be charged. Not checked live.
 - Sound page, light theme (APP-816): the active Generate and Voice buttons use white text on the indigo accent, so they are readable.
