@@ -4442,6 +4442,11 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         page: 'filming', projectKey: batchProjectKey, folderPath: projectPath, items: filmingBatchItems, parallel: 1,
         // A timeout or a busy video server gets 5 more tries per shot; if it still fails the batch pauses at once instead of burning through the shots.
         retries: 5, pauseAfterFailures: 1,
+        // The estimate shown before the batch is saved per shot with the project, so the cost screen can set it beside the real cost (APP-822).
+        estimateTarget: (id: string) => {
+            const shot = (batchLiveRef.current.shotPrompts as ShotPrompt[]).find((candidate) => candidate.shot === Number(id));
+            return shot ? { sceneNumber: shot.sceneNumber, shot: shot.shot } : null;
+        },
         nouns: { one: 'clip', many: 'clips' }, title: 'Filming', kind: 'video', provider: batchVideoModelLabel,
         // A new project may have asked to be asked who speaks the narration; the first filming batch asks.
         beforeStartAsk: async () => {

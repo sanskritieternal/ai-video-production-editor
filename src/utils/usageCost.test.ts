@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { partialNote, summarizeByScene, summarizeUsage } from './usageCost.ts';
-import type { CostRate, UsageEntry } from '../types.ts';
+import type { CostEstimateEntry, CostRate, UsageEntry } from '../types.ts';
 
 let n = 0;
 const entry = (provider: UsageEntry['provider'], model: string | undefined, kind: UsageEntry['kind'], units: number): UsageEntry =>
@@ -136,4 +136,57 @@ test('by scene: a scene with no priced entry has no top scene or shot, and an un
   const result = summarizeByScene(only, []);
   assert.equal(result.topScene, null);
   assert.deepEqual([result.scenes[0].scene, result.scenes[0].cost, result.scenes[0].unpriced, result.scenes[0].topShot], [4, 0, 1, null]);
+});
+
+// ---- estimates beside actuals (APP-822) ----
+const est = (page: string, scene: number | undefined, shot: number, amount: number, createdAt = '2026-12-14T09:00:00Z'): CostEstimateEntry =>
+  ({ id: `est${++n}`, createdAt, page, sceneNumber: scene, shot, amount, source: 'listed' });
+const tagEntry = (scene: number | undefined, shot: number, units: number, extra: Partial<UsageEntry> = {}): UsageEntry =>
+  ({ ...entry('fal', 'v', 'video', units), sceneNumber: scene, shot, ...extra });
+
+test('by scene: the estimate is the sum for shots that were attempted in that scene, not for shots not filmed yet', () => {
+  const rates = [rate('fal', 'video', 1, 'v')];
+  const entries = [tagEntry(1, 1, 2), tagEntry(1, 2, 3), tagEntry(2, 5, 4)];
+  const estimates = [est('filming', 1, 1, 2), est('filming', 1, 2, 2), est('filming', 1, 3, 2), est('filming', 2, 5, 9)];
+  const result = summarizeByScene(entries, rates, estimates);
+  const s1 = result.scenes.find((s) => s.scene === 1);
+  assert.deepEqual(s1?.estimate, { amount: 4, shots: 2 }, 'shot 3 has an estimate but was not filmed, so it is not compared');
+  assert.equal(s1?.cost, 5);
+  assert.deepEqual(result.scenes.find((s) => s.scene === 2)?.estimate, { amount: 9, shots: 1 });
+});
+
+test('by scene: no saved estimate means null, never 0; an old project has none for any scene', () => {
+  const rates = [rate('fal', 'video', 1, 'v')];
+  const entries = [tagEntry(1, 1, 2), tagEntry(undefined, 9, 1), entry('fal', 'v', 'video', 1)];
+  for (const estimates of [undefined, [], [est('filming', 3, 1, 5)]]) {
+    const result = summarizeByScene(entries, rates, estimates);
+    assert.ok(result.scenes.every((s) => s.estimate === null), JSON.stringify(estimates));
+  }
+});
+
+test('by scene: the newest estimate of a shot wins, a failed attempt still marks the shot as attempted, and a bad amount is ignored', () => {
+  const rates = [rate('fal', 'video', 1, 'v')];
+  const entries = [tagEntry(1, 1, 2, { outcome: 'failed' }), tagEntry(1, 2, 1)];
+  const result = summarizeByScene(entries, rates, [
+    est('filming', 1, 1, 1, '2026-12-14T08:00:00Z'), est('filming', 1, 1, 7, '2026-12-14T09:00:00Z'),
+    est('filming', 1, 2, Number.NaN), est('filming', 1, 2, -4),
+  ]);
+  assert.deepEqual(result.scenes[0].estimate, { amount: 7, shots: 1 });
+  assert.equal(result.scenes[0].pendingAttempts, 1);
+});
+
+test('by scene: an estimate for an untagged scene matches only entries that also have no scene and that shot', () => {
+  const rates = [rate('fal', 'video', 1, 'v')];
+  const result = summarizeByScene([tagEntry(undefined, 4, 1), tagEntry(1, 1, 1)], rates, [est('filming', undefined, 4, 3), est('filming', undefined, 5, 8)]);
+  assert.deepEqual(result.scenes.find((s) => s.scene === null)?.estimate, { amount: 3, shots: 1 });
+  assert.equal(result.scenes.find((s) => s.scene === 1)?.estimate, null);
+});
+
+test('adding estimates changes no actual number: costs, totals and counts are the same with or without them', () => {
+  const rates = [rate('fal', 'video', 1, 'v')];
+  const entries = [tagEntry(1, 1, 2), tagEntry(1, 1, 2, { attempt: 2 }), tagEntry(2, 3, 1, { outcome: 'failed' })];
+  const a = summarizeByScene(entries, rates);
+  const b = summarizeByScene(entries, rates, [est('filming', 1, 1, 100)]);
+  assert.equal(a.pricedTotal, b.pricedTotal);
+  assert.deepEqual(a.scenes.map(({ estimate: _e, ...rest }) => rest), b.scenes.map(({ estimate: _e, ...rest }) => rest));
 });

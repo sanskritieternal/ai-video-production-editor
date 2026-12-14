@@ -102,3 +102,13 @@ test('listedBatchCost adds up listed prices and counts the rows it cannot price 
   assert.equal(mixed.unpriced, 1);
   assert.ok(mixed.total > 0);
 });
+
+test('estimateBatch reports the price of one item behind the cost, so an estimate can be saved per shot (APP-822)', () => {
+  const values = new Map<string, string>();
+  const store = { getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => { values.set(key, value); } };
+  const listed = estimateBatch({ page: 'x', kind: 'image', items: 4, provider: 'Imagen 4', store });
+  assert.ok(listed.itemPrice !== null && listed.itemPrice > 0);
+  assert.equal(listed.cost, Math.round((listed.itemPrice as number) * 4 * 100) / 100);
+  const unknown = estimateBatch({ page: 'x', kind: 'image', items: 4, provider: 'No such model 9000', store });
+  assert.equal(unknown.itemPrice, null);
+});
