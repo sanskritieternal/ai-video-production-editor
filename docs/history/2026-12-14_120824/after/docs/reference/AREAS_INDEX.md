@@ -6,7 +6,7 @@
 
 | Area | Source files | Missing sources | Record types named | Agent tools named | Screen fields checked |
 |---|---|---|---|---|---|
-| [Project work](01-project-work.md) | 59 | - | 38 | 4 | 4 |
+| [Project work](01-project-work.md) | 58 | - | 38 | 4 | 4 |
 | [Script Generator](02-script-generator.md) | 93 | - | 16 | 0 | 8 |
 | [Microdrama](03-microdrama.md) | 1 | - | 4 | 0 | 0 |
 | [Dashboard](04-dashboard.md) | 1 | - | 3 | 0 | 0 |
@@ -42,7 +42,7 @@
 | [Review](34-review.md) | 1 | - | 12 | 0 | 1 |
 | [Review: Analysis](35-review-analysis.md) | 1 | - | 3 | 0 | 0 |
 | [Review: Requests](36-review-requests.md) | 1 | - | 4 | 0 | 0 |
-| [Deliver: Export](37-deliver.md) | 15 | - | 3 | 0 | 1 |
+| [Deliver: Export](37-deliver.md) | 16 | - | 3 | 0 | 1 |
 
 
 ## Workspace screens not linked to an area

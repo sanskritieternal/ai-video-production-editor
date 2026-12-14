@@ -16,6 +16,7 @@ import {
     type RenderKind,
     type ResolvedRange,
 } from './deliveryModel.ts';
+import type { DeliveryFinding } from './deliveryFindings.ts';
 
 export type ExportViewMode = 'premiere' | 'davinci';
 export type DavinciTab = 'video' | 'audio' | 'file';
@@ -37,6 +38,11 @@ export type ExportJob = {
     detail: string;
     outputPath: string | null;
     createdAt: number;
+    /** Check delivery (plan 97): what the file check found, when, what it could not check, and what the person accepted. */
+    findings?: DeliveryFinding[];
+    findingsSkipped?: string[];
+    acceptedFindings?: string[];
+    checkedAt?: number;
 };
 
 export type ExportPageState = {
@@ -153,7 +159,7 @@ export const removeJob = (state: ExportPageState, jobId: string): ExportPageStat
     queue: state.queue.filter((job) => job.id !== jobId || job.status === 'running'),
 });
 
-export const resetJob = (state: ExportPageState, jobId: string): ExportPageState => updateJob(state, jobId, { status: 'pending', progress: 0, detail: '', outputPath: null });
+export const resetJob = (state: ExportPageState, jobId: string): ExportPageState => updateJob(state, jobId, { status: 'pending', progress: 0, detail: '', outputPath: null, findings: undefined, findingsSkipped: undefined, acceptedFindings: undefined, checkedAt: undefined });
 
 export const clearFinished = (state: ExportPageState): ExportPageState => ({
     ...state,

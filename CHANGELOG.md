@@ -4,6 +4,11 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Added
+
+- Model evidence (APP-809 follow-up, O-251): Settings, **Test key** for Replicate, ElevenLabs, xAI and Google Gemini (its free model list only, never the credit request; APP-815) now adds a free "Credentials checked" line (cost 0, once a day) to every model of that maker when the key is accepted. These three tests only read account details and send no prompt. The Google Gemini test is not recorded because it also sends a one-token request that can cost a little, and no button that runs a paid sample was built. No key or key ending is stored. Checked and not checked: unit-tested with stand-ins only; no real provider was called and the new line was not seen in the running editor.
+- Check delivery on the Export page (APP-818, plan 97): after an FFmpeg export the finished video is read again for a picture that does not move, a black picture, silence, a sound that may clip, a loudness that misses the target you set, and a frame rate that differs from the project. Each finished video job shows what was found, with the time in the file and the proof, and a way to read an older file again. **Accept** marks a problem as meant; the mark belongs to that one exported file. It only warns and never stops an export. The reading is tested with a real FFmpeg file, and the panel was used in a test copy of the editor run from the source (Accept, Check again and Undo worked); it has not been seen in a packaged build yet (O-254).
+
 ### Changed
 
 - Concept: characters, environments, props and products now show a grid of small tiles (picture, name, state) with one sticky inspector that holds the full reference card of the tile you pick; a reference that is being made opens in the inspector.
@@ -14,12 +19,23 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 - Scene Wall: with Auto Sync on, a sync no longer puts the cards back in script order and no longer makes a second, active card for a scene you parked.
 - Script: the script editor box is tall again (it had shrunk to about two lines) and the blank band above it is gone.
 - The Marketing model chips and the World picker tabs reach the minimum click size at 1024 wide.
+- Sound page, light theme (APP-816): the active Generate and Voice buttons use white text on the indigo accent, so they are readable.
+
+- Edit page Program monitor: a paused picture no longer shows the frame before the one the timecode box names (at 24, 23.976, 29.97 and 59.94 fps some frames, for example 00:00:10;16, showed the previous frame). 25 and 30 fps were not affected.
+- Captions on Linux: bold Hindi captions no longer hang out of their background box on a computer that has its own Noto Sans Devanagari font; the export now draws Hindi in the bundled font, the one the box was measured with (APP-804).
+- Publishing export failures (APP-814): a failed export or video pick no longer shows the Electron text ("Error invoking remote method ...") or a temporary folder path. The message is plain: for example "The app cannot write to this folder. Choose another folder or check its permissions." or "The disk is full." The raw text is still written to the console. Unit-tested only.
 - Effects baked to ProRes (Composite, FX bake): the BT.709 colour tags are now put on the frames as well as on the file, because ffmpeg 7.1 and newer ignored the file options alone and wrote a file with no colour tags (APP-805). The colours themselves were already right. Checked and not checked: unit-tested with ffmpeg 6.1.1, 7.0.2 and 8.0.1; not run with 7.1.5 and no clip was played in an editor.
+- Cost screen (APP-819, plan 98 stage 1): a model with no rate used to be added to the total as 0, so the total looked complete and quietly left it out. It now shows **Not priced**, the totals say **Partial: N lines not priced**, and the printed invoice and the JSON export say the same (`priced`, `unpricedLines`, `partial`). Adding the rate prices the line. Work on this computer (local) is still priced at 0 on purpose. Unit-tested, and seen in a test copy of the editor with a seeded ledger; not seen in a packaged build yet (O-255).
+- Cost screen (APP-819, plan 98 stage 3): a paid shot video or bulk-queue row that fails or is cancelled is now recorded as an attempt with no known charge, and the total says so (**Partial: N failed or cancelled attempts with no known charge**); it is not counted, because whether a provider bills a failure is not known. Filming a shot and the bulk queue also record which scene, shot, job and try each entry belongs to, only when one call is running alone (parallel calls are left unattributed rather than guessed). Nothing on screen shows the scene yet. Unit-tested. The Partial note was seen in a test copy of the editor with a seeded ledger; no real filming or bulk run has recorded a scene yet.
+- Cost screen (APP-819, plan 98): a rate row that is 0 now says so ("This rate is 0, so the model counts as free"), because adding a rate for a model with no known price creates it at 0 and a 0 reads as a price nobody typed. Seen in a test copy of the editor.
+- Cost screen (APP-819, plan 98 stage 4): a **Cost by scene** table lists, for each scene, the paid entries, the retries, the failed attempts, the costliest shot and the cost, marks the highest scene, and keeps everything no tool tagged under **No scene**; it adds up to the same total as the lines above it. It appears once at least one entry has a scene, and the JSON export has the same data (`byScene`). There is no estimate beside it: estimates are not saved anywhere. Unit-tested, and seen in a test copy of the editor with a seeded ledger (not a real filming run).
 
 ## [3.2.260] - 2026-12-13
 
 ### Changed
 
+- Model evidence line (APP-812): the line under a model on Images, Video and the Models page is now the size of the text around it (about 12 px, was 10.2 px, 9.5 px at 1024 wide and 10.8 px on Models), shows a disclosure triangle on the Models page, and wraps long words in a note so the Models list gets no sideways scrollbar. Checked and not checked: seen in a dev build in dark and light at 1600 and 1024 wide.
+- Picture tiles in the pickers (APP-813): the name on a tile (Relight lighting, and the other pickers that use the same grid) is always light on the dark strip, so "Cinematic Warm", "Fantasy / Ethereal" and "Rembrandt" can be read in the light theme. Checked and not checked: seen in a dev build in dark and light at 1600 and 1024 wide.
 - Look (plan 96 leftovers): every page now has exactly one page heading for screen readers (the editors, Nodes, Set Design, Scene Map, 3D Previs, Export and the Script and World steps get a hidden one); Sound's Generate and Voice tab pills use the Sound accent instead of amber; the Loudness target and Dialogue preset lists in Sound have names for screen readers.
 
 ## [3.2.259] - 2026-12-13

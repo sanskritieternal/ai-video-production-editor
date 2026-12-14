@@ -7,6 +7,8 @@
  *
  *   STUDIO_URL=http://localhost:5173/studio.html node scripts/audit-ui-pages.mjs
  *   AUDIT_ONLY=guide,mcp   AUDIT_OUT=docs/ui-audit/results/pages
+ *   AUDIT_PROJECT=1        also opens a small seeded project (the desktop file calls are stubbed in the page) and audits every
+ *                          step of the Project work page, Publishing included (APP-817). Results are named project-step-<n>-<name>.
  */
 import { chromium } from 'playwright-core';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -22,6 +24,30 @@ const SIZES = [
 ];
 const THEMES = ['dark', 'light'];
 const STYLE = process.env.AUDIT_STYLE || '';
+const WITH_PROJECT = process.env.AUDIT_PROJECT === '1';
+const PROJECT_PATH = 'C:/films/audit';
+
+/** Runs in the page: a tiny project behind window.electron, so the Project work steps have something to show. */
+const stubProject = (path) => {
+  const story = { title: 'Audit film', publishDetails: { titles: [], description: 'A short film used for the page audit.', tags: ['audit'], settings: {} }, publishPlan: { platforms: { youtube: { chosen: true } } } };
+  const enc = (value) => new TextEncoder().encode(JSON.stringify(value));
+  window.electron = {
+    project: {
+      readProjectFile: async ({ relativePath }) => (relativePath === 'project.json' ? enc({ version: 1, storyBible: story }) : null),
+      writeProjectFile: async () => ({ ok: true }),
+      loadProject: async () => ({ project: { version: 1, storyBible: story, mediaItems: [], references: [], shotPrompts: [] }, recoveredFromBackup: false }),
+      probeFolder: async () => ({ exists: true }),
+      statProject: async () => ({ exists: true, mtimeMs: Date.now(), size: 10 }),
+    },
+    publishFiles: {
+      pickVideo: async () => null,
+      copyIntoProject: async () => ({ ok: true, bytes: 0 }),
+      writePackage: async () => ({ ok: true, files: [], video: null, kept: [] }),
+    },
+    analysisTools: { probeVideo: async () => ({ ok: true, duration: 60, width: 1920, height: 1080, fps: 25 }) },
+  };
+  void path;
+};
 
 mkdirSync(SHOT_DIR, { recursive: true });
 
@@ -141,14 +167,14 @@ let pages = ONLY;
 for (const size of SIZES) {
   for (const theme of THEMES) {
     const context = await browser.newContext({ viewport: { width: size.width, height: size.height }, colorScheme: theme });
-    await context.addInitScript(({ selectedTheme, style }) => {
+    await context.addInitScript(({ selectedTheme, style, recent }) => {
       localStorage.setItem('ui_theme_v1', selectedTheme);
       localStorage.setItem('studio_onboarding_completed_v1', 'true');
       localStorage.setItem('ui_mode_v1', 'pro');
       localStorage.setItem('studio_sidebar_collapsed_v1', 'false');
-      localStorage.setItem('recent_projects_v1', '[]');
+      localStorage.setItem('recent_projects_v1', recent);
       if (style) localStorage.setItem('ui_style_v1', style);
-    }, { selectedTheme: theme, style: STYLE });
+    }, { selectedTheme: theme, style: STYLE, recent: WITH_PROJECT ? JSON.stringify([{ path: PROJECT_PATH, name: 'Audit film', lastOpened: new Date().toISOString() }]) : '[]' });
     const page = await context.newPage();
     let errors = [];
     page.on('pageerror', (error) => errors.push(error.message.slice(0, 200)));
@@ -174,6 +200,34 @@ for (const size of SIZES) {
         await page.reload({ waitUntil: 'load' }).catch(() => {});
       }
       process.stdout.write(`${size.id} ${theme} ${id}\n`);
+    }
+    if (WITH_PROJECT) {
+      try {
+        await page.evaluate(stubProject, PROJECT_PATH);
+        await page.locator('[data-studio-action="workspace:projects"]').first().dispatchEvent('click');
+        await page.getByRole('button', { name: /^\s*Open\s*$/ }).first().click({ timeout: 15_000 });
+        await page.locator('.pw-steps .pw-step').first().waitFor({ timeout: 30_000 });
+        const count = await page.locator('.pw-steps .pw-step').count();
+        for (let index = 0; index < count; index += 1) {
+          errors = [];
+          const step = page.locator('.pw-steps .pw-step').nth(index);
+          const name = ((await step.locator('.project-hub__phase-label').first().innerText().catch(() => '')) || String(index)).trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || String(index);
+          const id = `project-step-${index + 1}-${name}`;
+          try {
+            await step.click({ timeout: 10_000 });
+            await page.waitForTimeout(900);
+            const data = await page.evaluate(measure);
+            await page.screenshot({ path: resolve(SHOT_DIR, `${id}-${theme}-${size.id}.png`) });
+            results.push({ page: id, size: size.id, theme, ...data, errors: [...errors] });
+          } catch (error) {
+            results.push({ page: id, size: size.id, theme, failed: String(error).slice(0, 300), errors: [...errors] });
+          }
+          process.stdout.write(`${size.id} ${theme} ${id}
+`);
+        }
+      } catch (error) {
+        results.push({ page: 'project-steps', size: size.id, theme, failed: String(error).slice(0, 300) });
+      }
     }
     await context.close();
   }

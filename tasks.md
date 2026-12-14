@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 36 |
-| Owner list (O-, L-) | 108 |
-| Plans in future-improvements/ | 8 of 79 |
-| Completed or closed tracker rows | 647 (listed at the end) |
+| Tracker rows (APP, GEN) | 33 |
+| Owner list (O-, L-) | 102 |
+| Plans in future-improvements/ | 10 of 81 |
+| Completed or closed tracker rows | 655 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -49,12 +49,9 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-716 | App | Suggestion | Upstream Photo generative fill: non-destructive with layer masks, reference images, fixes | Pending | Done 2026-12-10 (3.2.247): layer masks, non-destructive fill, the result goes to the document it started in. Mask and brush checked in a dev server; no fill wa… |
 | APP-718 | App | Suggestion | Upstream 3D: agentic 3D builder, 3D Previs (storyboard to animated 3D, Mixamo), Set Design animation, MAGI-2 | Pending | Done 2026-12-10 (3.2.247): 3D Previs page and the free 3D libraries (models and HDRI). Libraries use the app's own request bridge, not upstream's separate down… |
 | APP-781 | App | Improvement | A calmer look and one sidebar, built page by page from the 54 design mockups | Pending | Stages 1 to 9 built on branch claude/plan96-redesign-mockups (2026-12-13), unit-tested and typechecked, not yet seen in the desktop app; stage 10 done 2026-12-… |
-| APP-804 | App | Bug | Bold Hindi captions extend outside their background box in a Linux render test (review 12 / HIGH) | Pending | — |
 | APP-806 | App | Issue | Caption sweep test loses its colour signal (review 14 / MEDIUM) | Pending | — |
-| APP-811 | App | Issue | Program monitor picture lags one frame behind the timecode box at some frames (29.97 DF) | Pending | — |
-| APP-812 | App | Improvement | Model evidence line (APP-809): small text, no disclosure triangle on the Models page, long notes break the list | Pending | — |
-| APP-813 | App | Bug | Relight picker: tile labels such as "Cinematic Warm", "Fantasy" and "Rembrandt" are almost unreadable on the dark tiles (light theme) | Pending | — |
-| APP-814 | App | Issue | Publishing failures show the raw Electron text ("Error invoking remote method 'publish:writePackage': Error: ...") and a raw temp path | Pending | — |
+| APP-818 | App | Improvement | Check delivery: one local check of the finished video file (frozen and black frames, silence, loudness, frame rate) beside the existing package review | Pending | Stages 0 to 3 built 2026-12-14 and committed locally on branch claude/plan97-98-delivery-cost (not pushed, not released); stage 4 (cost by scene) moved to APP-… |
+| APP-819 | App | Improvement | Cost accuracy on the usage ledger: a missing price counted as 0; no scene, shot, job id, attempt or outcome on an entry; a repeated completion counted twice | Pending | Stages 0 to 4 built 2026-12-14 and committed locally on branch claude/plan97-98-delivery-cost (not pushed, not released); left: live checks (O-255), saving an… |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
 | APP-283 | App | Improvement | Image, video and sound makers that are listed but not wired: Recraft, Luma, SkyReels, Decart, Topaz Labs, Bria AI, VEED, HeyGen, Mirelo AI, MAGI | Blocked (key) | Needs a fal or Replicate key and your say-so to spend credits: each endpoint's exact input fields must be read and one test run made before it is wired |
@@ -174,15 +171,9 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-223 | Open | Plan 96 (new look and one sidebar): look at stages 1 to 9 in the desktop app, then decide on stage 10 | Built by agents on 2026-12-13. Seen live in the browser pane (light, 1600 and 1024, no project folder): sidebar, Ctrl K… |
 | O-225 | Open | Photo selection tools and fill plumbing (APP-715, APP-716): look at Select > Tonal Range and Modify > Border / Smooth in the desktop app; send keys if you want the other fill models and SAM 3 connect… | 1) Merge branch worktree-agent-acdaacb5dee37e113 when you want it (not pushed, no PR). 2) Open a photo, try Select > To… |
 | O-226 | Open | APP-713 float nodes: merge the branch, look at the Nuke view, and decide on 3D/depth | 1) Merge worktree-agent-a0d10148e76191fa6 (not pushed, no PR). 2) In the desktop app open Composite, Nuke view, press T… |
-| L-30 | Later | Engineering review of 2026-12-13 (v3.2.254): which of its findings to take first, and the transcript-quality item | The review (review.pdf, 14 findings, 5 high) is now tracker rows APP-794 to APP-809. Its own ids APP-781 to 797 clashed… |
-| O-228 | Open | Publishing batch (APP-795 to 798, 801, 807): look at it in the running editor and confirm two choices | 1) Branch claude/batch1-publishing-delivery (not pushed, no PR): in the desktop app open a saved project, Publishing st… |
-| O-229 | Open | Look at frame-accurate editing in the desktop app at 30 and 29.97 DF (APP-794) and decide on the batch branch | Branch claude/batch2-editing-frames (APP-794, APP-808), not pushed, no PR, no version bump. Unit-tested and run by the… |
-| O-231 | Open | Run the caption and ProRes tests on Linux with FFmpeg 7.1.5 (APP-804, APP-805, APP-806 did not reproduce on Windows) | On this PC (Windows, Node 24.15, bundled ffmpeg-static 6.1.1) `node --test electron/caption-devanagari-lines.test.js el… |
-| O-240 | Open | Decide what happens to the old root folders and confirm the README wording (APP-800) | Branch claude/batch4a-links-snapshots (not pushed, no PR, no version bump). 1) The root folders components/, services/,… |
-| O-250 | Open | Look at the new Cinematic Warm lighting picture (APP-802) | Branch claude/batch4b-lighting-previews (not pushed, no PR): src/assets/visuals/lighting-cinematic-warm.png is a new AI… |
-| O-251 | Open | Look at the model evidence line (APP-809) and decide on real checks | Branch claude/batch5-model-evidence (not pushed, no PR). In the Images and Video pages open the line under the selected… |
-| O-252 | Open | Look at 3.2.259 in the QA copy | Release 3.2.259 is merged (PR 522, main ceb4a6b6) and tag v3.2.259 is pushed. The QA copy holds it (480 files equal by… |
 | O-253 | Open | Look at 3.2.260 in the QA copy | Release 3.2.260 (PR 525) is plan 96 leftovers: a hidden page heading on the editors, Nodes, Set Design, Scene Map, 3D P… |
+| O-254 | Open | Look at Check delivery on the Export page (APP-818, plan 97) | Committed locally on branch claude/plan97-98-delivery-cost, not pushed. In the desktop app export a short video, then i… |
+| O-255 | Open | Look at the cost screen with an unpriced model (APP-819, plan 98 stage 1) | Committed locally on branch claude/plan97-98-delivery-cost, not pushed. In the desktop app open the cost (Pricing) wind… |
 | O-260 | Open | Check Review with real model feedback and Compare 2 takes | Review and the take compare need a model key and a real film; the 2026-12-14 live check used a seeded project and saw o… |
 
 ## 3. Plans in future-improvements/
@@ -270,10 +261,12 @@ The status is read from each plan's own status line; open the file to see what i
 | [94-upstream-mcp-compare.md](future-improvements/94-upstream-mcp-compare.md) 94. Upstream MCP (agent tools): compare report | Built or merged (check the file for leftovers) | option B built 2026-12-10 on branch claude/upstream-mcp, on top of claude/upstream-photo (not merged). Tracker: APP-714. |
 | [95-upstream-compositing-compare.md](future-improvements/95-upstream-compositing-compare.md) 95. Upstream compositing (Fusion, Nuke view, ACES, OpenEXR): compare report | Open | option A built 2026-12-10 (the ACES Transform effect and the export fix) and released in 3.2.247 (merged to main). Items 2 to 4 not built (float nodes, 3D and depth, OpenEXR). Tracker: APP-713, APP-7… |
 | [96-redesign-new-look-and-single-sidebar.md](future-improvements/96-redesign-new-look-and-single-sidebar.md) Plan 96: a calmer look and one sidebar, page by page | Built or merged (check the file for leftovers) | stages 1 to 10 merged and released as 3.2.257 (calm is the default); a second pass (page bodies for Storyboard, Review, Director, Scene Wall, Script, Concept, Sound, Import, Moodboard, Script Generat… |
+| [97-delivery-check.md](future-improvements/97-delivery-check.md) Plan 97: Check delivery, one local check of the finished video and its package | Open | stages 0 to 3 built on 2026-12-14 (committed locally on branch claude/plan97-98-delivery-cost, not pushed, not released; the guide line, tests and changelog entry are in); stage 4 moved to plan 98. S… |
+| [98-cost-accuracy.md](future-improvements/98-cost-accuracy.md) Plan 98: Cost accuracy on the existing usage ledger | Open | stages 0 to 4 built on 2026-12-14 (committed locally on branch claude/plan97-98-delivery-cost, not pushed, not released); the plan's open items are the live checks and the gaps named under Stage 4. D… |
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>647 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>655 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -870,11 +863,19 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-801 | Completed | Package instructions can name a nonexistent file: the readme names café.mp4 while the file is copied as caf_.mp4 (review 08 / MEDIUM) |
 | APP-802 | Completed | Two lighting choices (Cinematic Warm, Fantasy / Ethereal) share one preview picture (review 10 / LOW) |
 | APP-803 | Completed | Review snapshots duplicate large files: layout-playful-review.html and layout-white-scroll-review.html are identical, 43,536,966 bytes each… |
+| APP-804 | Completed | Bold Hindi captions extend outside their background box in a Linux render test (review 12 / HIGH) |
 | APP-805 | Completed | ProRes colour metadata is lost on FFmpeg 7.1.5 (review 13 / MEDIUM) |
 | APP-807 | Completed | Delivery review: file list, final caption, measured duration, missing facts and changes since last export in the publishing panel (review r… |
 | APP-808 | Completed | Edit and recovery diagnostic: one offline command over a tiny synthetic colour-bar and click-track project (review roadmap 02) |
 | APP-809 | Completed | Model evidence and cost history in the existing model status controls (review roadmap 03) |
 | APP-810 | Completed | The state and handlers of ProjectHubWorkspace.tsx moved out of the main component, 12,904 to 5,691 lines (audit A-007, L-19) |
+| APP-811 | Completed | Program monitor picture lags one frame behind the timecode box at some frames (29.97 DF) |
+| APP-812 | Completed | Model evidence line (APP-809): small text, no disclosure triangle on the Models page, long notes break the list |
+| APP-813 | Completed | Relight picker: tile labels such as "Cinematic Warm", "Fantasy" and "Rembrandt" are almost unreadable on the dark tiles (light theme) |
+| APP-814 | Completed | Publishing failures show the raw Electron text ("Error invoking remote method 'publish:writePackage': Error: ...") and a raw temp path |
+| APP-815 | Completed | Model evidence: free checks that are not wired yet (Gemini list, fal, Runway, hosted text providers) |
+| APP-816 | Completed | Sound page, light theme: two low-contrast items at 1600 and 1024 wide |
+| APP-817 | Completed | The UI audit script never reaches the Publishing step: its "project" page has no project loaded |
 | APP-840 | Completed | Scene Wall with Auto Sync on: a sync put the cards back in script order and made a second, active card for a scene the user had parked |
 | APP-841 | Completed | Script step: the editor box was about 90 px high inside a 600 px card, and a 110 px blank band sat above the card |
 | APP-842 | Completed | Concept: a grid of tiles with one sticky inspector for characters, environments, props and products |

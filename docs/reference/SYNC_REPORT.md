@@ -4,10 +4,19 @@ What changed in the app source since the previous sync. The time and commit of e
 
 | Change | Count |
 |---|---|
-| New | 0 |
+| New | 6 |
 | Removed | 0 |
 | Changed | 0 |
 
+
+## New
+
+- `type:UsageEntry.attempt`
+- `type:UsageEntry.basis`
+- `type:UsageEntry.jobId`
+- `type:UsageEntry.outcome`
+- `type:UsageEntry.sceneNumber`
+- `type:UsageEntry.shot`
 
 ## Counts
 
@@ -19,4 +28,4 @@ What changed in the app source since the previous sync. The time and commit of e
 | Catalog entries | 1353 |
 | Agent tools | 59 |
 | Package files | 6 |
-| Snapshot items | 3119 |
+| Snapshot items | 3125 |
