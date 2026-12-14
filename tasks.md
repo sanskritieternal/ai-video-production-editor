@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 35 |
-| Owner list (O-, L-) | 109 |
+| Tracker rows (APP, GEN) | 38 |
+| Owner list (O-, L-) | 110 |
 | Plans in future-improvements/ | 10 of 81 |
-| Completed or closed tracker rows | 643 (listed at the end) |
+| Completed or closed tracker rows | 644 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -50,10 +50,13 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-718 | App | Suggestion | Upstream 3D: agentic 3D builder, 3D Previs (storyboard to animated 3D, Mixamo), Set Design animation, MAGI-2 | Pending | Done 2026-12-10 (3.2.247): 3D Previs page and the free 3D libraries (models and HDRI). Libraries use the app's own request bridge, not upstream's separate down… |
 | APP-781 | App | Improvement | A calmer look and one sidebar, built page by page from the 54 design mockups | Pending | Stages 1 to 9 built on branch claude/plan96-redesign-mockups (2026-12-13), unit-tested and typechecked, not yet seen in the desktop app; stage 10 done 2026-12-… |
 | APP-804 | App | Bug | Bold Hindi captions extend outside their background box in a Linux render test (review 12 / HIGH) | Pending | — |
-| APP-805 | App | Issue | ProRes colour metadata is lost on FFmpeg 7.1.5 (review 13 / MEDIUM) | Pending | — |
 | APP-806 | App | Issue | Caption sweep test loses its colour signal (review 14 / MEDIUM) | Pending | — |
-| APP-811 | App | Improvement | Check delivery: one local check of the finished video file (frozen and black frames, silence, loudness, frame rate) beside the existing package review | Pending | Stages 0 to 3 built 2026-12-14 and committed locally on branch claude/plan97-98-delivery-cost (not pushed, not released); stage 4 (cost by scene) moved to APP-… |
-| APP-812 | App | Improvement | Cost accuracy on the usage ledger: a missing price counted as 0; no scene, shot, job id, attempt or outcome on an entry; a repeated completion counted twice | Pending | Stages 0 to 4 built 2026-12-14 and committed locally on branch claude/plan97-98-delivery-cost (not pushed, not released); left: live checks (O-254), saving an… |
+| APP-811 | App | Issue | Program monitor picture lags one frame behind the timecode box at some frames (29.97 DF) | Pending | — |
+| APP-812 | App | Improvement | Model evidence line (APP-809): small text, no disclosure triangle on the Models page, long notes break the list | Pending | — |
+| APP-813 | App | Bug | Relight picker: tile labels such as "Cinematic Warm", "Fantasy" and "Rembrandt" are almost unreadable on the dark tiles (light theme) | Pending | — |
+| APP-814 | App | Issue | Publishing failures show the raw Electron text ("Error invoking remote method 'publish:writePackage': Error: ...") and a raw temp path | Pending | — |
+| APP-815 | App | Improvement | Check delivery: one local check of the finished video file (frozen and black frames, silence, loudness, frame rate) beside the existing package review | Pending | Stages 0 to 3 built 2026-12-14 and committed locally on branch claude/plan97-98-delivery-cost (not pushed, not released); stage 4 (cost by scene) moved to APP-… |
+| APP-816 | App | Improvement | Cost accuracy on the usage ledger: a missing price counted as 0; no scene, shot, job id, attempt or outcome on an entry; a repeated completion counted twice | Pending | Stages 0 to 4 built 2026-12-14 and committed locally on branch claude/plan97-98-delivery-cost (not pushed, not released); left: live checks (O-255), saving an… |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
 | APP-283 | App | Improvement | Image, video and sound makers that are listed but not wired: Recraft, Luma, SkyReels, Decart, Topaz Labs, Bria AI, VEED, HeyGen, Mirelo AI, MAGI | Blocked (key) | Needs a fal or Replicate key and your say-so to spend credits: each endpoint's exact input fields must be read and one test run made before it is wired |
@@ -182,8 +185,9 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-250 | Open | Look at the new Cinematic Warm lighting picture (APP-802) | Branch claude/batch4b-lighting-previews (not pushed, no PR): src/assets/visuals/lighting-cinematic-warm.png is a new AI… |
 | O-251 | Open | Look at the model evidence line (APP-809) and decide on real checks | Branch claude/batch5-model-evidence (not pushed, no PR). In the Images and Video pages open the line under the selected… |
 | O-252 | Open | Look at 3.2.259 in the QA copy | Release 3.2.259 is merged (PR 522, main ceb4a6b6) and tag v3.2.259 is pushed. The QA copy holds it (480 files equal by… |
-| O-253 | Open | Look at Check delivery on the Export page (APP-811, plan 97) | Committed locally on branch claude/plan97-98-delivery-cost, not pushed. In the desktop app export a short video, then i… |
-| O-254 | Open | Look at the cost screen with an unpriced model (APP-812, plan 98 stage 1) | Committed locally on branch claude/plan97-98-delivery-cost, not pushed. In the desktop app open the cost (Pricing) wind… |
+| O-253 | Open | Look at 3.2.260 in the QA copy | Release 3.2.260 (PR 525) is plan 96 leftovers: a hidden page heading on the editors, Nodes, Set Design, Scene Map, 3D P… |
+| O-254 | Open | Look at Check delivery on the Export page (APP-815, plan 97) | Committed locally on branch claude/plan97-98-delivery-cost, not pushed. In the desktop app export a short video, then i… |
+| O-255 | Open | Look at the cost screen with an unpriced model (APP-816, plan 98 stage 1) | Committed locally on branch claude/plan97-98-delivery-cost, not pushed. In the desktop app open the cost (Pricing) wind… |
 
 ## 3. Plans in future-improvements/
 
@@ -275,7 +279,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>643 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>644 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -872,6 +876,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-801 | Completed | Package instructions can name a nonexistent file: the readme names café.mp4 while the file is copied as caf_.mp4 (review 08 / MEDIUM) |
 | APP-802 | Completed | Two lighting choices (Cinematic Warm, Fantasy / Ethereal) share one preview picture (review 10 / LOW) |
 | APP-803 | Completed | Review snapshots duplicate large files: layout-playful-review.html and layout-white-scroll-review.html are identical, 43,536,966 bytes each… |
+| APP-805 | Completed | ProRes colour metadata is lost on FFmpeg 7.1.5 (review 13 / MEDIUM) |
 | APP-807 | Completed | Delivery review: file list, final caption, measured duration, missing facts and changes since last export in the publishing panel (review r… |
 | APP-808 | Completed | Edit and recovery diagnostic: one offline command over a tiny synthetic colour-bar and click-track project (review roadmap 02) |
 | APP-809 | Completed | Model evidence and cost history in the existing model status controls (review roadmap 03) |
