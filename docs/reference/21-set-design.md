@@ -145,6 +145,21 @@ A scene camera object (Blender-style), separate from the viewport camera.
 | `loop?` | boolean |  |
 | `easing?` | 'linear' \| 'smooth' |  |
 
+#### `SetDesignKeyframe`
+
+One key of an object's animation (set design). Values are three.js space, like the object itself. Only the channels present are animated.
+
+| Field | Type | What it holds |
+|---|---|---|
+| `id` | string |  |
+| `time` | number | Seconds from the start of the animation. |
+| `position?` | SetDesignTransform |  |
+| `rotation?` | SetDesignTransform | Degrees, three.js XYZ Euler. |
+| `scale?` | SetDesignTransform | Meshes and models only. |
+| `lensMm?` | number | Cameras: focal length in millimetres. |
+| `power?` | number | Lights: power as the light stores it. |
+| `easing?` | 'linear' \| 'smooth' \| 'step' | How the value travels from this key to the next one. Default smooth. |
+
 #### `SetDesignState`
 
 | Field | Type | What it holds |

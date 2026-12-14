@@ -25,7 +25,7 @@ export type KeyIntent =
   | { type: 'orbit'; yaw: number; pitch: number }
   | { type: 'zoom'; factor: number }
   | { type: 'menu'; menu: 'add' | 'delete' | 'shading' | 'context' }
-  | { type: 'ui'; action: 'rename' | 'toggleSidebar' | 'toggleToolbar' | 'maximize' | 'walk' | 'cameraFromSelection' | 'capture' };
+  | { type: 'ui'; action: 'rename' | 'toggleSidebar' | 'toggleToolbar' | 'maximize' | 'walk' | 'cameraFromSelection' | 'capture' | 'setKey' | 'ungroup' };
 
 const NUMPAD_FROM_DIGIT: Record<string, string> = {
   Digit0: 'Numpad0', Digit1: 'Numpad1', Digit2: 'Numpad2', Digit3: 'Numpad3', Digit4: 'Numpad4',
@@ -71,6 +71,11 @@ export const resolveKey = (event: KeyInput, context: KeyContext): KeyIntent | nu
   if (mod && key === ' ') return { type: 'ui', action: 'maximize' };
   if (mod && key === 'F12') return { type: 'ui', action: 'capture' };
   if (key === 'F12') return { type: 'ui', action: 'capture' };
+  // Group (Ctrl+G), ungroup (Ctrl+Alt+G): the same keys as Blender.
+  if (mod && (key === 'g' || event.code === 'KeyG')) {
+    if (!context.hasSelection) return null;
+    return alt ? { type: 'ui', action: 'ungroup' } : { type: 'command', command: 'group.create' };
+  }
   if (mod) return null;
 
   if (shift && key === 'a') return { type: 'menu', menu: 'add' };
@@ -94,6 +99,7 @@ export const resolveKey = (event: KeyInput, context: KeyContext): KeyIntent | nu
     case 'x': return context.hasSelection ? { type: 'menu', menu: 'delete' } : null;
     case 'Delete': return context.hasSelection ? { type: 'command', command: 'object.delete' } : null;
     case 'h': return context.hasSelection ? { type: 'command', command: 'object.hide' } : null;
+    case 'i': return context.hasSelection ? { type: 'ui', action: 'setKey' } : null;
     case 'a': return { type: 'command', command: 'select.all' };
     case 'z': return { type: 'menu', menu: 'shading' };
     case 'n': return { type: 'ui', action: 'toggleSidebar' };

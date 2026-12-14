@@ -7,6 +7,7 @@
  *
  *   STUDIO_URL=http://localhost:5173/studio.html node scripts/audit-ui-pages.mjs
  *   AUDIT_ONLY=guide,mcp   AUDIT_OUT=docs/ui-audit/results/pages
+ *   AUDIT_SETDESIGN=1      fills the Set Design page with a small animated set (objects, keys, a group) and opens its timeline before measuring (APP-718)
  *   AUDIT_PROJECT=1        also opens a small seeded project (the desktop file calls are stubbed in the page) and audits every
  *                          step of the Project work page, Publishing included (APP-817). Results are named project-step-<n>-<name>.
  */
@@ -25,6 +26,7 @@ const SIZES = [
 const THEMES = ['dark', 'light'];
 const STYLE = process.env.AUDIT_STYLE || '';
 const WITH_PROJECT = process.env.AUDIT_PROJECT === '1';
+const WITH_SETDESIGN = process.env.AUDIT_SETDESIGN === '1';
 const PROJECT_PATH = 'C:/films/audit';
 
 /** Runs in the page: a tiny project behind window.electron, so the Project work steps have something to show. */
@@ -47,6 +49,19 @@ const stubProject = (path) => {
     analysisTools: { probeVideo: async () => ({ ok: true, duration: 60, width: 1920, height: 1080, fps: 25 }) },
   };
   void path;
+};
+
+/** Runs in the page: an animated set with a group, the timeline open, one key selected. */
+const seedSetDesign = async () => {
+  const bus = window.__avpeSetDesignBus;
+  if (!bus) return;
+  bus.run('object.add_primitive', { primitive: 'box', name: 'Crate', location: [0, 0, 0.5] });
+  bus.run('object.add_primitive', { primitive: 'sphere', name: 'Ball', location: [2, 0, 0.5] });
+  bus.run('animation.set_keys', { object: 'Crate', keys: [{ time: 0, location: [0, 0, 0.5], rotation: [0, 0, 0], scale: [1, 1, 1] }, { time: 1.5, location: [3, 0, 0.5], easing: 'linear' }, { time: 3, rotation: [0, 0, 90] }] });
+  bus.run('animation.set_keys', { object: 'Ball', keys: [{ time: 0.5, location: [2, 0, 0.5] }, { time: 2.5, location: [2, 3, 0.5] }] });
+  bus.run('select.set', { objects: ['Crate', 'Ball'] });
+  bus.run('group.create', { name: 'Props' });
+  bus.run('select.set', { objects: ['Crate'] });
 };
 
 mkdirSync(SHOT_DIR, { recursive: true });
@@ -192,6 +207,16 @@ for (const size of SIZES) {
         await page.locator(selector).first().dispatchEvent('click');
         await page.waitForTimeout(900);
         await page.waitForFunction(() => !/^\s*Opening [^]{0,40}(…|\.\.\.)\s*$/.test(document.querySelector('.app-main-surface')?.textContent || ''), null, { timeout: 90_000 }).catch(() => {});
+        if (WITH_SETDESIGN && id === 'set_design') {
+          await page.getByRole('button', { name: 'Later' }).first().click({ timeout: 4000 }).catch(() => {});
+          await page.evaluate(seedSetDesign);
+          const toggle = page.locator('[data-automation-id="setdesign-timeline-toggle"]');
+          if (await toggle.count() && await page.locator('[data-automation-id="setdesign-timeline"]').count() === 0) await toggle.first().dispatchEvent('click');
+          const expand = page.locator('[data-automation-id^="setdesign-timeline-expand-"]').first();
+          if (await expand.count()) await expand.dispatchEvent('click');
+          await page.locator('[data-automation-id^="setdesign-timeline-key-"]').first().dispatchEvent('pointerdown', { button: 0, pointerId: 1 }).catch(() => {});
+          await page.waitForTimeout(400);
+        }
         const data = await page.evaluate(measure);
         await page.screenshot({ path: resolve(SHOT_DIR, `${id}-${theme}-${size.id}.png`) });
         results.push({ page: id, size: size.id, theme, ...data, errors: [...errors] });

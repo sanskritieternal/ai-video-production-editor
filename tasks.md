@@ -23,9 +23,9 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 33 |
-| Owner list (O-, L-) | 102 |
+| Owner list (O-, L-) | 103 |
 | Plans in future-improvements/ | 10 of 81 |
-| Completed or closed tracker rows | 652 (listed at the end) |
+| Completed or closed tracker rows | 654 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -175,6 +175,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-253 | Open | Look at 3.2.260 in the QA copy | Release 3.2.260 (PR 525) is plan 96 leftovers: a hidden page heading on the editors, Nodes, Set Design, Scene Map, 3D P… |
 | O-254 | Open | Look at Check delivery on the Export page (APP-818, plan 97) | On main (merged 2026-12-14, not released); a follow-up (per-filter skip note, block styling) is on local branch claude/… |
 | O-255 | Open | Look at the cost screen with an unpriced model (APP-819, plan 98 stage 1) | Committed locally on branch claude/plan97-98-delivery-cost, not pushed. In the desktop app open the cost (Pricing) wind… |
+| O-272 | Open | APP-718 Mixamo animation import and 3D Previs animation | Needs your Mixamo (Adobe) account and a decision: say whether you want character animation clips imported from Mixamo i… |
 
 ## 3. Plans in future-improvements/
 
@@ -266,7 +267,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>652 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>654 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -876,6 +877,8 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-815 | Completed | Model evidence: free checks that are not wired yet (Gemini list, fal, Runway, hosted text providers) |
 | APP-816 | Completed | Sound page, light theme: two low-contrast items at 1600 and 1024 wide |
 | APP-817 | Completed | The UI audit script never reaches the Publishing step: its "project" page has no project loaded |
+| APP-850 | Completed | Typing a number or a sum into a Set Design number field did nothing in the running app |
+| APP-851 | Completed | Set Design in the light theme and in a narrow window: tool strip icons unreadable, viewport header cut off, Timeline keys a 10 px click tar… |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |

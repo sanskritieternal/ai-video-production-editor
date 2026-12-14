@@ -11,6 +11,7 @@ import type { SetDesignAsset, SetDesignCameraObject, SetDesignKeyframe, SetDesig
 import type { CommandContext, ParamSpec, SetDesignCommand } from './commands.ts';
 import { fromBlenderLocation, fromBlenderRotation, fromBlenderScale, toBlenderLocation, toBlenderRotation, type RotationKind } from './coords.ts';
 import { KEY_EASINGS, allKeyTimes, applyAnimationAt, getAnimation, moveKeyframe, normalizeAnimation, removeKeyframes, sortKeys, upsertKeyframe, type KeyInput } from './sceneAnimation.ts';
+import { editKeyChannels, type TimelineChannel } from './timelineMath.ts';
 import { createGroup, dissolveGroup, findGroup, getGroups, groupCentre, groupMembers, groupOf, setGroupParent, transformGroup, uniqueGroupName } from './sceneGroups.ts';
 import { ALIGN_MODES, LAYOUT_AXES, alignMoves, distributeMoves, intervalOf, restMove, type AlignMode, type LayoutAxis, type Move } from './sceneLayout.ts';
 import { MAX_REPEAT, MIN_REPEAT, TEXTURE_PRESETS, isTexturePreset } from './sceneTextures.ts';
@@ -657,6 +658,33 @@ export const BUILDER_COMMANDS: SetDesignCommand[] = [
       const ref = requireObject(ctx, args.object);
       const animation = moveKeyframe(getAnimation(ctx.scene), ref.object.id, String(args.id), asNumber(args.time) as number);
       return { scene: { ...ctx.scene, animation }, result: { object: ref.object.name, id: args.id, time: asNumber(args.time) } };
+    },
+  },
+  {
+    id: 'animation.edit_key',
+    label: 'Edit keyframe values',
+    menu: ['Animation'],
+    description: 'Change the values of one existing keyframe (location, rotation, scale, lensMm for a camera, power for a light), take channels out of it with clear (location, rotation, scale, lens, power; a key keeps at least one), and/or move it to a new time. The object does not have to be at the key.',
+    params: {
+      object: OBJECT_PARAM,
+      id: { type: 'string', description: 'Key id (see setdesign_get_animation).' },
+      time: { type: 'number', description: 'New time in seconds (optional).' },
+      ...KEY_PARAMS,
+      clear: { type: 'array', description: 'Channels to take out of the key.', items: { type: 'string' } },
+    },
+    required: ['id'],
+    run: (ctx, args) => {
+      const ref = requireObject(ctx, args.object);
+      const id = String(args.id);
+      const current = (getAnimation(ctx.scene).tracks[ref.object.id] || []).find((key) => key.id === id);
+      if (!current) throw new Error(`No keyframe ${id} on that object. Call setdesign_get_animation for the key ids.`);
+      const given = keyFromArgs(ref, args, current.time);
+      const clear = strings(args.clear) as TimelineChannel[];
+      const time = asNumber(args.time);
+      const edited = editKeyChannels(getAnimation(ctx.scene), ref.object.id, id, { position: given.position, rotation: given.rotation, scale: given.scale, lensMm: given.lensMm, power: given.power, easing: given.easing, clear });
+      const animation = time !== undefined && Math.abs(time - current.time) > 1e-6 ? moveKeyframe(edited, ref.object.id, id, time) : edited;
+      const key = animation.tracks[ref.object.id].find((entry) => entry.id === id)!;
+      return { scene: { ...ctx.scene, animation }, result: { object: ref.object.name, key: describeKey(ref, key) } };
     },
   },
   {
