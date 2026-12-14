@@ -27,7 +27,10 @@ const Outliner: React.FC<Props> = ({ scene, ui, onError, renamingId, setRenaming
   const toggle = (id: string) => setCollapsed((current) => { const next = new Set(current); if (next.has(id)) next.delete(id); else next.add(id); return next; });
 
   const commitRename = (id: string) => {
-    if (draft.trim()) runCommand('object.update', { object: id, name: draft.trim() }, onError);
+    if (draft.trim()) {
+      if (groups.some((g) => g.id === id)) runCommand('group.rename', { group: id, name: draft.trim() }, onError);
+      else runCommand('object.update', { object: id, name: draft.trim() }, onError);
+    }
     setRenamingId(null);
   };
 
@@ -118,7 +121,25 @@ const Outliner: React.FC<Props> = ({ scene, ui, onError, renamingId, setRenaming
             {isCollapsed ? <ChevronRight size={13} /> : <ChevronDown size={13} />}
           </button>
           <Folder size={13} color="currentColor" />
-          <span className="sdx-row__name">{group.name}</span>
+          <span className="sdx-row__name" onDoubleClick={(event) => { event.stopPropagation(); setDraft(group.name); setRenamingId(group.id); }} title="Double-click to rename the group">
+            {renamingId === group.id ? (
+              <input aria-label="Group name"
+                className="sdx-input"
+                autoFocus
+                value={draft}
+                data-automation-id={`setdesign-outliner-group-name-${group.id}`}
+                onFocus={(event) => event.currentTarget.select()}
+                onChange={(event) => setDraft(event.target.value)}
+                onBlur={() => commitRename(group.id)}
+                onKeyDown={(event) => {
+                  event.stopPropagation();
+                  if (event.key === 'Enter') commitRename(group.id);
+                  if (event.key === 'Escape') setRenamingId(null);
+                }}
+                onClick={(event) => event.stopPropagation()}
+              />
+            ) : group.name}
+          </span>
           <span className="sdx-group-row__count">{ids.length}</span>
           <select
             aria-label={`Put ${group.name} inside another group`}

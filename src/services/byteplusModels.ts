@@ -3,10 +3,24 @@
  * task runner that takes its network call as a parameter, so it can be unit-tested with fake answers.
  *
  * NOTHING HERE HAS EVER BEEN RUN AGAINST BYTEPLUS. No key was available and no real call was made.
- * What is taken from BytePlus's public docs (read 2026-12-13, see tracker APP-711):
- *   base https://ark.ap-southeast.bytepluses.com/api/v3, POST /contents/generations/tasks with a Bearer key,
- *   model ids dreamina-seedance-2-5-260628 and dreamina-seedance-2-5-flash-261115, an asynchronous task
- *   whose result is content.video_url.
+ *
+ * VERIFIED from BytePlus's public docs (read 2026-12-14, pages last updated 2026-12-08):
+ *  - Create task: POST https://ark.ap-southeast.bytepluses.com/api/v3/contents/generations/tasks, Bearer key; answer { id }.
+ *    https://docs.byteplus.com/en/docs/ModelArk/create-video-generation-task-api (also the .md copy under /docs/en/modelark/)
+ *    Body fields: model, content[], resolution, ratio (default adaptive), duration, generate_audio (default true),
+ *    watermark (default false), seed (default -1, range -1..2147483647). Content roles first_frame and last_frame
+ *    (last_frame only together with first_frame). ratio values 16:9 4:3 1:1 3:4 9:16 21:9 adaptive; with a first frame
+ *    only adaptive is accepted. duration 4..30 seconds or -1 (automatic). resolution: Seedance 2.5 480p 720p 1080p 4k,
+ *    2.5 flash 480p 720p only (default 720p).
+ *  - Retrieve task: GET https://ark.ap-southeast.bytepluses.com/api/v3/contents/generations/tasks/{id}, same key.
+ *    https://docs.byteplus.com/en/docs/ModelArk/get-video-generation-task-api
+ *    Answer fields: id, model, status, content.video_url, usage, error (object), created_at, updated_at, duration, ratio, resolution ...
+ *    The video address is valid 24 hours (up to 100 downloads) and lives on
+ *    ark-content-generation-ap-southeast-1.tos-ap-southeast-1.volces.com (docs example). Task ids are valid 7 days.
+ *  - Status words queued, running, succeeded, failed, expired; the docs say to poll until succeeded (their sample waits 10 s):
+ *    https://docs.byteplus.com/docs/en/modelark/video-generation-tutorial.md
+ *  - Model ids dreamina-seedance-2-5-260628 and dreamina-seedance-2-5-flash-261115:
+ *    https://docs.byteplus.com/docs/en/modelark/seedance-2-5.md
  * Everything else is marked UNVERIFIED below (and in BYTEPLUS_UNVERIFIED). Check each against a real
  * answer before the provider is offered on Make Video.
  *
@@ -16,16 +30,16 @@
 export const BYTEPLUS_API_KEY_STORAGE_KEY = 'byteplus_api_key';
 export const BYTEPLUS_BASE_URL = 'https://ark.ap-southeast.bytepluses.com/api/v3';
 export const BYTEPLUS_HOST = 'ark.ap-southeast.bytepluses.com';
+/** Where the finished video is downloaded from (host of the docs example answer; the key is never sent there). */
+export const BYTEPLUS_VIDEO_HOST = 'ark-content-generation-ap-southeast-1.tos-ap-southeast-1.volces.com';
 
 /** Every fact below that was not confirmed from BytePlus's docs or a real answer. Shown in the tracker too. */
 export const BYTEPLUS_UNVERIFIED: readonly string[] = [
-  'GET status address /contents/generations/tasks/{id} (taken from the Volcano Ark sibling API, not from the BytePlus page)',
-  'status words queued / running / succeeded / failed / cancelled / expired',
-  'top-level request fields ratio, duration, resolution, generate_audio, watermark, seed, and content roles first_frame / last_frame',
-  'allowed durations, aspect ratios and resolutions per model',
-  'price per second (BytePlus price list not confirmed)',
-  'error body shape error.code / error.message',
-  'Seedream (image) model ids on ModelArk',
+  'status word cancelled (the docs list queued, running, succeeded, failed, expired; cancelled is still read as a failure)',
+  'price per second or per token (BytePlus publishes a Seedance 2.5 pricing calculator, not a table; no price is shown)',
+  'body of an HTTP error when a submit is rejected (docs show only error.code and error.message on a failed task)',
+  'Seedream (image) model ids on ModelArk (docs name seedream-5-0 and Dola-Seedream-5.x inconsistently)',
+  'whether the result video host is the same for every account and region (only the docs example host is known)',
 ];
 
 export type ByteplusVideoModelId = 'dreamina-seedance-2-5-260628' | 'dreamina-seedance-2-5-flash-261115';
@@ -33,13 +47,15 @@ export type ByteplusVideoModelId = 'dreamina-seedance-2-5-260628' | 'dreamina-se
 export type ByteplusVideoSpec = {
   id: ByteplusVideoModelId;
   label: string;
-  /** UNVERIFIED: ranges are a cautious guess; the builder clamps to them. */
-  durations: number[];
+  /** Verified: 4 to 30 seconds (or -1 for automatic). The builder clamps to them. */
+  minDuration: number;
+  maxDuration: number;
+  /** Verified: 16:9 4:3 1:1 3:4 9:16 21:9 and adaptive. */
   aspectRatios: string[];
+  /** Verified: flash has no 1080p or 4k. */
   resolutions: string[];
-  /** UNVERIFIED. */
   audio: boolean;
-  /** UNVERIFIED: second image as the last frame. */
+  /** Verified: first_frame plus last_frame. */
   endFrame: boolean;
   /** USD per second. null = not known; the app must not show a price. UNVERIFIED anyway. */
   usdPerSecond: number | null;
@@ -48,20 +64,17 @@ export type ByteplusVideoSpec = {
 export const BYTEPLUS_VIDEO_MODELS: Record<ByteplusVideoModelId, ByteplusVideoSpec> = {
   'dreamina-seedance-2-5-260628': {
     id: 'dreamina-seedance-2-5-260628', label: 'Seedance 2.5 (BytePlus)',
-    durations: [4, 5, 6, 8, 10, 12], aspectRatios: ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9'], resolutions: ['480p', '720p', '1080p'],
+    minDuration: 4, maxDuration: 30, aspectRatios: ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9', 'adaptive'], resolutions: ['480p', '720p', '1080p', '4k'],
     audio: true, endFrame: true, usdPerSecond: null,
   },
   'dreamina-seedance-2-5-flash-261115': {
     id: 'dreamina-seedance-2-5-flash-261115', label: 'Seedance 2.5 Flash (BytePlus)',
-    durations: [4, 5, 6, 8, 10, 12], aspectRatios: ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9'], resolutions: ['480p', '720p', '1080p'],
+    minDuration: 4, maxDuration: 30, aspectRatios: ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9', 'adaptive'], resolutions: ['480p', '720p'],
     audio: true, endFrame: true, usdPerSecond: null,
   },
 };
 
 export const isByteplusVideoModelId = (id: string): id is ByteplusVideoModelId => Object.prototype.hasOwnProperty.call(BYTEPLUS_VIDEO_MODELS, id);
-
-const nearest = (value: number, options: number[]) =>
-  options.reduce((best, option) => (Math.abs(option - value) < Math.abs(best - value) ? option : best), options[0]);
 
 export type ByteplusVideoOptions = {
   duration?: number;
@@ -81,21 +94,25 @@ export const buildByteplusVideoRequest = (model: ByteplusVideoModelId, prompt: s
   const content: Array<Record<string, unknown>> = [{ type: 'text', text: prompt }];
   if (opts.imageUri) content.push({ type: 'image_url', image_url: { url: opts.imageUri }, role: 'first_frame' });
   if (opts.imageUri && opts.endImageUri && spec.endFrame) content.push({ type: 'image_url', image_url: { url: opts.endImageUri }, role: 'last_frame' });
+  // With a first frame BytePlus keeps the frame's own shape and accepts only adaptive.
+  const ratio = opts.imageUri ? 'adaptive' : opts.aspectRatio && spec.aspectRatios.includes(opts.aspectRatio) ? opts.aspectRatio : spec.aspectRatios[0];
+  const requested = Number.isFinite(opts.duration) ? Math.round(opts.duration as number) : 5;
   const body: Record<string, unknown> = {
     model,
     content,
-    ratio: opts.aspectRatio && spec.aspectRatios.includes(opts.aspectRatio) ? opts.aspectRatio : spec.aspectRatios[0],
-    duration: nearest(opts.duration || spec.durations[0], spec.durations),
+    ratio,
+    duration: Math.min(spec.maxDuration, Math.max(spec.minDuration, requested)),
     resolution: opts.resolution && spec.resolutions.includes(opts.resolution) ? opts.resolution : '720p',
     watermark: false,
   };
   if (spec.audio) body.generate_audio = opts.audio !== false;
-  if (typeof opts.seed === 'number') body.seed = opts.seed;
+  // Verified range -1..2147483647 (-1 is random).
+  if (typeof opts.seed === 'number' && Number.isInteger(opts.seed) && opts.seed >= -1 && opts.seed <= 2147483647) body.seed = opts.seed;
   return body;
 };
 
 export const byteplusSubmitUrl = (base = BYTEPLUS_BASE_URL) => `${base.replace(/\/+$/, '')}/contents/generations/tasks`;
-/** UNVERIFIED address. */
+/** Verified: GET {base}/contents/generations/tasks/{id} (BytePlus "Retrieve a video generation task"). */
 export const byteplusStatusUrl = (taskId: string, base = BYTEPLUS_BASE_URL) => `${byteplusSubmitUrl(base)}/${encodeURIComponent(taskId)}`;
 
 export type ByteplusTaskState =
@@ -120,6 +137,7 @@ export const readByteplusTask = (answer: unknown): ByteplusTaskState => {
     const url = asRecord(data.content).video_url;
     return typeof url === 'string' && url ? { state: 'done', videoUrl: url } : { state: 'failed', message: 'BytePlus finished the task but returned no video address.' };
   }
+  // failed and expired are listed by BytePlus; cancelled is not (UNVERIFIED) but is also a dead end.
   if (status === 'failed' || status === 'cancelled' || status === 'canceled' || status === 'expired') {
     const error = asRecord(data.error);
     const message = typeof error.message === 'string' && error.message ? error.message : `BytePlus task ${status}.`;

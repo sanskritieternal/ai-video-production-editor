@@ -10,6 +10,7 @@ const { formatCaptions } = require('../src/services/voiceTiming.ts');
 const { captionFontsDir, captionFontEnv } = require('./caption-fonts');
 const { captionLineMeasurer } = require('./caption-measure');
 const { resolveFfmpegPath } = require('./studio-render');
+const { saveEvidence } = require('./caption-evidence');
 
 /**
  * Hindi caption lines in the bundled Noto Sans Devanagari (APP-262), burned with the real ffmpeg ass filter and the bundled fonts folder as fontsdir, the
@@ -136,7 +137,10 @@ test('a sweep look still sweeps from the left through a Hindi line: at the middl
     const raw = frame(dir, ass(look, 'आइए साथ मिलकर कुछ'), 0.75);
     const green = bounds(raw, (r, g, b) => g > 200 && r < 60 && b < 60);
     const red = bounds(raw, (r, g, b) => r > 200 && g < 60 && b < 60);
-    assert.ok(green && red, `${style.id}: both colours are on screen at 0.75 s`);
+    if (!green || !red) {
+      const folder = saveEvidence({ ffmpeg: FFMPEG, dir, ass: ass(look, 'आइए साथ मिलकर कुछ'), rgb: raw, width: W, height: H, at: 0.75, lang: 'hindi', look: style.id, counts: { highlight: green ? 'found' : 'none', remaining: red ? 'found' : 'none' }, filter: 'ass=c.ass:fontsdir=fonts', env: captionFontEnv(dir) });
+      assert.fail(`${style.id}: both colours are on screen at 0.75 s, but ${green ? '' : 'the highlight (green) had no pixels'}${!green && !red ? ' and ' : ''}${red ? '' : 'the remaining text (red) had no pixels'}. Evidence (frame.png, c.ass, evidence.json): ${folder}`);
+    }
     assert.ok(green.minX < red.minX, `${style.id}: the highlight starts at the left (${green.minX} against ${red.minX})`);
     assert.ok(green.maxX < red.maxX, `${style.id}: and has not reached the end (${green.maxX} against ${red.maxX})`);
   }
