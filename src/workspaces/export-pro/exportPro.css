@@ -202,6 +202,7 @@ textarea.xp-input { height: 52px; padding: 5px 7px; resize: vertical; }
 .xp-job__meta { color: var(--xp-dim); font-size: 10.5px; line-height: 1.4; word-break: break-all; }
 .xp-check { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--xp-line); font-size: 10.5px; }
 .xp-check__head { display: flex; align-items: center; gap: 8px; }
+.xp-check .xp-job__meta { word-break: normal; overflow-wrap: anywhere; }
 .xp-check__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
 .xp-check__item { display: flex; align-items: center; gap: 6px; line-height: 1.4; }
 .xp-check__item > span { flex: 1; min-width: 0; color: var(--xp-warn); }

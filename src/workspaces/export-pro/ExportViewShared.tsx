@@ -155,6 +155,7 @@ const DeliveryCheck: React.FC<{ vm: ExportViewModel; job: ExportJob }> = ({ vm, 
 export const JobRow: React.FC<{ vm: ExportViewModel; job: ExportJob; compact?: boolean }> = ({ vm, job, compact }) => {
     const busy = vm.state.queue.some((entry) => entry.status === 'running');
     const pct = job.status === 'done' ? 100 : Math.round(job.progress);
+    const checkOpen = splitFindings(job.findings, job.acceptedFindings).open;
     if (compact) {
         return (
             <div className="xp-chip" data-automation-id={`export.queue.job.${job.id}`} title={job.detail || job.label}>
@@ -164,6 +165,11 @@ export const JobRow: React.FC<{ vm: ExportViewModel; job: ExportJob; compact?: b
                     <span className="xp-status" data-status={job.status}>{job.status === 'running' ? `${pct} %` : STATUS_LABELS[job.status]}</span>
                 </div>
                 <div className="xp-progress" data-status={job.status}><i style={{ width: `${pct}%` }} /></div>
+                {canCheckDelivery(job) && job.checkedAt ? (
+                    <div className="xp-job__meta" data-automation-id={`export.queue.check.chip.${job.id}`} style={checkOpen.length ? { color: 'var(--xp-warn)' } : undefined} title={checkOpen.length ? `${checkOpen.map((finding) => finding.message).join(' ')} Open the DaVinci layout to see the proof and accept them.` : 'Check delivery found nothing to look at.'}>
+                        {`Check: ${findingsSummary(job, job.acceptedFindings)}`}
+                    </div>
+                ) : null}
             </div>
         );
     }

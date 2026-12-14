@@ -1,6 +1,6 @@
 # Plan 97: Check delivery, one local check of the finished video and its package
 
-Status: stages 0 to 3 built on 2026-12-14 (committed locally on branch claude/plan97-98-delivery-cost, not pushed, not released; the guide line, tests and changelog entry are in); stage 4 moved to plan 98. Not yet seen in the desktop app (O-253). Date: 2026-12-13.
+Status: stages 0 to 3 built on 2026-12-14 (committed locally on branch claude/plan97-98-delivery-cost, not pushed, not released; the guide line, tests and changelog entry are in); stage 4 moved to plan 98. Seen live in a test copy of the editor on 2026-12-14; not yet in a packaged build (O-253). Date: 2026-12-13.
 Tracker: APP-811. Source: `module-recommendations.md` (snapshot 67e7ca0, v3.2.254), checked against the repository at 3.2.259.
 Each stage ends with a gate: the next stage starts only when its gate passes.
 
@@ -70,7 +70,7 @@ Gate: the fixture project (30 fps, a frozen stretch, an overflowing Hindi captio
 - `src/workspaces/export-pro/deliveryFindings.ts` is the pure model (sanitize, split open and accepted, marks, summary). Findings and marks live on the export job (`findings`, `findingsSkipped`, `acceptedFindings`, `checkedAt`), so an accepted mark stays with that one file; Reset clears them. The command is `export.queue.acceptFinding`.
 - Each finished video job shows a **Check delivery** block: the summary, **Check delivery** or **Check again**, problems first with **Accept**, accepted ones second with **Undo**. It only warns.
 - Decided not to build: a "Go to" button. Times inside the file do not match timeline times when the export range does not start at zero, so it would seek to the wrong place.
-- Checked: unit tests (model, command, saving and loading, old saved jobs) and the real-ffmpeg tests; typecheck clean. **Not seen on screen**: the browser pane was not allowed to open localhost, and nothing was run in the desktop app (O-253).
+- Checked: unit tests (model, command, saving and loading, old saved jobs) and the real-ffmpeg tests; typecheck clean. **Seen live 2026-12-14** in a test copy of the editor run from the source, with its own profile (nothing of yours touched): a short export of a 3-second still picture. The Deliver layout showed the Check delivery block with both findings ("The picture does not move from 0:00.00 to 0:03.00.", "The whole sound track is silent."); **Accept** moved one to the accepted list, **Check again** re-read the file and kept the mark, **Undo** put it back. Two faults found and fixed in the same session: the summary broke mid-word in a narrow column, and the Premiere layout (compact job chips) showed nothing, so it now shows a one-line "Check: ..." under the chip. Still **not seen**: a packaged build, the Premiere chip at a normal window width (only read from the page, in a narrow window), and a file with black frames, clipping or a loudness target (those are unit-tested only).
 - Not yet done from this stage's gate: the Hindi caption and renamed-video parts come from the existing package review (APP-797); they have not been put side by side with this panel on the Export page. That belongs to the first look in the app.
 
 ## Stage 3: guide, tests, tracker
