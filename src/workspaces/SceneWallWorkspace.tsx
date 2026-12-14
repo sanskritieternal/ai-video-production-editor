@@ -456,7 +456,7 @@ const SceneWallWorkspace: React.FC<SceneWallWorkspaceProps> = ({
         </div>
       </div>
 
-      <div className="flex items-center gap-3 border-b border-line px-4 py-2">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line px-4 py-2">
         <input
           value={search}
           onChange={(event) => setSearch(event.target.value)}

@@ -532,8 +532,10 @@ export const buildSceneWallFromProjectContext = ({
     : contextScenes.find((scene) => !scene.parked)?.id || contextScenes[0]?.id;
 
   const linkedShotNumbers = new Set(contextScenes.flatMap((scene) => scene.linkedShotNumbers || []));
+  const parkedSceneNumbers = new Set(parkedScenes.map((scene) => scene.sceneNumber));
   const unmatchedShotNumbers = dedupeNumbers(
-    shotPrompts.filter((shot) => !linkedShotNumbers.has(shot.shot)).map((shot) => shot.shot),
+    // A shot of a scene the user parked on purpose is not a loose shot: the scene is only set aside.
+    shotPrompts.filter((shot) => !linkedShotNumbers.has(shot.shot) && !(Number.isInteger(shot.sceneNumber) && parkedSceneNumbers.has(shot.sceneNumber as number))).map((shot) => shot.shot),
   );
   const duplicateSluglines = countDuplicateSluglines(sluglines);
   const syncStatus = unmatchedShotNumbers.length > 0 ? 'attention' : 'synced';
@@ -558,7 +560,7 @@ export const buildSceneWallFromProjectContext = ({
       unmatchedShotNumbers,
       duplicateSluglines,
       message: unmatchedShotNumbers.length > 0
-        ? `${unmatchedShotNumbers.length} storyboard shot${unmatchedShotNumbers.length === 1 ? '' : 's'} need a valid scene association.`
+        ? `${unmatchedShotNumbers.length} storyboard shot${unmatchedShotNumbers.length === 1 ? '' : 's'} ${unmatchedShotNumbers.length === 1 ? 'needs' : 'need'} a valid scene association.`
         : `Synchronized ${nextActiveScenes.length} scene${nextActiveScenes.length === 1 ? '' : 's'} and ${linkedShotNumbers.size} storyboard shot${linkedShotNumbers.size === 1 ? '' : 's'}.`,
       syncedAt,
     },

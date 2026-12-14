@@ -1,7 +1,7 @@
 // Plan 96 leftover (L-31 item 1): the Concept areas show a grid of small tiles and one sticky
 // inspector. The inspector holds the one full reference card (every edit control the card always
 // had), so nothing is copied or moved: the card is rendered once, for the tile that is selected.
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import type { ReferenceItem } from '../../types';
 import { SplitWithInspector } from '../../components/calm/CalmParts';
 
@@ -17,6 +17,14 @@ export const ReferenceInspectorGrid: React.FC<{
     renderCard: (reference: ReferenceItem) => React.ReactNode;
 }> = ({ items, noun, hidden, addTile, renderCard }) => {
     const [selectedId, setSelectedId] = useState<string | null>(null);
+    const inspectorRef = useRef<HTMLDivElement>(null);
+    // Narrow window: the inspector sits below the tiles, so a click brings it into view.
+    const pick = (id: string) => {
+        setSelectedId(id);
+        if (typeof window !== 'undefined' && window.matchMedia?.('(max-width: 1100px)').matches) {
+            window.setTimeout(() => inspectorRef.current?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }), 0);
+        }
+    };
     const selected = items.find((item) => item.id === selectedId) || items[0] || null;
 
     // A reference that is made now (a batch or a click) takes the inspector, so its progress is seen.
@@ -38,7 +46,7 @@ export const ReferenceInspectorGrid: React.FC<{
                         role="option"
                         aria-selected={on}
                         className={`cp-tile${on ? ' cp-tile--on' : ''}`}
-                        onClick={() => setSelectedId(item.id)}
+                        onClick={() => pick(item.id)}
                     >
                         <span className="cp-tile__pic">
                             {item.imageUrl ? <img src={item.imageUrl} alt="" loading="lazy" /> : <span className="cp-tile__none">No picture</span>}
@@ -56,7 +64,7 @@ export const ReferenceInspectorGrid: React.FC<{
         <div className="pf-split cp-split">
             <SplitWithInspector
                 inspectorTitle={`${selected.name || `New ${noun}`}: details`}
-                inspector={<div key={selected.id} className="cp-insp">{renderCard(selected)}</div>}
+                inspector={<div key={selected.id} ref={inspectorRef} className="cp-insp">{renderCard(selected)}</div>}
             >
                 {tiles}
             </SplitWithInspector>
