@@ -628,8 +628,11 @@ const ScriptPhase: React.FC<ScriptPhaseProps> = ({
   visualStyle,
   worldLook,
 }) => {
-    const [bibleOpen, setBibleOpen] = useState(true);
-    const [moodboardOpen, setMoodboardOpen] = useState(false);
+    const [inspTab, setInspTab] = useState<'story' | 'art' | 'film' | 'moodboard'>('story');
+    const selectInspTab = (tab: 'story' | 'art' | 'film' | 'moodboard') => {
+        setInspTab(tab);
+        if (tab === 'art' || tab === 'film') setStyleTab(tab);
+    };
     const setupChips: SetupChip[] = [
         { id: 'persona', label: 'Persona', value: directorPersona && directorPersona !== 'none' ? directorPersona : 'None' },
         { id: 'art', label: 'Art style', value: (visualStyle || '').trim() ? (visualStyle.length > 28 ? `${visualStyle.slice(0, 28)}…` : visualStyle) : 'not set' },
@@ -637,10 +640,8 @@ const ScriptPhase: React.FC<ScriptPhaseProps> = ({
         { id: 'moodboard', label: 'Moodboard', value: `${moodboardItems.length} ${moodboardItems.length === 1 ? 'item' : 'items'}` },
     ];
     const onSetupChip = (id: string) => {
-        if (id === 'moodboard') { setMoodboardOpen(true); return; }
-        if (id === 'art') setStyleTab('art');
-        if (id === 'film') setStyleTab('film');
-        setBibleOpen(true);
+        if (id === 'moodboard' || id === 'art' || id === 'film') selectInspTab(id);
+        else selectInspTab('story');
     };
     return (
 <div className="script-page">
@@ -732,9 +733,15 @@ const ScriptPhase: React.FC<ScriptPhaseProps> = ({
                                 <SetupChips chips={setupChips} onChip={onSetupChip} />
                                 <div className="pf-split">
                                 <SplitWithInspector inspectorTitle="Story, look and moodboard" inspector={<div className="script-page__inspector">
-                                    <details className="script-section" open={bibleOpen} onToggle={(event) => setBibleOpen((event.currentTarget as HTMLDetailsElement).open)}>
-                                        <summary className="script-section__summary"><span>Story Bible</span><small>Title, logline, personas and style</small></summary>
-                                        <div className="space-y-4">
+                                    <div className="script-insp-tabs" role="tablist" aria-label="Story, look and moodboard">
+                                        <button type="button" role="tab" id="script-insp-tab-story" title="Story Bible: title, logline, personas" aria-selected={inspTab === 'story'} onClick={() => selectInspTab('story')} className={`script-insp-tabs__tab${inspTab === 'story' ? ' script-insp-tabs__tab--on' : ''}`}>Story</button>
+                                        <button type="button" role="tab" id="script-insp-tab-art" aria-selected={inspTab === 'art'} onClick={() => selectInspTab('art')} className={`script-insp-tabs__tab${inspTab === 'art' ? ' script-insp-tabs__tab--on' : ''}`}>Art style</button>
+                                        <button type="button" role="tab" id="script-insp-tab-film" aria-selected={inspTab === 'film'} onClick={() => selectInspTab('film')} className={`script-insp-tabs__tab${inspTab === 'film' ? ' script-insp-tabs__tab--on' : ''}`}>Film look{!isFilmLookEmpty(storyBible.filmLook) ? ' ●' : ''}</button>
+                                        <button type="button" role="tab" id="script-insp-tab-moodboard" aria-selected={inspTab === 'moodboard'} onClick={() => selectInspTab('moodboard')} className={`script-insp-tabs__tab${inspTab === 'moodboard' ? ' script-insp-tabs__tab--on' : ''}`}>Moodboard</button>
+                                    </div>
+                                    <section className={`script-section${inspTab === 'moodboard' ? ' hidden' : ''}`} role="tabpanel" aria-labelledby={`script-insp-tab-${inspTab}`}>
+                                        <div className={`space-y-4${inspTab === 'moodboard' ? ' hidden' : ''}`}>
+{inspTab === 'story' && (<>
                                             <div>
                                                 <label className="block text-xs font-bold text-fg-muted uppercase tracking-wider mb-1">Project Title</label>
                                                 <input
@@ -990,11 +997,8 @@ const ScriptPhase: React.FC<ScriptPhaseProps> = ({
                                                     </div>
                                                 </details>
                                             </div>
-                                            <div className="flex items-center gap-2" role="tablist" aria-label="Visual style">
-                                                <button type="button" role="tab" aria-selected={styleTab === 'art'} onClick={() => setStyleTab('art')} className={`px-3 py-1 rounded text-xs font-semibold border ${styleTab === 'art' ? 'bg-action text-white border-accent' : 'bg-card text-fg-muted border-line hover:border-accent'}`}>Art style</button>
-                                                <button type="button" role="tab" aria-selected={styleTab === 'film'} onClick={() => setStyleTab('film')} className={`px-3 py-1 rounded text-xs font-semibold border ${styleTab === 'film' ? 'bg-action text-white border-accent' : 'bg-card text-fg-muted border-line hover:border-accent'}`}>Film look{!isFilmLookEmpty(storyBible.filmLook) ? ' ●' : ''}</button>
-                                                {styleTab === 'art' && !isFilmLookEmpty(storyBible.filmLook) && <span className="text-[11px] text-fg-subtle truncate">Film look: {describeFilmLook(storyBible.filmLook)}</span>}
-                                            </div>
+</>)}
+{(inspTab === 'art' || inspTab === 'film') && (<>
                                             {styleTab === 'film' && (
                                                 <FilmLookPanel
                                                     settings={storyBible.filmLook}
@@ -1075,10 +1079,10 @@ const ScriptPhase: React.FC<ScriptPhaseProps> = ({
                                                     </div>
                                                 </div>
                                             )}
+</>)}
                                         </div>
-                                    </details>
-                                    <details className="script-section" open={moodboardOpen} onToggle={(event) => setMoodboardOpen((event.currentTarget as HTMLDetailsElement).open)}>
-                                        <summary className="script-section__summary"><span>Moodboard</span><small>Style references for preproduction</small></summary>
+                                    </section>
+                                    {inspTab === 'moodboard' && (<div className="script-section">
                                         <div className="flex items-start justify-between gap-3">
                                             <div>
                                                 <p className="text-xs text-fg-muted">Collect style references for preproduction.</p>
@@ -1215,7 +1219,7 @@ const ScriptPhase: React.FC<ScriptPhaseProps> = ({
                                                 )}
                                             </div>
                                         )}
-                                    </details>
+                                    </div>)}
                                 </div>}>
                                 <div className="script-page__editor">
                                     <div className="bg-card rounded-xl border border-line flex-grow flex flex-col overflow-hidden shadow-xl relative">

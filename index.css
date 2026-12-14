@@ -5796,6 +5796,11 @@ body[data-theme="light"] .studio-workspace select, body[data-theme="light"] .pro
 .script-section > *:not(summary) { padding-left: 0.85rem; padding-right: 0.85rem; }
 .script-section > :last-child:not(summary) { padding-bottom: 0.85rem; }
 .script-section label.uppercase { text-transform: none !important; letter-spacing: 0 !important; }
+.script-section[role="tabpanel"] { padding-top: 0.75rem; }
+.script-insp-tabs { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-bottom: 0.6rem; }
+.script-insp-tabs__tab { padding: 0.3rem 0.7rem; border: 1px solid var(--shell-hairline); border-radius: 999px; background: transparent; color: var(--app-muted); font-size: 0.78rem; font-weight: 600; cursor: pointer; }
+.script-insp-tabs__tab:hover { background: var(--shell-hover); color: var(--app-text); }
+.script-insp-tabs__tab--on { background: var(--shell-hover); border-color: var(--app-accent); color: var(--app-text); }
 .script-page__editor { order: 1; }
 .script-page__inspector { order: 2; }
 .script-page__inspector .grid.md\:grid-cols-2 { grid-template-columns: minmax(0, 1fr); }

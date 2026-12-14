@@ -680,9 +680,11 @@ const ConceptPhase: React.FC<ConceptPhaseProps> = ({
         { id: 'brand_kit', label: 'Brand Kit' },
     ];
     const modelLabel = referenceModelOptions().find(o => o.id === referenceImageModel)?.label || referenceImageModel;
+    const hasImageSize = (referenceImageModel === 'gemini-pro' || referenceImageModel === 'gemini-flash' || referenceImageModel === 'nano-21' || referenceImageModel === 'nano-banana-2-fal' || referenceImageModel === 'nano-banana-21-fal' || referenceImageModel === 'wan-v27-image-pro-replicate' || referenceImageModel === 'seedream' || referenceImageModel === 'qwen-21-fal' || referenceImageModel === 'machgen-flux2-dev' || referenceImageModel === 'machgen-hidream-o1');
     const setupChips: SetupChip[] = [
         { id: 'aspect', label: 'Aspect', value: referenceAspectRatio, on: setupOpen },
         { id: 'model', label: 'Model', value: modelLabel, on: setupOpen },
+        ...(hasImageSize ? [{ id: 'size', label: 'Size', value: imageSize, on: setupOpen }] : []),
     ];
     return (
 <div className="space-y-8 cp-page">
@@ -714,7 +716,7 @@ const ConceptPhase: React.FC<ConceptPhaseProps> = ({
                                             Next: Storyboard <span aria-hidden="true">→</span>
                                         </button>
                                 </ActionBar>
-                                <SetupChips chips={setupChips} onChip={(id) => { setSetupOpen(true); setSetupFocus({ id: id === 'aspect' ? 'concept.setup.aspect' : 'concept.setup.model', stamp: Date.now() }); }} />
+                                <SetupChips chips={setupChips} onChip={(id) => { setSetupOpen(true); setSetupFocus({ id: id === 'aspect' ? 'concept.setup.aspect' : id === 'size' ? 'concept.setup.size' : 'concept.setup.model', stamp: Date.now() }); }} />
                                 <details ref={setupDrawerRef} data-automation-id="concept.setup.drawer" className="ck-setup__drawer" open={setupOpen} onToggle={(event) => setSetupOpen((event.currentTarget as HTMLDetailsElement).open)}>
                                     <summary>Image setup<small>{referenceAspectRatio} · {modelLabel}</small></summary>
                                     <div className="ck-setup__body">
@@ -781,8 +783,10 @@ const ConceptPhase: React.FC<ConceptPhaseProps> = ({
                                                     </div>
                                                 )}
                                             </div>
-                                            {(referenceImageModel === 'gemini-pro' || referenceImageModel === 'gemini-flash' || referenceImageModel === 'nano-21' || referenceImageModel === 'nano-banana-2-fal' || referenceImageModel === 'nano-banana-21-fal' || referenceImageModel === 'wan-v27-image-pro-replicate' || referenceImageModel === 'seedream' || referenceImageModel === 'qwen-21-fal' || referenceImageModel === 'machgen-flux2-dev' || referenceImageModel === 'machgen-hidream-o1') && (
+                                            {hasImageSize && (
                                                 <select
+                                                    data-automation-id="concept.setup.size"
+                                                    aria-label="Output size"
                                                     value={imageSize}
                                                     onChange={(e) => setImageSize(e.target.value as any)}
                                                     className="bg-raised text-fg text-xs font-bold py-1 px-2 rounded focus:outline-none"

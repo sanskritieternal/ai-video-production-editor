@@ -4,6 +4,10 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Changed
+
+- Script: the panel beside the script now has four tabs (Story, Art style, Film look, Moodboard) in place of two folding sections, and the chips under the bar open the matching tab. Concept: a Size chip joins the Aspect and Model chips for image models that have a size choice, and opens the Image setup drawer at the size control.
+
 ### Fixed
 
 - Effects baked to ProRes (Composite, FX bake): the BT.709 colour tags are now put on the frames as well as on the file, because ffmpeg 7.1 and newer ignored the file options alone and wrote a file with no colour tags (APP-805). The colours themselves were already right. Checked and not checked: unit-tested with ffmpeg 6.1.1, 7.0.2 and 8.0.1; not run with 7.1.5 and no clip was played in an editor.

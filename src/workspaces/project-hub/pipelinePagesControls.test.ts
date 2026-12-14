@@ -23,7 +23,7 @@ test('Script keeps every control of its bar and its inspector, and shows setup c
     'handleSuggestNextBeats', 'handleAnalyzeScriptQuality', 'handleAnalyzeScript', 'Analyze Script', 'Extract characters, locations and assets from the script',
     'Story Bible', 'Project Title', 'Director Persona', 'Persona import, stacks and custom prompt', 'Project group and subgroup', 'setStyleTab', 'setShowPresets', 'Moodboard', 'setShowMoodboard',
   ]);
-  mustHave('Script', script, ['<SetupChips chips={setupChips}', 'open={bibleOpen}', 'open={moodboardOpen}']);
+  mustHave('Script', script, ['<SetupChips chips={setupChips}', 'aria-label="Story, look and moodboard"', "selectInspTab('story')", "selectInspTab('art')", "selectInspTab('film')", "selectInspTab('moodboard')"]);
   assert.equal(script.split('app-primary').length - 1, 1, 'the Script bar has one filled main button');
 });
 
