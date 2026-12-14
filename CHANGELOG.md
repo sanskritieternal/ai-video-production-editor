@@ -8,6 +8,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Effects baked to ProRes (Composite, FX bake): the BT.709 colour tags are now put on the frames as well as on the file, because ffmpeg 7.1 and newer ignored the file options alone and wrote a file with no colour tags (APP-805). The colours themselves were already right. Checked and not checked: unit-tested with ffmpeg 6.1.1, 7.0.2 and 8.0.1; not run with 7.1.5 and no clip was played in an editor.
 
+## [3.2.260] - 2026-12-13
+
 ### Changed
 
 - Look (plan 96 leftovers): every page now has exactly one page heading for screen readers (the editors, Nodes, Set Design, Scene Map, 3D Previs, Export and the Script and World steps get a hidden one); Sound's Generate and Voice tab pills use the Sound accent instead of amber; the Loudness target and Dialogue preset lists in Sound have names for screen readers.
