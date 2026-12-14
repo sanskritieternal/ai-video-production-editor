@@ -246,6 +246,27 @@
     "docs/reference/AREAS_INDEX.md"
    ],
    "warnings": 0
+  },
+  {
+   "id": "2026-12-14_162451",
+   "time": "2026-12-14T10:54:51.038Z",
+   "version": "3.2.263",
+   "trigger": "cli",
+   "status": "ok",
+   "commit": "aec37cf5",
+   "counts": {
+    "new": 0,
+    "removed": 0,
+    "changed": 1
+   },
+   "files": [
+    "docs/BIBLE_TEMPLATE.md",
+    "docs/PRODUCTION_BIBLE_FORMAT.md",
+    "docs/SCENE_TEMPLATE.md",
+    "docs/reference/30-upscale.md",
+    "docs/reference/PRODUCTION_BIBLE_MASTER.md"
+   ],
+   "warnings": 0
   }
  ]
 }

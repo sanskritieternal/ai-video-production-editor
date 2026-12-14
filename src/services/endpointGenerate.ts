@@ -11,6 +11,8 @@ import type { EndpointMedia } from './endpointMapping.ts';
 import { localHttp } from './localLlmService.ts';
 import { notify } from './appDialogs.ts';
 import { trackTask } from './taskCenter.ts';
+import { endpointUsageEntry } from './endpointUsage.ts';
+import { recordUsage, type UsageTag } from '../utils/usageTracker.ts';
 
 const EXTENSIONS: Record<string, string> = {
   'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif',
@@ -28,7 +30,7 @@ export const generateWithEndpoint = async (
   modelId: string,
   media: Exclude<EndpointMedia, 'text'>,
   input: Omit<EndpointInput, 'model'>,
-  options: { onProgress?: (message: string) => void } = {},
+  options: { onProgress?: (message: string) => void; /** The scene, shot and job of a tagged call, so the usage row names them with certainty. */ usage?: UsageTag } = {},
 ): Promise<MediaItem> => {
   const choice = requireEndpointChoice(modelId, media);
   const { endpoint } = choice;
@@ -51,6 +53,8 @@ export const generateWithEndpoint = async (
       // Shown in the Activity drawer (Recent messages), so a missing start frame is visible without developer tools.
       onRequest: (summary) => { console.info(`[endpoint request] ${summary}`); notify(`Sent: ${summary}`, { tone: 'info' }); },
     });
+    // One row per finished call (APP-830): the run used to leave nothing on the cost screen. Priced only if the user typed a rate for the model.
+    recordUsage(endpointUsageEntry({ endpointId: endpoint.id, modelId: choice.modelId, label: choice.label, media, durationSeconds: input.durationSeconds, tag: options.usage }));
     // A picture is kept as a data address, so it is still there after the project is saved and opened again, like the other image routes.
     const url = media === 'image'
       ? `data:${result.mimeType};base64,${result.base64}`
