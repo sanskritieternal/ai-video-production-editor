@@ -31,11 +31,8 @@ const AuthScreen: React.FC<AuthScreenProps> = ({ onLogin }) => {
         <div className="auth-screen app-shell flex h-screen w-full text-fg overflow-hidden">
             <div className="auth-screen__visual hidden lg:flex w-[52%] relative items-center justify-center overflow-hidden">
                 <div className="absolute inset-0 bg-gradient-to-br from-surface/85 via-surface/60 to-black/80 z-10"></div>
-                <img
-                    src="https://images.unsplash.com/photo-1536240478700-b869070f9279?q=80&w=2000&auto=format&fit=crop"
-                    className="absolute inset-0 w-full h-full object-cover mix-blend-overlay"
-                    alt="Cinematic Background"
-                />
+                {/* Plain local backdrop: the app makes no request to an outside picture host (APP-860). */}
+                <div className="auth-screen__backdrop absolute inset-0" aria-hidden="true"></div>
                 <div className="relative z-20 w-full max-w-xl p-12">
                     <div className="inline-flex items-center gap-3 rounded-lg border border-fg/10 bg-fg/10 px-3 py-2 backdrop-blur-md">
                         <AppLogoIcon className="w-6 h-6 text-accent" />

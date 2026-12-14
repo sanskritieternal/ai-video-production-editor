@@ -15,7 +15,7 @@ export const AspectRatioPicker: React.FC<{
                     onClick={() => onChange(option.value)}
                     aria-pressed={isActive}
                     title={isCinemascopeRatio(option.value) ? `${formatCinemascopeLabel(option.value)} Cinemascope` : option.label}
-                    className={`px-2 py-1 rounded transition-colors ${isActive ? 'bg-accent-fill/80 text-white' : 'text-fg-muted hover:text-fg hover:bg-raised'}`}
+                    className={`px-2 py-1 min-h-[1.65rem] rounded transition-colors ${isActive ? 'bg-accent-fill/80 text-white' : 'text-fg-muted hover:text-fg hover:bg-raised'}`}
                 >
                     <span className="flex items-center gap-1">
                         <span

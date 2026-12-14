@@ -25,7 +25,16 @@ export type StepPanelInput = {
     canOpenExport: boolean;
 };
 
-export const buildStepPanelSteps = ({ phases, phaseDone, deliveryState, canOpenExport }: StepPanelInput): StepPanelStep[] => {
+/**
+ * The title at the top of the step panel. It follows the top bar: the project name first, then the story title, and the
+ * folder name only when there is no name at all (APP-863: a custom folder such as "proj" must not replace the name).
+ */
+export const projectPanelTitle = (projectName: string | null | undefined, storyTitle: string | null | undefined, projectPath: string | null | undefined): string => {
+    const folder = projectPath?.split(/[\\/]/).filter(Boolean).pop();
+    return (projectName?.trim() || storyTitle?.trim() || folder?.trim() || 'Untitled Project');
+};
+
+export const buildStepPanelSteps =({ phases, phaseDone, deliveryState, canOpenExport }: StepPanelInput): StepPanelStep[] => {
     const steps: StepPanelStep[] = phases.map((phase, index) => ({
         id: phase.id,
         label: phase.label,

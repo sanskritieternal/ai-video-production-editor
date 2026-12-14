@@ -116,6 +116,13 @@ export const notify = (
   return notice.id;
 };
 
+/** Removes every notice that carries this key (a batch's finish notice when the next batch starts). */
+export const dismissNoticesByKey = (key: string) => {
+  if (!notices.some((notice) => notice.key === key)) return;
+  notices = notices.filter((notice) => notice.key !== key);
+  emit();
+};
+
 export const dismissNotice = (id: string) => {
   if (!notices.some((notice) => notice.id === id)) return;
   notices = notices.filter((notice) => notice.id !== id);

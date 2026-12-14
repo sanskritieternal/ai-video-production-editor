@@ -448,7 +448,7 @@ const SceneWallPhase: React.FC<SceneWallPhaseProps> = ({
   shotPrompts,
   storyBible,
 }) => (
-<div className="space-y-6">
+<div className="space-y-6 pp-swp">
 <ActionBar title="Scene Wall (Pro)" hint="The wall view of your storyboard for long scripts: reels, scene cards, parking and drag ordering. The scene strip in Storyboard and Filming follows the scene you pick here.">
                                     {!sceneWallEnabled ? (
                                         <button

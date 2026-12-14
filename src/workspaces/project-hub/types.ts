@@ -97,6 +97,8 @@ export interface ProjectHubWorkspaceProps {
     storyBible: StoryBible;
     setStoryBible: React.Dispatch<React.SetStateAction<StoryBible>>;
     projectPath: string | null;
+    /** The project name the top bar shows (can differ from the story title and the folder name). */
+    projectName?: string | null;
     projectSync: ProjectSyncConfig;
     setProjectSync: React.Dispatch<React.SetStateAction<ProjectSyncConfig>>;
     projectCollaboration: ProjectCollaboration;

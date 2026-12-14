@@ -138,3 +138,11 @@ test('Scene Wall workspace keeps its header buttons, reels, scene cards and park
     assert.ok(css.includes(`.${cls}`), `${cls} is defined`);
   }
 });
+
+test('Scene Wall: the bar does not stick over the heading and the reels scroll one way (APP-861)', () => {
+  const css = read('src/workspaces/project-hub/pipelineB.css');
+  assert.ok(/.pp-swp > .ck-bar { position: static/.test(css), 'the Scene Wall bar is not sticky');
+  assert.ok(/.pp-sw__reels {[^}]*overflow-y: hidden/.test(css), 'no vertical scroll inside the reels');
+  assert.ok(css.includes('.pp-sw__reels::-webkit-scrollbar-corner'), 'the scrollbar corner is styled');
+  assert.ok(hub('SceneWallPhase').includes('pp-swp'), 'the page carries the pp-swp class');
+});

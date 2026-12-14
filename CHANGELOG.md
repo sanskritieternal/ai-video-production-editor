@@ -6,6 +6,15 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Fixed
 
+- The sign-in screen no longer asks an outside picture host for a background (APP-860): it draws a local gradient.
+- Scene Wall (APP-861): the intro bar no longer sticks over the heading, the reels scroll one way with the scrollbar corner styled, and at 1100 px and under the inspector sits below the reels.
+- Scene Wall (APP-865): moving a card numbers the reel it left again.
+- The project panel in Project work shows the project name, not the folder name (APP-863).
+- Studio MCP screenshots: a text lookup also finds text inside a closed drawer or hidden tab and opens it (APP-864).
+- The splash screen no longer throws "removeChild" when the app fails to start (APP-866).
+- Light theme: cards, the step rail and fold boxes had dark borders because one border token was worked out with the dark value (APP-867).
+- Concept: the "failed" chip and the old finish toast clear after a later run succeeds, provider errors read as a sentence with the HTTP code below, and the action bar no longer covers the tiles when a batch has failures (APP-868 to APP-870).
+- The sidebar pin stars and the aspect ratio buttons reach the minimum click size (APP-871).
 - Scene Wall: the Auto Sync checkbox is no longer cut off in a narrow window, a scene you parked no longer shows an "unmatched shots" warning, and a single loose shot reads "needs" not "need".
 - Concept tiles: the Add tile no longer runs under the inspector, the inspector sticks below the Concept bar, and in a narrow window a click on a tile brings the inspector into view.
 

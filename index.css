@@ -328,6 +328,8 @@ body[data-theme="light"] .studio-workspace .bg-red-600.text-white {
 }
 
 body {
+  /* Here, not on :root: the light theme is set on body, and a value resolved on :root kept the dark colour (APP-867, heavy black outlines in light). */
+  --shell-hairline: var(--app-border-subtle);
   --shell-hover: rgb(var(--app-muted-rgb) / 0.09);
   --shell-selected: rgb(var(--app-accent-rgb) / 0.16);
   --shell-selected-strong: rgb(var(--app-accent-rgb) / 0.24);
@@ -450,7 +452,6 @@ body {
   --sidebar-width-collapsed: 3.75rem;
   --traffic-light-inset: 0px;
   --shell-radius: 0.5rem;
-  --shell-hairline: var(--app-border-subtle);
 }
 
 html[data-platform="mac"][data-runtime="electron"] {
@@ -2796,6 +2797,7 @@ body[data-theme="studio"] .presence-card .bg-black\/20 {
   background: #05070b;
 }
 
+.auth-screen__backdrop { background: radial-gradient(ellipse at 20% 15%, rgb(var(--app-accent-rgb) / 0.28), transparent 55%), radial-gradient(ellipse at 85% 90%, rgb(var(--app-accent-rgb) / 0.16), transparent 60%); }
 .auth-screen__form {
   background:
     linear-gradient(180deg, rgb(var(--app-panel-rgb) / 0.42), rgb(var(--app-bg-rgb) / 0.86)),
@@ -5578,6 +5580,7 @@ body[data-theme="light"] .studio-workspace select, body[data-theme="light"] .pro
 .studio-workspace ::-webkit-scrollbar, .project-hub ::-webkit-scrollbar, .app-sidebar__scroll::-webkit-scrollbar { width: 10px; height: 10px; }
 .studio-workspace ::-webkit-scrollbar-thumb, .project-hub ::-webkit-scrollbar-thumb, .app-sidebar__scroll::-webkit-scrollbar-thumb { border: 3px solid transparent; border-radius: 999px; background: rgb(var(--app-muted-rgb) / 0.35); background-clip: padding-box; }
 .studio-workspace ::-webkit-scrollbar-track, .project-hub ::-webkit-scrollbar-track { background: transparent; }
+.studio-workspace ::-webkit-scrollbar-corner, .project-hub ::-webkit-scrollbar-corner { background: transparent; }
 
 /* Project hub: navigation column ----------------------------------------- */
 .project-hub__scroll { padding: 1.25rem 1.5rem; }
@@ -8846,7 +8849,7 @@ body[data-theme="light"] .sg { background: rgb(var(--app-bg-rgb) / 0.7); }
 .sg__item.is-active:hover { background: var(--shell-selected-strong); }
 .sg__icon { flex: 0 0 auto; width: 1.05rem; height: 1.05rem; }
 .sg__text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sg__pin { position: absolute; right: 0.25rem; padding: 0 0.3rem; cursor: pointer; border: 0; border-radius: 0.3rem; background: transparent; color: var(--app-muted); font-size: var(--fs-sm); opacity: 0; }
+.sg__pin { position: absolute; right: 0.25rem; display: inline-flex; align-items: center; justify-content: center; min-width: 1.65rem; min-height: 1.65rem; padding: 0 0.3rem; cursor: pointer; border: 0; border-radius: 0.3rem; background: transparent; color: var(--app-muted); font-size: var(--fs-sm); opacity: 0; }
 .sg__row:hover .sg__pin, .sg__pin:focus-visible, .sg__pin.is-on { opacity: 1; }
 .sg__pin.is-on { color: var(--app-warm); }
 .sg__pin:hover { color: var(--app-text); }

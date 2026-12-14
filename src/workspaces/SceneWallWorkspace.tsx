@@ -533,7 +533,7 @@ const SceneWallWorkspace: React.FC<SceneWallWorkspaceProps> = ({
 
       <div className="pp-sw__body">
         <div className="pp-sw__reels">
-          <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(${orderedReels.length + 1}, minmax(260px, 1fr))` }}>
+          <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(${orderedReels.length + 1}, minmax(15rem, 1fr))` }}>
             {orderedReels.map((reel) => {
               const reelScenes = activeScenesByReel.get(reel.id) || [];
               return (

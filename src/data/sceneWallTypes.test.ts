@@ -142,3 +142,15 @@ test('a parked scene does not make its shots count as loose shots, and the banne
   const loose = buildSceneWallFromProjectContext({ scriptText: 'INT. A - DAY', shotPrompts: [{ shot: 5, sceneNumber: 9 }] as unknown as ShotPrompt[] });
   assert.match(loose.syncReport?.message || '', /1 storyboard shot needs a valid scene association/);
 });
+
+test('a reel a card leaves is numbered 1..n again (APP-865)', () => {
+  const scriptText = ['INT. A - DAY', 'INT. B - DAY', 'INT. C - DAY', 'INT. D - DAY'].join(String.fromCharCode(10));
+  const first = buildSceneWallFromProjectContext({ scriptText, scenesPerReel: 2 });
+  assert.ok(first.reels.length >= 2, 'two reels');
+  const [reel1, reel2] = first.reels;
+  const a = first.scenes.find((scene) => scene.sourceSlugline === 'INT. A - DAY')!;
+  const moved = moveSceneWallScene(first, a.id, { reelId: reel2.id, parked: false });
+  const orders = (wall: typeof first, reelId: string) => wall.scenes.filter((scene) => !scene.parked && scene.reelId === reelId).sort((x, y) => x.order - y.order).map((scene) => scene.order);
+  assert.deepEqual(orders(moved, reel1.id), [1]);
+  assert.deepEqual(orders(moved, reel2.id), [1, 2, 3]);
+});

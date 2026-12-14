@@ -349,7 +349,8 @@ import type {
     RelightModel,
 } from './project-hub/types';
 import { type ProductionPhase, ALL_PHASES, getPhaseMeta, PHASE_DESCRIPTIONS } from './project-hub/phases';
-import { buildStepPanelSteps, EXPORT_STEP_ID } from './project-hub/stepPanel';
+import { ProviderErrorText } from '../components/ProviderErrorText';
+import { buildStepPanelSteps, EXPORT_STEP_ID, projectPanelTitle } from './project-hub/stepPanel';
 import {
     type AspectRatioOption,
     ASPECT_RATIO_VALUES,
@@ -493,6 +494,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     storyBible,
     setStoryBible,
     projectPath,
+    projectName,
     projectSync,
     setProjectSync,
     projectCollaboration,
@@ -5003,7 +5005,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     const canOpenExportStep = !teamMode && Boolean(onOpenWorkspace);
     const stepPanelSteps = buildStepPanelSteps({ phases, phaseDone, deliveryState: projectProgress.delivery.state, canOpenExport: canOpenExportStep });
     const stepTotal = stepPanelSteps.length;
-    const projectLabel = (storyBible.title || projectPath?.split(/[\\/]/).pop() || 'Untitled Project').trim();
+    const projectLabel = projectPanelTitle(projectName, storyBible.title, projectPath);
     const readinessItems: Array<{
         id: string;
         label: string;
@@ -5153,7 +5155,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     <div className={`project-hub__inner pw-inner ${stepPanelFolded ? 'pw-inner--folded' : ''} ${chatOpen && chatPanel ? 'project-hub__inner--chat' : ''}`}>
                         {error && (
                             <div className="pk-alert pk-alert--danger mb-4 flex justify-between items-start gap-3" role="alert">
-                                <span className="min-w-0 break-words">{error.length > 400 ? `${error.slice(0, 400)}…` : error}</span>
+                                <ProviderErrorText className="min-w-0 break-words" error={error} />
                                 <button type="button" onClick={() => setError(null)} className="edit-icon-btn" aria-label="Dismiss">&times;</button>
                             </div>
                         )}

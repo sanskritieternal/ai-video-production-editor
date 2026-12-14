@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { buildStepPanelSteps, EXPORT_STEP_ID } from './stepPanel.ts';
+import { buildStepPanelSteps, EXPORT_STEP_ID, projectPanelTitle } from './stepPanel.ts';
 
 const read = (path: string): string => readFileSync(new URL(`../../../${path}`, import.meta.url), 'utf8');
 const phasesSource = read('src/workspaces/project-hub/phases.ts');
@@ -74,4 +74,12 @@ test('the panel folds to a strip of numbers by itself below 1280 px, with its ow
     // Only pw- selectors and the hub's own names; colours only from tokens.
     assert.doesNotMatch(block, /#[0-9a-fA-F]{3,8}\b/);
     assert.doesNotMatch(block, /rgb\(\d/);
+});
+
+test('APP-863: the panel title follows the project name, then the story title, and the folder name only as the last resort', () => {
+    assert.equal(projectPanelTitle('ConceptPkgTest', '', 'C:\\work\\proj'), 'ConceptPkgTest');
+    assert.equal(projectPanelTitle('ConceptPkgTest', 'The Last Ferry', 'C:/work/proj'), 'ConceptPkgTest');
+    assert.equal(projectPanelTitle('  ', 'The Last Ferry', 'C:/work/proj'), 'The Last Ferry');
+    assert.equal(projectPanelTitle(undefined, undefined, 'C:\\work\\proj\\'), 'proj');
+    assert.equal(projectPanelTitle('', '', null), 'Untitled Project');
 });

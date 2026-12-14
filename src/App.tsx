@@ -9594,6 +9594,7 @@ It may have been moved or deleted.`);
                         storyBible={storyBible}
                         setStoryBible={setStoryBible}
                         projectPath={projectPath}
+                        projectName={projectName}
                         projectSync={projectSync}
                         setProjectSync={setProjectSync}
                         projectCollaboration={projectCollaboration}

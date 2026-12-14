@@ -682,7 +682,19 @@ export const moveSceneWallScene = (
   destinationList.splice(targetIndex, 0, moved);
   const orderedDestination = destinationList.map((scene, index) => ({ ...scene, order: index + 1 }));
   const destinationIds = new Set(orderedDestination.map((scene) => scene.id));
-  const scenes = [...cleaned.filter((scene) => !destinationIds.has(scene.id)), ...orderedDestination];
+  // The reel the card left is numbered again too, so its orders stay 1..n (APP-865).
+  const sourceKey = bucketKey(moving);
+  const sourceRenumbered = new Map<string, number>();
+  if (sourceKey !== destinationKey) {
+    cleaned
+      .filter((scene) => bucketKey(scene) === sourceKey)
+      .sort((a, b) => a.order - b.order || a.sceneNumber - b.sceneNumber)
+      .forEach((scene, index) => sourceRenumbered.set(scene.id, index + 1));
+  }
+  const scenes = [
+    ...cleaned.filter((scene) => !destinationIds.has(scene.id)).map((scene) => (sourceRenumbered.has(scene.id) ? { ...scene, order: sourceRenumbered.get(scene.id)! } : scene)),
+    ...orderedDestination,
+  ];
   return { ...state, scenes, selectedSceneId: moved.id, updatedAt: new Date().toISOString() };
 };
 

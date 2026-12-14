@@ -1,0 +1,57 @@
+// A provider's error as a short readable sentence (APP-869). Image and text providers answer a failure with a JSON
+// body such as {"error":{"code":400,"message":"...","status":"INVALID_ARGUMENT"}}; showing that body in a banner
+// is noise. The sentence is the error's own message; the HTTP code and status go in `detail`, for a small second line or a title.
+
+export const READABLE_ERROR_MAX = 200;
+
+export type ReadableProviderError = {
+  /** One short sentence for the person. */
+  message: string;
+  /** What the sentence leaves out: the provider's words before the JSON, the HTTP code and the status. Empty when there is none. */
+  detail: string;
+};
+
+const clip = (text: string, max: number): string => {
+  const flat = text.replace(/\s+/g, ' ').trim();
+  return flat.length > max ? `${flat.slice(0, max - 1).trimEnd()}…` : flat;
+};
+
+type Parsed = { message: string; code?: string | number; status?: string };
+
+const parseJsonError = (text: string): Parsed | null => {
+  const start = text.indexOf('{');
+  if (start < 0) return null;
+  let data: unknown;
+  try { data = JSON.parse(text.slice(start)); } catch { return null; }
+  if (!data || typeof data !== 'object') return null;
+  const body = data as { error?: unknown; message?: unknown; code?: unknown; status?: unknown };
+  const inner = body.error && typeof body.error === 'object' ? body.error as { message?: unknown; code?: unknown; status?: unknown } : null;
+  const message = inner?.message ?? (typeof body.error === 'string' ? body.error : undefined) ?? body.message;
+  if (typeof message !== 'string' || !message.trim()) return null;
+  const code = inner?.code ?? body.code;
+  const status = inner?.status ?? body.status;
+  return {
+    message: message.trim(),
+    code: typeof code === 'string' || typeof code === 'number' ? code : undefined,
+    status: typeof status === 'string' ? status : undefined,
+  };
+};
+
+export const readableProviderError = (raw: unknown, max: number = READABLE_ERROR_MAX): ReadableProviderError => {
+  const text = (raw instanceof Error ? raw.message : String(raw ?? '')).trim();
+  if (!text) return { message: '', detail: '' };
+  const parsed = parseJsonError(text);
+  if (!parsed) return { message: clip(text, max), detail: '' };
+  // A provider sometimes puts the whole JSON body inside the message of another one.
+  const nested = parsed.message.startsWith('{') || parsed.message.includes('{"error"') ? parseJsonError(parsed.message) : null;
+  const inner = nested || parsed;
+  const before = text.slice(0, text.indexOf('{')).replace(/[\s:\-–]+$/, '').trim();
+  const code = inner.code ?? parsed.code;
+  const status = inner.status ?? parsed.status;
+  const detail = [
+    before && before.length <= 80 ? before : '',
+    code !== undefined && code !== '' ? (typeof code === 'number' || /^\d{3}$/.test(String(code)) ? `HTTP ${code}` : String(code)) : '',
+    status && status !== String(code) ? status : '',
+  ].filter(Boolean).join(' · ');
+  return { message: clip(inner.message, max), detail };
+};
