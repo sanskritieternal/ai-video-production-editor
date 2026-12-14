@@ -30,7 +30,7 @@ import { runLocalModel } from '../../services/localModelService';
 import { lockedVoiceFacts } from '../../services/lockedVoiceFacts';
 import { MACHGEN_VIDEO_MODELS, generateVideoWithMachgen } from '../../services/machgenService';
 import { findModelCapability, isModelTaskSupported } from '../../services/modelCapabilityRegistry';
-import { knownUsageProvider, withUsageTag } from '../../utils/usageTracker';
+import { usageProviderForFailure, withUsageTag, type UsageTag } from '../../utils/usageTracker';
 import { applyMusicSourceToEffects, resolveMusicSource, getProjectMusicSources } from '../../services/musicSource';
 import { effectiveAudioPolicy } from '../../services/narrationClipSound';
 import { adaptPromptForModel, lockVideoPrompt, promptStyleGuide } from '../../services/promptStyle';
@@ -867,7 +867,11 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
                 )
                 : [];
 
-            const renderVideoAttempt = async (baseMotionPrompt: string) => {
+            // The engine the current pass really runs, set as soon as it is chosen. With the model on Auto the choice is made inside the pass,
+            // so a failed pass can still be recorded against the engine it picked (APP-821).
+            let pickedVideoModel: string | undefined;
+            const renderVideoAttempt = async (baseMotionPrompt: string, usage?: UsageTag) => {
+                pickedVideoModel = undefined;
                 const activeVideoModel = videoModel === 'auto'
                     ? pickVideoModel({
                         prompt: baseMotionPrompt,
@@ -880,6 +884,7 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
                         durationSeconds: normalizedDurationSeconds,
                     }, FILMING_VIDEO_MODELS.filter((id) => id !== 'auto' && id !== 'custom-video'), 'seedance-25-i2v-fal', (id, task) => isModelTaskSupported(id, task, 'auto-routing')).model
                     : videoModel;
+                pickedVideoModel = activeVideoModel;
                 if (videoModel === 'auto') console.info(`Auto video model for shot ${shot.shot}: ${activeVideoModel}`);
                 // The size for the engine that will really run: the shot's own choice, else the project's, else the engine's default.
                 const shotResolutionSpec = videoResolutionSpecForEngine(activeVideoModel);
@@ -1256,6 +1261,7 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
                         resolution: resolutionApi,
                         audio: !burstPrompt,
                         negativePrompt: klingNegative || undefined,
+                        usage,
                     });
                 }
                 if (activeVideoModel === 'grok-imagine-i2v-fal') {
@@ -1302,11 +1308,15 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
                             }
                             : entry
                     ));
-                    const result = await handleRunGeminiContinuityReview([shotNumber], {
-                        silent: true,
-                        nextShots,
-                        mode: 'rendered',
-                    });
+                    // A review is a paid call of its own: it is another job of this shot (nothing is recorded as a failed review; a review that fails is not retried).
+                    const result = await withUsageTag(
+                        { sceneNumber: shot.sceneNumber, shot: shot.shot, jobId: `${usageJobId}:review`, attempt: reviewCount += 1 },
+                        () => handleRunGeminiContinuityReview([shotNumber], {
+                            silent: true,
+                            nextShots,
+                            mode: 'rendered',
+                        }),
+                    );
                     return result.shotReviews?.[0]?.review || null;
                 } catch (reviewError) {
                     console.warn(`Gemini Continuity Review failed for shot ${shotNumber}.`, reviewError);
@@ -1328,6 +1338,7 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
             let bestAttemptIndex = -1;
             // One id for this filming run of the shot; each pass of the refine loop is an attempt of it (plan 98 stage 3).
             const usageJobId = `shot-video:${shotNumber}:${Date.now().toString(36)}`;
+            let reviewCount = 0;
             const totalAttempts = shouldAutoRefineFilmingContinuity ? FILMING_CONTINUITY_AUTO_REFINE_MAX_ATTEMPTS : 1;
 
             for (let attempt = 1; attempt <= totalAttempts; attempt += 1) {
@@ -1341,13 +1352,20 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
                     recordSpend({ provider: videoModel });
                 }
                 const ratioAwarePrompt = applyFilmingAspectRatioToPrompt(promptText, shot);
-                // The ledger entries this pass records are claimed for this shot afterwards. With the model on Auto the provider is not known
-                // before the call, so a failed Auto pass leaves no ledger row; the others record it as a failed attempt with no known charge.
-                const usageProvider = videoModel === 'auto' ? undefined : knownUsageProvider(findModelCapability(videoModel)?.provider);
+                // The tag is handed to the pass: engines that take it (the catalog video models) record their entry with this shot's scene, shot
+                // and job id themselves, which holds with several shots running at once. For the others the entries this pass records are claimed
+                // for the shot afterwards, only while it is the one open call. A failed pass is recorded as an attempt with no known charge, against
+                // the engine that ran; on Auto that is the engine the pass picked, and when it could not be told the attempt is recorded with the
+                // provider "unknown" (never priced, never dropped). An engine that runs on this computer has no bill, so no row.
+                const isAutoModel = videoModel === 'auto';
                 const renderedVideo = await withUsageTag(
                     { sceneNumber: shot.sceneNumber, shot: shot.shot, jobId: usageJobId, attempt },
-                    () => renderVideoAttempt(ratioAwarePrompt),
-                    { provider: usageProvider, model: videoModel, kind: 'video', unitLabel: 'clip' },
+                    (usage) => renderVideoAttempt(ratioAwarePrompt, usage),
+                    () => {
+                        const engine = isAutoModel ? pickedVideoModel : videoModel;
+                        const provider = usageProviderForFailure(engine ? findModelCapability(engine)?.provider : undefined, isAutoModel);
+                        return { provider, model: provider === 'unknown' ? undefined : engine, kind: 'video', unitLabel: 'clip', note: provider === 'unknown' ? 'Failed attempt on the Auto engine: which engine ran is not known, so the cost is not known' : undefined };
+                    },
                 );
                 const review = await reviewVideoAttempt(renderedVideo.url, ratioAwarePrompt);
                 attemptResults.push({

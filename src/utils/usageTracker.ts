@@ -16,7 +16,14 @@ export const subscribeUsage = (listener: UsageListener) => {
   return () => listeners.delete(listener);
 };
 
-type UsageClaim = { ids: string[]; contested: boolean };
+type UsageClaim = {
+  tag: UsageTag;
+  /** Entries recorded while this was the only open call: claimed after the call. */
+  ids: string[];
+  /** Entries that carry this call's job id and attempt themselves (the service was handed the tag): theirs with certainty. */
+  explicitIds: string[];
+  contested: boolean;
+};
 const openClaims = new Set<UsageClaim>();
 /** Above 0 while an entry that no tagged call may claim is being recorded (a failed attempt the route writes itself). */
 let unclaimed = 0;
@@ -41,9 +48,14 @@ export const recordUsage = (
     ...(entry.outcome !== undefined ? { outcome: entry.outcome } : {}),
     ...(entry.basis !== undefined ? { basis: entry.basis } : {}),
   };
-  // An entry recorded while exactly one tagged call is in flight belongs to that call. With two or more in flight it cannot be told
-  // whose it is, so it stays without a scene (never a wrong one).
-  if (unclaimed === 0) {
+  if (normalized.jobId) {
+    // An entry that names its own job and attempt (its service was handed the tag) is never guessed at, however many calls are running:
+    // it is that call's, if that call is open. It is not part of the claim-after-the-call count below.
+    const attempt = normalized.attempt ?? 1;
+    Array.from(openClaims).find((claim) => claim.tag.jobId === normalized.jobId && claim.tag.attempt === attempt)?.explicitIds.push(normalized.id);
+  } else if (unclaimed === 0) {
+    // An entry recorded while exactly one tagged call is in flight belongs to that call. With two or more in flight it cannot be told
+    // whose it is, so it stays without a scene (never a wrong one).
     if (openClaims.size === 1) openClaims.forEach((claim) => claim.ids.push(normalized.id));
     else if (openClaims.size > 1) openClaims.forEach((claim) => { claim.contested = true; });
   }
@@ -71,6 +83,12 @@ export const appendUsageEntry = (entries: UsageEntry[], entry: UsageEntry): Usag
 // wraps its call in withUsageTag: the entries recorded while it was the ONLY tagged call in flight are claimed for it afterwards.
 
 export type UsageTag = { sceneNumber?: number; shot?: number; jobId: string; attempt: number };
+/** The identity fields of a tag as entry fields, for a service that was handed the tag and records its own entry with them. */
+export const usageFields = (tag: UsageTag | undefined): Pick<UsageEntry, 'sceneNumber' | 'shot' | 'jobId' | 'attempt'> =>
+  tag
+    ? { ...(tag.sceneNumber !== undefined ? { sceneNumber: tag.sceneNumber } : {}), ...(tag.shot !== undefined ? { shot: tag.shot } : {}), jobId: tag.jobId, attempt: tag.attempt }
+    : {};
+
 export type UsagePatch = Partial<Pick<UsageEntry, 'sceneNumber' | 'shot' | 'jobId' | 'attempt' | 'outcome'>>;
 type UpdateListener = (id: string, patch: UsagePatch) => void;
 const updateListeners = new Set<UpdateListener>();
@@ -85,8 +103,20 @@ const KNOWN_PROVIDERS: ReadonlySet<string> = new Set(['gemini', 'replicate', 'fa
 /** The ledger provider for a name, or undefined. "local" is left out on purpose: work on this computer has no bill, so no failed bill either. */
 export const knownUsageProvider = (name: string | undefined): UsageProvider | undefined => (name && KNOWN_PROVIDERS.has(name) ? (name as UsageProvider) : undefined);
 
+/**
+ * The ledger provider for a failed attempt, from the provider name of the engine that ran (or was picked).
+ * "local" gives none (no bill). A name the ledger does not know gives none too, unless the engine was an Auto choice: then the attempt
+ * is recorded with the provider "unknown" instead of being dropped, because a paid job may have been started and its cost is unknown.
+ */
+export const usageProviderForFailure = (name: string | undefined, autoChoice: boolean): UsageProvider | undefined => {
+  if (name === 'local') return undefined;
+  return knownUsageProvider(name) ?? (autoChoice ? 'unknown' : undefined);
+};
+
 /** What a failed paid attempt is recorded as, when the route knows the provider. */
 export type UsageFailureHint = { provider: UsageProvider | undefined; model?: string; kind: UsageKind; unitLabel: UsageUnit; note?: string };
+/** A hint, or a function that makes it when the attempt has failed (for a route whose engine is only known once it has started). */
+export type UsageFailureSource = UsageFailureHint | (() => UsageFailureHint | undefined);
 
 const isCancel = (error: unknown): boolean => {
   const e = error as { name?: string; message?: string } | null;
@@ -99,29 +129,33 @@ const isCancel = (error: unknown): boolean => {
  * as a failed (or cancelled) attempt when the provider is known: whether a provider bills a failure is not known, so the ledger
  * marks such a row as pending and the cost screen does not count it.
  */
-export const withUsageTag = async <T>(tag: UsageTag, run: () => Promise<T>, failure?: UsageFailureHint): Promise<T> => {
-  const claim: UsageClaim = { ids: [], contested: false };
+export const withUsageTag = async <T>(tag: UsageTag, run: (tag: UsageTag) => Promise<T>, failure?: UsageFailureSource): Promise<T> => {
+  const claim: UsageClaim = { tag, ids: [], explicitIds: [], contested: false };
   openClaims.add(claim);
   const finish = (outcome: NonNullable<UsageEntry['outcome']>) => {
     openClaims.delete(claim);
     // Several entries of one attempt (a clip and its review) each need their own key, so the later ones get a numbered job id.
+    claim.explicitIds.forEach((id) => updateListeners.forEach((listener) => listener(id, { outcome })));
     claim.ids.forEach((id, index) => {
-      const patch: UsagePatch = { ...tag, jobId: index === 0 ? tag.jobId : `${tag.jobId}+${index}`, outcome };
+      const number = claim.explicitIds.length + index;
+      const patch: UsagePatch = { ...tag, jobId: number === 0 ? tag.jobId : `${tag.jobId}+${number}`, outcome };
       updateListeners.forEach((listener) => listener(id, patch));
     });
   };
   try {
-    const result = await run();
+    const result = await run(tag);
     finish('succeeded');
     return result;
   } catch (error) {
     const outcome = isCancel(error) ? 'cancelled' : 'failed';
-    const recorded = claim.ids.length;
+    const recorded = claim.ids.length + claim.explicitIds.length;
     finish(outcome);
-    if (recorded === 0 && failure?.provider) {
+    let hint: UsageFailureHint | undefined;
+    try { hint = typeof failure === 'function' ? failure() : failure; } catch { hint = undefined; }
+    if (recorded === 0 && hint?.provider) {
       unclaimed += 1;
       try {
-        recordUsage({ provider: failure.provider, model: failure.model, kind: failure.kind, units: 1, unitLabel: failure.unitLabel, note: failure.note || `${outcome === 'cancelled' ? 'Cancelled' : 'Failed'} attempt: the cost is not known`, ...tag, outcome });
+        recordUsage({ provider: hint.provider, model: hint.model, kind: hint.kind, units: 1, unitLabel: hint.unitLabel, note: hint.note || `${outcome === 'cancelled' ? 'Cancelled' : 'Failed'} attempt: the cost is not known`, ...tag, outcome });
       } finally {
         unclaimed -= 1;
       }

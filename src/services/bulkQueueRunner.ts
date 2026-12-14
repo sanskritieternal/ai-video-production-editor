@@ -7,7 +7,7 @@ import { bulkFileName, getBulkQueue, patchBulkRow, resultExtension, type BulkRow
 import { getBulkRoute } from './bulkQueueRoutes.ts';
 import { runLimited } from './scriptFlow.ts';
 import { checkSpend, recordSpend } from './spendGuard.ts';
-import { knownUsageProvider, withUsageTag } from '../utils/usageTracker.ts';
+import { knownUsageProvider, withUsageTag, type UsageTag } from '../utils/usageTracker.ts';
 import { registerRunSignal } from './providerAbort.ts';
 import { beginBatchGuard } from './batchGuard.ts';
 import { classifyFailure, withProviderRetry, type FailureKind } from './providerFailure.ts';
@@ -19,7 +19,7 @@ export type BulkRunHooks = {
   /** When given and the "place on Timeline" setting is on, finished rows are appended in row order. */
   timeline?: StudioToolContext;
   /** Tests: replaces the provider call. */
-  generate?: (row: BulkRow, onProgress: (message: string) => void) => Promise<MediaItem>;
+  generate?: (row: BulkRow, onProgress: (message: string) => void, usage?: UsageTag) => Promise<MediaItem>;
   /** Tests: replaces the wait between tries. */
   sleep?: (ms: number, signal?: AbortSignal) => Promise<void>;
 };
@@ -68,11 +68,11 @@ const explainedError = (error: unknown): string => {
   return NEEDS_ADVICE.includes(failure.kind) && !text.includes(failure.nextStep) ? `${text} (${failure.summary} ${failure.nextStep})` : text;
 };
 
-const defaultGenerate = async (row: BulkRow, onProgress: (message: string) => void) => {
+const defaultGenerate = async (row: BulkRow, onProgress: (message: string) => void, usage?: UsageTag) => {
   const route = getBulkRoute(row.route);
   if (!route) throw new Error(`Unknown route "${row.route}". Choose a model for this row.`);
   if (route.kind !== row.kind) throw new Error(`${route.label} makes ${route.kind === 'video' ? 'videos' : 'images'}, but this row is ${row.kind === 'video' ? 'a video' : 'an image'} row.`);
-  return route.generate(row, onProgress);
+  return route.generate(row, onProgress, usage);
 };
 
 /**
@@ -130,9 +130,12 @@ export const runBulkQueue = async (hooks: BulkRunHooks, options: { ids?: string[
             // The ledger entries this try records are claimed for this row afterwards (plan 98 stage 3). The attempt number counts every try of
             // the row over all runs, so a later run of the same row is a new attempt and never a repeat of an old one.
             const tryNumber = getBulkQueue().rows.find((entry) => entry.id === row.id)?.attempts ?? attempt;
+            // The tag is handed to the route, so a service that takes it records its entry with the row's scene, shot and job id itself:
+            // that holds with several rows running at once. A service that does not take it is claimed after the call, which is only done
+            // while this is the one open call (rows running together on such a service stay without a scene).
             return withUsageTag(
-              { jobId: `bulk:${row.id}`, attempt: tryNumber },
-              () => generate(row, (message) => { progress = `Row ${row.number}: ${message}`; emit(); }),
+              { jobId: `bulk:${row.id}`, attempt: tryNumber, ...(row.sceneNumber !== undefined ? { sceneNumber: row.sceneNumber } : {}), ...(row.shot !== undefined ? { shot: row.shot } : {}) },
+              (usage) => generate(row, (message) => { progress = `Row ${row.number}: ${message}`; emit(); }, usage),
               { provider: knownUsageProvider(row.route.split(':')[0]), model: row.route, kind: row.kind, unitLabel: row.kind === 'video' ? 'clip' : 'image' },
             );
           }, {

@@ -26,3 +26,13 @@ test('where the app and the server both price a model, the provider price is the
   assert.ok(compared >= 5, `only ${compared} models are priced in both places`);
   assert.deepEqual(differences, []);
 });
+
+test('every default rate has its own id, so the rate list has no repeated keys (LTX 2.5 Pro text and picture paths both end in pro)', () => {
+  const seen = new Map<string, string>();
+  for (const rate of DEFAULT_MODEL_RATES) {
+    assert.equal(seen.has(rate.id), false, `${rate.id} is used by ${seen.get(rate.id)} and ${rate.model}`);
+    seen.set(rate.id, String(rate.model));
+  }
+  assert.ok(seen.has('fal-catalog-ltx-2.5-pro-fal-pro'), 'the first path keeps the id it always had');
+  assert.ok(seen.has('fal-catalog-ltx-2.5-pro-fal-image-to-video-pro'));
+});
