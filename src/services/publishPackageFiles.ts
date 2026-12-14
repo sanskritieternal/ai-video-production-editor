@@ -41,6 +41,30 @@ export type WrittenPackage = {
   kept: string[];
 };
 
+const REASONS: Array<[RegExp, string]> = [
+  [/\b(EPERM|EACCES|EROFS)\b/, 'The app cannot write to this folder. Choose another folder or check its permissions.'],
+  [/\bENOSPC\b/, 'The disk is full. Free some space, then export again.'],
+  [/\bEBUSY\b/, 'A file in the package folder is open in another program. Close it, then export again.'],
+  [/\b(ENAMETOOLONG)\b/, 'The folder path is too long. Move the project to a shorter path, then export again.'],
+  [/\bENOENT\b/, 'The project folder or the chosen video is no longer there. Check it, then export again.'],
+];
+
+/**
+ * Turns an error from the desktop app into a sentence an owner can act on. Electron wraps every failure as
+ * "Error invoking remote method 'publish:...': Error: <message>", and file errors carry a system code and a temporary path
+ * (".staging-youtube-XXXXXX"). The prefix is removed, a known system code becomes a plain sentence, and any other message
+ * is kept as it is. The raw text is written to the console, so nothing is lost for a bug report.
+ */
+export const plainPublishError = (error: unknown, fallback = 'The package could not be written.'): string => {
+  const raw = error instanceof Error ? error.message : typeof error === 'string' ? error : '';
+  if (!raw.trim()) return fallback;
+  const text = raw.replace(/^\s*(?:Uncaught\s+)?Error invoking remote method '[^']*':\s*(?:\w*Error:\s*)?/, '').trim();
+  const known = REASONS.find(([pattern]) => pattern.test(text));
+  if (!known) return text || fallback;
+  // The earlier package is never touched by a failed export; say so when our own text did.
+  return /unchanged/i.test(text) ? `${known[1]} The earlier package is unchanged.` : known[1];
+};
+
 /** True when the desktop app can write a package into a project folder. */
 export const canWritePackages = (): boolean => Boolean(bridge()?.publishFiles?.writePackage);
 
@@ -54,12 +78,18 @@ export const writePackage = async (folderPath: string | undefined, input: Packag
   const write = bridge()?.publishFiles?.writePackage;
   if (!write) throw new Error('Packages can only be written in the desktop app.');
   const { folder, files } = buildPackage(input);
-  const result = await write({
-    folderPath,
-    folder,
-    files: files.map((file) => ({ name: file.relativePath.slice(folder.length + 1), text: file.text })),
-    ...(input.videoPath ? { video: { sourcePath: input.videoPath, name: resolveVideoName(input.videoPath) } } : {}),
-  });
+  let result: PackageResult;
+  try {
+    result = await write({
+      folderPath,
+      folder,
+      files: files.map((file) => ({ name: file.relativePath.slice(folder.length + 1), text: file.text })),
+      ...(input.videoPath ? { video: { sourcePath: input.videoPath, name: resolveVideoName(input.videoPath) } } : {}),
+    });
+  } catch (error) {
+    console.warn('[publish] writePackage failed:', error);
+    throw new Error(plainPublishError(error));
+  }
   return {
     folder,
     files: [...result.files.map((file) => file.name), 'package-manifest.json'],

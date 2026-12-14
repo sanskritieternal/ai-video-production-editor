@@ -12,6 +12,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Edit page Program monitor: a paused picture no longer shows the frame before the one the timecode box names (at 24, 23.976, 29.97 and 59.94 fps some frames, for example 00:00:10;16, showed the previous frame). 25 and 30 fps were not affected.
 - Captions on Linux: bold Hindi captions no longer hang out of their background box on a computer that has its own Noto Sans Devanagari font; the export now draws Hindi in the bundled font, the one the box was measured with (APP-804).
+- Publishing export failures (APP-814): a failed export or video pick no longer shows the Electron text ("Error invoking remote method ...") or a temporary folder path. The message is plain: for example "The app cannot write to this folder. Choose another folder or check its permissions." or "The disk is full." The raw text is still written to the console. Unit-tested only.
 - Effects baked to ProRes (Composite, FX bake): the BT.709 colour tags are now put on the frames as well as on the file, because ffmpeg 7.1 and newer ignored the file options alone and wrote a file with no colour tags (APP-805). The colours themselves were already right. Checked and not checked: unit-tested with ffmpeg 6.1.1, 7.0.2 and 8.0.1; not run with 7.1.5 and no clip was played in an editor.
 
 ### Changed
