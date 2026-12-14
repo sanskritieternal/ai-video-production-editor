@@ -583,6 +583,9 @@ const PricingScreen: React.FC<PricingScreenProps> = ({
                                         <div className="flex-1">
                                             <div className="font-semibold">{rate.label || rate.model || `${rate.provider} ${rate.kind}`}</div>
                                             <div className="text-[10px] text-fg-subtle">{rate.model || '-'} · {rate.kind}</div>
+                                            {rate.unitCost === 0 && (
+                                                <div className="text-[10px] text-warn" data-automation-id={`pricing.zeroRate.${rate.id}`}>This rate is 0, so the model counts as free. Type its price, or leave 0 if it really is free.</div>
+                                            )}
                                         </div>
                                         <div className="flex items-center gap-2">
                                             <input

@@ -145,6 +145,26 @@ test('a real file with a known frozen, black and silent stretch is read back to 
   } finally { remove(dir); }
 });
 
+test('a real loud file is reported as clipping and, with a target, as the wrong loudness; a quiet file is neither (plan 97 follow-up)', async () => {
+  const dir = folder();
+  try {
+    const make = (name, volume) => {
+      const file = path.join(dir, name);
+      execFileSync(ffmpegBinaryPath, ['-v', 'error', '-y',
+        '-f', 'lavfi', '-i', 'testsrc2=s=160x120:r=25:d=4',
+        '-f', 'lavfi', '-i', `sine=f=440:r=48000:d=4,volume=${volume}`,
+        '-map', '0:v', '-map', '1:a', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-t', '4', file]);
+      return file;
+    };
+    const loud = await inspectFinishedFile({ ffmpegPath: ffmpegBinaryPath, outputPath: make('loud.mp4', 8), expected: { fps: 25, loudnessLufs: -23 } });
+    assert.ok(loud.findings.some((f) => f.code === 'audio-clipping'), JSON.stringify(loud.findings.map((f) => f.code)));
+    assert.ok(loud.findings.some((f) => f.code === 'loudness'), 'a clipped tone is far above -23 LUFS');
+    const quiet = await inspectFinishedFile({ ffmpegPath: ffmpegBinaryPath, outputPath: make('quiet.mp4', 0.05), expected: { fps: 25 } });
+    assert.equal(quiet.findings.some((f) => f.code === 'audio-clipping'), false);
+    assert.equal(quiet.findings.some((f) => f.code === 'loudness'), false, 'no target set, so no loudness finding');
+  } finally { remove(dir); }
+});
+
 test('a check that is cancelled stops, and a pass that cannot run is named, not thrown', async () => {
   const quiet = { durationSeconds: 5, hasVideo: true, hasAudio: true, fps: 30 };
   const failing = await inspectFinishedFile({ ffmpegPath: 'x', outputPath: 'y', probe: async () => quiet, run: async () => ({ ok: false, text: '' }) });
