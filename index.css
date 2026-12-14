@@ -8095,7 +8095,9 @@ body[data-theme="light"] .image-quick-flow { background: var(--app-panel) !impor
 .scene-map-workspace .toolbar-segmented__item { color: var(--app-muted); }
 
 .snd .fl-gen__tool--active,
-.snd .edit-seg__item--active { background: var(--snd-accent) !important; color: #0d1012 !important; }
+.snd .edit-seg__item--active { background: var(--snd-accent) !important; color: var(--snd-on-accent, #0d1012) !important; }
+/* APP-816: the Studio accent is indigo in the light theme; dark text on it measured 3.04:1, white is 6.3:1 */
+body[data-theme="light"] .snd--studio { --snd-on-accent: #fff; }
 .snd .fl-form__advanced summary,
 .snd .fl-form__advanced label { color: var(--snd-dim) !important; }
 .snd .fl-form__check { color: var(--snd-text) !important; }

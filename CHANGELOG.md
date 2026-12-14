@@ -6,9 +6,11 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Added
 
-- Model evidence (APP-809 follow-up, O-251): Settings, **Test key** for Replicate, ElevenLabs and xAI now adds a free "Credentials checked" line (cost 0, once a day) to every model of that maker when the key is accepted. These three tests only read account details and send no prompt. The Google Gemini test is not recorded because it also sends a one-token request that can cost a little, and no button that runs a paid sample was built. No key or key ending is stored. Checked and not checked: unit-tested with stand-ins only; no real provider was called and the new line was not seen in the running editor.
+- Model evidence (APP-809 follow-up, O-251): Settings, **Test key** for Replicate, ElevenLabs, xAI and Google Gemini (its free model list only, never the credit request; APP-815) now adds a free "Credentials checked" line (cost 0, once a day) to every model of that maker when the key is accepted. These three tests only read account details and send no prompt. The Google Gemini test is not recorded because it also sends a one-token request that can cost a little, and no button that runs a paid sample was built. No key or key ending is stored. Checked and not checked: unit-tested with stand-ins only; no real provider was called and the new line was not seen in the running editor.
 
 ### Fixed
+
+- Sound page, light theme (APP-816): the active Generate and Voice buttons use white text on the indigo accent, so they are readable.
 
 - Edit page Program monitor: a paused picture no longer shows the frame before the one the timecode box names (at 24, 23.976, 29.97 and 59.94 fps some frames, for example 00:00:10;16, showed the previous frame). 25 and 30 fps were not affected.
 - Captions on Linux: bold Hindi captions no longer hang out of their background box on a computer that has its own Noto Sans Devanagari font; the export now draws Hindi in the bundled font, the one the box was measured with (APP-804).

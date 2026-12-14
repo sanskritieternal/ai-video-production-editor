@@ -68,14 +68,23 @@ test('a rejected, empty, unreachable or no-credit result records nothing', async
   }
 });
 
-test('the Gemini test is not wired because it sends a one-token generate request', async () => {
-  assert.equal(FREE_KEY_CHECK_PROVIDERS.gemini, undefined);
+test('Gemini records only when the free model list was accepted, whatever the credit request said', async () => {
+  assert.equal(FREE_KEY_CHECK_PROVIDERS.gemini, 'gemini');
+  // A result without the list flag (for example an old caller) records nothing.
+  const none = memoryStorage();
+  assert.equal(await recordKeyCheckEvidence('gemini', { status: 'works' }, { storage: none }), 0);
+  assert.deepEqual(none.data, {});
+  // The list is accepted but the paid request ran out of credit: the key is still accepted, so evidence is written.
   const storage = memoryStorage();
-  assert.equal(await recordKeyCheckEvidence('gemini', { status: 'works' }, { storage }), 0);
-  assert.deepEqual(storage.data, {});
-  const { fn, calls } = stub(200);
-  await checkApiKey('gemini', SECRET, fn);
-  assert.ok(calls.some((call) => call.method === 'POST'));
+  const added = await recordKeyCheckEvidence('gemini', { status: 'no-credit', listAccepted: true }, { storage });
+  assert.equal(added, modelsOf('gemini').length);
+  assert.ok(added > 0);
+  // The real test sets the flag on a listed key and leaves it off when the list itself is refused.
+  const listed = stub(200);
+  assert.equal((await checkApiKey('gemini', SECRET, listed.fn)).listAccepted, true);
+  assert.ok(listed.calls.some((call) => call.method === 'POST'));
+  const refused = stub(403);
+  assert.equal((await checkApiKey('gemini', SECRET, refused.fn)).listAccepted, undefined);
 });
 
 test('testing again the same day does not add another entry or push a sample out of the ten kept', async () => {

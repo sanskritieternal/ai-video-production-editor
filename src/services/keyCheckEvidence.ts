@@ -6,8 +6,10 @@
  *   - Replicate: GET /v1/account
  *   - ElevenLabs: GET /v1/user (and GET /v1/models for a limited key)
  *   - xAI: GET /v1/api-key
- * Google Gemini is left out on purpose: its test also sends a one-token
- * generate request to see whether the account has credit, so it is not free.
+ * Google Gemini: its test lists models (free) and then sends a one-token
+ * generate request to see whether the account has credit (not free). Only the
+ * free list call counts: the result carries listAccepted, and that flag alone
+ * writes evidence, whatever the credit request answered (APP-815).
  *
  * The entry says "credentials checked" (the key was accepted), never a sample.
  * It holds no key, no key ending and no provider text.
@@ -20,6 +22,7 @@ type StorageLike = Pick<Storage, 'getItem' | 'setItem'>;
 
 /** Key-test providers whose test makes only free calls, and the registry provider each one covers. */
 export const FREE_KEY_CHECK_PROVIDERS: Partial<Record<KeyCheckProvider, string>> = {
+  gemini: 'gemini',
   replicate: 'replicate',
   elevenlabs: 'elevenlabs',
   xai: 'xai',
@@ -34,11 +37,14 @@ const OPERATION = 'API key check';
  */
 export const recordKeyCheckEvidence = async (
   provider: KeyCheckProvider,
-  result: Pick<KeyCheckResult, 'status'>,
+  result: Pick<KeyCheckResult, 'status' | 'listAccepted'>,
   options: { storage?: StorageLike | null; records?: readonly ModelCapabilityRecord[]} = {},
 ): Promise<number> => {
   const registryProvider = FREE_KEY_CHECK_PROVIDERS[provider];
-  if (!registryProvider || result.status !== 'works') return 0;
+  if (!registryProvider) return 0;
+  // Gemini: the free list call is what counts. The others: the whole test is free, so it must have worked.
+  const accepted = provider === 'gemini' ? result.listAccepted === true : result.status === 'works';
+  if (!accepted) return 0;
   const records = (options.records || MODEL_CAPABILITY_RECORDS).filter((record) => record.provider === registryProvider);
   const today = new Date().toISOString().slice(0, 10);
   const storage = options.storage;

@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 34 |
+| Tracker rows (APP, GEN) | 31 |
 | Owner list (O-, L-) | 99 |
 | Plans in future-improvements/ | 8 of 79 |
-| Completed or closed tracker rows | 649 (listed at the end) |
+| Completed or closed tracker rows | 652 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -50,9 +50,6 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-718 | App | Suggestion | Upstream 3D: agentic 3D builder, 3D Previs (storyboard to animated 3D, Mixamo), Set Design animation, MAGI-2 | Pending | Done 2026-12-10 (3.2.247): 3D Previs page and the free 3D libraries (models and HDRI). Libraries use the app's own request bridge, not upstream's separate down… |
 | APP-781 | App | Improvement | A calmer look and one sidebar, built page by page from the 54 design mockups | Pending | Stages 1 to 9 built on branch claude/plan96-redesign-mockups (2026-12-13), unit-tested and typechecked, not yet seen in the desktop app; stage 10 done 2026-12-… |
 | APP-806 | App | Issue | Caption sweep test loses its colour signal (review 14 / MEDIUM) | Pending | — |
-| APP-815 | App | Improvement | Model evidence: free checks that are not wired yet (Gemini list, fal, Runway, hosted text providers) | Pending | — |
-| APP-816 | App | Bug | Sound page, light theme: two low-contrast items at 1600 and 1024 wide | Pending | — |
-| APP-817 | App | Improvement | The UI audit script never reaches the Publishing step: its "project" page has no project loaded | Pending | — |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
 | APP-283 | App | Improvement | Image, video and sound makers that are listed but not wired: Recraft, Luma, SkyReels, Decart, Topaz Labs, Bria AI, VEED, HeyGen, Mirelo AI, MAGI | Blocked (key) | Needs a fal or Replicate key and your say-so to spend credits: each endpoint's exact input fields must be read and one test run made before it is wired |
@@ -262,7 +259,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>649 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>652 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -869,6 +866,9 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-812 | Completed | Model evidence line (APP-809): small text, no disclosure triangle on the Models page, long notes break the list |
 | APP-813 | Completed | Relight picker: tile labels such as "Cinematic Warm", "Fantasy" and "Rembrandt" are almost unreadable on the dark tiles (light theme) |
 | APP-814 | Completed | Publishing failures show the raw Electron text ("Error invoking remote method 'publish:writePackage': Error: ...") and a raw temp path |
+| APP-815 | Completed | Model evidence: free checks that are not wired yet (Gemini list, fal, Runway, hosted text providers) |
+| APP-816 | Completed | Sound page, light theme: two low-contrast items at 1600 and 1024 wide |
+| APP-817 | Completed | The UI audit script never reaches the Publishing step: its "project" page has no project loaded |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |
