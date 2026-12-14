@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 33 |
+| Tracker rows (APP, GEN) | 36 |
 | Owner list (O-, L-) | 107 |
 | Plans in future-improvements/ | 8 of 79 |
-| Completed or closed tracker rows | 643 (listed at the end) |
+| Completed or closed tracker rows | 644 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -50,8 +50,11 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-718 | App | Suggestion | Upstream 3D: agentic 3D builder, 3D Previs (storyboard to animated 3D, Mixamo), Set Design animation, MAGI-2 | Pending | Done 2026-12-10 (3.2.247): 3D Previs page and the free 3D libraries (models and HDRI). Libraries use the app's own request bridge, not upstream's separate down… |
 | APP-781 | App | Improvement | A calmer look and one sidebar, built page by page from the 54 design mockups | Pending | Stages 1 to 9 built on branch claude/plan96-redesign-mockups (2026-12-13), unit-tested and typechecked, not yet seen in the desktop app; stage 10 done 2026-12-… |
 | APP-804 | App | Bug | Bold Hindi captions extend outside their background box in a Linux render test (review 12 / HIGH) | Pending | — |
-| APP-805 | App | Issue | ProRes colour metadata is lost on FFmpeg 7.1.5 (review 13 / MEDIUM) | Pending | — |
 | APP-806 | App | Issue | Caption sweep test loses its colour signal (review 14 / MEDIUM) | Pending | — |
+| APP-811 | App | Issue | Program monitor picture lags one frame behind the timecode box at some frames (29.97 DF) | Pending | — |
+| APP-812 | App | Improvement | Model evidence line (APP-809): small text, no disclosure triangle on the Models page, long notes break the list | Pending | — |
+| APP-813 | App | Bug | Relight picker: tile labels such as "Cinematic Warm", "Fantasy" and "Rembrandt" are almost unreadable on the dark tiles (light theme) | Pending | — |
+| APP-814 | App | Issue | Publishing failures show the raw Electron text ("Error invoking remote method 'publish:writePackage': Error: ...") and a raw temp path | Pending | — |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
 | APP-283 | App | Improvement | Image, video and sound makers that are listed but not wired: Recraft, Luma, SkyReels, Decart, Topaz Labs, Bria AI, VEED, HeyGen, Mirelo AI, MAGI | Blocked (key) | Needs a fal or Replicate key and your say-so to spend credits: each endpoint's exact input fields must be read and one test run made before it is wired |
@@ -269,7 +272,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>643 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>644 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -866,6 +869,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-801 | Completed | Package instructions can name a nonexistent file: the readme names café.mp4 while the file is copied as caf_.mp4 (review 08 / MEDIUM) |
 | APP-802 | Completed | Two lighting choices (Cinematic Warm, Fantasy / Ethereal) share one preview picture (review 10 / LOW) |
 | APP-803 | Completed | Review snapshots duplicate large files: layout-playful-review.html and layout-white-scroll-review.html are identical, 43,536,966 bytes each… |
+| APP-805 | Completed | ProRes colour metadata is lost on FFmpeg 7.1.5 (review 13 / MEDIUM) |
 | APP-807 | Completed | Delivery review: file list, final caption, measured duration, missing facts and changes since last export in the publishing panel (review r… |
 | APP-808 | Completed | Edit and recovery diagnostic: one offline command over a tiny synthetic colour-bar and click-track project (review roadmap 02) |
 | APP-809 | Completed | Model evidence and cost history in the existing model status controls (review roadmap 03) |

@@ -75,8 +75,10 @@ function registerFxBakeIpc(ipcMain, { getFfmpegPath, resolveSourcePath }) {
         args.push('-i', audioPath, '-map', '0:v:0', '-map', '1:a:0?', '-c:a', 'pcm_s16le');
       }
       // The frames are RGB: convert with the HD formula and say so in the file. ffmpeg's default is the
-      // standard-definition one with no label, and the export then read the colours wrongly (APP-722).
-      args.push('-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv422p10le', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', '-color_range', 'tv');
+      // standard-definition one with no label, and the export then read the colours wrongly (APP-722). The
+      // setparams filter puts the same tags on the frames: ffmpeg 7.1 and newer write the file tags from the frames
+      // and ignore the output options alone (APP-805).
+      args.push('-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv422p10le,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', '-color_range', 'tv');
       args.push('-c:v', 'prores_ks', '-profile:v', '3', '-pix_fmt', 'yuv422p10le', '-vendor', 'apl0', '-shortest', outputPath);
 
       const child = spawn(getFfmpegPath(), localOnlyInputs(args), { stdio: ['pipe', 'ignore', 'pipe'] });
