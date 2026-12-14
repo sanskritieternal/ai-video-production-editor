@@ -23,7 +23,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 33 |
-| Owner list (O-, L-) | 104 |
+| Owner list (O-, L-) | 105 |
 | Plans in future-improvements/ | 10 of 81 |
 | Completed or closed tracker rows | 669 (listed at the end) |
 
@@ -177,6 +177,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-257 | Open | Look at the estimate column, the budget targets and the invoice scene table (APP-822, APP-823, APP-824) | Unit-tested only so far; nothing was seen in the app. In the desktop app: (1) start a Filming batch of a shot with a mo… |
 | O-260 | Open | Check Review with real model feedback and Compare 2 takes | Review and the take compare need a model key and a real film; the 2026-12-14 live check used a seeded project and saw o… |
 | O-272 | Open | APP-718 Mixamo animation import and 3D Previs animation | Needs your Mixamo (Adobe) account and a decision: say whether you want character animation clips imported from Mixamo i… |
+| O-273 | Open | Look at 3.2.263 in the QA copy | Release 3.2.263 is packaged unpacked in F:/ai-video-production-editor-build-263/release/win-unpacked (tag v3.2.263 loca… |
 
 ## 3. Plans in future-improvements/
 
