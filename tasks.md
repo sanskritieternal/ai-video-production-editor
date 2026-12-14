@@ -177,7 +177,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-257 | Open | Look at the estimate column, the budget targets and the invoice scene table (APP-822, APP-823, APP-824) | Unit-tested only so far; nothing was seen in the app. In the desktop app: (1) start a Filming batch of a shot with a mo… |
 | O-260 | Open | Check Review with real model feedback and Compare 2 takes | Review and the take compare need a model key and a real film; the 2026-12-14 live check used a seeded project and saw o… |
 | O-272 | Open | APP-718 Mixamo animation import and 3D Previs animation | Needs your Mixamo (Adobe) account and a decision: say whether you want character animation clips imported from Mixamo i… |
-| O-261 | Open | Finish release 3.2.262: push the tag, update the QA copy | 3.2.262 is packaged unpacked in F:/ai-video-production-editor-build-262/release-262/win-unpacked and its release branch… |
+| O-261 | Open | Finish release 3.2.262: push the tag, update the QA copy | 3.2.262 is packaged unpacked in F:/ai-video-production-editor-release-262 (the unpacked app, moved out of the removed b… |
 
 ## 3. Plans in future-improvements/
 
