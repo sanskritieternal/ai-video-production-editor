@@ -22,8 +22,8 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 33 |
-| Owner list (O-, L-) | 104 |
+| Tracker rows (APP, GEN) | 41 |
+| Owner list (O-, L-) | 105 |
 | Plans in future-improvements/ | 10 of 81 |
 | Completed or closed tracker rows | 669 (listed at the end) |
 
@@ -52,6 +52,14 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-818 | App | Improvement | Check delivery: one local check of the finished video file (frozen and black frames, silence, loudness, frame rate) beside the existing package review | Pending | Stages 0 to 3 are on main (merged 2026-12-14, not released); stage 4 (cost by scene) moved to APP-819. Audit 2026-12-14 (branch claude/app818-finish, local): a… |
 | APP-819 | App | Improvement | Cost accuracy on the usage ledger: a missing price counted as 0; no scene, shot, job id, attempt or outcome on an entry; a repeated completion counted twice | Pending | Stages 0 to 4 built 2026-12-14 and merged to main by PR 527 (c4fcce02), not released; left: live checks (O-255), saving an estimate to compare with, shot image… |
 | APP-826 | App | Improvement | The scene and shot tag is handed to only a few services (fal and Higgsfield catalog video, Gemini Nano Banana and reference images); the other recordUsage call… | Pending | Not started |
+| APP-860 | App | Issue | The packaged app asks images.unsplash.com for a background picture at every start, and gets a 404 | Pending |  |
+| APP-861 | App | Improvement | Scene Wall at 1024 wide: the sticky intro card covers the heading, and the reels scroll on both axes with a white scrollbar corner in dark theme | Pending | A design decision |
+| APP-862 | App | Bug | Storyboard: the Edit link next to the Director line is still under the minimum click size | Pending |  |
+| APP-863 | App | Bug | The left project panel shows the project folder name ("proj") instead of the project name | Pending |  |
+| APP-864 | App | Issue | Studio MCP: a text lookup does not open folded places; only a target does | Pending |  |
+| APP-865 | App | Issue | Scene Wall: card order numbers are not renumbered after a card leaves a reel (a reel saves as 10, 11, 12) | Pending |  |
+| APP-866 | App | Issue | Unconfirmed: the splash overlay once crashed with "removeChild ... not a child" (SplashOverlay portal) | Pending | Needs a repeat |
+| APP-867 | App | Issue | Unconfirmed: the light theme shows heavy black outlines around the Current project box and the step rail in Project work | Pending | Needs a look |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
 | APP-283 | App | Improvement | Image, video and sound makers that are listed but not wired: Recraft, Luma, SkyReels, Decart, Topaz Labs, Bria AI, VEED, HeyGen, Mirelo AI, MAGI | Blocked (key) | Needs a fal or Replicate key and your say-so to spend credits: each endpoint's exact input fields must be read and one test run made before it is wired |
@@ -177,6 +185,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-257 | Open | Look at the estimate column, the budget targets and the invoice scene table (APP-822, APP-823, APP-824) | Unit-tested only so far; nothing was seen in the app. In the desktop app: (1) start a Filming batch of a shot with a mo… |
 | O-260 | Open | Check Review with real model feedback and Compare 2 takes | Review and the take compare need a model key and a real film; the 2026-12-14 live check used a seeded project and saw o… |
 | O-272 | Open | APP-718 Mixamo animation import and 3D Previs animation | Needs your Mixamo (Adobe) account and a decision: say whether you want character animation clips imported from Mixamo i… |
+| O-280 | Open | Run one real image batch in Concept | Concept tiles and the inspector were checked with real pictures but no generation was run (no key and no network by des… |
 
 ## 3. Plans in future-improvements/
 
