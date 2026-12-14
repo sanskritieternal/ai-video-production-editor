@@ -4,25 +4,14 @@ What changed in the app source since the previous sync. The time and commit of e
 
 | Change | Count |
 |---|---|
-| New | 12 |
+| New | 0 |
 | Removed | 0 |
-| Changed | 0 |
+| Changed | 1 |
 
 
-## New
+## Changed
 
-- `enum:BudgetCategory`
-- `enum:BudgetTargets`
-- `type:CostEstimateEntry.amount`
-- `type:CostEstimateEntry.createdAt`
-- `type:CostEstimateEntry.id`
-- `type:CostEstimateEntry.note`
-- `type:CostEstimateEntry.page`
-- `type:CostEstimateEntry.sceneNumber`
-- `type:CostEstimateEntry.shot`
-- `type:CostEstimateEntry.source`
-- `type:CostSettings.budgetTargets`
-- `type:UsageLedger.estimates`
+- `catalog:src/data/defaultCostRates.ts:DEFAULT_MODEL_RATES:34`
 
 ## Counts
 

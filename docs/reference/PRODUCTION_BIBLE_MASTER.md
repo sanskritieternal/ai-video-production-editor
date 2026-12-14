@@ -3009,7 +3009,7 @@ Source: `src/data/productionLibraries.ts`
 | fal-wan-v27-i2v | fal | fal-ai/wan/v2.7/image-to-video | video | withMargin(0.1) | second | FAL WAN 2.7 I2V |  |
 | fal-wan-30-t2v | fal | alibaba/wan-3.0/text-to-video | video | withMargin(0.2) | second | FAL Wan 3.0 T2V (1080p) |  |
 | fal-wan-30-i2v | fal | alibaba/wan-3.0/image-to-video | video | withMargin(0.2) | second | FAL Wan 3.0 I2V (1080p) |  |
-|  |  |  |  |  |  |  | FAL_VIDEO_CATALOG.flatMap((entry) => [entry.paths.text, entry.paths.image].filter((path): path is string => Boolean(path)).map((path) => ({ id: `fal-catalog-${entry.id}-${path.split('/').pop()}`, provider: 'fal' as const, model: path, kind: 'video' as const, unitCost: withMargin(entry.costPerSecond), unitLabel: 'second' as const, label: entry.label }))) |
+|  |  |  |  |  |  |  | FAL_VIDEO_CATALOG.flatMap((entry) => [entry.paths.text, entry.paths.image].filter((path): path is string => Boolean(path)).map((path, index, paths) => ({ id: falCatalogRateId(entry.id, path, index > 0 && lastSegment(paths[0]) === lastSegment(path)), provider: 'fal' as const, model: path, kind: 'video' as const, unitCost: withMargin(entry.costPerSecond), unitLabel: 'second' as const, label: entry.label }))) |
 | fal-happy-horse-t2v | fal | alibaba/happy-horse/text-to-video | video | withMargin(0.28) | second | FAL Happy Horse 1.0 T2V (1080p) |  |
 | fal-happy-horse-i2v | fal | alibaba/happy-horse/image-to-video | video | withMargin(0.28) | second | FAL Happy Horse 1.0 I2V (1080p) |  |
 | fal-seedance-2-i2v | fal | bytedance/seedance-2.0/image-to-video | video | withMargin(0.3024) | second | FAL Seedance 2.0 I2V (720p) |  |

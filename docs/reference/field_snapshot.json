@@ -293,7 +293,7 @@
   "catalog:src/data/defaultCostRates.ts:DEFAULT_COST_RATES:sonauto-audio": "9fd96fb10a2c",
   "catalog:src/data/defaultCostRates.ts:DEFAULT_COST_RATES:xai-image": "696dd54c0233",
   "catalog:src/data/defaultCostRates.ts:DEFAULT_COST_RATES:xai-video": "85f249f3ab4f",
-  "catalog:src/data/defaultCostRates.ts:DEFAULT_MODEL_RATES:34": "2d7793048cde",
+  "catalog:src/data/defaultCostRates.ts:DEFAULT_MODEL_RATES:34": "922968e7b854",
   "catalog:src/data/defaultCostRates.ts:DEFAULT_MODEL_RATES:elevenlabs-tts": "367e9a0b4342",
   "catalog:src/data/defaultCostRates.ts:DEFAULT_MODEL_RATES:elevenlabs-turbo": "2005e9be721e",
   "catalog:src/data/defaultCostRates.ts:DEFAULT_MODEL_RATES:fal-aurora": "86f5687d1836",
