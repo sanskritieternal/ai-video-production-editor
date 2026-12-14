@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 33 |
+| Tracker rows (APP, GEN) | 32 |
 | Owner list (O-, L-) | 103 |
 | Plans in future-improvements/ | 10 of 81 |
-| Completed or closed tracker rows | 654 (listed at the end) |
+| Completed or closed tracker rows | 655 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -49,7 +49,6 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-716 | App | Suggestion | Upstream Photo generative fill: non-destructive with layer masks, reference images, fixes | Pending | Done 2026-12-10 (3.2.247): layer masks, non-destructive fill, the result goes to the document it started in. Mask and brush checked in a dev server; no fill wa… |
 | APP-718 | App | Suggestion | Upstream 3D: agentic 3D builder, 3D Previs (storyboard to animated 3D, Mixamo), Set Design animation, MAGI-2 | Pending | Done 2026-12-10 (3.2.247): 3D Previs page and the free 3D libraries (models and HDRI). Libraries use the app's own request bridge, not upstream's separate down… |
 | APP-781 | App | Improvement | A calmer look and one sidebar, built page by page from the 54 design mockups | Pending | Stages 1 to 9 built on branch claude/plan96-redesign-mockups (2026-12-13), unit-tested and typechecked, not yet seen in the desktop app; stage 10 done 2026-12-… |
-| APP-806 | App | Issue | Caption sweep test loses its colour signal (review 14 / MEDIUM) | Pending | — |
 | APP-818 | App | Improvement | Check delivery: one local check of the finished video file (frozen and black frames, silence, loudness, frame rate) beside the existing package review | Pending | Stages 0 to 3 are on main (merged 2026-12-14, not released); stage 4 (cost by scene) moved to APP-819. Audit 2026-12-14 (branch claude/app818-finish, local): a… |
 | APP-819 | App | Improvement | Cost accuracy on the usage ledger: a missing price counted as 0; no scene, shot, job id, attempt or outcome on an entry; a repeated completion counted twice | Pending | Stages 0 to 4 built 2026-12-14 and committed locally on branch claude/plan97-98-delivery-cost (not pushed, not released); left: live checks (O-255), saving an… |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
@@ -267,7 +266,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>654 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>655 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -866,6 +865,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-803 | Completed | Review snapshots duplicate large files: layout-playful-review.html and layout-white-scroll-review.html are identical, 43,536,966 bytes each… |
 | APP-804 | Completed | Bold Hindi captions extend outside their background box in a Linux render test (review 12 / HIGH) |
 | APP-805 | Completed | ProRes colour metadata is lost on FFmpeg 7.1.5 (review 13 / MEDIUM) |
+| APP-806 | Completed | Caption sweep test loses its colour signal (review 14 / MEDIUM) |
 | APP-807 | Completed | Delivery review: file list, final caption, measured duration, missing facts and changes since last export in the publishing panel (review r… |
 | APP-808 | Completed | Edit and recovery diagnostic: one offline command over a tiny synthetic colour-bar and click-track project (review roadmap 02) |
 | APP-809 | Completed | Model evidence and cost history in the existing model status controls (review roadmap 03) |
