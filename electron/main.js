@@ -893,17 +893,38 @@ ipcMain.handle('project:exportVideo', async (event, { folderPath, project, setti
   batchGuard.acquire();
   try {
     const warnings = [];
+    // Check delivery (plan 97): what the file check of the finished video found. Warnings only; the export is already saved.
+    const findings = [];
+    const checkSkipped = [];
     const outputPath = await renderTimeline(folderPath, project, settings, (progress) => {
       if (Array.isArray(progress?.warnings)) warnings.push(...progress.warnings);
+      if (Array.isArray(progress?.findings)) findings.push(...progress.findings);
+      if (Array.isArray(progress?.skipped)) checkSkipped.push(...progress.skipped);
       const percent = typeof progress?.percent === 'number' ? progress.percent : 0;
       event.sender.send('export:progress', { ...progress, percent });
     });
-    return { ok: true, outputPath, warnings };
+    return { ok: true, outputPath, warnings, findings, checkSkipped };
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
     return { ok: false, error: reason };
   } finally {
     batchGuard.release();
+  }
+});
+
+// Check delivery (plan 97): read a finished video again, for a file exported earlier. Reads the file; changes nothing.
+ipcMain.handle('project:checkDelivery', async (_event, { outputPath, fps, loudnessLufs } = {}) => {
+  try {
+    if (typeof outputPath !== 'string' || !outputPath || !fsSync.existsSync(outputPath)) return { ok: false, error: 'The file is not there any more.' };
+    const target = Number(fps);
+    const inspected = await require('./export-guard').inspectFinishedFile({
+      ffmpegPath: ffmpegBinaryPath,
+      outputPath,
+      expected: { fps: target > 0 ? target : undefined, loudnessLufs: typeof loudnessLufs === 'number' ? loudnessLufs : null },
+    });
+    return { ok: true, findings: inspected.findings, skipped: inspected.skipped };
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : String(error) };
   }
 });
 

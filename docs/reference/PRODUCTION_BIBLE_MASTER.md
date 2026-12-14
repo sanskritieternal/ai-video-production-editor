@@ -2038,6 +2038,12 @@ Several takes of one shot watched side by side; the reviewer picks the one to cu
 | `unitLabel` | UsageUnit |  | field |
 | `createdAt` | string |  | internal state |
 | `note?` | string |  | field |
+| `sceneNumber?` | number | The scene and shot the job was for, when the route that started it knew. | field |
+| `shot?` | number |  | field |
+| `jobId?` | string | The provider's job id, or the app's own id for the request. With `attempt` it makes one row per job attempt. | field |
+| `attempt?` | number | 1 for the first try; a retry is a new attempt of the same job and is a row of its own (it may be billed again). | field |
+| `outcome?` | 'succeeded' \| 'failed' \| 'cancelled' |  | field |
+| `basis?` | 'estimated' \| 'confirmed' | Where the cost comes from: the app's own guess (the default) or a charge the provider reported. | field |
 
 #### `UsageLedger`
 

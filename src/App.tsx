@@ -216,7 +216,7 @@ import {
     parseOpenTimelineIOToTimeline,
     type OpenTimelineIOImportMode,
 } from './utils/openTimelineIOImport';
-import { subscribeUsage } from './utils/usageTracker';
+import { appendUsageEntry, applyUsageUpdate, subscribeUsage, subscribeUsageUpdates, usageEntryKey } from './utils/usageTracker';
 import { FunctionDeclaration, Type } from '@google/genai';
 import { EFFECT_STACK_PRESETS, TRANSITIONS } from './constants';
 import { handleCloudOAuthCallback } from './services/cloudAuthService';
@@ -1004,6 +1004,21 @@ function App() {
     const [reviewData, setReviewData] = useState<ReviewData>(INITIAL_REVIEW_DATA);
     const [namingTemplates, setNamingTemplates] = useState<NamingTemplate[]>([]);
     const [usageLedger, setUsageLedger] = useState<UsageLedger>(INITIAL_USAGE_LEDGER);
+    /** The job attempts already in the ledger, so a repeated completion is stopped before it is added or sent to the cloud. */
+    const usageAttemptKeys = useRef<Set<string>>(new Set());
+    useEffect(() => {
+        usageAttemptKeys.current = new Set(usageLedger.entries.map((entry) => usageEntryKey(entry)).filter((key): key is string => key !== null));
+    }, [usageLedger]);
+    // The scene, shot, job and outcome that a route claims for an entry after its call (plan 98, stage 3).
+    useEffect(() => {
+        const unsubscribe = subscribeUsageUpdates((id, patch) => {
+            setUsageLedger((prev) => {
+                const entries = applyUsageUpdate(prev.entries, id, patch);
+                return entries === prev.entries ? prev : { entries };
+            });
+        });
+        return () => { unsubscribe(); };
+    }, []);
     const [costSettings, setCostSettings] = useState<CostSettings>(DEFAULT_COST_SETTINGS);
     const [waveformCache, setWaveformCache] = useState<WaveformCache>({});
     const [nodeGraph, setNodeGraph] = useState<NodeGraphState | null>(null);
@@ -2745,7 +2760,13 @@ function App() {
 
     useEffect(() => {
         const unsubscribe = subscribeUsage((entry) => {
-            setUsageLedger((prev) => ({ entries: [...prev.entries, entry] }));
+            // One row per paid job attempt (plan 98): a completion reported twice is neither a second row nor, on the cloud route, a second charge.
+            const attemptKey = usageEntryKey(entry);
+            if (attemptKey) {
+                if (usageAttemptKeys.current.has(attemptKey)) return;
+                usageAttemptKeys.current.add(attemptKey);
+            }
+            setUsageLedger((prev) => ({ entries: appendUsageEntry(prev.entries, entry) }));
             if (!isElectron && teamId) {
                 (async () => {
                     const client = getSupabase();

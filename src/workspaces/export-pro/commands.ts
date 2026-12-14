@@ -21,11 +21,13 @@ import {
     requestCancel,
     resetJob,
     startRun,
+    updateJob,
     type DavinciTab,
     type ExportPageState,
     type ExportViewMode,
     type JobContext,
 } from './exportState.ts';
+import { setAccepted } from './deliveryFindings.ts';
 
 export type ExportCommandContext = Partial<JobContext> & { source?: SourceInfo };
 
@@ -43,6 +45,7 @@ export type ExportCommandArgs = {
     'export.queue.add': { kinds?: DestinationKind[] };
     'export.queue.remove': { jobId: string };
     'export.queue.retry': { jobId: string };
+    'export.queue.acceptFinding': { jobId: string; key: string; accepted?: boolean };
     'export.queue.clearFinished': NoArgs;
     'export.queue.renderAll': NoArgs;
     'export.queue.renderJob': { jobId: string };
@@ -151,6 +154,11 @@ export const EXPORT_COMMANDS: { [K in ExportCommandId]: CommandSpec<K> } = {
         title: 'Reset job',
         description: 'Resets a finished or failed job back to "waiting".',
         run: (state, { jobId }) => resetJob(state, jobId),
+    },
+    'export.queue.acceptFinding': {
+        title: 'Accept a delivery finding',
+        description: 'Marks a Check delivery finding of a finished job as intended (or takes the mark back). The mark stays with that job and its file only.',
+        run: (state, { jobId, key, accepted }) => updateJob(state, jobId, { acceptedFindings: setAccepted(state.queue.find((job) => job.id === jobId)?.acceptedFindings, key, accepted !== false) }),
     },
     'export.queue.clearFinished': {
         title: 'Remove completed',

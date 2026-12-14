@@ -13,6 +13,7 @@
 - `src/workspaces/export-pro/ExportViewer.tsx`
 - `src/workspaces/export-pro/PremiereExportView.tsx`
 - `src/workspaces/export-pro/commands.ts`
+- `src/workspaces/export-pro/deliveryFindings.ts`
 - `src/workspaces/export-pro/deliveryModel.ts`
 - `src/workspaces/export-pro/exportState.ts`
 - `src/workspaces/export-pro/exportStore.ts`
