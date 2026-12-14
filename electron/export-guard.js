@@ -1,7 +1,7 @@
 // Checks around an export: is there room for the file before the render starts (E-010), and is the finished file what was
 // asked for (E-011).
 const fs = require('fs/promises');
-const { execFile } = require('child_process');
+const { execFile } = require('child_process');
 const { localOnlyInputs } = require('./ffmpeg-protocols');
 
 const MB = 1024 * 1024;
@@ -184,32 +184,62 @@ const runFfmpeg = (ffmpegPath, args, signal) => new Promise((resolve, reject) =>
   });
 });
 
+/** The filter names in the text of `ffmpeg -filters` (" T.. freezedetect  V->V  Detect frozen video input."). Same format on Windows, macOS and Linux builds. */
+const parseFilterNames = (text) => {
+  const names = new Set();
+  for (const match of String(text || '').matchAll(/^\s*[T.][S.][C.]\s+(\S+)\s+\S+->\S+/gm)) names.add(match[1]);
+  return names;
+};
+
+/** The filters this ffmpeg binary has; null when the list cannot be read (the passes then run and fail on their own if a filter is missing). */
+const listFilters = (ffmpegPath) => new Promise((resolve) => {
+  execFile(ffmpegPath, ['-hide_banner', '-filters'], { windowsHide: true, maxBuffer: 8 * MB }, (error, stdout) => {
+    const names = error ? new Set() : parseFilterNames(stdout);
+    resolve(names.size ? names : null);
+  });
+});
+
+/** The plain note for a check that cannot run because this copy of ffmpeg lacks its filter. */
+const missingNote = (what, filter) => `The check for ${what} was skipped: this copy of FFmpeg has no ${filter} filter.`;
+
 /**
- * Reads the finished file with ffmpeg's detectors and returns { findings, skipped, info }. A pass that cannot run (a filter this
- * ffmpeg lacks, a file it cannot decode) is named in `skipped` and never fails the export. Pass an AbortSignal to cancel.
+ * Reads the finished file with ffmpeg's detectors and returns { findings, skipped, info }. Other platforms use their own ffmpeg binary,
+ * so each detector is used only when that binary lists its filter; a check that cannot run is named in `skipped` (a plain note) and
+ * never fails the export. Pass an AbortSignal to cancel.
  */
-const inspectFinishedFile = async ({ ffmpegPath, outputPath, expected = {}, thresholds = {}, signal, run = runFfmpeg, probe = probeFile }) => {
+const inspectFinishedFile = async ({ ffmpegPath, outputPath, expected = {}, thresholds = {}, signal, run = runFfmpeg, probe = probeFile, filters = listFilters }) => {
   const t = { ...DETECTOR_DEFAULTS, ...thresholds };
   const info = await probe(ffmpegPath, outputPath);
+  const available = await filters(ffmpegPath);
+  const has = (name) => !available || available.has(name);
   const skipped = [];
   const detected = { freezes: [], blacks: [], silences: [], integratedLufs: null, truePeakDb: null };
   const seconds = info.durationSeconds ?? NaN;
   if (info.hasVideo) {
-    const pass = await run(ffmpegPath, ['-hide_banner', '-nostats', '-i', outputPath, '-an', '-vf', `freezedetect=n=-60dB:d=${t.freezeSeconds},blackdetect=d=${t.blackSeconds}:pix_th=0.1`, '-f', 'null', '-'], signal);
-    if (pass.ok) {
-      const parsed = parseDetectorOutput(pass.text, seconds);
-      Object.assign(detected, { freezes: parsed.freezes, blacks: parsed.blacks });
+    const chain = [];
+    if (has('freezedetect')) chain.push(`freezedetect=n=-60dB:d=${t.freezeSeconds}`); else skipped.push(missingNote('frozen pictures', 'freezedetect'));
+    if (has('blackdetect')) chain.push(`blackdetect=d=${t.blackSeconds}:pix_th=0.1`); else skipped.push(missingNote('black pictures', 'blackdetect'));
+    if (chain.length) {
+      const pass = await run(ffmpegPath, ['-hide_banner', '-nostats', '-i', outputPath, '-an', '-vf', chain.join(','), '-f', 'null', '-'], signal);
+      if (pass.ok) {
+        const parsed = parseDetectorOutput(pass.text, seconds);
+        Object.assign(detected, { freezes: parsed.freezes, blacks: parsed.blacks });
+      } else skipped.push('The picture could not be checked for frozen or black frames.');
     }
-    else skipped.push('The picture could not be checked for frozen or black frames.');
   }
   if (info.hasAudio) {
-    const pass = await run(ffmpegPath, ['-hide_banner', '-nostats', '-i', outputPath, '-vn', '-af', `silencedetect=n=${t.silenceDb}dB:d=${t.silenceSeconds},ebur128=peak=true:framelog=quiet`, '-f', 'null', '-'], signal);
-    if (pass.ok) {
-      const parsed = parseDetectorOutput(pass.text, seconds);
-      Object.assign(detected, { silences: parsed.silences, integratedLufs: parsed.integratedLufs, truePeakDb: parsed.truePeakDb });
-    } else skipped.push('The sound could not be checked for silence or loudness.');
+    const chain = [];
+    if (has('silencedetect')) chain.push(`silencedetect=n=${t.silenceDb}dB:d=${t.silenceSeconds}`); else skipped.push(missingNote('silence', 'silencedetect'));
+    if (has('ebur128')) chain.push('ebur128=peak=true:framelog=quiet'); else skipped.push(missingNote('loudness and peaks', 'ebur128'));
+    if (chain.length) {
+      const pass = await run(ffmpegPath, ['-hide_banner', '-nostats', '-i', outputPath, '-vn', '-af', chain.join(','), '-f', 'null', '-'], signal);
+      if (pass.ok) {
+        const parsed = parseDetectorOutput(pass.text, seconds);
+        Object.assign(detected, { silences: parsed.silences, integratedLufs: parsed.integratedLufs, truePeakDb: parsed.truePeakDb });
+      } else skipped.push('The sound could not be checked for silence or loudness.');
+    }
   }
   return { findings: findDeliveryFindings({ detected, info, expected, thresholds }), skipped, info };
 };
 
-module.exports = { estimateExportBytes, assertRoomForExport, verifyExport, probeFile, parseFrameRate, parseDetectorOutput, findDeliveryFindings, inspectFinishedFile, DETECTOR_DEFAULTS };
+module.exports = { estimateExportBytes, assertRoomForExport, verifyExport, probeFile, parseFrameRate, parseDetectorOutput, findDeliveryFindings, inspectFinishedFile, parseFilterNames, listFilters, DETECTOR_DEFAULTS };
