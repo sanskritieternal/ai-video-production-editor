@@ -8924,9 +8924,18 @@ body[data-style="calm"] .cutp-top { grid-template-columns: minmax(220px, 24%) mi
 /* ===== END plan 96 stages 8 and 9 ===== */
 
 /* Model evidence list (APP-809): compact history under a model status control. */
-.model-evidence { margin-top: 0.35rem; font-size: 0.68rem; color: var(--app-muted); }
-.model-evidence__summary { cursor: pointer; }
+.model-evidence { margin-top: 0.35rem; font-size: var(--fs-sm); line-height: 1.4; color: var(--app-muted); overflow-wrap: anywhere; }
+/* APP-812: the Models page rules make every summary a flex box and 0.72rem; keep the line a list item (so the triangle shows) at the same size as the other controls. */
+.model-evidence__summary,
+.model-capability-panel .model-evidence > summary.model-evidence__summary,
+.models-panel .model-evidence > summary.model-evidence__summary { display: list-item; font-size: var(--fs-sm); font-weight: 500; line-height: 1.4; cursor: pointer; }
+.model-evidence__list li { overflow-wrap: anywhere; }
 .model-evidence__list { margin: 0.3rem 0; padding-left: 1rem; display: grid; gap: 0.15rem; list-style: disc; }
-.model-evidence__empty { margin: 0.3rem 0; }
+.model-evidence__empty { margin: 0.3rem 0; overflow-wrap: anywhere; }
 .model-evidence__confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin-top: 0.3rem; padding: 0.5rem; border: 1px solid var(--app-border); border-radius: 0.5rem; background: var(--app-surface-inset); }
 .model-evidence__confirm p { flex-basis: 100%; margin: 0; }
+
+/* Picture tiles (APP-813): the name sits on a dark gradient over the picture, so it stays light in both themes. */
+.picker-tile__label { display: block; text-align: left; color: #fff; font-size: var(--fs-xs); font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; text-shadow: 0 1px 3px rgb(0 0 0 / 0.85); transition: color 0.3s; }
+.picker-tile__label:not(.picker-tile__label--wrap) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.picker-tile__label--wrap { font-size: var(--fs-xs); line-height: 1.25; text-transform: none; letter-spacing: 0.01em; font-weight: 600; }

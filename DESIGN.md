@@ -70,6 +70,8 @@ Each page takes the colour of its kind of work (the table in `src/config/pageHue
 
 - Editing pages have their own variable sets; a style fills them from its tokens (`PRO_PAGES` in `designStyles.ts`). The Photo canvas and Sound's accent are left alone. A new editing page is added to that list.
 - Vivid style (`vivid` in `designStyles.ts`): one colour per kind of work through the `h-*` classes (Pictures pink, Video blue, Sound teal, Export green, Script violet); coloured icon tiles `vtile`, cards `vcard`. Which page gets which colour is in `src/config/pageHues.ts`.
+- Names written on top of a picture (a picture tile in a picker, `picker-tile__label`) stay light with a dark shadow in both themes, on a dark gradient over the picture; do not use `text-fg` there because it turns dark in the light theme (APP-813).
+- Small notes under a control (the model evidence line, `model-evidence`) use `--fs-sm`, not `--fs-2xs`, and wrap long words with `overflow-wrap: anywhere` (APP-812).
 - Colour: use a token or the matching Tailwind name (`bg-card`, `text-fg`, `border-line`). No new hex colours in components.
 - Buttons: `app-button` plus one of `app-primary` (one main action per panel), `app-secondary`, `app-quiet`, `app-danger` (removes or overwrites; ask first). Each class is defined once in `index.css`.
 - Scrolling: the app frame never scrolls. A document-like page is wrapped in `app-page-scroll` with `app-page` inside; a tool page gives each panel its own scroll box. A fixed multi-column layout switches on only where all its minimum widths fit beside the sidebar.
