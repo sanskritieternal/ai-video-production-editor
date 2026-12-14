@@ -304,7 +304,49 @@ None named by these sources.
 
 #### `NODE_MODELS` (src/data/nodeModelIds.ts)
 
-`model('image', 'VEO Studio', 'veo-studio-image', 'VEO Studio Image')`, `model('image', 'gemini', 'imagen', 'Imagen')`, `model('image', 'gemini', 'gemini-pro', 'Gemini 3 Pro')`, `model('image', 'gemini', 'gemini-flash', 'Nano Banana 2 (fast)')`, `model('image', 'replicate', 'gemini-3-pro-image-replicate', 'Gemini 3 Pro (Replicate)')`, `model('image', 'replicate', 'seedream', 'Seedream')`, `model('image', 'replicate', 'flux-pro', 'Flux')`, `model('image', 'replicate', 'flux-2-klein', 'Flux 2 Klein')`, `model('image', 'replicate', 'flux-2-turbo', 'Flux 2 Turbo')`, `model('image', 'replicate', 'z-image', 'Z-Image')`, `model('image', 'replicate', 'z-turbo', 'Z-Turbo')`, `model('image', 'replicate', 'qwen-image', 'Qwen')`, `model('image', 'replicate', 'nano-banana-pro', 'Nano Banana Pro')`, `model('image', 'fal', 'qwen-max-fal-t2i', 'Qwen Image Max (FAL)')`, `model('image', 'fal', 'grok-image-fal', 'Grok Imagine (FAL)')`, `model('image', 'replicate', 'gpt-image-1-5', 'GPT Image 1.5')`, `model('image', 'replicate', 'gen4-turbo', 'Runway Gen-4 Turbo')`, `model('image', 'replicate', 'controlnet', 'ControlNet')`, `model('image', 'replicate', 'controlnet-scribble', 'ControlNet Scribble')`, `model('image', 'replicate', 'controlnet-normal', 'ControlNet Normal')`, `model('image', 'replicate', 'rodin-3d', 'Rodin 3D')`, `model('video', 'VEO Studio', 'veo-studio-video-8s', 'VEO Studio Video (8s)')`, `model('video', 'gemini', 'veo-3.1-fast', 'Veo 3.1 Fast')`, `model('video', 'gemini', 'veo-3.1', 'Veo 3.1')`, `model('video', 'replicate', 'seedance-1.5', 'Seedance 1.5')`, `model('video', 'replicate', 'kling-26', 'Kling 2.6')`, `model('video', 'replicate', 'wan-i2v', 'Wan I2V')`, `model('image-upscale', 'replicate', 'crystal-upscaler', 'Crystal Upscaler')`, `model('image-upscale', 'replicate', 'clarity-upscaler', 'Clarity Upscaler')`, `model('image-upscale', 'replicate', 'topaz-upscale', 'Topaz Upscale')`, `model('image-upscale', 'replicate', 'real-esrgan-4x', 'Real-ESRGAN 4x')`, `model('video-upscale', 'replicate', 'crystal-video-upscaler', 'Crystal Video Upscaler')`, `model('video-upscale', 'replicate', 'topaz-video-upscale', 'Topaz Video Upscale')`, `model('music', 'Sonilo', 'sonilo-video-to-music', 'Sonilo Video-to-Music')`, `model('sfx', 'Sonilo', 'sonilo-video-to-sfx', 'Sonilo Video-to-SFX')`
+| spread |
+|---|
+| model('image', 'VEO Studio', 'veo-studio-image', 'VEO Studio Image') |
+| model('image', 'gemini', 'imagen', 'Imagen') |
+| model('image', 'gemini', 'gemini-pro', 'Gemini 3 Pro') |
+| model('image', 'gemini', 'gemini-flash', 'Nano Banana 2 (fast)') |
+| model('image', 'replicate', 'gemini-3-pro-image-replicate', 'Gemini 3 Pro (Replicate)') |
+| model('image', 'replicate', 'seedream', 'Seedream') |
+| model('image', 'replicate', 'flux-pro', 'Flux') |
+| model('image', 'replicate', 'flux-2-klein', 'Flux 2 Klein') |
+| model('image', 'replicate', 'flux-2-turbo', 'Flux 2 Turbo') |
+| model('image', 'replicate', 'z-image', 'Z-Image') |
+| model('image', 'replicate', 'z-turbo', 'Z-Turbo') |
+| model('image', 'replicate', 'qwen-image', 'Qwen') |
+| model('image', 'replicate', 'nano-banana-pro', 'Nano Banana Pro') |
+| model('image', 'fal', 'qwen-max-fal-t2i', 'Qwen Image Max (FAL)') |
+| model('image', 'fal', 'grok-image-fal', 'Grok Imagine (FAL)') |
+| model('image', 'replicate', 'gpt-image-1-5', 'GPT Image 1.5') |
+| model('image', 'replicate', 'gen4-turbo', 'Runway Gen-4 Turbo') |
+| model('image', 'replicate', 'controlnet', 'ControlNet') |
+| model('image', 'replicate', 'controlnet-scribble', 'ControlNet Scribble') |
+| model('image', 'replicate', 'controlnet-normal', 'ControlNet Normal') |
+| model('image', 'replicate', 'rodin-3d', 'Rodin 3D') |
+| model('video', 'VEO Studio', 'veo-studio-video-8s', 'VEO Studio Video (8s)') |
+| model('video', 'gemini', 'veo-3.1-fast', 'Veo 3.1 Fast') |
+| model('video', 'gemini', 'veo-3.1', 'Veo 3.1') |
+| model('video', 'replicate', 'seedance-1.5', 'Seedance 1.5') |
+| model('video', 'replicate', 'kling-26', 'Kling 2.6') |
+| model('video', 'replicate', 'wan-i2v', 'Wan I2V') |
+| FAL_VIDEO_CATALOG.filter((entry) => !entry.userAdded).map((entry) => model('video', 'fal', entry.id, entry.label)) |
+| model('video', 'machgen', 'machgen-minimax-h3-turbo', 'MiniMax H3 Turbo (MachGen, fast, audio)') |
+| model('video', 'machgen', 'machgen-minimax-h3', 'MiniMax H3 (MachGen, audio)') |
+| model('video', 'machgen', 'machgen-ltx-23-pro', 'LTX-2.3 Pro 1080p (MachGen, audio)') |
+| model('video', 'machgen', 'machgen-vidu-q3-turbo', 'Vidu Q3 Turbo (MachGen, audio)') |
+| model('video', 'machgen', 'machgen-wan22-a14b', 'Wan 2.2 A14B (MachGen)') |
+| model('image-upscale', 'replicate', 'crystal-upscaler', 'Crystal Upscaler') |
+| model('image-upscale', 'replicate', 'clarity-upscaler', 'Clarity Upscaler') |
+| model('image-upscale', 'replicate', 'topaz-upscale', 'Topaz Upscale') |
+| model('image-upscale', 'replicate', 'real-esrgan-4x', 'Real-ESRGAN 4x') |
+| model('video-upscale', 'replicate', 'crystal-video-upscaler', 'Crystal Video Upscaler') |
+| model('video-upscale', 'replicate', 'topaz-video-upscale', 'Topaz Video Upscale') |
+| model('music', 'Sonilo', 'sonilo-video-to-music', 'Sonilo Video-to-Music') |
+| model('sfx', 'Sonilo', 'sonilo-video-to-sfx', 'Sonilo Video-to-SFX') |
 
 #### `paletteGroupOrder` (src/data/nodeSpaceBlueprints.ts)
 

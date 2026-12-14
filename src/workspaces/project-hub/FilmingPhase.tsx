@@ -273,6 +273,8 @@ import { leaveOutLine } from '../../services/shotLeaveOut';
 import { relationshipLinesForShot } from '../../services/characterRelationships';
 import { buildFilmLookPrompt, describeFilmLook, isFilmLookEmpty, normalizeFilmLook } from '../../services/filmLook';
 import { ResolutionSelect } from './ResolutionSelect';
+import { ShotLimitNote } from './ShotLimitNote';
+import { describeShotLimitNote, withShotLimitNote } from '../../services/shotLimitNote';
 import { buildShotFilmLookPrompt, describeFilmLookOverride, normalizeFilmLookOverride, projectFilmLookStrength } from '../../services/shotFilmLook';
 import SketchCanvas from '../../components/SketchCanvas';
 import LiveConversation from '../../components/LiveConversation';
@@ -722,6 +724,8 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
         return () => window.clearTimeout(timer);
     }, [setupFocus]);
     const resolvedSeconds = resolveVideoDurationSeconds(videoModel, Number(videoDurationSeconds) || 5);
+    // What the chosen model will change about the length, said before anything is filmed (APP-877).
+    const secondsLimitNote = describeShotLimitNote(videoModel, { durationSec: Number(videoDurationSeconds) || 5 });
     const modelLabel = filmingModelOptions().find(o => o.id === videoModel)?.label || videoModel;
     const voiceSourceLabel = VOICE_SOURCE_LABELS[resolveVoiceSource(undefined, storyBible.voiceSource)];
     const dialogueVoiceLabel = DIALOGUE_VOICE_LABELS[resolveDialogueVoice(undefined, storyBible.dialogueVoice)];
@@ -862,6 +866,7 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                                 <span className="text-[10px] text-fg-subtle px-1">fixed</span>
                                             )}
                                         </div>
+                                        <ShotLimitNote note={secondsLimitNote} id="setup-seconds" className="mr-2 mt-1" />
                     </div>
                     <div className="fl-col">
                                         <div className="flex items-center gap-2 bg-card p-1 rounded-lg border border-line mr-2" title={VOICE_SOURCE_HINTS[resolveVoiceSource(undefined, storyBible.voiceSource)]} data-automation-id="filming.setup.voiceSource">
@@ -1321,6 +1326,13 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                                 const baseFrameReady = supportsFrameGuides ? Boolean(storyboardReference) : true;
                                                 const audioReady = !requiresShotAudio || Boolean(shot.voiceoverUrl);
                                                 const isReadyToFilm = baseFrameReady && !needsMotionRef && audioReady;
+                                                // What this model will change or cannot do for this shot, before the money is spent (APP-877).
+                                                const shotLimitNote = describeShotLimitNote(videoModel, {
+                                                    startFrame: supportsFrameGuides ? Boolean(storyboardReference) : undefined,
+                                                    endFrame: supportsFrameGuides ? Boolean(shot.endFrameUrl) : undefined,
+                                                    durationSec: Number(videoDurationSeconds) || 5,
+                                                    aspectRatio: String(resolveShotEffectiveAspectRatio(shot) || ''),
+                                                });
                                                 const supportsStoryboardMultiFramePanel = (videoModel === 'kling-o3-pro-fal' || videoModel === 'kling-v3-pro-i2v-fal' || isSeedanceStoryboardPanelModel) && supportsFrameGuides;
                                                 const multiFramePanelLabel = isSeedanceStoryboardPanelModel ? 'Seedance Multi-Shot Panel' : 'Kling Multi-Shot Panel';
                                                 const multiFramePanelDescription = isSeedanceStoryboardPanelModel
@@ -1494,6 +1506,7 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                                                                 className="w-full bg-panel text-fg text-xs p-2 rounded border border-line focus:outline-none focus:border-accent"
                                                                             />
                                                                         </div>
+                                                                        <ShotLimitNote note={shotLimitNote} id={`shot-${shot.shot}`} />
                                                                         <div className="space-y-1">
                                                                             <span className="text-[10px] uppercase tracking-wider text-fg-subtle">Camera Movement Preset</span>
                                                                             <select
@@ -2019,6 +2032,7 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                                                             <button
                                                                                 onClick={() => handleGenerateShotVideo(shot.shot)}
                                                                                 disabled={!isReadyToFilm}
+                                                                                title={withShotLimitNote('Film this shot again.', shotLimitNote)}
                                                                                 className="absolute bottom-2 right-2 bg-card/80 hover:brightness-110 disabled:bg-card/80 text-fg text-xs px-3 py-1 rounded backdrop-blur opacity-0 group-hover:opacity-100 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
                                                                             >
                                                                                 Re-Film
@@ -2037,6 +2051,7 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                                                                 <button
                                                                                     onClick={() => handleGenerateShotVideo(shot.shot)}
                                                                                     disabled={!isReadyToFilm}
+                                                                                    title={withShotLimitNote('Film this shot.', shotLimitNote)}
                                                                                     className="group flex flex-col items-center gap-2 text-fg-subtle hover:text-fg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                                                                                 >
                                                                                     <div className="w-16 h-16 rounded-full border-2 border-line-strong group-hover:border-accent flex items-center justify-center transition-all group-hover:scale-110 group-hover:shadow-lg group-hover:shadow-indigo-500/20">

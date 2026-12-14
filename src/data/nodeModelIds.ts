@@ -5,6 +5,9 @@
 // A value that is neither a known id nor a known label is kept exactly as it is and reported as unknown: never dropped.
 
 import { findEndpointChoice, listEndpointChoices } from '../services/customEndpoints.ts';
+import { FAL_VIDEO_CATALOG } from '../services/falVideoCatalog.ts';
+import { MACHGEN_VIDEO_MODELS } from '../services/machgenModels.ts';
+import type { MachgenVideoModelId } from '../services/machgenModels.ts';
 
 export type NodeModelKind = 'image' | 'video' | 'image-upscale' | 'video-upscale' | 'music' | 'sfx';
 
@@ -43,6 +46,16 @@ export const NODE_MODELS: readonly NodeModel[] = [
   model('video', 'replicate', 'seedance-1.5', 'Seedance 1.5'),
   model('video', 'replicate', 'kling-26', 'Kling 2.6'),
   model('video', 'replicate', 'wan-i2v', 'Wan I2V'),
+  // The built-in fal catalog models (APP-876): id and label are the catalog's own, so the catalog stays the one list and a model
+  // added there appears here. They run through the same generateCatalogVideo call as the Make Video page.
+  ...FAL_VIDEO_CATALOG.filter((entry) => !entry.userAdded).map((entry) => model('video', 'fal', entry.id, entry.label)),
+  // MachGen has no label in its typed catalog; the labels are the ones the Make Video page and the Project hub show (modelIdParity.test.ts
+  // reads these lines), and the ids are machgenNodeId(model) (a test checks every MachGen video model has one).
+  model('video', 'machgen', 'machgen-minimax-h3-turbo', 'MiniMax H3 Turbo (MachGen, fast, audio)'),
+  model('video', 'machgen', 'machgen-minimax-h3', 'MiniMax H3 (MachGen, audio)'),
+  model('video', 'machgen', 'machgen-ltx-23-pro', 'LTX-2.3 Pro 1080p (MachGen, audio)'),
+  model('video', 'machgen', 'machgen-vidu-q3-turbo', 'Vidu Q3 Turbo (MachGen, audio)'),
+  model('video', 'machgen', 'machgen-wan22-a14b', 'Wan 2.2 A14B (MachGen)'),
   model('image-upscale', 'replicate', 'crystal-upscaler', 'Crystal Upscaler'),
   model('image-upscale', 'replicate', 'clarity-upscaler', 'Clarity Upscaler'),
   model('image-upscale', 'replicate', 'topaz-upscale', 'Topaz Upscale'),
@@ -52,6 +65,22 @@ export const NODE_MODELS: readonly NodeModel[] = [
   model('music', 'Sonilo', 'sonilo-video-to-music', 'Sonilo Video-to-Music'),
   model('sfx', 'Sonilo', 'sonilo-video-to-sfx', 'Sonilo Video-to-SFX'),
 ];
+
+/** The id a MachGen video model has on the Make Video page, in the Project hub and in Node Space. */
+export const machgenNodeId = (model: string): string => `machgen-${model.toLowerCase().replace(/\./g, '')}`;
+
+const MACHGEN_BY_NODE_ID = new Map<string, MachgenVideoModelId>((Object.keys(MACHGEN_VIDEO_MODELS) as MachgenVideoModelId[]).map((entry) => [machgenNodeId(entry), entry]));
+
+/** How a Video node runs a model it holds as a catalog entry: a fal catalog id, or a MachGen model. Anything else is run by its label. */
+export type NodeVideoRoute = { via: 'fal-catalog'; id: string } | { via: 'machgen'; model: MachgenVideoModelId };
+
+export const nodeVideoRoute = (value: string | null | undefined): NodeVideoRoute | null => {
+  const found = findNodeModel(value);
+  if (!found || found.kind !== 'video') return null;
+  if (found.provider === 'fal') return { via: 'fal-catalog', id: found.id };
+  const machgen = MACHGEN_BY_NODE_ID.get(found.id);
+  return machgen ? { via: 'machgen', model: machgen } : null;
+};
 
 /** The node types whose data.selected is a model. A Sampler's value is a preset, not a model, and is left alone. */
 export const NODE_TYPE_MODEL_KINDS: Readonly<Record<string, readonly NodeModelKind[]>> = {

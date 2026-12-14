@@ -86,6 +86,8 @@ import {
   upscaleVideoWithTopaz,
 } from '../services/replicateService';
 import { generateImageWithFalGrokImagine, generateImageWithFalQwenImageMax } from '../services/falAiService';
+import { generateCatalogVideo } from '../services/videoCatalogRouter';
+import { generateVideoWithMachgen } from '../services/machgenService';
 import { generateMusicFromVideoWithSonilo, generateSfxFromVideoWithSonilo, hasSoniloApiKey } from '../services/soniloService';
 import { getBase64FromUrl, getVideoDuration } from '../utils/helpers';
 import { FILM_LUTS, buildFilterString, getBloomStrength, getGrainStrength, getHalationStrength, getVignetteStrength, normalizeFilters } from '../utils/colorGrading';
@@ -120,6 +122,7 @@ import {
   nodeModelCatalog,
   nodeModelLabels,
   nodeModelsForType,
+  nodeVideoRoute,
   resolveNodeModelInput,
   storedNodeSelection,
 } from '../data/nodeModelIds';
@@ -317,7 +320,7 @@ const NodeModelSelect: React.FC<{ nodeType: string; data: NodeData; className: s
     : [];
   return (
     <>
-      <select aria-label="Model" value={value} onChange={(event) => data.onChange?.({ selected: event.target.value })} className={className}>
+      <select aria-label="Model" title={[...options, ...extra].find((option) => option.id === value)?.label} value={value} onChange={(event) => data.onChange?.({ selected: event.target.value })} className={className}>
         {[...options, ...extra].map((option) => (
           <option key={option.id} value={option.id}>
             {option.label}
@@ -2895,6 +2898,10 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
       } catch { /* Keep the output available if metadata decoding is unsupported. */ }
       return item;
     }
+    // The fal catalog models and the MachGen models (APP-876): the same generator calls the Make Video page makes, so keys, cost and usage behave the same.
+    const route = nodeVideoRoute(modelLabel);
+    if (route?.via === 'fal-catalog') return generateCatalogVideo(route.id, prompt, { image: reference, aspectRatio: ratio, audio: true });
+    if (route?.via === 'machgen') return generateVideoWithMachgen(route.model, prompt, { aspectRatio: ratio, startImage: reference });
     switch (modelLabel) {
       case 'VEO Studio Video (8s)': {
         const config = getCustomVideoAdapterConfig();

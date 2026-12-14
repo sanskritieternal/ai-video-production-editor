@@ -31,6 +31,7 @@
 - `src/workspaces/project-hub/SceneWallPhase.tsx`
 - `src/workspaces/project-hub/ScriptPhase.tsx`
 - `src/workspaces/project-hub/ShotInpaintModal.tsx`
+- `src/workspaces/project-hub/ShotLimitNote.tsx`
 - `src/workspaces/project-hub/ShotTakeReviewPanel.tsx`
 - `src/workspaces/project-hub/ShotTile.tsx`
 - `src/workspaces/project-hub/StoryboardPhase.tsx`

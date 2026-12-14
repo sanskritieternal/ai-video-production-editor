@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 34 |
+| Tracker rows (APP, GEN) | 35 |
 | Owner list (O-, L-) | 107 |
 | Plans in future-improvements/ | 10 of 81 |
-| Completed or closed tracker rows | 706 (listed at the end) |
+| Completed or closed tracker rows | 708 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -52,8 +52,9 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-818 | App | Improvement | Check delivery: one local check of the finished video file (frozen and black frames, silence, loudness, frame rate) beside the existing package review | Pending | Stages 0 to 3 are on main (merged 2026-12-14, not released); stage 4 (cost by scene) moved to APP-819. Audit 2026-12-14 (branch claude/app818-finish, local): a… |
 | APP-819 | App | Improvement | Cost accuracy on the usage ledger: a missing price counted as 0; no scene, shot, job id, attempt or outcome on an entry; a repeated completion counted twice | Pending | Stages 0 to 4 built 2026-12-14 and merged to main by PR 527 (c4fcce02), not released; left: live checks (O-255), saving an estimate to compare with, shot image… |
 | APP-826 | App | Improvement | The scene and shot tag is handed to only a few services (fal and Higgsfield catalog video, Gemini Nano Banana and reference images); the other recordUsage call… | Pending | Partly done 2026-12-14 (branch claude/open-items-1, unit-tested only, no real run): the tag is now passed by the shot image and shot video routes to Replicate… |
-| APP-876 | App | Issue | Node Space lists none of the 9 fal catalog and 5 MachGen video models (BytePlus Seedance is only in Settings) | Pending |  |
-| APP-877 | App | Bug | `pickCatalogDuration` rounds a shot length to the nearest allowed value without telling anyone: a 5 s shot on Hailuo 2.3 (6 or 10 s only) is made and billed as… | Pending |  |
+| APP-898 | App | Improvement | Node Space: BytePlus Seedance is not in the Video node model list | Pending |  |
+| APP-899 | App | Issue | Video models that are not in a typed catalog (Veo, Kling 2.5 and similar) still round a shot length without saying so | Pending |  |
+| APP-900 | App | Issue | Node Space: a graph "Image In to Video" with an empty Image In node stops with "Image In ... is empty", so a text-only run needs that node deleted | Pending |  |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
 | APP-283 | App | Improvement | Image, video and sound makers that are listed but not wired: Recraft, Luma, SkyReels, Decart, Topaz Labs, Bria AI, VEED, HeyGen, Mirelo AI, MAGI | Blocked (key) | Needs a fal or Replicate key and your say-so to spend credits: each endpoint's exact input fields must be read and one test run made before it is wired |
@@ -272,7 +273,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>706 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>708 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -917,6 +918,8 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-873 | Completed | Audit D-002 and D-005: one place for what a video model can take, a shot check and a constraint router on it |
 | APP-874 | Completed | Audit D-034 and D-037 part: a vision check that a character's locked details show in a frame (the pure part) |
 | APP-875 | Completed | Audit D-001 and D-006: a test that every catalog video model is on the Make Video page and in the Project hub |
+| APP-876 | Completed | Node Space lists none of the 9 fal catalog and 5 MachGen video models (BytePlus Seedance is only in Settings) |
+| APP-877 | Completed | `pickCatalogDuration` rounds a shot length to the nearest allowed value without telling anyone: a 5 s shot on Hailuo 2.3 (6 or 10 s only) i… |
 | APP-878 | Completed | Audit F-031: the desktop build packed the website pages (landing, pricing, portal and more) with the editor |
 | APP-879 | Completed | Audit C-009 part: a niche's camera bans and required disclaimers were only prompt text; they are now checked, and its must and never lines… |
 | APP-880 | Completed | Audit C-026 part: the shot a microdrama adds to the storyboard had a made-up environment, a subgenre id as the lighting preset and a lens a… |

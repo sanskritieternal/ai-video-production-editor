@@ -16,6 +16,7 @@ import './generatorsCalm.css';
 import { generateVideoWithVeo } from '../services/geminiService';
 import { getDefaultVideoModel, subscribeAiProviderDefaults } from '../services/aiProviderDefaults';
 import { getFalVideoCatalogEntry, pickCatalogAspect } from '../services/falVideoCatalog';
+import { describeDurationOptions, describeShotLimitNote } from '../services/shotLimitNote';
 import { generateCatalogVideo } from '../services/videoCatalogRouter';
 import { defineModelCatalog, describeModelStatus, findModelCapability, isModelTaskSupported } from '../services/modelCapabilityRegistry';
 import { ModelEvidenceDetails } from '../components/ModelEvidenceDetails';
@@ -732,6 +733,8 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
   const [elementReferenceAssets, setElementReferenceAssets] = useState<Array<{ id: string; name: string; url: string }>>([]);
   const [storyboardReferenceAssets, setStoryboardReferenceAssets] = useState<Array<{ id: string; name: string; url: string }>>([]);
   const [videoDurationSeconds, setVideoDurationSeconds] = useState<number>(() => modelId === 'custom-video' && getCustomVideoAdapterConfig().protocol === 'veo-studio' ? 8 : 5);
+  // The length the person had before a model change moved it to one the model offers (APP-877); cleared when they pick a length themselves.
+  const [durationSnap, setDurationSnap] = useState<{ from: number; to: number; modelId: string } | null>(null);
   useEffect(() => {
     if (modelId === 'custom-video' && getCustomVideoAdapterConfig().protocol === 'veo-studio') setVideoDurationSeconds(8);
   }, [modelId]);
@@ -846,6 +849,11 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
   const estimatedDurationSeconds = useMemo(() => {
     return normalizedDurationSeconds;
   }, [normalizedDurationSeconds]);
+  // Said before anything is sent: the model moved the length, so the clip (and the price below) is for the new length.
+  const durationSnapNote = durationSnap && durationSnap.modelId === modelId && durationSnap.to === normalizedDurationSeconds && durationConfig.supported
+    ? describeShotLimitNote(modelId, { durationSec: durationSnap.from })?.lines.find((line) => line.includes(' s;'))
+      ?? `This model makes ${describeDurationOptions(durationConfig.options)} s; your ${durationSnap.from} s was changed to ${durationSnap.to} s.`
+    : null;
   const generationCostEstimate = useMemo(() => {
     const pricing = VIDEO_MODEL_PRICING[modelId];
     if (!pricing) return null;
@@ -1149,6 +1157,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
         : closestDurationOption(config.options, Number(videoDurationSeconds) || config.fallback, config.fallback)
       : config.fallback;
     if (nextValue !== videoDurationSeconds) {
+      if (config.supported) setDurationSnap({ from: videoDurationSeconds, to: nextValue, modelId });
       setVideoDurationSeconds(nextValue);
     }
   }, [elementReferenceAssets.length, modelId, supportsElementImages, videoDurationSeconds]);
@@ -2122,7 +2131,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                 <label className="text-xs uppercase tracking-[0.12em] text-fg-subtle">Duration</label>
                 <select aria-label="Duration"
                   value={normalizedDurationSeconds}
-                  onChange={(event) => setVideoDurationSeconds(Number(event.target.value) || durationConfig.fallback)}
+                  onChange={(event) => { setDurationSnap(null); setVideoDurationSeconds(Number(event.target.value) || durationConfig.fallback); }}
                   disabled={!durationConfig.supported}
                   className="app-select mt-2 disabled:opacity-60"
                 >
@@ -2137,6 +2146,9 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                     ? 'Adjustable for this model.'
                     : `Fixed by provider (uses ${durationConfig.fallback}s).`}
                 </p>
+                {durationSnapNote && (
+                  <p className="text-[11px] text-warn mt-1" role="note" data-testid="video-duration-snap-note">{durationSnapNote}</p>
+                )}
               </div>
               </div>
               <div data-testid="video-resolution-controls">
