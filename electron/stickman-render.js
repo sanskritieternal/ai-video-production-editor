@@ -19,7 +19,7 @@ const { STICKMAN_SIZES, getStickmanStyle, sceneDurations, stickmanProblems } = r
 const { buildStickmanArgs } = require('../src/explainer/stickmanExport.ts');
 const { planReelMix } = require('../src/reel/reelMix.ts');
 const { buildReelCaptions } = require('../src/reel/reelExport.ts');
-const { captionFontsDir } = require('./caption-fonts');
+const { captionFontsDir, captionFontEnv } = require('./caption-fonts');
 const { captionLineMeasurer } = require('./caption-measure');
 const { localOnlyInputs } = require('./ffmpeg-protocols');
 
@@ -38,7 +38,7 @@ const checkStickmanRequest = ({ plan, aspect, outPath }) => {
 
 const runFfmpeg = ({ ffmpegPath, args, cwd, totalSeconds, onProgress, signal }) => new Promise((resolve, reject) => {
   if (signal && signal.aborted) { reject(abortError()); return; }
-  const proc = spawn(ffmpegPath, localOnlyInputs(args), { cwd, stdio: ['ignore', 'pipe', 'pipe'] });
+  const proc = spawn(ffmpegPath, localOnlyInputs(args), { cwd, env: captionFontEnv(cwd), stdio: ['ignore', 'pipe', 'pipe'] });
   let stderr = '';
   let buffer = '';
   proc.stderr.on('data', (chunk) => { stderr = (stderr + chunk.toString()).slice(-4000); });

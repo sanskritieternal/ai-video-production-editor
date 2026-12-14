@@ -46,4 +46,30 @@ const verifyCaptionFonts = (dir) => {
 /** The family names the bundled fonts answer to in an ASS style (for the looks that use them). */
 const captionFontFamilies = (dir) => (readManifest(dir).fonts || []).map((font) => font.family);
 
-module.exports = { captionFontsDir, verifyCaptionFonts, captionFontFamilies, readManifest };
+// On Linux libass looks fonts up through fontconfig, and a computer with its own Noto Sans Devanagari (fonts-noto-core on Ubuntu) has that family
+// as a static file that wins over the bundled variable one for Bold. The line is then drawn in a face the measurer did not measure (APP-804: a
+// bold Hindi line 731 px wide, measured 457 px, so it hung out of its box). The ffmpeg run gets a fontconfig file that is the computer's own
+// minus its copies of the bundled Devanagari family, so the bundled font is the one drawn. Windows and macOS do not use fontconfig here.
+const SYSTEM_FONT_DIRS = ['/usr/share/fonts/', '/usr/local/share/fonts/', '*/.local/share/fonts/', '*/.fonts/'];
+const NEWLINE = String.fromCharCode(10);
+const fontconfigSource = () => `<?xml version="1.0"?>
+<!DOCTYPE fontconfig SYSTEM "fonts.dtd">
+<fontconfig>
+  <include ignore_missing="yes">/etc/fonts/fonts.conf</include>
+  <selectfont><rejectfont>
+${SYSTEM_FONT_DIRS.map((dir) => `    <glob>${dir}*NotoSansDevanagari*</glob>`).join(NEWLINE)}
+  </rejectfont></selectfont>
+</fontconfig>
+`;
+
+/** The environment for an ffmpeg run that burns captions with the bundled fonts: workDir gets fonts.conf on Linux, and the same environment is returned otherwise. */
+const captionFontEnv = (workDir, { platform = process.platform, env = process.env } = {}) => {
+  if (platform !== 'linux' || !workDir) return env;
+  try {
+    const file = path.join(workDir, 'fonts.conf');
+    fs.writeFileSync(file, fontconfigSource(), 'utf8');
+    return { ...env, FONTCONFIG_FILE: file };
+  } catch { return env; }
+};
+
+module.exports = { captionFontsDir, verifyCaptionFonts, captionFontFamilies, readManifest, captionFontEnv, fontconfigSource };

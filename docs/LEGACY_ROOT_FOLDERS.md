@@ -10,7 +10,7 @@ These items in the repository root are **older copies from before the move into 
 | `components/`, `services/`, `workspaces/`, `constants.tsx` | Import `../types` or `./types`, which no longer exists (26 broken imports in total). `src/components`, `src/services` and `src/workspaces` are the live versions. |
 | `hooks/`, `utils/`, `api/` | Old helpers; `api/` is the early hosted-API sketch. Not imported by `src/`. |
 
-So the broken imports do not break the production build or the type check: they are simply outside the build. They are kept, not deleted, until the owner decides to archive them.
+So the broken imports do not break the production build or the type check: they are simply outside the build. They are kept, not deleted. Decision 2026-12-14 (O-240): they stay where they are; nothing is archived or deleted unless a task needs the room, because nothing reads them and removing them gains nothing.
 
 If you change the app, change the file in `src/`. Do not fix the old copies.
 

@@ -14,6 +14,8 @@ export type KeyCheckResult = {
   message: string;
   /** Last four characters of the key that was tested; empty when there was no key. */
   tail: string;
+  /** Gemini only: the free model-list call was accepted, whatever the later credit request said (APP-815). */
+  listAccepted?: boolean;
 };
 
 type FetchLike = (url: string, init?: { method?: string; headers?: Record<string, string>; body?: string }) => Promise<{ ok: boolean; status: number; text: () => Promise<string> }>;
@@ -71,14 +73,16 @@ async function checkGemini(key: string, fetchFn: FetchLike): Promise<KeyCheckRes
   if (rejectedStatuses.has(list.status)) return done('gemini', key, 'rejected', 'Google does not accept this key', providerWords(list.text, key) || `HTTP ${list.status}`);
   if (list.status !== 200) return done('gemini', key, 'unreachable', 'Google answered with an error, so the key was not tested', `HTTP ${list.status}`);
   // A key can be valid and still have no balance: the model list is free, a one-word request is not.
+  // listAccepted marks the free call alone, so model evidence never rests on the paid request.
+  const withList = (result: KeyCheckResult): KeyCheckResult => ({ ...result, listAccepted: true });
   const ask = await callWith(fetchFn, 'https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent', {
     method: 'POST', headers, body: JSON.stringify({ contents: [{ parts: [{ text: 'ok' }] }], generationConfig: { maxOutputTokens: 1 } }),
   });
-  if (ask.status === 200) return done('gemini', key, 'works', 'accepted and it has credit');
-  if (ask.status === 402) return done('gemini', key, 'no-credit', 'accepted, but its prepaid balance is empty', providerWords(ask.text, key));
-  if (ask.status === 429) return done('gemini', key, 'no-credit', 'accepted, but its quota or billing is used up', providerWords(ask.text, key));
-  if (rejectedStatuses.has(ask.status)) return done('gemini', key, 'rejected', 'listed models but may not generate', providerWords(ask.text, key) || `HTTP ${ask.status}`);
-  return done('gemini', key, 'works', 'accepted (the credit check gave no clear answer)', `HTTP ${ask.status}`);
+  if (ask.status === 200) return withList(done('gemini', key, 'works', 'accepted and it has credit'));
+  if (ask.status === 402) return withList(done('gemini', key, 'no-credit', 'accepted, but its prepaid balance is empty', providerWords(ask.text, key)));
+  if (ask.status === 429) return withList(done('gemini', key, 'no-credit', 'accepted, but its quota or billing is used up', providerWords(ask.text, key)));
+  if (rejectedStatuses.has(ask.status)) return withList(done('gemini', key, 'rejected', 'listed models but may not generate', providerWords(ask.text, key) || `HTTP ${ask.status}`));
+  return withList(done('gemini', key, 'works', 'accepted (the credit check gave no clear answer)', `HTTP ${ask.status}`));
 }
 
 async function checkReplicate(key: string, fetchFn: FetchLike): Promise<KeyCheckResult> {

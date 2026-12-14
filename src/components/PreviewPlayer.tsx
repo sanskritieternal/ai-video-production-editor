@@ -14,6 +14,7 @@ import { interpolateKeyframes } from '../fx/keyframes';
 import { slideFrame } from '../utils/slideTransitions';
 import { FrameMeter, type FrameMeterSnapshot } from '../playback/frameMeter';
 import { getActiveFrameRate, timelineFps } from '../utils/timecode';
+import { frameSeekTime } from '../utils/frameRate';
 import { normalizeSpeedRamp, speedRampAt, speedRampAverage } from '../utils/speedRamp';
 
 export interface PreviewPlayerHandle {
@@ -613,9 +614,11 @@ const PreviewPlayer = forwardRef<PreviewPlayerHandle, PreviewPlayerProps>(({
                 }
 
                 // Sync Check
-                const drift = Math.abs(mediaEl.currentTime - clipTime);
+                // A paused picture is put in the middle of its frame: a time exactly on a boundary can show the frame before (APP-811).
+                const seekTime = !isPlaying && media.type === 'video' ? frameSeekTime(clipTime, getActiveFrameRate().fps) : clipTime;
+                const drift = Math.abs(mediaEl.currentTime - seekTime);
                 if ((isPlaying && drift > 0.3) || (!isPlaying && drift > 0.02)) {
-                    mediaEl.currentTime = clipTime;
+                    mediaEl.currentTime = seekTime;
                 }
 
                 if (isPlaying && mediaEl.paused) {
@@ -844,8 +847,9 @@ const PreviewPlayer = forwardRef<PreviewPlayerHandle, PreviewPlayerProps>(({
                 const videoEl = element as HTMLVideoElement;
                 if (videoEl.readyState < 2) {
                     // Keep seeking while paused so the current frame appears once decoded.
-                    if (!isPlaying && Number.isFinite(clipTime) && Math.abs(videoEl.currentTime - clipTime) > 0.04) {
-                        try { videoEl.currentTime = clipTime; } catch {
+                    const pausedSeek = frameSeekTime(clipTime, getActiveFrameRate().fps);
+                    if (!isPlaying && Number.isFinite(clipTime) && Math.abs(videoEl.currentTime - pausedSeek) > 0.04) {
+                        try { videoEl.currentTime = pausedSeek; } catch {
                             // Ignore seek errors for not-yet-ready media.
                         }
                     }

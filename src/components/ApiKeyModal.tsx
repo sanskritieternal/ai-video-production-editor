@@ -2,6 +2,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Eye, EyeOff } from 'lucide-react';
+import { recordKeyCheckEvidence } from '../services/keyCheckEvidence';
 import { checkApiKey, createKeyCheckTickets, keyCheckProviderForRow, type KeyCheckResult } from '../services/apiKeyCheck';
 import { LockIcon, CheckCircleIcon, KeyboardIcon, SettingsIcon, FolderIcon, SparklesIcon, InfoIcon, BrainCircuitIcon } from './icons';
 import { PublishingAccountsSection } from './PublishingAccountsSection';
@@ -130,6 +131,7 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
         const stillWanted = keyCheckTickets.begin(id);
         setKeyChecks((current) => ({ ...current, [id]: { busy: true } }));
         const result = await checkApiKey(provider, value);
+        void recordKeyCheckEvidence(provider, result); // free key tests only; the key itself is never recorded
         if (!stillWanted()) return;
         setKeyChecks((current) => ({ ...current, [id]: { result } }));
     };

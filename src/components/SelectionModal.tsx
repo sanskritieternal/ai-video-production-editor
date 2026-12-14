@@ -178,10 +178,7 @@ export const SelectionModal: React.FC<SelectionModalProps> = ({
 
                                 {/* Label */}
                                 <div className="absolute bottom-0 left-0 right-0 p-3">
-                                    <span className={`
-                    text-xs font-bold uppercase tracking-wider transition-colors duration-300 block truncate
-                    ${selectedId === preset.id ? 'text-accent' : 'text-fg group-hover:text-fg'}
-                  `}>
+                                    <span className="picker-tile__label">
                                         {preset.label}
                                     </span>
                                 </div>
