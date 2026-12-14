@@ -7,7 +7,7 @@ const { spawnSync } = require('child_process');
 const { CAPTION_STYLES, getCaptionStyle } = require('../src/captionStyles/captionStyles.ts');
 const { DEVANAGARI_FONT, DEVANAGARI_FONT_SCALE } = require('../src/captionStyles/captionStylesAss.ts');
 const { formatCaptions } = require('../src/services/voiceTiming.ts');
-const { captionFontsDir } = require('./caption-fonts');
+const { captionFontsDir, captionFontEnv } = require('./caption-fonts');
 const { captionLineMeasurer } = require('./caption-measure');
 const { resolveFfmpegPath } = require('./studio-render');
 
@@ -35,7 +35,7 @@ const workDir = () => {
 };
 const frame = (dir, ass, at = 1.0, bg = '0x808080', size = [W, H]) => {
   fs.writeFileSync(path.join(dir, 'c.ass'), ass);
-  const r = spawnSync(FFMPEG, ['-y', '-v', 'error', '-f', 'lavfi', '-i', `color=c=${bg}:s=${size[0]}x${size[1]}:d=4:r=10`, '-vf', 'ass=c.ass:fontsdir=fonts', '-ss', String(at), '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { cwd: dir, maxBuffer: 400 * 1024 * 1024 });
+  const r = spawnSync(FFMPEG, ['-y', '-v', 'error', '-f', 'lavfi', '-i', `color=c=${bg}:s=${size[0]}x${size[1]}:d=4:r=10`, '-vf', 'ass=c.ass:fontsdir=fonts', '-ss', String(at), '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { cwd: dir, env: captionFontEnv(dir), maxBuffer: 400 * 1024 * 1024 });
   assert.equal(r.status, 0, String(r.stderr));
   return r.stdout;
 };
