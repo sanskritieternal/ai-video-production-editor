@@ -7,7 +7,7 @@ Use the Images page to make stills and reference pictures with AI models. Result
 ## What you can do here
 - **Generate**: describe a picture, choose the engine, format and output size, and add reference images. A VEO Studio online model (your own endpoint) takes up to 5, another OpenAI-compatible endpoint one.
 - **Moodboard**: upload style references for a consistent look.
-- **Relight**: change the lighting of an uploaded or pasted image.
+- **Relight**: change the lighting of an uploaded or pasted image. Pick a lighting from the picture grid; each name is written in light letters on a dark strip so it can be read in the dark and the light look.
 - **Photoreal Check**: ask how real an image looks and how to fix it.
 - **Director Mode**: turn a script or scene description into a shot list with **Auto-Direct Scene**.
 - Reuse library images as a reference, moodboard, relight source or check source.
@@ -18,7 +18,7 @@ Use the Images page to make stills and reference pictures with AI models. Result
 2. Write in **What should the image show?** and, if needed, **What should it avoid?**
 3. Pick the **Creative Engine**, **Format** and **Output Size**. **Apply Route** can suggest a setup from a goal.
 4. The **Creative Engine** list can be searched and is grouped by maker. Each model shows whether it takes reference images. Under the prompt, drop, paste, upload or pick reference pictures from your project or library. If the model only makes pictures from text and has an edit version, the page switches to the edit version when you add a picture.
-   Under the engine, a short line says what was checked for that model and when. Open it to see the last 10 checks: date, kind, maker, what was run, what came back and what it cost, when known. "Credentials checked" only means a key was accepted; only "Successful sample" means a picture was really made. A picture you make yourself with that model adds a sample line. Nothing is checked or paid for by itself.
+   Under the engine, a short line says what was checked for that model and when. Open it to see the last 10 checks: date, kind, maker, what was run, what came back and what it cost, when known. "Credentials checked" only means a key was accepted; only "Successful sample" means a picture was really made. A picture you make yourself with that model adds a sample line. Nothing is checked or paid for by itself. The line is the same size as the text around it, a small triangle shows that it opens, and long words in a note wrap instead of running out of the box.
 5. If the Format you chose is not available for a model, the page uses the closest one and tells you. A failed job shows the error text from the provider.
 4. For more control, open **Creative Direction & Advanced Options**.
 5. Check the estimated cost, then press **Create Image**.

@@ -10,6 +10,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Changed
 
+- Model evidence line (APP-812): the line under a model on Images, Video and the Models page is now the size of the text around it (about 12 px, was 10.2 px, 9.5 px at 1024 wide and 10.8 px on Models), shows a disclosure triangle on the Models page, and wraps long words in a note so the Models list gets no sideways scrollbar. Checked and not checked: seen in a dev build in dark and light at 1600 and 1024 wide.
+- Picture tiles in the pickers (APP-813): the name on a tile (Relight lighting, and the other pickers that use the same grid) is always light on the dark strip, so "Cinematic Warm", "Fantasy / Ethereal" and "Rembrandt" can be read in the light theme. Checked and not checked: seen in a dev build in dark and light at 1600 and 1024 wide.
 - Look (plan 96 leftovers): every page now has exactly one page heading for screen readers (the editors, Nodes, Set Design, Scene Map, 3D Previs, Export and the Script and World steps get a hidden one); Sound's Generate and Voice tab pills use the Sound accent instead of amber; the Loudness target and Dialogue preset lists in Sound have names for screen readers.
 
 ## [3.2.259] - 2026-12-13
