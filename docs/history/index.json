@@ -192,22 +192,23 @@
    "warnings": 0
   },
   {
-   "id": "2026-12-14_124350",
-   "time": "2026-12-14T07:13:50.427Z",
+   "id": "2026-12-14_124359",
+   "time": "2026-12-14T07:13:59.645Z",
    "version": "3.2.260",
    "trigger": "cli",
    "status": "ok",
    "commit": "40b804a0",
    "counts": {
-    "new": 0,
+    "new": 12,
     "removed": 0,
-    "changed": 1
+    "changed": 0
    },
    "files": [
     "docs/BIBLE_TEMPLATE.md",
     "docs/PRODUCTION_BIBLE_FORMAT.md",
     "docs/SCENE_TEMPLATE.md",
-    "docs/reference/30-upscale.md",
+    "docs/reference/02-script-generator.md",
+    "docs/reference/AREAS_INDEX.md",
     "docs/reference/PRODUCTION_BIBLE_MASTER.md"
    ],
    "warnings": 0

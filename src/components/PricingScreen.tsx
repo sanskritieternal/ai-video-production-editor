@@ -7,6 +7,8 @@ import { subscriptionService } from '../services/subscriptionService';
 import { printHtml } from '../utils/helpers';
 import { notify } from '../services/appDialogs';
 import { partialNote, summarizeByScene, summarizeUsage } from '../utils/usageCost';
+import { buildInvoiceHtml, formatCurrency } from '../utils/invoiceHtml';
+import { anyOverBudget, describeBudget, summarizeBudget, withBudgetTarget } from '../utils/costBudget';
 
 interface PricingScreenProps {
     onSelectPlan: (plan: SubscriptionPlan) => void;
@@ -19,9 +21,6 @@ interface PricingScreenProps {
     activeRole?: 'artist' | 'director';
 }
 
-const escapeHtml = (value: string) =>
-    value.replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char] as string));
-
 const DEFAULT_SETTINGS: CostSettings = {
     currency: 'USD',
     usdToEurRate: 0.92,
@@ -32,21 +31,6 @@ const DEFAULT_SETTINGS: CostSettings = {
     rates: [],
     extraLineItems: [],
     invoiceNotes: '',
-};
-
-const formatCurrency = (value: number, currency: CostSettings['currency']) => {
-    const absValue = Math.abs(value);
-    const fractionDigits = absValue > 0 && absValue < 0.01 ? 6 : 2;
-    try {
-        return new Intl.NumberFormat('en-US', {
-            style: 'currency',
-            currency,
-            minimumFractionDigits: fractionDigits,
-            maximumFractionDigits: fractionDigits,
-        }).format(value);
-    } catch {
-        return `${currency} ${value.toFixed(fractionDigits)}`;
-    }
 };
 
 const PricingScreen: React.FC<PricingScreenProps> = ({
@@ -86,7 +70,12 @@ const PricingScreen: React.FC<PricingScreenProps> = ({
     // A line with no rate is "Not priced", never 0: the total is then partial and says so (plan 98, stage 1).
     const summary = useMemo(() => summarizeUsage(entries, settings.rates), [entries, settings.rates]);
     const partial = partialNote(summary);
-    const byScene = useMemo(() => summarizeByScene(entries, settings.rates), [entries, settings.rates]);
+    const estimates = usageLedger?.estimates;
+    const byScene = useMemo(() => summarizeByScene(entries, settings.rates, estimates), [entries, settings.rates, estimates]);
+    const hasEstimates = byScene.scenes.some((scene) => scene.estimate !== null);
+    // Budget targets belong to the project and only warn (APP-823).
+    const budgets = useMemo(() => summarizeBudget(entries, settings.rates, settings.budgetTargets), [entries, settings.rates, settings.budgetTargets]);
+    const overBudget = anyOverBudget(budgets);
 
     const extraItems = settings.extraLineItems || [];
     const extrasTotal = extraItems.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
@@ -177,7 +166,15 @@ const PricingScreen: React.FC<PricingScreenProps> = ({
                 pendingAttempts: scene.pendingAttempts,
                 unpriced: scene.unpriced,
                 cost: toDisplayCurrency(scene.cost),
+                estimate: scene.estimate ? { amount: toDisplayCurrency(scene.estimate.amount), shots: scene.estimate.shots, basis: 'estimate' } : null,
                 topShot: scene.topShot ? { shot: scene.topShot.shot, cost: toDisplayCurrency(scene.topShot.cost) } : null,
+            })),
+            budget: budgets.map((budget) => ({
+                category: budget.category,
+                target: budget.target === null ? null : toDisplayCurrency(budget.target),
+                pricedTotal: toDisplayCurrency(budget.pricedTotal),
+                partial: budget.partial,
+                status: budget.status,
             })),
             extras: extraItems.map((item) => ({ ...item, amount: toDisplayCurrency(Number(item.amount) || 0) })),
             softwareFee: settings.includeSoftwareFee
@@ -196,48 +193,19 @@ const PricingScreen: React.FC<PricingScreenProps> = ({
     };
 
     const handleExportPdf = () => {
-        const html = `
-          <html>
-            <head>
-              <title>Project Invoice</title>
-              <style>
-                body { font-family: Arial, sans-serif; padding: 24px; color: #111; }
-                h1 { margin: 0 0 8px; }
-                table { width: 100%; border-collapse: collapse; margin-top: 12px; }
-                th, td { border-bottom: 1px solid #ddd; padding: 8px; font-size: 12px; text-align: left; }
-                .total { font-weight: bold; }
-              </style>
-            </head>
-            <body>
-              <h1>Project Invoice</h1>
-              <p>Project: ${escapeHtml(projectName || 'Untitled Project')}</p>
-              <table>
-                <thead>
-                  <tr><th>Item</th><th>Units</th><th>Rate</th><th>Total</th></tr>
-                </thead>
-                <tbody>
-                  ${summary.lines
-                .map((line) => {
-                    const rateLabel = line.unitCost === null ? 'Not priced' : formatCurrency(toDisplayCurrency(line.unitCost), settings.currency);
-                    const totalLabel = line.cost === null ? '-' : formatCurrency(toDisplayCurrency(line.cost), settings.currency);
-                    return `<tr><td>${escapeHtml(line.label)}</td><td>${line.units.toFixed(2)} ${escapeHtml(line.unitLabel)}</td><td>${rateLabel}</td><td>${totalLabel}</td></tr>`;
-                })
-                .join('')}
-                  ${extraItems
-                .map((item) => `<tr><td>${escapeHtml(item.label)}</td><td>-</td><td>-</td><td>${formatCurrency(toDisplayCurrency(Number(item.amount) || 0), settings.currency)}</td></tr>`)
-                .join('')}
-                  ${settings.includeSoftwareFee
-                ? `<tr><td>${escapeHtml(settings.softwareLabel)}</td><td>-</td><td>-</td><td>${formatCurrency(toDisplayCurrency(settings.softwareFee), settings.currency)}</td></tr>`
-                : ''}
-                </tbody>
-              </table>
-              <p class="total">Total: ${formatCurrency(toDisplayCurrency(grandTotal), settings.currency)}</p>
-              ${partial ? `<p>${escapeHtml(partial)}. The total does not include them.</p>` : ''}
-              ${settings.invoiceNotes ? `<p>${escapeHtml(settings.invoiceNotes)}</p>` : ''}
-            </body>
-          </html>
-        `;
-        printHtml(html);
+        printHtml(buildInvoiceHtml({
+            projectName,
+            currency: settings.currency,
+            toDisplay: toDisplayCurrency,
+            summary,
+            byScene,
+            extraItems,
+            includeSoftwareFee: settings.includeSoftwareFee,
+            softwareLabel: settings.softwareLabel,
+            softwareFee: settings.softwareFee,
+            grandTotal,
+            invoiceNotes: settings.invoiceNotes,
+        }));
     };
 
     const handleSubscribe = async (priceId: string) => {
@@ -411,6 +379,7 @@ const PricingScreen: React.FC<PricingScreenProps> = ({
                                                 <th scope="col" className="text-left pb-2">Retries</th>
                                                 <th scope="col" className="text-left pb-2">Failed</th>
                                                 <th scope="col" className="text-left pb-2">Costliest shot</th>
+                                                {hasEstimates ? <th scope="col" className="text-right pb-2" title="A guess made before the batch started, from the app's price list. It is not a charge.">Estimate (not a charge)</th> : null}
                                                 <th scope="col" className="text-right pb-2">Cost</th>
                                             </tr>
                                         </thead>
@@ -422,12 +391,17 @@ const PricingScreen: React.FC<PricingScreenProps> = ({
                                                     <td className="py-2">{scene.retries}</td>
                                                     <td className="py-2" title="Failed or cancelled attempts. The charge is not known, so they are not in the cost.">{scene.pendingAttempts}</td>
                                                     <td className="py-2">{scene.topShot ? `Shot ${scene.topShot.shot} · ${formatCurrency(toDisplayCurrency(scene.topShot.cost), settings.currency)}` : '-'}</td>
+                                                    {hasEstimates ? (
+                                                        <td className="py-2 text-right text-fg-subtle" data-automation-id={`pricing.byScene.estimate.${scene.scene === null ? 'none' : scene.scene}`}>
+                                                            {scene.estimate ? `about ${formatCurrency(toDisplayCurrency(scene.estimate.amount), settings.currency)} (${scene.estimate.shots} ${scene.estimate.shots === 1 ? 'shot' : 'shots'})` : ''}
+                                                        </td>
+                                                    ) : null}
                                                     <td className="py-2 text-right">{formatCurrency(toDisplayCurrency(scene.cost), settings.currency)}{scene.unpriced ? <span className="ml-1 text-fg-subtle">+ {scene.unpriced} not priced</span> : null}</td>
                                                 </tr>
                                             ))}
                                         </tbody>
                                     </table>
-                                    <p className="mt-2 text-[11px] text-fg-subtle">Only filming a shot and the bulk queue record the scene, and only while they run one at a time; parallel runs and other tools are under No scene. Failed attempts are not counted.</p>
+                                    <p className="mt-2 text-[11px] text-fg-subtle">Only filming a shot and the bulk queue record the scene, and only while they run one at a time; parallel runs and other tools are under No scene. Failed attempts are not counted.{hasEstimates ? ' The estimate comes from the price list in this app, made before a batch started, for the shots filmed in that scene; it is a guess and not a charge.' : ''}</p>
                                 </div>
                             ) : null}
 
@@ -455,6 +429,46 @@ const PricingScreen: React.FC<PricingScreenProps> = ({
                                     >
                                         Export Invoice PDF
                                     </button>
+                                </div>
+                            </div>
+
+                            <div className="mt-6 border-t border-line pt-4" data-automation-id="pricing.budget">
+                                <h3 className="text-sm font-semibold">Budget targets</h3>
+                                <p className="mt-1 text-xs text-fg-muted">Optional, saved with this project. A target only warns; it never stops any work. Leave a box empty for no target. Lines with no price are not counted, so a category is never called under budget while part of it is not priced.</p>
+                                {overBudget ? <p className="mt-2 text-xs text-warn" role="alert" data-automation-id="pricing.budget.overall">At least one category is over its target.</p> : null}
+                                <div className="mt-3 grid gap-2">
+                                    {budgets.map((budget) => (
+                                        <div key={budget.category} className="flex flex-wrap items-center justify-between gap-3 text-xs text-fg-muted" data-automation-id={`pricing.budget.${budget.category}`}>
+                                            <div className="flex-1 min-w-[12rem]">
+                                                <div className="font-semibold text-fg">{budget.label}</div>
+                                                {budget.target !== null ? (
+                                                    <div className={budget.status === 'over' ? 'text-warn' : 'text-fg-subtle'} data-automation-id={`pricing.budget.${budget.category}.status`}>{describeBudget(budget, (usd) => formatCurrency(toDisplayCurrency(usd), settings.currency))}</div>
+                                                ) : (
+                                                    <div className="text-fg-subtle">No target. {formatCurrency(toDisplayCurrency(budget.pricedTotal), settings.currency)} priced so far{budget.partial ? ' (partial)' : ''}.</div>
+                                                )}
+                                            </div>
+                                            <div className="flex items-center gap-2">
+                                                <input
+                                                    className="app-input text-xs w-28"
+                                                    type="number"
+                                                    min={0}
+                                                    step={1}
+                                                    placeholder="No target"
+                                                    value={budget.target === null ? '' : Number(toDisplayCurrency(budget.target).toFixed(2))}
+                                                    onChange={(e) => {
+                                                        const raw = e.target.value;
+                                                        if (raw === '') { updateSettings({ budgetTargets: withBudgetTarget(settings.budgetTargets, budget.category, null) }); return; }
+                                                        const value = Number(raw);
+                                                        if (!Number.isFinite(value) || value < 0) return;
+                                                        updateSettings({ budgetTargets: withBudgetTarget(settings.budgetTargets, budget.category, fromDisplayCurrency(value)) });
+                                                    }}
+                                                    disabled={!canEdit}
+                                                    aria-label={`Budget target for ${budget.label}`}
+                                                />
+                                                <span className="text-[10px] text-fg-subtle">{settings.currency}</span>
+                                            </div>
+                                        </div>
+                                    ))}
                                 </div>
                             </div>
                         </>

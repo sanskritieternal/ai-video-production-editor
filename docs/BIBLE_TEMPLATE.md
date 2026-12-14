@@ -991,6 +991,8 @@ A look the user defined themselves; its id starts with "custom:" and can sit in 
 <!-- BEGIN GENERATED: enums -->
 | Type | Values | What it is |
 |---|---|---|
+| BudgetCategory | `images`, `video`, `audio` | The groups a budget target can be set for (APP-823). Analysis, 3D and other work are not budgeted. |
+| BudgetTargets | `Partial<Record<BudgetCategory, number>>` | US dollars per category, like the rates. A category with no value has no target. |
 | CollaborativeStoryboardShot | `ShotPrompt & { shotId: string; updatedAt?: string; }` |  |
 | CollaborativeTimelineClip | `TimelineClip & { updatedAt?: string; reviewNotes?: string; }` |  |
 | CreativeDNACameraBehavior | `locked`, `gliding`, `handheld`, `aggressive` |  |

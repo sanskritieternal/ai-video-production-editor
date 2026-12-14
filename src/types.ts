@@ -2341,8 +2341,30 @@ export type UsageEntry = {
   basis?: 'estimated' | 'confirmed';
 };
 
+/**
+ * A cost ESTIMATE made before a batch started (plan 98 follow-up, APP-822). It is a guess from the app's own price list, in US dollars,
+ * for one shot; it is never a charge and is shown beside the actual cost, labelled as an estimate. One record per page and shot:
+ * a newer estimate for the same shot replaces the older one.
+ */
+export type CostEstimateEntry = {
+  id: string;
+  createdAt: string;
+  /** The page whose batch made the estimate (today only 'filming'). */
+  page: string;
+  sceneNumber?: number;
+  shot: number;
+  /** US dollars, like the rates. */
+  amount: number;
+  /** Where the number comes from. Only the app's price list is saved; a price the user typed has no known currency. */
+  source: 'listed';
+  /** What the guess assumed, for example the clip length. */
+  note?: string;
+};
+
 export type UsageLedger = {
   entries: UsageEntry[];
+  /** Estimates made before batches (APP-822). Absent in older projects. */
+  estimates?: CostEstimateEntry[];
 };
 
 export type CostRate = {
@@ -2361,7 +2383,15 @@ export type CostLineItem = {
   amount: number;
 };
 
+/** The groups a budget target can be set for (APP-823). Analysis, 3D and other work are not budgeted. */
+export type BudgetCategory = 'images' | 'video' | 'audio';
+
+/** US dollars per category, like the rates. A category with no value has no target. */
+export type BudgetTargets = Partial<Record<BudgetCategory, number>>;
+
 export type CostSettings = {
+  /** Budget targets per category (APP-823). They belong to the project (saved with its cost settings) and only warn; they never stop work. */
+  budgetTargets?: BudgetTargets;
   currency: 'USD' | 'EUR';
   usdToEurRate: number;
   visibility: {

@@ -1,4 +1,4 @@
-import type { CostRate, UsageEntry, UsageKind, UsageProvider } from '../types';
+import type { CostEstimateEntry, CostRate, UsageEntry, UsageKind, UsageProvider } from '../types';
 
 /**
  * What the usage ledger costs, with an honest edge: a line with no rate is NOT PRICED, it is not free (plan 98, stage 1).
@@ -105,6 +105,11 @@ export type SceneCost = {
   unpriced: number;
   /** The shot of this scene that cost the most, when shots are known. */
   topShot: ShotCost | null;
+  /**
+   * The saved ESTIMATE for this scene (APP-822), or null when none is saved. Only shots that have a recorded attempt in this scene are
+   * counted, so the estimate and the actual cost cover the same shots. An estimate is a guess in US dollars, never a charge.
+   */
+  estimate: { amount: number; shots: number } | null;
 };
 
 export type SceneCostSummary = {
@@ -119,7 +124,7 @@ export type SceneCostSummary = {
 
 const isPending = (entry: UsageEntry) => entry.outcome === 'failed' || entry.outcome === 'cancelled';
 
-export const summarizeByScene = (entries: UsageEntry[], rates: CostRate[]): SceneCostSummary => {
+export const summarizeByScene = (entries: UsageEntry[], rates: CostRate[], estimates: CostEstimateEntry[] = []): SceneCostSummary => {
   const byModel = new Map<string, CostRate>();
   const byProvider = new Map<string, CostRate>();
   rates.forEach((rate) => {
@@ -132,14 +137,15 @@ export const summarizeByScene = (entries: UsageEntry[], rates: CostRate[]): Scen
     if (rate) return entry.units * rate.unitCost;
     return FREE_PROVIDERS.has(entry.provider) ? 0 : null;
   };
-  const groups = new Map<number | null, { scene: SceneCost; shots: Map<number, ShotCost> }>();
+  const groups = new Map<number | null, { scene: SceneCost; shots: Map<number, ShotCost>; attempted: Set<number> }>();
   entries.forEach((entry) => {
     const scene = typeof entry.sceneNumber === 'number' ? entry.sceneNumber : null;
     let group = groups.get(scene);
     if (!group) {
-      group = { scene: { scene, entries: 0, retries: 0, pendingAttempts: 0, cost: 0, unpriced: 0, topShot: null }, shots: new Map() };
+      group = { scene: { scene, entries: 0, retries: 0, pendingAttempts: 0, cost: 0, unpriced: 0, topShot: null, estimate: null }, shots: new Map(), attempted: new Set() };
       groups.set(scene, group);
     }
+    if (typeof entry.shot === 'number') group.attempted.add(entry.shot);
     if (isPending(entry)) { group.scene.pendingAttempts += 1; return; }
     group.scene.entries += 1;
     if ((entry.attempt ?? 1) > 1) group.scene.retries += 1;
@@ -153,9 +159,20 @@ export const summarizeByScene = (entries: UsageEntry[], rates: CostRate[]): Scen
       group.shots.set(entry.shot, shot);
     }
   });
-  const scenes = Array.from(groups.values()).map(({ scene, shots }) => {
+  const scenes = Array.from(groups.values()).map(({ scene, shots, attempted }) => {
     const top = Array.from(shots.values()).sort((a, b) => b.cost - a.cost || a.shot - b.shot)[0];
-    return { ...scene, topShot: top && top.cost > 0 ? top : null };
+    // One estimate per page and shot (the newest wins); only shots that were really attempted in this scene are compared with the actual cost.
+    const latest = new Map<string, CostEstimateEntry>();
+    estimates.forEach((record) => {
+      if ((typeof record.sceneNumber === 'number' ? record.sceneNumber : null) !== scene.scene || !attempted.has(record.shot)) return;
+      if (!Number.isFinite(record.amount) || record.amount < 0) return;
+      const key = `${record.page}:${record.shot}`;
+      const seen = latest.get(key);
+      if (!seen || seen.createdAt <= record.createdAt) latest.set(key, record);
+    });
+    const picked = Array.from(latest.values());
+    const estimate = picked.length ? { amount: picked.reduce((sum, record) => sum + record.amount, 0), shots: new Set(picked.map((record) => record.shot)).size } : null;
+    return { ...scene, topShot: top && top.cost > 0 ? top : null, estimate };
   });
   // Scenes in order, the group with no scene last.
   scenes.sort((a, b) => (a.scene === null ? 1 : b.scene === null ? -1 : a.scene - b.scene));
