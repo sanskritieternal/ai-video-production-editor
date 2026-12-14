@@ -16,7 +16,8 @@ import { isGeminiEmbedding2Configured, type ReviewRenderedContinuityResult } fro
 import { shouldUsePreviousShotContext, generateImageWithReferences, GEMINI_NANO_BANANA_21_IMAGE_MODEL, refineStoryboardPromptForContinuity, reviewCinematography, generateMotionPromptForShot } from '../../services/geminiService';
 import { isHiggsfieldImageModel, generateImageWithHiggsfield } from '../../services/higgsfieldService';
 import { type MidjourneyReference, generateImagesWithMidjourney, getMidjourneyConcurrency } from '../../services/midjourneyAgentService';
-import { isModelTaskSupported } from '../../services/modelCapabilityRegistry';
+import { findModelCapability, isModelTaskSupported } from '../../services/modelCapabilityRegistry';
+import { usageProviderForFailure, withUsageTag, type UsageTag } from '../../utils/usageTracker';
 import { adaptPromptForModel, promptStyleGuide } from '../../services/promptStyle';
 import { mergeShotContext } from '../../services/referenceTextMatch';
 import { generateImageWithQwenImage, editImageWithQwen, generateImageWithGptImage15, generateImageWithWan27ImagePro, editImageWithFireRed, generateImageWithZImage, generateImageWithFluxKlein, generateImageWithFlux2Turbo, generateImageWithSeedreamReferences, generateImageWithSeedream } from '../../services/replicateService';
@@ -383,10 +384,15 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
             ].filter(Boolean).join('. ');
             const originalStoryboardPrompt = buildStoryboardPrompt(shot.prompt || shot.description || '');
 
-            const renderStoryboardAttempt = async (rawPrompt: string) => {
+            // The engine the current pass really runs, set as soon as it is chosen (on Auto the choice is made inside the pass), so a failed
+            // pass can be recorded against it.
+            let pickedImageModel: string | undefined;
+            const renderStoryboardAttempt = async (rawPrompt: string, usage?: UsageTag) => {
+                pickedImageModel = undefined;
                 const activeReferenceModel = referenceImageModel === 'auto'
                     ? pickImageModel({ prompt: rawPrompt, hasReferences: gptInputs.length > 0 }, REFERENCE_MODEL_OPTIONS.map((option) => option.id).filter((id) => id !== 'auto'), 'seedream-v5-pro-fal', (id, task) => isModelTaskSupported(id, task, 'auto-routing')).model
                     : referenceImageModel;
+                pickedImageModel = activeReferenceModel;
                 if (referenceImageModel === 'auto') console.info(`Auto model: ${activeReferenceModel}`);
                 const ownEndpoint = activeReferenceModel.startsWith(CUSTOM_ENDPOINT_PREFIX);
                 const sendsStyleFrame = Boolean(styleFrame) && !STORYBOARD_TEXT_ONLY_MODELS.has(activeReferenceModel) && !isHiggsfieldImageModel(activeReferenceModel)
@@ -615,7 +621,7 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                         supplementalReferences,
                         compositionData,
                         activeReferenceModel === 'nano-21' ? GEMINI_NANO_BANANA_21_IMAGE_MODEL : modelToUse,
-                        { aspectRatio: modelAspectRatio, imageSize: imageSize }
+                        { aspectRatio: modelAspectRatio, imageSize: imageSize, usage }
                     );
                 }
 
@@ -643,11 +649,15 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                             }
                             : entry
                     ));
-                    const result = await handleRunGeminiContinuityReview([shotNumber], {
-                        silent: true,
-                        nextShots,
-                        mode: 'storyboard',
-                    });
+                    // A review is a paid call of its own: it is another job of this shot (nothing is recorded as a failed review; a review that fails is not retried).
+                    const result = await withUsageTag(
+                        { sceneNumber: shot.sceneNumber, shot: shot.shot, jobId: `${usageJobId}:review`, attempt: reviewCount += 1 },
+                        () => handleRunGeminiContinuityReview([shotNumber], {
+                            silent: true,
+                            nextShots,
+                            mode: 'storyboard',
+                        }),
+                    );
                     return result.shotReviews?.[0]?.review || null;
                 } catch (reviewError) {
                     console.warn(`Storyboard continuity review failed for shot ${shotNumber}.`, reviewError);
@@ -664,6 +674,9 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
 
             let promptText = shot.continuityRefinedPrompt?.trim() || buildStoryboardPrompt(basePrompt);
             let bestAttemptIndex = -1;
+            // One id for this rendering run of the shot; each pass of the refine loop is an attempt of it (plan 98).
+            const usageJobId = `shot-image:${shotNumber}:${Date.now().toString(36)}`;
+            let reviewCount = 0;
             const totalAttempts = shouldAutoRefineStoryboardContinuity ? STORYBOARD_CONTINUITY_AUTO_REFINE_MAX_ATTEMPTS : 1;
 
             for (let attempt = 1; attempt <= totalAttempts; attempt += 1) {
@@ -676,7 +689,20 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                     }
                     recordSpend({ provider: referenceImageModel });
                 }
-                const rendered = await renderStoryboardAttempt(promptText);
+                // The tag is handed to the pass: engines that take it (Nano Banana and the reference-guided Gemini path) record their entry
+                // with this shot's scene, shot and job id themselves, which holds with several shots running at once. For the others the entries
+                // are claimed for the shot afterwards, only while it is the one open call. A failed pass is recorded as an attempt with no known
+                // charge against the engine that ran (on Auto, the one it picked; "unknown" when that could not be told; none for a local engine).
+                const isAutoImageModel = referenceImageModel === 'auto';
+                const rendered = await withUsageTag(
+                    { sceneNumber: shot.sceneNumber, shot: shot.shot, jobId: usageJobId, attempt },
+                    (usage) => renderStoryboardAttempt(promptText, usage),
+                    () => {
+                        const engine = isAutoImageModel ? pickedImageModel : referenceImageModel;
+                        const provider = usageProviderForFailure(engine ? findModelCapability(engine)?.provider : undefined, isAutoImageModel);
+                        return { provider, model: provider === 'unknown' ? undefined : engine, kind: 'image', unitLabel: 'image', note: provider === 'unknown' ? 'Failed attempt on the Auto engine: which engine ran is not known, so the cost is not known' : undefined };
+                    },
+                );
                 const review = await reviewStoryboardAttempt(rendered.image.url, rendered.promptText);
                 attemptResults.push({ ...rendered, review });
 
@@ -863,7 +889,11 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                 preservationHint
             ].filter(Boolean).join('. ');
 
-            const images = await editImageWithFalQwenMultiAngle(anglePrompt, baseImage, { numOutputs: 1 });
+            const images = await withUsageTag(
+                { sceneNumber: shot.sceneNumber, shot: shot.shot, jobId: `shot-angle:${shotNumber}:${Date.now().toString(36)}`, attempt: 1 },
+                () => editImageWithFalQwenMultiAngle(anglePrompt, baseImage, { numOutputs: 1 }),
+                { provider: 'fal', kind: 'edit', unitLabel: 'request' },
+            );
             const updated = await applyCinemascopeCrop(images[0], effectiveAspectRatio);
             setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? {
                 ...s,

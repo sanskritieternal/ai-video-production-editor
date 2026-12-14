@@ -1,4 +1,5 @@
 import { MediaItem } from '../types';
+import type { UsageTag } from '../utils/usageTracker';
 import { generateVideoWithFalCatalog } from './falAiService';
 import { getFalVideoCatalogEntry } from './falVideoCatalog';
 import { generateVideoWithHiggsfield, getVideoProviderPreference, hasHiggsfieldApiKey, higgsfieldHostsVideoModel } from './higgsfieldService';
@@ -13,6 +14,8 @@ export type CatalogVideoOptions = {
   resolution?: string;
   audio?: boolean;
   negativePrompt?: string;
+  /** The scene, shot and job this clip is for: the entry it records carries them (plan 98). */
+  usage?: UsageTag;
 };
 
 /**

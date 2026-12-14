@@ -1,7 +1,7 @@
 import { providerFetch } from './providerAbort.ts';
 import { MediaItem } from '../types';
 import { getVideoDuration } from '../utils/helpers';
-import { recordUsage } from '../utils/usageTracker';
+import { recordUsage, usageFields, type UsageTag } from '../utils/usageTracker';
 import { startTask } from './taskCenter';
 import { getFalVideoCatalogEntry, pickCatalogAspect, pickCatalogDuration, type FalVideoCatalogEntry } from './falVideoCatalog';
 
@@ -151,7 +151,7 @@ const buildVideoInput = (entry: FalVideoCatalogEntry, prompt: string, opts: { im
 export const generateVideoWithHiggsfield = async (
   modelId: string,
   prompt: string,
-  opts?: { image?: { base64: string; mimeType: string }; endImage?: { base64: string; mimeType: string }; duration?: number; aspectRatio?: string; resolution?: string; audio?: boolean; negativePrompt?: string },
+  opts?: { image?: { base64: string; mimeType: string }; endImage?: { base64: string; mimeType: string }; duration?: number; aspectRatio?: string; resolution?: string; audio?: boolean; negativePrompt?: string; usage?: UsageTag },
 ): Promise<MediaItem> => {
   const entry = getFalVideoCatalogEntry(modelId) || DOP_ENTRY;
   const paths = HIGGSFIELD_VIDEO_PATHS[modelId];
@@ -167,7 +167,7 @@ export const generateVideoWithHiggsfield = async (
   if (!videoUrl) throw new Error(`${entry.label} (Higgsfield) returned no video.`);
   let resolvedDuration = duration;
   try { resolvedDuration = await getVideoDuration(videoUrl); } catch { /* keep requested */ }
-  recordUsage({ provider: 'higgsfield', model: path, kind: 'video', units: resolvedDuration, unitLabel: 'second', note: `${entry.label} via Higgsfield` });
+  recordUsage({ provider: 'higgsfield', model: path, kind: 'video', units: resolvedDuration, unitLabel: 'second', note: `${entry.label} via Higgsfield`, ...usageFields(opts?.usage) });
   return {
     id: `hf-${modelId}-${Date.now()}`,
     name: `${modelId.replace(/[^a-z0-9]+/gi, '_')}_${prompt.slice(0, 15) || 'clip'}.mp4`,

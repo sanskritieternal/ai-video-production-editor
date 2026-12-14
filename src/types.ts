@@ -2314,7 +2314,8 @@ export type ShotAnnotation = {
   updatedAt?: string;
 };
 
-export type UsageProvider = 'gemini' | 'replicate' | 'fal' | 'higgsfield' | 'ltx' | 'elevenlabs' | 'worldlabs' | 'xai' | 'sonauto' | 'sonilo' | 'local' | 'runway' | 'machgen' | 'deepgram';
+/** "unknown" is only for a failed or cancelled attempt on an Auto choice whose engine could not be told: it is never priced. */
+export type UsageProvider = 'gemini' | 'replicate' | 'fal' | 'higgsfield' | 'ltx' | 'elevenlabs' | 'worldlabs' | 'xai' | 'sonauto' | 'sonilo' | 'local' | 'runway' | 'machgen' | 'deepgram' | 'unknown';
 export type UsageKind = 'image' | 'video' | 'audio' | 'edit' | 'analysis' | '3d-world' | 'other';
 export type UsageUnit = 'image' | 'second' | 'minute' | 'request' | 'clip' | 'stem' | '1k tokens';
 

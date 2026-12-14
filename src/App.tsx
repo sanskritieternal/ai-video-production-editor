@@ -2767,7 +2767,8 @@ function App() {
                 usageAttemptKeys.current.add(attemptKey);
             }
             setUsageLedger((prev) => ({ entries: appendUsageEntry(prev.entries, entry) }));
-            if (!isElectron && teamId) {
+            // A failed or cancelled attempt is kept in the ledger as pending; whether the provider billed it is not known, so it is not sent to be charged.
+            if (!isElectron && teamId && entry.outcome !== 'failed' && entry.outcome !== 'cancelled') {
                 (async () => {
                     const client = getSupabase();
                     if (!client) return;
