@@ -14,6 +14,8 @@ const path = require('node:path');
 const EXACT_HOSTS = new Set([
   'api.replicate.com', 'replicate.com', 'fal.run', 'queue.fal.run',
   'api.elevenlabs.io', 'api.higgsfield.ai', 'api.machgen.ai', 'ark.ap-southeast.bytepluses.com',
+  // Finished Seedance videos are served from here (host in BytePlus's docs example answer, APP-711).
+  'ark-content-generation-ap-southeast-1.tos-ap-southeast-1.volces.com',
   'api.sonauto.ai', 'api.sonilo.com', 'api.ltx.video',
   'api.dev.runwayml.com', 'api.sketchfab.com', 'api.search.brave.com',
   'api.worldlabs.ai', 'api.x.ai', 'api.unsplash.com',
