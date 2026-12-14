@@ -1110,7 +1110,7 @@ const ConceptPhase: React.FC<ConceptPhaseProps> = ({
                                                 <button
                                                     onClick={handleGenerateAllCharacterAngles}
                                                     disabled={references.some(ref => ref.type === 'character' && ref.isGeneratingAngles)}
-                                                    className="text-xs font-semibold px-3 py-1.5 rounded bg-accent-fill/70 text-white hover:brightness-110"
+                                                    className="text-xs font-semibold px-3 py-1.5 rounded bg-accent-fill text-white hover:brightness-110"
                                                 >
                                                     Generate All Angles
                                                 </button>
@@ -1120,7 +1120,7 @@ const ConceptPhase: React.FC<ConceptPhaseProps> = ({
                                                     onClick={() => { void handleGenerateAllCharacterBases(); }}
                                                     disabled={Boolean(isLoading) || charactersMissingBase.length === 0}
                                                     title={charactersMissingBase.length === 0 ? 'Every character already has a base image.' : `Generate the base image for ${charactersMissingBase.length} character(s) that have none.`}
-                                                    className="text-xs font-semibold px-3 py-1.5 rounded bg-accent-fill/70 text-white hover:brightness-110 disabled:opacity-50"
+                                                    className="text-xs font-semibold px-3 py-1.5 rounded bg-accent-fill text-white hover:brightness-110 disabled:opacity-50"
                                                 >
                                                     Generate All Characters{charactersMissingBase.length > 0 ? ` (${charactersMissingBase.length})` : ''}
                                                 </button>
@@ -1130,7 +1130,7 @@ const ConceptPhase: React.FC<ConceptPhaseProps> = ({
                                                     onClick={() => { void handleGenerateAllCharacterOutfits(); }}
                                                     disabled={Boolean(isLoading) || charactersMissingOutfits.length === 0}
                                                     title={charactersMissingOutfits.length === 0 ? 'No character with a base image is waiting for outfits.' : `Generate outfits for ${charactersMissingOutfits.length} character(s) that have none yet.`}
-                                                    className="text-xs font-semibold px-3 py-1.5 rounded bg-accent-fill/70 text-white hover:brightness-110 disabled:opacity-50"
+                                                    className="text-xs font-semibold px-3 py-1.5 rounded bg-accent-fill text-white hover:brightness-110 disabled:opacity-50"
                                                 >
                                                     Generate All Outfits{charactersMissingOutfits.length > 0 ? ` (${charactersMissingOutfits.length})` : ''}
                                                 </button>
@@ -1140,7 +1140,7 @@ const ConceptPhase: React.FC<ConceptPhaseProps> = ({
                                                     onClick={() => { void handleGenerateAllCharacterAges(); }}
                                                     disabled={Boolean(isLoading) || missingAgeCount === 0}
                                                     title={missingAgeCount === 0 ? 'Add an age to a character first; nothing is waiting to be generated.' : `Generate the ${missingAgeCount} age image(s) that are still missing.`}
-                                                    className="text-xs font-semibold px-3 py-1.5 rounded bg-accent-fill/70 text-white hover:brightness-110 disabled:opacity-50"
+                                                    className="text-xs font-semibold px-3 py-1.5 rounded bg-accent-fill text-white hover:brightness-110 disabled:opacity-50"
                                                 >
                                                     Generate All Ages{missingAgeCount > 0 ? ` (${missingAgeCount})` : ''}
                                                 </button>
