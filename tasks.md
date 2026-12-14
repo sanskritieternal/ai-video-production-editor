@@ -25,7 +25,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Tracker rows (APP, GEN) | 34 |
 | Owner list (O-, L-) | 106 |
 | Plans in future-improvements/ | 10 of 81 |
-| Completed or closed tracker rows | 681 (listed at the end) |
+| Completed or closed tracker rows | 682 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -271,7 +271,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>681 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>682 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -898,6 +898,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-844 | Completed | Concept tiles: the Add tile ran 25 px under the inspector, the sticky inspector hid under the sticky Concept bar, and at 1024 a click on a… |
 | APP-850 | Completed | Typing a number or a sum into a Set Design number field did nothing in the running app |
 | APP-851 | Completed | Set Design in the light theme and in a narrow window: tool strip icons unreadable, viewport header cut off, Timeline keys a 10 px click tar… |
+| APP-852 | Completed | Calls to a custom endpoint model (the user's own gateway or the hosted VEO Studio plan) left no row in the usage ledger, so a project made… |
 | APP-860 | Completed | The packaged app asks images.unsplash.com for a background picture at every start, and gets a 404 |
 | APP-861 | Completed | Scene Wall at 1024 wide: the sticky intro card covers the heading, and the reels scroll on both axes with a white scrollbar corner in dark… |
 | APP-862 | Completed | Storyboard: the Edit link next to the Director line is still under the minimum click size |

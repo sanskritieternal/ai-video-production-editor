@@ -30,7 +30,7 @@ import { runLocalModel } from '../../services/localModelService';
 import { lockedVoiceFacts } from '../../services/lockedVoiceFacts';
 import { MACHGEN_VIDEO_MODELS, generateVideoWithMachgen } from '../../services/machgenService';
 import { findModelCapability, isModelTaskSupported } from '../../services/modelCapabilityRegistry';
-import { usageProviderForFailure, withUsageTag, type UsageTag } from '../../utils/usageTracker';
+import { usageProviderForEngine, withUsageTag, type UsageTag } from '../../utils/usageTracker';
 import { applyMusicSourceToEffects, resolveMusicSource, getProjectMusicSources } from '../../services/musicSource';
 import { effectiveAudioPolicy } from '../../services/narrationClipSound';
 import { adaptPromptForModel, lockVideoPrompt, promptStyleGuide } from '../../services/promptStyle';
@@ -914,7 +914,7 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
                         durationSeconds: normalizedDurationSeconds,
                         startFrame: referencePayload,
                         endFrame: endFramePayload,
-                    }), ...(shotFit && resolutionApi ? { quality: resolutionApi as '720p' | '1080p' } : {}) }, { onProgress: (message) => console.log(`Filming Shot ${shot.shot}: ${message}`) });
+                    }), ...(shotFit && resolutionApi ? { quality: resolutionApi as '720p' | '1080p' } : {}) }, { onProgress: (message) => console.log(`Filming Shot ${shot.shot}: ${message}`), usage });
                 }
                 if (activeVideoModel === 'custom-video') {
                     return generateWithCustomVideoAdapter(getCustomVideoAdapterConfig(), {
@@ -1363,7 +1363,7 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
                     (usage) => renderVideoAttempt(ratioAwarePrompt, usage),
                     () => {
                         const engine = isAutoModel ? pickedVideoModel : videoModel;
-                        const provider = usageProviderForFailure(engine ? findModelCapability(engine)?.provider : undefined, isAutoModel);
+                        const provider = usageProviderForEngine(engine, engine ? findModelCapability(engine)?.provider : undefined, isAutoModel);
                         return { provider, model: provider === 'unknown' ? undefined : engine, kind: 'video', unitLabel: 'clip', note: provider === 'unknown' ? 'Failed attempt on the Auto engine: which engine ran is not known, so the cost is not known' : undefined };
                     },
                 );

@@ -2776,7 +2776,8 @@ function App() {
             }
             setUsageLedger((prev) => ({ ...prev, entries: appendUsageEntry(prev.entries, entry) }));
             // A failed or cancelled attempt is kept in the ledger as pending; whether the provider billed it is not known, so it is not sent to be charged.
-            if (!isElectron && teamId && entry.outcome !== 'failed' && entry.outcome !== 'cancelled') {
+            // A custom endpoint is the user's own gateway or plan, not a cloud provider the account is billed for, so it is never sent to be charged.
+            if (!isElectron && teamId && entry.provider !== 'custom' && entry.outcome !== 'failed' && entry.outcome !== 'cancelled') {
                 (async () => {
                     const client = getSupabase();
                     if (!client) return;

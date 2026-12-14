@@ -6,6 +6,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Fixed
 
+- Cost screen (APP-852): pictures, clips and voice lines made with a custom endpoint model (your own gateway or the hosted VEO Studio plan) are now written to the usage ledger. Before, they left no row, so a project made only with them showed "No usage recorded yet", no Cost by scene table and an empty invoice. Such a line reads **Not priced** until you add a rate for the model, and it never counts as 0 or goes to the cloud charge route. Filming and storyboard calls carry their scene and shot. Unit-tested; found in a real run on the hosted plan.
 - The sign-in screen no longer asks an outside picture host for a background (APP-860): it draws a local gradient.
 - Scene Wall (APP-861): the intro bar no longer sticks over the heading, the reels scroll one way with the scrollbar corner styled, and at 1100 px and under the inspector sits below the reels.
 - Scene Wall (APP-865): moving a card numbers the reel it left again.

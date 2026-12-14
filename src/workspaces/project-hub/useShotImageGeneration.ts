@@ -17,7 +17,7 @@ import { shouldUsePreviousShotContext, generateImageWithReferences, GEMINI_NANO_
 import { isHiggsfieldImageModel, generateImageWithHiggsfield } from '../../services/higgsfieldService';
 import { type MidjourneyReference, generateImagesWithMidjourney, getMidjourneyConcurrency } from '../../services/midjourneyAgentService';
 import { findModelCapability, isModelTaskSupported } from '../../services/modelCapabilityRegistry';
-import { usageProviderForFailure, withUsageTag, type UsageTag } from '../../utils/usageTracker';
+import { usageProviderForEngine, withUsageTag, type UsageTag } from '../../utils/usageTracker';
 import { adaptPromptForModel, promptStyleGuide } from '../../services/promptStyle';
 import { mergeShotContext } from '../../services/referenceTextMatch';
 import { generateImageWithQwenImage, editImageWithQwen, generateImageWithGptImage15, generateImageWithWan27ImagePro, editImageWithFireRed, generateImageWithZImage, generateImageWithFluxKlein, generateImageWithFlux2Turbo, generateImageWithSeedreamReferences, generateImageWithSeedream } from '../../services/replicateService';
@@ -427,7 +427,7 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                 let imageMedia: MediaItem;
                 if (ownEndpoint) {
                     const sendsPictures = endpointReferenceLimit(activeReferenceModel) > 0 && gptInputs.length > 0;
-                    imageMedia = await generateWithEndpoint(activeReferenceModel, 'image', endpointImageInput(activeReferenceModel, { prompt: sendsPictures ? gptImage2Prompt : fullPrompt, aspectRatio: modelAspectRatio, references: gptInputs }));
+                    imageMedia = await generateWithEndpoint(activeReferenceModel, 'image', endpointImageInput(activeReferenceModel, { prompt: sendsPictures ? gptImage2Prompt : fullPrompt, aspectRatio: modelAspectRatio, references: gptInputs }), { usage });
                 } else if (activeReferenceModel === 'veo-studio-image') {
                     imageMedia = await generateVeoStudioImage({ prompt: [gptImage2Prompt, storyboardFrameInstruction(shot.description || '')].filter(Boolean).join('\n\n'), aspectRatio: modelAspectRatio, images: gptInputs });
                 } else if (activeReferenceModel === 'midjourney') {
@@ -699,7 +699,7 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                     (usage) => renderStoryboardAttempt(promptText, usage),
                     () => {
                         const engine = isAutoImageModel ? pickedImageModel : referenceImageModel;
-                        const provider = usageProviderForFailure(engine ? findModelCapability(engine)?.provider : undefined, isAutoImageModel);
+                        const provider = usageProviderForEngine(engine, engine ? findModelCapability(engine)?.provider : undefined, isAutoImageModel);
                         return { provider, model: provider === 'unknown' ? undefined : engine, kind: 'image', unitLabel: 'image', note: provider === 'unknown' ? 'Failed attempt on the Auto engine: which engine ran is not known, so the cost is not known' : undefined };
                     },
                 );
