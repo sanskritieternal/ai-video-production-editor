@@ -5,7 +5,7 @@ import { ProviderJobStillRunningError, findPendingJob, isDeadJobStatus, forgetJo
 import { checkSpend } from './spendGuard';
 import { providerKeyHint } from './providerKeyHint.ts';
 import { getVideoDuration } from '../utils/helpers';
-import { recordUsage } from '../utils/usageTracker';
+import { recordUsage, usageFields, type UsageTag } from '../utils/usageTracker';
 import { buildCatalogRequestInput, getFalVideoCatalogEntry, pickCatalogDuration } from './falVideoCatalog';
 import { byokProxyJson, shouldUseByokProxy } from './byokProxyClient';
 import { startTask, type TaskKind } from './taskCenter';
@@ -3081,6 +3081,7 @@ export const generateVideoWithFalCatalog = async (
         resolution?: string;
         audio?: boolean;
         negativePrompt?: string;
+        usage?: UsageTag;
     }
 ): Promise<MediaItem> => {
     const entry = getFalVideoCatalogEntry(modelId);
@@ -3101,7 +3102,7 @@ export const generateVideoWithFalCatalog = async (
     const videoUrl = urls[0];
     let resolvedDuration = typeof output?.duration === 'number' ? output.duration : duration;
     try { resolvedDuration = await getVideoDuration(videoUrl); } catch { /* keep requested */ }
-    recordUsage({ provider: 'fal', model: path, kind: 'video', units: resolvedDuration, unitLabel: 'second', note: entry.label });
+    recordUsage({ provider: 'fal', model: path, kind: 'video', units: resolvedDuration, unitLabel: 'second', note: entry.label, ...usageFields(opts?.usage) });
     return {
         id: `${entry.id}-${Date.now()}`,
         name: `${entry.id.replace(/[^a-z0-9]+/gi, '_')}_${prompt.slice(0, 15) || 'clip'}.mp4`,

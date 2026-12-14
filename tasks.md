@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 33 |
-| Owner list (O-, L-) | 102 |
+| Tracker rows (APP, GEN) | 34 |
+| Owner list (O-, L-) | 104 |
 | Plans in future-improvements/ | 10 of 81 |
-| Completed or closed tracker rows | 652 (listed at the end) |
+| Completed or closed tracker rows | 661 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -50,8 +50,9 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-718 | App | Suggestion | Upstream 3D: agentic 3D builder, 3D Previs (storyboard to animated 3D, Mixamo), Set Design animation, MAGI-2 | Pending | Done 2026-12-10 (3.2.247): 3D Previs page and the free 3D libraries (models and HDRI). Libraries use the app's own request bridge, not upstream's separate down… |
 | APP-781 | App | Improvement | A calmer look and one sidebar, built page by page from the 54 design mockups | Pending | Stages 1 to 9 built on branch claude/plan96-redesign-mockups (2026-12-13), unit-tested and typechecked, not yet seen in the desktop app; stage 10 done 2026-12-… |
 | APP-806 | App | Issue | Caption sweep test loses its colour signal (review 14 / MEDIUM) | Pending | — |
-| APP-818 | App | Improvement | Check delivery: one local check of the finished video file (frozen and black frames, silence, loudness, frame rate) beside the existing package review | Pending | Stages 0 to 3 built 2026-12-14 and committed locally on branch claude/plan97-98-delivery-cost (not pushed, not released); stage 4 (cost by scene) moved to APP-… |
-| APP-819 | App | Improvement | Cost accuracy on the usage ledger: a missing price counted as 0; no scene, shot, job id, attempt or outcome on an entry; a repeated completion counted twice | Pending | Stages 0 to 4 built 2026-12-14 and committed locally on branch claude/plan97-98-delivery-cost (not pushed, not released); left: live checks (O-255), saving an… |
+| APP-818 | App | Improvement | Check delivery: one local check of the finished video file (frozen and black frames, silence, loudness, frame rate) beside the existing package review | Pending | Stages 0 to 3 built 2026-12-14 and merged to main by PR 527 (c4fcce02), not released; stage 4 (cost by scene) moved to APP-819; unit-tested with real ffmpeg an… |
+| APP-819 | App | Improvement | Cost accuracy on the usage ledger: a missing price counted as 0; no scene, shot, job id, attempt or outcome on an entry; a repeated completion counted twice | Pending | Stages 0 to 4 built 2026-12-14 and merged to main by PR 527 (c4fcce02), not released; left: live checks (O-255), saving an estimate to compare with, shot image… |
+| APP-826 | App | Improvement | The scene and shot tag is handed to only a few services (fal and Higgsfield catalog video, Gemini Nano Banana and reference images); the other recordUsage call… | Pending | Not started |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
 | APP-283 | App | Improvement | Image, video and sound makers that are listed but not wired: Recraft, Luma, SkyReels, Decart, Topaz Labs, Bria AI, VEED, HeyGen, Mirelo AI, MAGI | Blocked (key) | Needs a fal or Replicate key and your say-so to spend credits: each endpoint's exact input fields must be read and one test run made before it is wired |
@@ -173,8 +174,10 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-226 | Open | APP-713 float nodes: merge the branch, look at the Nuke view, and decide on 3D/depth | 1) Merge worktree-agent-a0d10148e76191fa6 (not pushed, no PR). 2) In the desktop app open Composite, Nuke view, press T… |
 | L-31 | Later | Plan 96 second pass: what was left on purpose | (1) Concept: the card grid with a sticky per-reference inspector from the mockup, and a Size chip. (2) Script: the insp… |
 | O-253 | Open | Look at 3.2.260 in the QA copy | Release 3.2.260 (PR 525) is plan 96 leftovers: a hidden page heading on the editors, Nodes, Set Design, Scene Map, 3D P… |
-| O-254 | Open | Look at Check delivery on the Export page (APP-818, plan 97) | Committed locally on branch claude/plan97-98-delivery-cost, not pushed. In the desktop app export a short video, then i… |
-| O-255 | Open | Look at the cost screen with an unpriced model (APP-819, plan 98 stage 1) | Committed locally on branch claude/plan97-98-delivery-cost, not pushed. In the desktop app open the cost (Pricing) wind… |
+| O-254 | Open | Look at Check delivery on the Export page (APP-818, plan 97) | Merged to main (PR 527, c4fcce02); not in a packaged build yet. In the desktop app export a short video, then in the fi… |
+| O-255 | Open | Look at the cost screen with an unpriced model (APP-819, plan 98 stage 1) | Merged to main (PR 527, c4fcce02); not in a packaged build yet. In the desktop app open the cost (Pricing) window of a… |
+| O-256 | Open | Decide: do cost budget targets belong to the project or to the person (APP-823) | You had not decided, so targets were built **project-level**: saved with the project (`CostSettings.budgetTargets`), ab… |
+| O-257 | Open | Look at the estimate column, the budget targets and the invoice scene table (APP-822, APP-823, APP-824) | Unit-tested only so far; nothing was seen in the app. In the desktop app: (1) start a Filming batch of a shot with a mo… |
 
 ## 3. Plans in future-improvements/
 
@@ -262,11 +265,11 @@ The status is read from each plan's own status line; open the file to see what i
 | [95-upstream-compositing-compare.md](future-improvements/95-upstream-compositing-compare.md) 95. Upstream compositing (Fusion, Nuke view, ACES, OpenEXR): compare report | Open | option A built 2026-12-10 (the ACES Transform effect and the export fix) and released in 3.2.247 (merged to main). Items 2 to 4 not built (float nodes, 3D and depth, OpenEXR). Tracker: APP-713, APP-7… |
 | [96-redesign-new-look-and-single-sidebar.md](future-improvements/96-redesign-new-look-and-single-sidebar.md) Plan 96: a calmer look and one sidebar, page by page | Built or merged (check the file for leftovers) | stages 1 to 10 merged and released as 3.2.257 (calm is the default); a second pass (page bodies for Storyboard, Review, Director, Scene Wall, Script, Concept, Sound, Import, Moodboard, Script Generat… |
 | [97-delivery-check.md](future-improvements/97-delivery-check.md) Plan 97: Check delivery, one local check of the finished video and its package | Open | stages 0 to 3 built on 2026-12-14 (committed locally on branch claude/plan97-98-delivery-cost, not pushed, not released; the guide line, tests and changelog entry are in); stage 4 moved to plan 98. S… |
-| [98-cost-accuracy.md](future-improvements/98-cost-accuracy.md) Plan 98: Cost accuracy on the existing usage ledger | Open | stages 0 to 4 built on 2026-12-14 (committed locally on branch claude/plan97-98-delivery-cost, not pushed, not released); the plan's open items are the live checks and the gaps named under Stage 4. D… |
+| [98-cost-accuracy.md](future-improvements/98-cost-accuracy.md) Plan 98: Cost accuracy on the existing usage ledger | Open | stages 0 to 4 built on 2026-12-14 (committed locally on branch claude/plan97-98-delivery-cost, not pushed, not released); the three gaps named under Stage 4 were built the same day on branch claude/p… |
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>652 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>661 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -876,6 +879,15 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-815 | Completed | Model evidence: free checks that are not wired yet (Gemini list, fal, Runway, hosted text providers) |
 | APP-816 | Completed | Sound page, light theme: two low-contrast items at 1600 and 1024 wide |
 | APP-817 | Completed | The UI audit script never reaches the Publishing step: its "project" page has no project loaded |
+| APP-820 | Completed | Cost by scene: scene and shot are recorded only while one shot video or one bulk row runs alone; shot images, the other routes and parallel… |
+| APP-821 | Completed | A failed Auto-model shot video leaves no ledger row, because the provider is not known when the attempt fails |
+| APP-822 | Completed | Save the cost estimate with the shot or project so the cost screen can show it beside the actual |
+| APP-823 | Completed | Budget targets per category on the cost screen (images, video, voice) with a warning when a category passes its target |
+| APP-824 | Completed | The printed invoice and the invoice PDF have no scene column; the on-screen Cost by scene table is not in them |
+| APP-825 | Completed | Flaky test: publish-package-write.test.js, "a copy that comes out short is caught before anything is swapped", failed once in a full run un… |
+| APP-827 | Completed | Cost screen: the list of models that can get a rate is built from every entry, including failed or cancelled attempts, so a model that only… |
+| APP-828 | Completed | Cloud route: a failed or cancelled attempt recorded as pending in the usage ledger was still posted to /api/usage/record, which works out a… |
+| APP-829 | Completed | The cost window logged a React warning ("two children with the same key") because the default rates for LTX 2.5 Pro (FAL) had the same id f… |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |

@@ -79,6 +79,19 @@ const keepUserEntry = async (impl, source, destination) => {
 };
 
 /**
+ * Removes a folder, trying again when Windows says it is busy. A virus scanner or the search indexer often holds a file we just
+ * wrote for a moment, so one `rm` can fail with EBUSY/EPERM/ENOTEMPTY and leave the staging folder behind (APP-825). Never throws:
+ * a folder that still cannot be removed is swept by the next export.
+ */
+const removeTree = async (impl, dir) => {
+  for (let attempt = 0; attempt < 6; attempt += 1) {
+    try { await impl.rm(dir, { recursive: true, force: true }); return true; } catch { /* busy, wait and try again */ }
+    await new Promise((resolve) => setTimeout(resolve, 40 * (attempt + 1)));
+  }
+  return false;
+};
+
+/**
  * Writes `files` (text) and the video into `folder` inside the project: stage, verify, then swap. `options.fs` replaces file
  * calls (tests inject failures), `options.signal` cancels, `options.onStage(stage)` runs before each stage
  * ('start', 'write-text', 'copy-video', 'verify', 'promote').
@@ -115,7 +128,7 @@ const writePackageDirectory = async (payload, deps, options = {}) => {
   if (!(await exists(target)) && leftovers.length > 0) await fs.rename(path.join(parent, leftovers[leftovers.length - 1]), target);
   for (const name of siblings) {
     if (name.startsWith(`.staging-${base}-`) || (name.startsWith(`.previous-${base}-`) && (await exists(target)))) {
-      await fs.rm(path.join(parent, name), { recursive: true, force: true }).catch(() => {});
+      await removeTree(impl, path.join(parent, name));
     }
   }
 
@@ -185,10 +198,10 @@ const writePackageDirectory = async (payload, deps, options = {}) => {
       if (previous) await fs.rename(previous, target).catch(() => {});
       throw new Error(`The new package could not be put in place; the earlier one is unchanged. ${error && error.message ? error.message : ''}`.trim());
     }
-    if (previous) await fs.rm(previous, { recursive: true, force: true }).catch(() => {});
+    if (previous) await removeTree(impl, previous);
     return { ok: true, folder, revision, files: manifestFiles, video: videoResult, kept: userEntries.map((entry) => entry.name) };
   } catch (error) {
-    await fs.rm(staging, { recursive: true, force: true }).catch(() => {});
+    await removeTree(impl, staging);
     throw error;
   }
 };

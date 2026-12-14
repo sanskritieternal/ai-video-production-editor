@@ -62,6 +62,7 @@ import { establishingShotOf, nextInScreenOrder, previousInScreenOrder, screenOrd
 import { buildVisualContinuityPrompt, cameraNoteForShot, toShotContinuityReview, type ContinuityImageRole } from '../utils/visualContinuity';
 import { buildTakeComparisonPrompt, buildVideoReviewPrompt, extractDialogueLine, isPopulatedShot, mergeVideoReviews, pickBestTake, shotTakes, videoReviewFor, VIDEO_REVIEW_DIMENSIONS, VIDEO_REVIEW_DIMENSION_LABELS, type VideoReviewShotInput } from '../utils/videoReview';
 import { analyzeImages, reviewShotVideoWithGemini, compareShotVideoTakesWithGemini } from '../services/geminiService';
+import { withUsageTag } from '../utils/usageTracker';
 import type { ShotVideoReview, ShotVideoTakeComparison } from '../types';
 import {
     reviewShotVisualContinuity,
@@ -4442,6 +4443,11 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         page: 'filming', projectKey: batchProjectKey, folderPath: projectPath, items: filmingBatchItems, parallel: 1,
         // A timeout or a busy video server gets 5 more tries per shot; if it still fails the batch pauses at once instead of burning through the shots.
         retries: 5, pauseAfterFailures: 1,
+        // The estimate shown before the batch is saved per shot with the project, so the cost screen can set it beside the real cost (APP-822).
+        estimateTarget: (id: string) => {
+            const shot = (batchLiveRef.current.shotPrompts as ShotPrompt[]).find((candidate) => candidate.shot === Number(id));
+            return shot ? { sceneNumber: shot.sceneNumber, shot: shot.shot } : null;
+        },
         nouns: { one: 'clip', many: 'clips' }, title: 'Filming', kind: 'video', provider: batchVideoModelLabel,
         // A new project may have asked to be asked who speaks the narration; the first filming batch asks.
         beforeStartAsk: async () => {
@@ -4542,12 +4548,18 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         try {
             const reviews: ShotVideoReview[] = [];
             const errors: string[] = [];
+            // Each paid review call is its own job of this shot, tagged for the cost-by-scene view (claimed after the call, only while it is the one open call).
+            const reviewJobId = `take-review:${shotNumber}:${Date.now().toString(36)}`;
+            let reviewCount = 0;
             for (const url of targets) {
                 if (options.isCancelled?.()) break;
                 const existing = options.force ? null : videoReviewFor(shot, url);
                 if (existing) { reviews.push(existing); continue; }
                 try {
-                    reviews.push(await reviewShotVideoWithGemini({ video: url, videoUrl: url, prompt, references: referenceImages }));
+                    reviews.push(await withUsageTag(
+                        { sceneNumber: shot.sceneNumber, shot: shot.shot, jobId: reviewJobId, attempt: reviewCount += 1 },
+                        () => reviewShotVideoWithGemini({ video: url, videoUrl: url, prompt, references: referenceImages }),
+                    ));
                 } catch (reviewError) {
                     errors.push(`v${version(url)}: ${reviewError instanceof Error ? reviewError.message : String(reviewError)}`);
                 }
@@ -4557,11 +4569,14 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             if (options.compareVersions && reviewed.length > 1 && !options.isCancelled?.()) {
                 let parsed: Awaited<ReturnType<typeof compareShotVideoTakesWithGemini>> | null = null;
                 try {
-                    parsed = await compareShotVideoTakesWithGemini({
-                        takes: reviewed,
-                        prompt: buildTakeComparisonPrompt(input, reviewed.map((url) => `take v${version(url)}${url === shot.videoUrl ? ' (currently selected)' : ''}`), referenceLabels),
-                        references: referenceImages,
-                    });
+                    parsed = await withUsageTag(
+                        { sceneNumber: shot.sceneNumber, shot: shot.shot, jobId: `${reviewJobId}:compare`, attempt: 1 },
+                        () => compareShotVideoTakesWithGemini({
+                            takes: reviewed,
+                            prompt: buildTakeComparisonPrompt(input, reviewed.map((url) => `take v${version(url)}${url === shot.videoUrl ? ' (currently selected)' : ''}`), referenceLabels),
+                            references: referenceImages,
+                        }),
+                    );
                 } catch (compareError) {
                     errors.push(`comparison: ${compareError instanceof Error ? compareError.message : String(compareError)}`);
                 }

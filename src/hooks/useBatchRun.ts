@@ -10,6 +10,7 @@ import { confirmAction, notify } from '../services/appDialogs';
 import { AUTONOMOUS_LOCK_REASON, isAutonomousLocked } from '../services/autonomousLock';
 import { setBatchFailures } from '../services/batchFailures';
 import { beginBatchGuard, freeBytesFor } from '../services/batchGuard';
+import { estimateInputsForQueue, recordCostEstimates } from '../utils/costEstimates';
 import { checkDisk, describeEstimate, estimateBatch, pricePerItem, recordItemSeconds, setPricePerItem, formatBytes, formatSeconds } from '../services/batchEstimate';
 
 // A batch keeps going when the user leaves the page, so the run itself lives outside React,
@@ -65,6 +66,11 @@ export type UseBatchRunOptions = {
   retries?: number;
   /** Pause by itself after this many failed items in a row (default 3). */
   pauseAfterFailures?: number;
+  /**
+   * Saves the estimate with the project (APP-822). Given the id of a queued item it returns the scene and shot to save the estimate for,
+   * or null to skip it. Only an estimate from the app's price list is saved (a price the user typed has no known currency).
+   */
+  estimateTarget?: (id: string) => { sceneNumber?: number; shot: number } | null;
   /** Called when the whole batch ran to its end (not stopped); what the page does next, such as building the soundtrack after filming. */
   onFinished?: (end: { completed: string[]; failed: BatchFailure[] }) => void;
 };
@@ -262,6 +268,9 @@ export const useBatchRun = (options: UseBatchRunOptions) => {
     }
     // The dialog above can stay open a long time; look again, because a batch may have started meanwhile (a resumed one).
     if (target.snapshot && ACTIVE.includes(target.snapshot.status)) return false;
+    if (current.estimateTarget) {
+      recordCostEstimates(estimateInputsForQueue({ page: current.page, kind: current.kind, queue: plan.queue, source: estimate.costSource, itemPrice: estimate.itemPrice, target: current.estimateTarget }));
+    }
     launch(plan.queue, mode);
     return true;
   }, [key, launch]);

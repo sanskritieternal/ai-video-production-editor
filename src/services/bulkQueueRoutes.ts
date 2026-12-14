@@ -3,6 +3,7 @@
 // Images: VEO Studio images, Nano Banana 2 and Imagen 4 (the Image page's Google routes).
 // Provider code is loaded only when a row runs.
 import type { MediaItem } from '../types';
+import type { UsageTag } from '../utils/usageTracker.ts';
 import type { BulkKind, BulkRow } from './bulkQueue.ts';
 import { getCustomVideoAdapterConfig, getCustomVideoDurationConfig, isCustomVideoAdapterReady } from './customVideoAdapter.ts';
 import { listEndpointChoices, type EndpointChoice } from './customEndpoints.ts';
@@ -20,7 +21,7 @@ export type BulkRoute = {
   durations: () => number[];
   /** True when the route can start a clip from a picture (the last frame of the clip before it, in the explainer's stickman path). */
   takesStartImage?: () => boolean;
-  generate: (row: Pick<BulkRow, 'prompt' | 'aspectRatio' | 'seconds'> & { startImage?: { base64: string; mimeType: string } }, onProgress?: (message: string) => void) => Promise<MediaItem>;
+  generate: (row: Pick<BulkRow, 'prompt' | 'aspectRatio' | 'seconds'> & { startImage?: { base64: string; mimeType: string } }, onProgress?: (message: string) => void, usage?: UsageTag) => Promise<MediaItem>;
 };
 
 const nearest = (options: number[], wanted: number) =>
@@ -75,10 +76,10 @@ const catalogRoutes: BulkRoute[] = FAL_VIDEO_CATALOG.filter((entry) => entry.pat
   unavailableReason: () => (storedKey('fal_api_key') || storedKey('higgsfield_api_key') ? null : 'Add a fal.ai (or Higgsfield) key in Settings.'),
   aspectRatios: () => entry.aspectRatios,
   durations: () => entry.durations,
-  generate: async (row) => {
+  generate: async (row, _onProgress, usage) => {
     const { generateCatalogVideo } = await import('./videoCatalogRouter');
     const found = getFalVideoCatalogEntry(entry.id)!;
-    return generateCatalogVideo(entry.id, row.prompt, { duration: pickCatalogDuration(found, row.seconds), aspectRatio: pickCatalogAspect(found, row.aspectRatio) });
+    return generateCatalogVideo(entry.id, row.prompt, { duration: pickCatalogDuration(found, row.seconds), aspectRatio: pickCatalogAspect(found, row.aspectRatio), usage });
   },
 }));
 
@@ -105,9 +106,9 @@ const nanoBanana: BulkRoute = {
   unavailableReason: () => null,
   aspectRatios: () => ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9'],
   durations: () => [],
-  generate: async (row) => {
+  generate: async (row, _onProgress, usage) => {
     const { generateImageWithNano } = await import('./geminiService');
-    return generateImageWithNano(row.prompt, { aspectRatio: row.aspectRatio });
+    return generateImageWithNano(row.prompt, { aspectRatio: row.aspectRatio, usage });
   },
 };
 
