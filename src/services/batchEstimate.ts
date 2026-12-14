@@ -112,6 +112,8 @@ export type BatchEstimate = {
   cost: number | null;
   /** 'saved' = the user's own price per item (their unit); 'listed' = the app's price list, in US dollars and approximate. */
   costSource: 'saved' | 'listed' | null;
+  /** The price of one item behind `cost` (same unit), or null when there is none. */
+  itemPrice: number | null;
 };
 
 export const estimateBatch = (input: { page: string; kind: EstimateKind; items: number; parallel?: number; provider?: string; clipSeconds?: number; store?: EstimateStore | null }): BatchEstimate => {
@@ -129,6 +131,7 @@ export const estimateBatch = (input: { page: string; kind: EstimateKind; items: 
     bytes: (DEFAULT_BYTES_PER_ITEM[input.kind] ?? 0) * input.items,
     cost: price === null ? null : Math.round(price * input.items * 100) / 100,
     costSource: saved !== null ? 'saved' : listed !== null ? 'listed' : null,
+    itemPrice: price,
   };
 };
 

@@ -7,6 +7,11 @@
 //   planned   the generator does not write it yet; the tracker item says when it will.
 //   skipped   the generator never writes it, for a reason that is not a gap (see `Why`).
 // Plain data only; nothing in the app reads this file, so it costs nothing at run time.
+//
+// Not covered here, on purpose (decided 2026-12-14, plan 98 / APP-822 and APP-823): the cost bookkeeping. `UsageLedger.estimates` (a guess made
+// before a batch) and `CostSettings.budgetTargets` (per-category budget targets) belong to the project but are not Project work a script
+// describes: the Script Generator never writes them and never reads them back. A script's package has no price and no budget. Skipped, with
+// that reason; the field guide types only cover ShotPrompt, ReferenceItem, StoryBible and the world types, so no table entry is needed.
 
 import type {
   CharacterAgeVariant, CharacterOutfit, OutfitGarmentPiece, ReferenceItem, ShotPrompt, StoryBible, WorldbuildingCustomLook, WorldbuildingEnvironment,

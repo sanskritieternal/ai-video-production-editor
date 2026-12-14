@@ -19,6 +19,7 @@ import { legacyPatchForPick } from '../../services/characterVoicePicker';
 import ShotLookPanel from '../../components/ShotLookPanel';
 import CoverageReviewPanel from '../../components/CoverageReviewPanel';
 import AnimaticButton from './AnimaticPlayer';
+import { ReferenceInspectorGrid } from './ReferenceInspectorGrid';
 import { checkSpend, recordSpend } from '../../services/spendGuard';
 import { isStructuredShotPrompt } from '../../utils/shotVideoPrompt';
 import { isProtected } from '../../services/referenceApproval';
@@ -680,9 +681,11 @@ const ConceptPhase: React.FC<ConceptPhaseProps> = ({
         { id: 'brand_kit', label: 'Brand Kit' },
     ];
     const modelLabel = referenceModelOptions().find(o => o.id === referenceImageModel)?.label || referenceImageModel;
+    const hasImageSize = (referenceImageModel === 'gemini-pro' || referenceImageModel === 'gemini-flash' || referenceImageModel === 'nano-21' || referenceImageModel === 'nano-banana-2-fal' || referenceImageModel === 'nano-banana-21-fal' || referenceImageModel === 'wan-v27-image-pro-replicate' || referenceImageModel === 'seedream' || referenceImageModel === 'qwen-21-fal' || referenceImageModel === 'machgen-flux2-dev' || referenceImageModel === 'machgen-hidream-o1');
     const setupChips: SetupChip[] = [
         { id: 'aspect', label: 'Aspect', value: referenceAspectRatio, on: setupOpen },
         { id: 'model', label: 'Model', value: modelLabel, on: setupOpen },
+        ...(hasImageSize ? [{ id: 'size', label: 'Size', value: imageSize, on: setupOpen }] : []),
     ];
     return (
 <div className="space-y-8 cp-page">
@@ -714,7 +717,7 @@ const ConceptPhase: React.FC<ConceptPhaseProps> = ({
                                             Next: Storyboard <span aria-hidden="true">→</span>
                                         </button>
                                 </ActionBar>
-                                <SetupChips chips={setupChips} onChip={(id) => { setSetupOpen(true); setSetupFocus({ id: id === 'aspect' ? 'concept.setup.aspect' : 'concept.setup.model', stamp: Date.now() }); }} />
+                                <SetupChips chips={setupChips} onChip={(id) => { setSetupOpen(true); setSetupFocus({ id: id === 'aspect' ? 'concept.setup.aspect' : id === 'size' ? 'concept.setup.size' : 'concept.setup.model', stamp: Date.now() }); }} />
                                 <details ref={setupDrawerRef} data-automation-id="concept.setup.drawer" className="ck-setup__drawer" open={setupOpen} onToggle={(event) => setSetupOpen((event.currentTarget as HTMLDetailsElement).open)}>
                                     <summary>Image setup<small>{referenceAspectRatio} · {modelLabel}</small></summary>
                                     <div className="ck-setup__body">
@@ -781,8 +784,10 @@ const ConceptPhase: React.FC<ConceptPhaseProps> = ({
                                                     </div>
                                                 )}
                                             </div>
-                                            {(referenceImageModel === 'gemini-pro' || referenceImageModel === 'gemini-flash' || referenceImageModel === 'nano-21' || referenceImageModel === 'nano-banana-2-fal' || referenceImageModel === 'nano-banana-21-fal' || referenceImageModel === 'wan-v27-image-pro-replicate' || referenceImageModel === 'seedream' || referenceImageModel === 'qwen-21-fal' || referenceImageModel === 'machgen-flux2-dev' || referenceImageModel === 'machgen-hidream-o1') && (
+                                            {hasImageSize && (
                                                 <select
+                                                    data-automation-id="concept.setup.size"
+                                                    aria-label="Output size"
                                                     value={imageSize}
                                                     onChange={(e) => setImageSize(e.target.value as any)}
                                                     className="bg-raised text-fg text-xs font-bold py-1 px-2 rounded focus:outline-none"
@@ -973,8 +978,17 @@ const ConceptPhase: React.FC<ConceptPhaseProps> = ({
                                         </div>
                                         <ConceptAreaHelp area="branding" />
                                         {conceptBrandingSubtab === 'base_ref' && (
-                                            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                                                {references.filter(r => r.type === 'product').map(ref => (
+                                            <ReferenceInspectorGrid noun="product"
+                                                items={references.filter(r => r.type === 'product')}
+                                                addTile={(
+                                                <button onClick={() => setReferences(prev => [...prev, { id: `prod-${Date.now()}`, type: 'product', name: 'New Product', description: '', prompt: '', imageUrl: null, isGenerating: false, tags: [] }])} className="aspect-[3/4] rounded-xl border-2 border-dashed border-line flex flex-col items-center justify-center text-fg-subtle hover:border-danger hover:text-danger transition-all group bg-panel/30">
+                                                    <div className="w-12 h-12 rounded-full border-2 border-line-strong flex items-center justify-center group-hover:border-danger mb-2 transition-colors">
+                                                        <span className="text-2xl font-light">+</span>
+                                                    </div>
+                                                    <span className="text-sm font-medium">Add Product</span>
+                                                </button>
+                                                )}
+                                                renderCard={(ref) => (
                                                     <ReferenceCard previewModelId={referenceImageModel} finalPromptFor={finalReferencePrompt}
                                                         aspect={isPortraitAspect(referenceAspectRatio) ? '3 / 4' : aspectRatioToCss(referenceAspectRatio)}
                                                         key={ref.id}
@@ -1003,14 +1017,8 @@ const ConceptPhase: React.FC<ConceptPhaseProps> = ({
                                                         onViewFull={(url, title) => setFullResView({ url, title })}
                                                         onRelight={openRelightForReference}
                                                     />
-                                                ))}
-                                                <button onClick={() => setReferences(prev => [...prev, { id: `prod-${Date.now()}`, type: 'product', name: 'New Product', description: '', prompt: '', imageUrl: null, isGenerating: false, tags: [] }])} className="aspect-[3/4] rounded-xl border-2 border-dashed border-line flex flex-col items-center justify-center text-fg-subtle hover:border-danger hover:text-danger transition-all group bg-panel/30">
-                                                    <div className="w-12 h-12 rounded-full border-2 border-line-strong flex items-center justify-center group-hover:border-danger mb-2 transition-colors">
-                                                        <span className="text-2xl font-light">+</span>
-                                                    </div>
-                                                    <span className="text-sm font-medium">Add Product</span>
-                                                </button>
-                                            </div>
+                                                )}
+                                            />
                                         )}
                                         {conceptBrandingSubtab === 'variations' && (
                                             <div className="space-y-4">
@@ -1152,8 +1160,17 @@ const ConceptPhase: React.FC<ConceptPhaseProps> = ({
                                                 Standard angle set from base reference: left side, right side, back view, and face close-up. Character views use portrait 3:4 framing without the storyboard's cinematic crop.
                                             </div>
                                         )}
-                                        <div className={`grid grid-cols-[repeat(auto-fit,minmax(min(100%,280px),1fr))] gap-4 ${conceptCharacterSubtab === 'outfits' || conceptCharacterSubtab === 'ages' ? 'hidden' : ''}`}>
-                                            {references.filter(r => r.type === 'character').map(ref => (
+                                        <ReferenceInspectorGrid noun="character" hidden={conceptCharacterSubtab === 'outfits' || conceptCharacterSubtab === 'ages'}
+                                            items={references.filter(r => r.type === 'character')}
+                                            addTile={(
+                                            <button onClick={() => setReferences(prev => [...prev, { id: `char-${Date.now()}`, type: 'character', name: 'New Character', description: '', prompt: '', imageUrl: null, isGenerating: false, tags: [], characterBackground: 'white', characterPerspective: 'full_body' }])} className="aspect-[3/4] rounded-xl border-2 border-dashed border-line flex flex-col items-center justify-center text-fg-subtle hover:border-accent hover:text-accent transition-all group bg-panel/30">
+                                                <div className="w-12 h-12 rounded-full border-2 border-line-strong flex items-center justify-center group-hover:border-accent mb-2 transition-colors">
+                                                    <span className="text-2xl font-light">+</span>
+                                                </div>
+                                                <span className="text-sm font-medium">Add Character</span>
+                                            </button>
+                                            )}
+                                            renderCard={(ref) => (
                                                 <ReferenceCard previewModelId={referenceImageModel} finalPromptFor={finalReferencePrompt}
                                                     aspect="3 / 4"
                                                     key={ref.id}
@@ -1347,14 +1364,8 @@ const ConceptPhase: React.FC<ConceptPhaseProps> = ({
                                                         </div>
                                                     )}
                                                 />
-                                            ))}
-                                            <button onClick={() => setReferences(prev => [...prev, { id: `char-${Date.now()}`, type: 'character', name: 'New Character', description: '', prompt: '', imageUrl: null, isGenerating: false, tags: [], characterBackground: 'white', characterPerspective: 'full_body' }])} className="aspect-[3/4] rounded-xl border-2 border-dashed border-line flex flex-col items-center justify-center text-fg-subtle hover:border-accent hover:text-accent transition-all group bg-panel/30">
-                                                <div className="w-12 h-12 rounded-full border-2 border-line-strong flex items-center justify-center group-hover:border-accent mb-2 transition-colors">
-                                                    <span className="text-2xl font-light">+</span>
-                                                </div>
-                                                <span className="text-sm font-medium">Add Character</span>
-                                            </button>
-                                        </div>
+                                            )}
+                                        />
                                         {conceptCharacterSubtab === 'outfits' && (
                                             <div className="space-y-4">
                                                 <div className="text-xs text-fg-muted bg-panel/60 border border-line rounded-lg p-3">
@@ -1816,8 +1827,17 @@ const ConceptPhase: React.FC<ConceptPhaseProps> = ({
                                                 Generates environment-type-aware coverage from the base reference (AI-planned per location, e.g. bar/apartment/street) with the chosen angle model. Manual zones are used as required detail shots. Left, right and reverse angles feed Build 3D.
                                             </div>
                                         )}
-                                        <div className={`grid grid-cols-[repeat(auto-fit,minmax(min(100%,280px),1fr))] gap-4 ${conceptEnvironmentSubtab === 'time_of_day' ? 'hidden' : ''}`}>
-                                            {references.filter(r => r.type === 'environment').map(ref => (
+                                        <ReferenceInspectorGrid noun="environment" hidden={conceptEnvironmentSubtab === 'time_of_day'}
+                                            items={references.filter(r => r.type === 'environment')}
+                                            addTile={(
+                                            <button onClick={() => setReferences(prev => [...prev, { id: `env-${Date.now()}`, type: 'environment', name: 'New Location', description: '', prompt: '', imageUrl: null, isGenerating: false, tags: [] }])} className="aspect-[4/3] rounded-xl border-2 border-dashed border-line flex flex-col items-center justify-center text-fg-subtle hover:border-accent hover:text-accent transition-all group bg-panel/30">
+                                                <div className="w-12 h-12 rounded-full border-2 border-line-strong flex items-center justify-center group-hover:border-accent mb-2 transition-colors">
+                                                    <span className="text-2xl font-light">+</span>
+                                                </div>
+                                                <span className="text-sm font-medium">Add Location</span>
+                                            </button>
+                                            )}
+                                            renderCard={(ref) => (
                                                 <ReferenceCard previewModelId={referenceImageModel} finalPromptFor={finalReferencePrompt}
                                                     aspect={isPortraitAspect(referenceAspectRatio) ? '3 / 4' : aspectRatioToCss(referenceAspectRatio)}
                                                     key={ref.id}
@@ -2025,14 +2045,8 @@ const ConceptPhase: React.FC<ConceptPhaseProps> = ({
                                                         </div>
                                                     )}
                                                 />
-                                            ))}
-                                            <button onClick={() => setReferences(prev => [...prev, { id: `env-${Date.now()}`, type: 'environment', name: 'New Location', description: '', prompt: '', imageUrl: null, isGenerating: false, tags: [] }])} className="aspect-[4/3] rounded-xl border-2 border-dashed border-line flex flex-col items-center justify-center text-fg-subtle hover:border-accent hover:text-accent transition-all group bg-panel/30">
-                                                <div className="w-12 h-12 rounded-full border-2 border-line-strong flex items-center justify-center group-hover:border-accent mb-2 transition-colors">
-                                                    <span className="text-2xl font-light">+</span>
-                                                </div>
-                                                <span className="text-sm font-medium">Add Location</span>
-                                            </button>
-                                        </div>
+                                            )}
+                                        />
                                         {conceptEnvironmentSubtab === 'time_of_day' && (
                                             <div className="space-y-4">
                                                 {references.filter(r => r.type === 'environment').length === 0 && (
@@ -2099,8 +2113,17 @@ const ConceptPhase: React.FC<ConceptPhaseProps> = ({
                                             )}
                                         </div>
                                         <ConceptAreaHelp area="props" />
-                                        <div className={`grid grid-cols-[repeat(auto-fit,minmax(min(100%,280px),1fr))] gap-4 ${conceptPropSubtab === 'state' ? 'hidden' : ''}`}>
-                                            {references.filter(r => r.type === 'prop').map(ref => (
+                                        <ReferenceInspectorGrid noun="prop" hidden={conceptPropSubtab === 'state'}
+                                            items={references.filter(r => r.type === 'prop')}
+                                            addTile={(
+                                            <button onClick={() => setReferences(prev => [...prev, { id: `prop-${Date.now()}`, type: 'prop', name: 'New Prop', description: '', prompt: '', imageUrl: null, isGenerating: false, tags: [] }])} className="aspect-[4/3] rounded-xl border-2 border-dashed border-line flex flex-col items-center justify-center text-fg-subtle hover:border-warn hover:text-warn transition-all group bg-panel/30">
+                                                <div className="w-12 h-12 rounded-full border-2 border-line-strong flex items-center justify-center group-hover:border-warn mb-2 transition-colors">
+                                                    <span className="text-2xl font-light">+</span>
+                                                </div>
+                                                <span className="text-sm font-medium">Add Prop/Emblem</span>
+                                            </button>
+                                            )}
+                                            renderCard={(ref) => (
                                                 <ReferenceCard previewModelId={referenceImageModel} finalPromptFor={finalReferencePrompt}
                                                     aspect={isPortraitAspect(referenceAspectRatio) ? '3 / 4' : aspectRatioToCss(referenceAspectRatio)}
                                                     key={ref.id}
@@ -2138,14 +2161,8 @@ const ConceptPhase: React.FC<ConceptPhaseProps> = ({
                                                         </button>
                                                     ) : undefined}
                                                 />
-                                            ))}
-                                            <button onClick={() => setReferences(prev => [...prev, { id: `prop-${Date.now()}`, type: 'prop', name: 'New Prop', description: '', prompt: '', imageUrl: null, isGenerating: false, tags: [] }])} className="aspect-[4/3] rounded-xl border-2 border-dashed border-line flex flex-col items-center justify-center text-fg-subtle hover:border-warn hover:text-warn transition-all group bg-panel/30">
-                                                <div className="w-12 h-12 rounded-full border-2 border-line-strong flex items-center justify-center group-hover:border-warn mb-2 transition-colors">
-                                                    <span className="text-2xl font-light">+</span>
-                                                </div>
-                                                <span className="text-sm font-medium">Add Prop/Emblem</span>
-                                            </button>
-                                        </div>
+                                            )}
+                                        />
                                         {conceptPropSubtab === 'state' && (
                                             <div className="space-y-4">
                                                 <div className="text-xs text-fg-muted bg-panel/60 border border-line rounded-lg p-3">

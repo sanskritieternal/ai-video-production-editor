@@ -7,8 +7,8 @@
 | Part | Count |
 |---|---|
 | Script-package bible fields | 124 |
-| Typed record shapes (src/types.ts) | 153 |
-| Enumerations (src/types.ts) | 62 |
+| Typed record shapes (src/types.ts) | 154 |
+| Enumerations (src/types.ts) | 64 |
 | Catalogs (presets and libraries) | 1353 |
 | Agent tools | 59 |
 | Package files | 6 |
@@ -2045,11 +2045,27 @@ Several takes of one shot watched side by side; the reviewer picks the one to cu
 | `outcome?` | 'succeeded' \| 'failed' \| 'cancelled' |  | field |
 | `basis?` | 'estimated' \| 'confirmed' | Where the cost comes from: the app's own guess (the default) or a charge the provider reported. | field |
 
+#### `CostEstimateEntry`
+
+A cost ESTIMATE made before a batch started (plan 98 follow-up, APP-822). It is a guess from the app's own price list, in US dollars, for one shot; it is never a charge and is shown beside the actual cost, labelled as an estimate. One record per page and shot: a newer estimate for the same shot replaces the older one.
+
+| Field | Type | What it holds | Kind |
+|---|---|---|---|
+| `id` | string |  | field |
+| `createdAt` | string |  | internal state |
+| `page` | string | The page whose batch made the estimate (today only 'filming'). | field |
+| `sceneNumber?` | number |  | field |
+| `shot` | number |  | field |
+| `amount` | number | US dollars, like the rates. | field |
+| `source` | 'listed' | Where the number comes from. Only the app's price list is saved; a price the user typed has no known currency. | field |
+| `note?` | string | What the guess assumed, for example the clip length. | field |
+
 #### `UsageLedger`
 
 | Field | Type | What it holds | Kind |
 |---|---|---|---|
 | `entries` | UsageEntry[] |  | field |
+| `estimates?` | CostEstimateEntry[] | Estimates made before batches (APP-822). Absent in older projects. | field |
 
 #### `CostRate`
 
@@ -2075,6 +2091,7 @@ Several takes of one shot watched side by side; the reviewer picks the one to cu
 
 | Field | Type | What it holds | Kind |
 |---|---|---|---|
+| `budgetTargets?` | BudgetTargets | Budget targets per category (APP-823). They belong to the project (saved with its cost settings) and only warn; they never stop work. | field |
 | `currency` | 'USD' \| 'EUR' |  | field |
 | `usdToEurRate` | number |  | field |
 | `visibility` | { artist: boolean; director: boolean; } |  | field |
@@ -2366,6 +2383,8 @@ Several takes of one shot watched side by side; the reviewer picks the one to cu
 
 | Type | Values | What it is |
 |---|---|---|
+| BudgetCategory | `images`, `video`, `audio` | The groups a budget target can be set for (APP-823). Analysis, 3D and other work are not budgeted. |
+| BudgetTargets | `Partial<Record<BudgetCategory, number>>` | US dollars per category, like the rates. A category with no value has no target. |
 | CollaborativeStoryboardShot | `ShotPrompt & { shotId: string; updatedAt?: string; }` |  |
 | CollaborativeTimelineClip | `TimelineClip & { updatedAt?: string; reviewNotes?: string; }` |  |
 | CreativeDNACameraBehavior | `locked`, `gliding`, `handheld`, `aggressive` |  |
@@ -2421,7 +2440,7 @@ Several takes of one shot watched side by side; the reviewer picks the one to cu
 | Theme | `dark`, `light`, `fantasy`, `cyberpunk`, `studio`, `cinematic` |  |
 | TitleMotionPreset | `slide-in`, `soft-fade`, `blur-settle`, `clear` |  |
 | UsageKind | `image`, `video`, `audio`, `edit`, `analysis`, `3d-world`, `other` |  |
-| UsageProvider | `gemini`, `replicate`, `fal`, `higgsfield`, `ltx`, `elevenlabs`, `worldlabs`, `xai`, `sonauto`, `sonilo`, `local`, `runway`, `machgen`, `deepgram` |  |
+| UsageProvider | `gemini`, `replicate`, `fal`, `higgsfield`, `ltx`, `elevenlabs`, `worldlabs`, `xai`, `sonauto`, `sonilo`, `local`, `runway`, `machgen`, `deepgram`, `unknown` | "unknown" is only for a failed or cancelled attempt on an Auto choice whose engine could not be told: it is never priced. |
 | UsageUnit | `image`, `second`, `minute`, `request`, `clip`, `stem`, `1k tokens` |  |
 | Workspace | `\| 'DASHBOARD' \| 'PROJECTS' \| 'DISTRIBUTION' \| 'PROJECT' \| 'MICRODRAMA' \| 'OUTFIT' \| 'ASSET_LIBRARY' \| 'IMPORT' \| 'DESIGN' \| 'EDIT' \| 'IMAGE_GEN' \| 'VIDEO_GEN' \| 'NODES' \| 'SET_DESIGN' \| 'SCENE_MAP' \| 'PREVIS' \| 'SCENE_WALL' \| 'WORLD_GEN' \| 'UPSCALE' \| 'PHOTO' \| 'SOUND' \| 'TRIM' \| 'POST' \| 'COMPOSITI…` |  |
 | WorldGenerationModel | `marble-1.1-plus`, `marble-1.1`, `marble-1.0`, `marble-1.0-draft`, `Marble 1.1 Plus`, `Marble 1.1`, `Marble 1.0`, `Marble 1.0 Draft`, `Marble 0.1-mini`, `Marble 0.1-plus` |  |
@@ -2990,7 +3009,7 @@ Source: `src/data/productionLibraries.ts`
 | fal-wan-v27-i2v | fal | fal-ai/wan/v2.7/image-to-video | video | withMargin(0.1) | second | FAL WAN 2.7 I2V |  |
 | fal-wan-30-t2v | fal | alibaba/wan-3.0/text-to-video | video | withMargin(0.2) | second | FAL Wan 3.0 T2V (1080p) |  |
 | fal-wan-30-i2v | fal | alibaba/wan-3.0/image-to-video | video | withMargin(0.2) | second | FAL Wan 3.0 I2V (1080p) |  |
-|  |  |  |  |  |  |  | FAL_VIDEO_CATALOG.flatMap((entry) => [entry.paths.text, entry.paths.image].filter((path): path is string => Boolean(path)).map((path) => ({ id: `fal-catalog-${entry.id}-${path.split('/').pop()}`, provider: 'fal' as const, model: path, kind: 'video' as const, unitCost: withMargin(entry.costPerSecond), unitLabel: 'second' as const, label: entry.label }))) |
+|  |  |  |  |  |  |  | FAL_VIDEO_CATALOG.flatMap((entry) => [entry.paths.text, entry.paths.image].filter((path): path is string => Boolean(path)).map((path, index, paths) => ({ id: falCatalogRateId(entry.id, path, index > 0 && lastSegment(paths[0]) === lastSegment(path)), provider: 'fal' as const, model: path, kind: 'video' as const, unitCost: withMargin(entry.costPerSecond), unitLabel: 'second' as const, label: entry.label }))) |
 | fal-happy-horse-t2v | fal | alibaba/happy-horse/text-to-video | video | withMargin(0.28) | second | FAL Happy Horse 1.0 T2V (1080p) |  |
 | fal-happy-horse-i2v | fal | alibaba/happy-horse/image-to-video | video | withMargin(0.28) | second | FAL Happy Horse 1.0 I2V (1080p) |  |
 | fal-seedance-2-i2v | fal | bytedance/seedance-2.0/image-to-video | video | withMargin(0.3024) | second | FAL Seedance 2.0 I2V (720p) |  |

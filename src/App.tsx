@@ -217,6 +217,7 @@ import {
     type OpenTimelineIOImportMode,
 } from './utils/openTimelineIOImport';
 import { appendUsageEntry, applyUsageUpdate, subscribeUsage, subscribeUsageUpdates, usageEntryKey } from './utils/usageTracker';
+import { mergeCostEstimates, subscribeCostEstimates } from './utils/costEstimates';
 import { FunctionDeclaration, Type } from '@google/genai';
 import { EFFECT_STACK_PRESETS, TRANSITIONS } from './constants';
 import { handleCloudOAuthCallback } from './services/cloudAuthService';
@@ -1014,8 +1015,15 @@ function App() {
         const unsubscribe = subscribeUsageUpdates((id, patch) => {
             setUsageLedger((prev) => {
                 const entries = applyUsageUpdate(prev.entries, id, patch);
-                return entries === prev.entries ? prev : { entries };
+                return entries === prev.entries ? prev : { ...prev, entries };
             });
+        });
+        return () => { unsubscribe(); };
+    }, []);
+    // Estimates made before a batch are saved with the ledger, so the cost screen can show them beside the real cost (APP-822).
+    useEffect(() => {
+        const unsubscribe = subscribeCostEstimates((records) => {
+            setUsageLedger((prev) => ({ ...prev, estimates: mergeCostEstimates(prev.estimates, records) }));
         });
         return () => { unsubscribe(); };
     }, []);
@@ -2766,8 +2774,9 @@ function App() {
                 if (usageAttemptKeys.current.has(attemptKey)) return;
                 usageAttemptKeys.current.add(attemptKey);
             }
-            setUsageLedger((prev) => ({ entries: appendUsageEntry(prev.entries, entry) }));
-            if (!isElectron && teamId) {
+            setUsageLedger((prev) => ({ ...prev, entries: appendUsageEntry(prev.entries, entry) }));
+            // A failed or cancelled attempt is kept in the ledger as pending; whether the provider billed it is not known, so it is not sent to be charged.
+            if (!isElectron && teamId && entry.outcome !== 'failed' && entry.outcome !== 'cancelled') {
                 (async () => {
                     const client = getSupabase();
                     if (!client) return;

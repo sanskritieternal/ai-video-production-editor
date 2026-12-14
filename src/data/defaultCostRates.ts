@@ -18,6 +18,14 @@ export const DEFAULT_COST_RATES: CostRate[] = [
     { id: 'xai-video', provider: 'xai', kind: 'video', unitCost: withMargin(0.05), unitLabel: 'second', label: 'xAI Grok Video (avg/sec)' },
 ];
 
+const lastSegment = (path: string) => path.split('/').pop() ?? path;
+/** A catalog entry whose text and picture paths end the same way (LTX 2.5 Pro: .../pro) must not share an id; the id of the first path stays as it was, so saved rate edits keep matching. */
+const falCatalogRateId = (entryId: string, path: string, endsLikeFirst: boolean) => {
+  const parts = path.split('/');
+  const last = parts[parts.length - 1];
+  return endsLikeFirst ? `fal-catalog-${entryId}-${parts[parts.length - 2]}-${last}` : `fal-catalog-${entryId}-${last}`;
+};
+
 export const DEFAULT_MODEL_RATES: CostRate[] = [
     // Gemini
     { id: 'gemini-flash-image', provider: 'gemini', model: 'gemini-3.1-flash-image-preview', kind: 'image', unitCost: withMargin(0.039), unitLabel: 'image', label: 'Nano Banana 2 (Gemini API)' },
@@ -60,7 +68,7 @@ export const DEFAULT_MODEL_RATES: CostRate[] = [
     { id: 'fal-wan-v27-i2v', provider: 'fal', model: 'fal-ai/wan/v2.7/image-to-video', kind: 'video', unitCost: withMargin(0.1), unitLabel: 'second', label: 'FAL WAN 2.7 I2V' },
     { id: 'fal-wan-30-t2v', provider: 'fal', model: 'alibaba/wan-3.0/text-to-video', kind: 'video', unitCost: withMargin(0.2), unitLabel: 'second', label: 'FAL Wan 3.0 T2V (1080p)' },
     { id: 'fal-wan-30-i2v', provider: 'fal', model: 'alibaba/wan-3.0/image-to-video', kind: 'video', unitCost: withMargin(0.2), unitLabel: 'second', label: 'FAL Wan 3.0 I2V (1080p)' },
-    ...FAL_VIDEO_CATALOG.flatMap((entry) => [entry.paths.text, entry.paths.image].filter((path): path is string => Boolean(path)).map((path) => ({ id: `fal-catalog-${entry.id}-${path.split('/').pop()}`, provider: 'fal' as const, model: path, kind: 'video' as const, unitCost: withMargin(entry.costPerSecond), unitLabel: 'second' as const, label: entry.label }))),
+    ...FAL_VIDEO_CATALOG.flatMap((entry) => [entry.paths.text, entry.paths.image].filter((path): path is string => Boolean(path)).map((path, index, paths) => ({ id: falCatalogRateId(entry.id, path, index > 0 && lastSegment(paths[0]) === lastSegment(path)), provider: 'fal' as const, model: path, kind: 'video' as const, unitCost: withMargin(entry.costPerSecond), unitLabel: 'second' as const, label: entry.label }))),
     { id: 'fal-happy-horse-t2v', provider: 'fal', model: 'alibaba/happy-horse/text-to-video', kind: 'video', unitCost: withMargin(0.28), unitLabel: 'second', label: 'FAL Happy Horse 1.0 T2V (1080p)' },
     { id: 'fal-happy-horse-i2v', provider: 'fal', model: 'alibaba/happy-horse/image-to-video', kind: 'video', unitCost: withMargin(0.28), unitLabel: 'second', label: 'FAL Happy Horse 1.0 I2V (1080p)' },
     { id: 'fal-seedance-2-i2v', provider: 'fal', model: 'bytedance/seedance-2.0/image-to-video', kind: 'video', unitCost: withMargin(0.3024), unitLabel: 'second', label: 'FAL Seedance 2.0 I2V (720p)' },

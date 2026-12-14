@@ -157,3 +157,113 @@ test('applying a tag: an unknown id changes nothing, and a tag that makes an ent
   assert.equal(knownUsageProvider('byteplus'), undefined);
   assert.equal(knownUsageProvider('fal'), 'fal');
 });
+
+// ---- Explicit tag handed to the call, and the Auto failure (plan 98 follow-up: APP-820, APP-821) ----
+
+import { summarizeUsage } from './usageCost.ts';
+import { usageFields, usageProviderForFailure } from './usageTracker.ts';
+
+test('usageFields: no tag gives no keys; a tag gives its identity fields and no undefined ones', () => {
+  assert.deepEqual(usageFields(undefined), {});
+  assert.deepEqual(usageFields({ jobId: 'j', attempt: 2 }), { jobId: 'j', attempt: 2 });
+  assert.deepEqual(Object.keys(usageFields({ sceneNumber: 3, shot: 4, jobId: 'j', attempt: 1 })).sort(), ['attempt', 'jobId', 'sceneNumber', 'shot']);
+});
+
+test('two calls on the same provider at once: a service that was handed the tag records its own scene and shot, so both are right', async () => {
+  const l = ledger();
+  try {
+    // Both calls are open together and both entries are recorded while both are open: claim-after-the-call could not tell them apart.
+    await Promise.all([
+      withUsageTag({ ...tag, shot: 1, jobId: 'a' }, async (usage) => { await tick(); recordUsage({ ...base, ...usageFields(usage) }); await tick(); await tick(); }, hint),
+      withUsageTag({ ...tag, shot: 2, sceneNumber: 7, jobId: 'b' }, async (usage) => { await tick(); recordUsage({ ...base, ...usageFields(usage) }); await tick(); await tick(); }, hint),
+    ]);
+  } finally { l.stop(); }
+  assert.deepEqual(l.state.entries.map((e) => [e.jobId, e.sceneNumber, e.shot, e.outcome]), [['a', 2, 1, 'succeeded'], ['b', 7, 2, 'succeeded']]);
+});
+
+test('never a guess: an entry with no tag that is recorded while two calls are open stays without a scene, next to entries that name their own', async () => {
+  const l = ledger();
+  try {
+    await Promise.all([
+      withUsageTag({ ...tag, shot: 1, jobId: 'a' }, async (usage) => { await tick(); recordUsage({ ...base, ...usageFields(usage) }); recordUsage({ ...base, note: 'service that was not handed the tag' }); await tick(); await tick(); }, hint),
+      withUsageTag({ ...tag, shot: 2, jobId: 'b' }, async () => { await tick(); await tick(); await tick(); }, hint),
+    ]);
+  } finally { l.stop(); }
+  assert.equal(l.state.entries.length, 2);
+  assert.deepEqual(l.state.entries.map((e) => [e.shot, e.jobId]), [[1, 'a'], [undefined, undefined]]);
+});
+
+test('an entry that names a job no open call has is attributed to nobody, even while a different call is alone in flight', async () => {
+  const l = ledger();
+  try {
+    await withUsageTag({ ...tag, jobId: 'mine' }, async () => { recordUsage({ ...base, jobId: 'someone-else', sceneNumber: 9, shot: 9 }); }, hint);
+  } finally { l.stop(); }
+  assert.deepEqual(l.state.entries.map((e) => [e.jobId, e.sceneNumber, e.shot, e.outcome]), [['someone-else', 9, 9, undefined]]);
+});
+
+test('explicit and claimed entries of one attempt keep their own keys (the claimed one is numbered after the explicit one)', async () => {
+  const l = ledger();
+  try {
+    await withUsageTag(tag, async (usage) => { recordUsage({ ...base, ...usageFields(usage) }); recordUsage({ ...base, provider: 'gemini', kind: 'analysis', unitLabel: 'request' }); }, hint);
+  } finally { l.stop(); }
+  assert.deepEqual(l.state.entries.map((e) => [e.jobId, e.outcome]), [['shot-video:5:abc', 'succeeded'], ['shot-video:5:abc+1', 'succeeded']]);
+});
+
+test('an attempt that recorded its own entry and then failed leaves that entry as pending, and no second failure row', async () => {
+  const l = ledger();
+  try {
+    await assert.rejects(withUsageTag(tag, async (usage) => { recordUsage({ ...base, ...usageFields(usage) }); throw new Error('lost the file afterwards'); }, hint));
+  } finally { l.stop(); }
+  assert.deepEqual(l.state.entries.map((e) => [e.jobId, e.outcome]), [['shot-video:5:abc', 'failed']]);
+});
+
+test('a hint can be a function, evaluated when the attempt has failed (the engine is only known once the attempt has started)', async () => {
+  const l = ledger();
+  let picked: string | undefined;
+  try {
+    await assert.rejects(withUsageTag(tag, async () => { picked = 'seedance'; throw new Error('no'); }, () => ({ provider: knownUsageProvider('fal'), model: picked, kind: 'video', unitLabel: 'clip' })));
+    // A hint function that itself throws never hides the real error and records nothing.
+    await assert.rejects(withUsageTag({ ...tag, jobId: 'k' }, async () => { throw new Error('real error'); }, () => { throw new Error('hint broke'); }), /real error/);
+  } finally { l.stop(); }
+  assert.deepEqual(l.state.entries.map((e) => [e.jobId, e.model, e.provider, e.outcome]), [['shot-video:5:abc', 'seedance', 'fal', 'failed']]);
+});
+
+test('provider for a failed attempt: a known one is used, local gives no row, an unknown name gives none unless the engine was an Auto choice', () => {
+  assert.equal(usageProviderForFailure('fal', false), 'fal');
+  assert.equal(usageProviderForFailure('fal', true), 'fal');
+  assert.equal(usageProviderForFailure('local', false), undefined);
+  assert.equal(usageProviderForFailure('local', true), undefined, 'an engine picked on this computer has no bill');
+  assert.equal(usageProviderForFailure('byteplus', false), undefined);
+  assert.equal(usageProviderForFailure(undefined, false), undefined);
+  assert.equal(usageProviderForFailure('byteplus', true), 'unknown');
+  assert.equal(usageProviderForFailure(undefined, true), 'unknown');
+});
+
+test('a failed Auto attempt is still a row: the picked engine when it is known, "unknown" when it is not, never priced and never dropped', async () => {
+  const l = ledger();
+  let picked: string | undefined;
+  const auto = () => ({
+    provider: usageProviderForFailure(picked === 'seedance' ? 'fal' : undefined, true),
+    model: picked, kind: 'video' as const, unitLabel: 'clip' as const,
+  });
+  try {
+    picked = 'seedance';
+    await assert.rejects(withUsageTag({ ...tag, jobId: 'a' }, async () => { throw new Error('no'); }, auto));
+    picked = undefined; // the pass failed before an engine was picked
+    await assert.rejects(withUsageTag({ ...tag, jobId: 'b' }, async () => { throw new Error('no'); }, () => ({ ...auto(), model: undefined })));
+  } finally { l.stop(); }
+  assert.deepEqual(l.state.entries.map((e) => [e.jobId, e.provider, e.model, e.outcome, e.sceneNumber, e.shot]), [['a', 'fal', 'seedance', 'failed', 2, 5], ['b', 'unknown', undefined, 'failed', 2, 5]]);
+  const summary = summarizeUsage(l.state.entries, [{ id: 'r', provider: 'fal', kind: 'video', unitCost: 0.1, unitLabel: 'clip' }]);
+  assert.equal(summary.pendingAttempts, 2);
+  assert.equal(summary.lines.length, 0, 'a pending attempt is in no line');
+  assert.equal(summary.pricedTotal, 0);
+  assert.equal(summary.partial, true, 'the total says it is partial, it does not show a complete 0');
+});
+
+test('an old ledger and a ledger with the unknown provider both survive save and reopen unchanged', () => {
+  const entries: UsageEntry[] = [
+    { id: 'o', provider: 'fal', kind: 'video', units: 5, unitLabel: 'second', createdAt: '2026-01-01T00:00:00.000Z' },
+    { id: 'u', provider: 'unknown', kind: 'video', units: 1, unitLabel: 'clip', createdAt: '2026-12-14T00:00:00.000Z', outcome: 'failed', jobId: 'j', attempt: 1 },
+  ];
+  assert.deepEqual(JSON.parse(JSON.stringify({ entries })).entries, entries);
+});

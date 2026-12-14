@@ -3,7 +3,7 @@ import { withModelFallback } from './geminiModelFallback';
 import { generateContentWithLocalLlm, getLocalLlmConfig, isLocalLlmReady, withLocalLlm } from './localLlmService';
 import { MediaItem, ScriptAnalysisResult, StoryBible, ChatMessage, ShotPrompt, ReviewFeedback, ScriptLength, CinematographyCritique, AudioScoreRequest, TimelineClip, ReferenceItem, AudioCue, ScriptQualityReport, ScriptDoctorImprovement, NeurocinematicsAnalysisResult, AudioPsychoacousticsResult, DirectorShot, DirectorTreatment, SubtitleWordTiming, ShotContinuityReview, ShotVideoReview } from '../types';
 import { getVideoDuration, fileToBase64, decode } from "../utils/helpers";
-import { recordUsage } from '../utils/usageTracker';
+import { recordUsage, usageFields, type UsageTag } from '../utils/usageTracker';
 import { batchDirectorChunks, orderDirectorShots, splitScenesForDirector, splitScriptIntoScenes, targetShotCount } from '../utils/directorScenes';
 import type { DirectorSceneChunk } from '../utils/directorScenes';
 import { buildMotionPromptRequest } from '../utils/motionPromptRequest';
@@ -551,7 +551,7 @@ export const generateVideoWithVeo = (
 
 const generateImageWithNanoInner = async (
     prompt: string,
-    config?: { aspectRatio?: string; imageSize?: string; model?: typeof GEMINI_NANO_BANANA_2_IMAGE_MODEL | typeof GEMINI_NANO_BANANA_21_IMAGE_MODEL }
+    config?: { aspectRatio?: string; imageSize?: string; model?: typeof GEMINI_NANO_BANANA_2_IMAGE_MODEL | typeof GEMINI_NANO_BANANA_21_IMAGE_MODEL; usage?: UsageTag }
 ): Promise<MediaItem> => {
     if (shouldUseReplicateForGoogleModels()) {
         return generateImageWithGemini3ProReplicate(
@@ -596,6 +596,7 @@ const generateImageWithNanoInner = async (
                     units: 1,
                     unitLabel: 'image',
                     note: model === GEMINI_NANO_BANANA_21_IMAGE_MODEL ? 'Nano Banana 2.1 image generation' : 'Nano Banana 2 image generation',
+                    ...usageFields(config?.usage),
                 });
                 return item;
             }
@@ -608,7 +609,7 @@ const generateImageWithNanoInner = async (
 
 export const generateImageWithNano = (
     prompt: string,
-    config?: { aspectRatio?: string; imageSize?: string; model?: typeof GEMINI_NANO_BANANA_2_IMAGE_MODEL | typeof GEMINI_NANO_BANANA_21_IMAGE_MODEL }
+    config?: { aspectRatio?: string; imageSize?: string; model?: typeof GEMINI_NANO_BANANA_2_IMAGE_MODEL | typeof GEMINI_NANO_BANANA_21_IMAGE_MODEL; usage?: UsageTag }
 ): Promise<MediaItem> => trackTask(
     { label: config?.model === GEMINI_NANO_BANANA_21_IMAGE_MODEL ? 'Nano Banana 2.1' : 'Nano Banana 2', kind: 'image', provider: 'gemini', estimatedMs: 45_000, message: 'Generating…' },
     () => generateImageWithNanoInner(prompt, config),
@@ -3649,7 +3650,7 @@ const generateImageWithReferencesInner = async (
     referenceImages: { base64: string; mimeType: string }[],
     sketchImage?: { base64: string; mimeType: string },
     model: GeminiReferenceImageModel = 'gemini-3.1-flash-image-preview',
-    config?: { aspectRatio?: string, imageSize?: string }
+    config?: { aspectRatio?: string, imageSize?: string, usage?: UsageTag }
 ): Promise<MediaItem> => {
     if (shouldUseReplicateForGoogleModels()) {
         const combinedReferences: { base64: string; mimeType: string }[] = [];
@@ -3731,6 +3732,7 @@ const generateImageWithReferencesInner = async (
                     units: 1,
                     unitLabel: 'image',
                     note: 'Reference-guided image generation',
+                    ...usageFields(config?.usage),
                 });
                 return item;
             }
@@ -3744,6 +3746,7 @@ const generateImageWithReferencesInner = async (
             aspectRatio: config?.aspectRatio || '16:9',
             imageSize: config?.imageSize || '1K',
             model: model === GEMINI_NANO_BANANA_21_IMAGE_MODEL ? GEMINI_NANO_BANANA_21_IMAGE_MODEL : undefined,
+            usage: config?.usage,
         });
         // Prepend name to indicate it's a fallback
         fallbackImage.name = `(fallback)_${fallbackImage.name}`;
@@ -3759,7 +3762,7 @@ export const generateImageWithReferences = (
     referenceImages: { base64: string; mimeType: string }[],
     sketchImage?: { base64: string; mimeType: string },
     model: GeminiReferenceImageModel = 'gemini-3.1-flash-image-preview',
-    config?: { aspectRatio?: string, imageSize?: string }
+    config?: { aspectRatio?: string, imageSize?: string, usage?: UsageTag }
 ): Promise<MediaItem> => trackTask(
     { label: 'Reference-guided image', kind: 'image', provider: 'gemini', estimatedMs: 60_000, message: 'Generating with references…' },
     () => generateImageWithReferencesInner(prompt, referenceImages, sketchImage, model, config),
