@@ -200,13 +200,15 @@ textarea.xp-input { height: 52px; padding: 5px 7px; resize: vertical; }
 .xp-job__title { display: flex; align-items: center; gap: 6px; font-weight: 600; min-width: 0; }
 .xp-job__title span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .xp-job__meta { color: var(--xp-dim); font-size: 10.5px; line-height: 1.4; word-break: break-all; }
-.xp-check { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--xp-line); font-size: 10.5px; }
-.xp-check__head { display: flex; align-items: center; gap: 8px; }
-.xp-check .xp-job__meta { word-break: normal; overflow-wrap: anywhere; }
-.xp-check__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
-.xp-check__item { display: flex; align-items: center; gap: 6px; line-height: 1.4; }
-.xp-check__item > span { flex: 1; min-width: 0; color: var(--xp-warn); }
-.xp-check__list--accepted .xp-check__item > span { color: var(--xp-dim); }
+.xp-delivery { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--xp-line); font-size: 10.5px; }
+.xp-delivery__head { display: flex; align-items: center; gap: 4px 8px; flex-wrap: wrap; }
+.xp-delivery__head strong, .xp-delivery__head .xp-job__meta { white-space: nowrap; }
+.xp-delivery__head .xp-btn { margin-left: auto; }
+.xp-delivery .xp-job__meta { word-break: normal; overflow-wrap: anywhere; }
+.xp-delivery__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.xp-delivery__item { display: flex; align-items: center; gap: 6px; line-height: 1.4; }
+.xp-delivery__item > span { flex: 1; min-width: 0; color: var(--xp-warn); }
+.xp-delivery__list--accepted .xp-delivery__item > span { color: var(--xp-dim); }
 .xp-job__actions { display: flex; gap: 4px; }
 .xp-empty { padding: 24px 12px; text-align: center; color: var(--xp-faint); }
 .xp-tlbar { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; padding: 8px 150px 8px 12px; }
