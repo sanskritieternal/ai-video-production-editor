@@ -27,5 +27,8 @@
 .cp-tile__name { font-size: var(--fs-xs); font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cp-tile__state { font-size: var(--fs-2xs); color: var(--app-muted); }
 .cp-tiles__add { display: flex; min-height: 8rem; }
-.cp-tiles__add > button { flex: 1; }
+.cp-tiles__add > button { flex: 1; width: 100%; min-width: 0; aspect-ratio: auto; }
 .cp-insp > * { max-width: 100%; }
+.cp-insp { scroll-margin-top: 7.5rem; }
+/* the sticky Concept bar is about 6.5rem tall: the inspector sticks below it */
+.pf-split.cp-split .ck-insp { top: 7.5rem; max-height: calc(100vh - 11rem); }

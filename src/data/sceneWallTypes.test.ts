@@ -131,3 +131,14 @@ test('Auto Sync does not make a second card for a scene the user parked', () => 
   assert.equal(cards[0].parked, true);
   assert.equal(synced.scenes.filter((scene) => !scene.parked).length, 2);
 });
+
+test('a parked scene does not make its shots count as loose shots, and the banner grammar is right', () => {
+  const scriptText = ['INT. A - DAY', 'INT. B - DAY'].join(String.fromCharCode(10));
+  const shotPrompts = [{ shot: 1, sceneNumber: 1 }, { shot: 2, sceneNumber: 2 }] as unknown as ShotPrompt[];
+  const first = buildSceneWallFromProjectContext({ scriptText, shotPrompts });
+  const parked = moveSceneWallScene(first, first.scenes.find((scene) => scene.sourceSlugline === 'INT. B - DAY')!.id, { parked: true });
+  const synced = buildSceneWallFromProjectContext({ scriptText, shotPrompts, existing: parked });
+  assert.deepEqual(synced.syncReport?.unmatchedShotNumbers, []);
+  const loose = buildSceneWallFromProjectContext({ scriptText: 'INT. A - DAY', shotPrompts: [{ shot: 5, sceneNumber: 9 }] as unknown as ShotPrompt[] });
+  assert.match(loose.syncReport?.message || '', /1 storyboard shot needs a valid scene association/);
+});
