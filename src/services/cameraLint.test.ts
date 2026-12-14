@@ -142,3 +142,28 @@ test('the same character in the same size, angle and position twice in a row is 
   assert.deepEqual(cameraDirectionWarnings([{ ...base, sceneShotNumber: 1 }, { ...base, sceneShotNumber: 2, cameraAngle: 'low angle' }]), []);
   assert.deepEqual(cameraDirectionWarnings([{ ...base, sceneShotNumber: 1 }, { ...base, sceneNumber: 2, sceneShotNumber: 1 }]), []);
 });
+
+test('a wide shot type with a close-up prompt, or the other way round, is flagged (audit B-027)', () => {
+  const wide = cameraDirectionWarnings([{ sceneNumber: 1, sceneShotNumber: 1, shotTypePresetId: 'wide', prompt: 'Extreme close-up of her eyes, rain on the glass.' }]);
+  assert.equal(wide.length, 1);
+  assert.equal(wide[0].code, 'size-mismatch');
+  assert.equal(wide[0].shot, 'Shot 1.1');
+  assert.match(wide[0].text, /wide frame.*close shot/);
+  const close = cameraDirectionWarnings([{ sceneNumber: 1, sceneShotNumber: 2, shotTypePresetId: 'closeup', prompt: 'A wide shot of the harbour at dawn.' }]);
+  assert.equal(close[0]?.code, 'size-mismatch');
+  assert.match(close[0].text, /close frame.*wide shot/);
+  const insert = cameraDirectionWarnings([{ shotNumber: 3, shotTypePresetId: 'extreme_closeup', prompt: 'Establishing shot of the town.' }]);
+  assert.equal(insert[0]?.code, 'size-mismatch');
+});
+
+test('size and prompt that agree, name both sizes, name none or leave the size open give no size note', () => {
+  const none = (shotTypePresetId: string | undefined, prompt: string | undefined) => cameraDirectionWarnings([{ sceneNumber: 1, sceneShotNumber: 1, shotTypePresetId, prompt }]).filter((w) => w.code === 'size-mismatch');
+  assert.equal(none('wide', 'A wide shot of the harbour.').length, 0);
+  assert.equal(none('closeup', 'Close-up of her hands.').length, 0);
+  assert.equal(none('wide', 'A close-up of the key, then a wide shot of the room.').length, 0);
+  assert.equal(none('wide', 'A woman walks along the shore.').length, 0);
+  assert.equal(none('low_angle', 'Close-up of a boot.').length, 0);
+  assert.equal(none('medium', 'Close-up of a boot.').length, 0);
+  assert.equal(none('wide', undefined).length, 0);
+  assert.equal(none(undefined, 'Close-up of a boot.').length, 0);
+});

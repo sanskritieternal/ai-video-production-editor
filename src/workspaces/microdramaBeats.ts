@@ -31,3 +31,46 @@ export function buildBeatSegments(pass: { hook: boolean; escalation: boolean; fr
 }
 
 export const reversalPositionPercent = (): number => (REVERSAL_SECOND / MICRODRAMA_LENGTH_SECONDS) * 100;
+
+// ---- the shot a microdrama adds to the storyboard (audit C-026) ----------------------------------------------------------------
+// The old code wrote the subgenre id into lightingPresetId and a street name that was never chosen into environment. Both fields mean something
+// to the rest of the app, so they now carry a lighting preset id the app has (or nothing) and the environment the person picked (or nothing).
+
+import type { ShotPrompt } from '../types';
+
+/** The lighting preset (data/shotPresetIds.ts) that fits each subgenre's lighting words; a subgenre not listed gets none. */
+export const SUBGENRE_LIGHTING_PRESET: Record<string, string> = {
+  contemporary: 'natural',
+  billionaire: 'dramatic',
+  enemies_to_lovers: 'dramatic',
+  historical: 'candle',
+  fantasy: 'fantasy',
+  smalltown: 'golden',
+};
+
+export type MicrodramaShotInput = {
+  shot: number;
+  prompt: string;
+  description: string;
+  characterName: string;
+  /** The name of the environment preset the person applied, or null when none was. */
+  environmentName: string | null;
+  /** A focal length written like "48mm". */
+  focalLength: string;
+  subgenreId: string;
+};
+
+export function buildMicrodramaShot(input: MicrodramaShotInput): ShotPrompt {
+  const mm = Number.parseInt(input.focalLength, 10);
+  const first = input.characterName.trim().split(/\s+/)[0] ?? '';
+  const lighting = SUBGENRE_LIGHTING_PRESET[input.subgenreId];
+  return {
+    shot: input.shot,
+    prompt: input.prompt,
+    description: input.description,
+    characters: first ? [first] : [],
+    environment: input.environmentName,
+    ...(Number.isFinite(mm) && mm > 0 ? { focalLengthMm: mm } : {}),
+    ...(lighting ? { lightingPresetId: lighting } : {}),
+  };
+}

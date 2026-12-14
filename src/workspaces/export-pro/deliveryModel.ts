@@ -18,7 +18,7 @@ export type AudioCodec = 'aac' | 'mp3' | 'pcm_s16le' | 'pcm_s24le' | 'flac';
 export type ImageFormat = 'png' | 'exr' | 'tiff' | 'dpx';
 export type OverlayPosition = 'top-left' | 'top-center' | 'top-right' | 'center' | 'bottom-left' | 'bottom-center' | 'bottom-right';
 export type ColorProfile = 'source' | 'rec709' | 'rec2020-hlg' | 'rec2020-pq';
-export type GpuAcceleration = 'auto' | 'videotoolbox' | 'nvenc' | 'off';
+export type GpuAcceleration = 'auto' | 'videotoolbox' | 'nvenc' | 'amf' | 'qsv' | 'off';
 export type ExportEngine = 'ffmpeg' | 'browser';
 
 export const DESTINATION_KINDS: DestinationKind[] = ['media', 'interchange', 'still', 'sequence', 'audio'];
@@ -63,6 +63,10 @@ export type AudioSettings = {
     fromMixer: boolean;
     /** Peak limiter on the mix so loud clips do not clip. On unless turned off. */
     limiter?: boolean;
+    /** Lower music and other background sound under voices when the audio is made from the clips (audit E-025). Off unless switched on. */
+    autoDuck?: boolean;
+    /** How far the background goes down under a voice, in dB. */
+    autoDuckDb?: number;
     /** Target programme loudness in LUFS (-14 streaming, -23 broadcast). Empty leaves the mix as it is. */
     loudnessLufs?: number | null;
 };

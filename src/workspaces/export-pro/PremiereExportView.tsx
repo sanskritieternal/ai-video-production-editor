@@ -35,7 +35,7 @@ import {
     VideoFields,
     type FieldEnv,
 } from './ExportFields';
-import { DESTINATION_ICONS, FrameFields, JobRow, PreflightList, TimecodeInput, sourceLabelOf, type ExportViewModel } from './ExportViewShared';
+import { DESTINATION_ICONS, FrameFields, JobRow, PacingNote, PreflightList, TimecodeInput, sourceLabelOf, type ExportViewModel } from './ExportViewShared';
 
 const describeDestination = (vm: ExportViewModel, kind: DestinationKind) => {
     const { settings } = vm.state;
@@ -119,6 +119,7 @@ const PremiereExportView: React.FC<{ vm: ExportViewModel }> = ({ vm }) => {
                         {enabledKinds.length > 1 ? (<><dt>All destinations ({enabledKinds.length})</dt><dd>{formatBytes(totalBytes || null)}</dd></>) : null}
                     </dl>
                     <PreflightList items={vm.preflight} />
+                    {kind === 'media' || kind === 'audio' ? <PacingNote vm={vm} /> : null}
                 </section>
                 {/* ─── Ziele ─── */}
                 <section className="xp-panel xp-premiere__dest" aria-label="Destinations">

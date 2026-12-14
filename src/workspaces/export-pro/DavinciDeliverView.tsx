@@ -28,7 +28,7 @@ import {
     VideoFields,
     type FieldEnv,
 } from './ExportFields';
-import { FrameFields, JobRow, PreflightList, TimecodeInput, sourceLabelOf, type ExportViewModel } from './ExportViewShared';
+import { FrameFields, JobRow, PacingNote, PreflightList, TimecodeInput, sourceLabelOf, type ExportViewModel } from './ExportViewShared';
 
 type Tile = { id: string; label: string; kind: RenderKind; presetId: string | null; icon: React.ReactNode };
 
@@ -118,6 +118,7 @@ const DavinciDeliverView: React.FC<{ vm: ExportViewModel }> = ({ vm }) => {
                     ) : null}
                 </div>
                 <PreflightList items={vm.preflight} />
+                {kind === 'media' || kind === 'audio' ? <PacingNote vm={vm} /> : null}
                 <div className="xp-panel__foot" style={{ display: 'grid', gap: 6 }}>
                     <div className="xp-unit">
                         {outputFileName(kind, settings)} · estimated {formatBytes(estimateOutputBytes(kind, settings, vm.range.duration))}

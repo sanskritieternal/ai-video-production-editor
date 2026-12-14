@@ -1,4 +1,4 @@
-import { ClipFilters, FilmLutId } from '../types';
+import { type ClipFilters, type FilmLutId } from '../types.ts';
 
 type FilmLutPreset = {
   id: FilmLutId;

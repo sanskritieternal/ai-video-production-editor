@@ -3,6 +3,7 @@ import { Workspace, StoryBible, ShotPrompt, ReferenceItem, MediaItem } from '../
 import { confirmAction, notify } from '../services/appDialogs';
 import { ActionBar } from '../components/calm/CalmParts';
 import { BeatBar, PhonePreview } from './MicrodramaParts';
+import { buildMicrodramaShot } from './microdramaBeats';
 import './calmPages.css';
 
 interface MicrodramaWorkspaceProps {
@@ -278,9 +279,11 @@ const MicrodramaWorkspace: React.FC<MicrodramaWorkspaceProps> = ({
         }
     };
 
+    const [environmentName, setEnvironmentName] = useState<string | null>(null);
     const handleApplyEnvironment = (envId: string) => {
         const env = ENVIRONMENT_PRESETS.find(e => e.id === envId);
         if (env) {
+            setEnvironmentName(env.name);
             setShotDescription(env.prompt);
         }
     };
@@ -303,16 +306,7 @@ const MicrodramaWorkspace: React.FC<MicrodramaWorkspaceProps> = ({
 
     const handleAddShotPrompt = () => {
         const nextNum = shotPrompts.length > 0 ? Math.max(...shotPrompts.map(s => s.shot)) + 1 : 1;
-        const newShot: ShotPrompt = {
-            shot: nextNum,
-            prompt: outputPrompt,
-            description: shotDescription,
-            characters: [characterName.split(' ')[0]],
-            environment: 'Rainy City Street',
-            cameraAngle: focalLength,
-            lightingPresetId: selectedSubgenre,
-            videoUrl: undefined
-        };
+        const newShot: ShotPrompt = buildMicrodramaShot({ shot: nextNum, prompt: outputPrompt, description: shotDescription, characterName, environmentName, focalLength, subgenreId: selectedSubgenre });
         setShotPrompts(prev => [...prev, newShot]);
         notify(`Successfully added Shot #${nextNum} to the main project storyboard!`, { tone: 'success' });
     };

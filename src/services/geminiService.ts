@@ -1,28 +1,28 @@
-import { GoogleGenAI, Modality, Type, GenerateContentResponse, Chat, FunctionDeclaration, GenerateImagesResponse } from "@google/genai";
-import { withModelFallback } from './geminiModelFallback';
-import { generateContentWithLocalLlm, getLocalLlmConfig, isLocalLlmReady, withLocalLlm } from './localLlmService';
-import { MediaItem, ScriptAnalysisResult, StoryBible, ChatMessage, ShotPrompt, ReviewFeedback, ScriptLength, CinematographyCritique, AudioScoreRequest, TimelineClip, ReferenceItem, AudioCue, ScriptQualityReport, ScriptDoctorImprovement, NeurocinematicsAnalysisResult, AudioPsychoacousticsResult, DirectorShot, DirectorTreatment, SubtitleWordTiming, ShotContinuityReview, ShotVideoReview } from '../types';
-import { getVideoDuration, fileToBase64, decode } from "../utils/helpers";
-import { recordUsage, usageFields, type UsageTag } from '../utils/usageTracker';
-import { batchDirectorChunks, orderDirectorShots, splitScenesForDirector, splitScriptIntoScenes, targetShotCount } from '../utils/directorScenes';
-import type { DirectorSceneChunk } from '../utils/directorScenes';
-import { buildMotionPromptRequest } from '../utils/motionPromptRequest';
-import { DIRECTOR_CAMERA_RULES, DIRECTOR_COUNT_RULE, DIRECTOR_COVERAGE_RULE, DIRECTOR_FORMAT_RULES, DIRECTOR_LIGHTING, DIRECTOR_MOVE_RULE, DIRECTOR_NAMES_RULE, DIRECTOR_PROMPT_RULE, DIRECTOR_SHOT_TYPES, DIRECTOR_COMPOSITION, DIRECTOR_WEATHER, DIRECTOR_TEXT_RULE } from '../utils/directorAgent';
+import { GoogleGenAI, Modality, Type, GenerateContentResponse, Chat, type FunctionDeclaration, GenerateImagesResponse } from "@google/genai";
+import { withModelFallback } from './geminiModelFallback.ts';
+import { generateContentWithLocalLlm, getLocalLlmConfig, isLocalLlmReady, withLocalLlm } from './localLlmService.ts';
+import { type MediaItem, type ScriptAnalysisResult, type StoryBible, type ChatMessage, type ShotPrompt, type ReviewFeedback, type ScriptLength, type CinematographyCritique, type AudioScoreRequest, type TimelineClip, type ReferenceItem, type AudioCue, type ScriptQualityReport, type ScriptDoctorImprovement, type NeurocinematicsAnalysisResult, type AudioPsychoacousticsResult, type DirectorShot, type DirectorTreatment, type SubtitleWordTiming, type ShotContinuityReview, type ShotVideoReview } from '../types.ts';
+import { getVideoDuration, fileToBase64, decode } from "../utils/helpers.ts";
+import { recordUsage, usageFields, type UsageTag } from '../utils/usageTracker.ts';
+import { batchDirectorChunks, orderDirectorShots, splitScenesForDirector, splitScriptIntoScenes, targetShotCount } from '../utils/directorScenes.ts';
+import type { DirectorSceneChunk } from '../utils/directorScenes.ts';
+import { buildMotionPromptRequest } from '../utils/motionPromptRequest.ts';
+import { DIRECTOR_CAMERA_RULES, DIRECTOR_COUNT_RULE, DIRECTOR_COVERAGE_RULE, DIRECTOR_FORMAT_RULES, DIRECTOR_LIGHTING, DIRECTOR_MOVE_RULE, DIRECTOR_NAMES_RULE, DIRECTOR_PROMPT_RULE, DIRECTOR_SHOT_TYPES, DIRECTOR_COMPOSITION, DIRECTOR_WEATHER, DIRECTOR_TEXT_RULE } from '../utils/directorAgent.ts';
 import { directorRulesFor } from '../data/commercialSubjects.ts';
-import { trackTask } from './taskCenter';
-import { keyTermsInstruction } from './voiceKeyTerms';
-import { registerBlobUrl } from '../utils/blobRegistry';
-import { styleLockFromBrief } from './styleLock';
-import { buildCinematographyPrompt } from '../utils/cinematographyRubric';
-import { extractVerdictObject, parseVisualContinuityVerdict, VISUAL_CONTINUITY_SCHEMA, type VisualContinuityVerdict } from '../utils/visualContinuity';
-import { parseTakeComparison, parseVideoReview, TAKE_COMPARISON_SCHEMA, VIDEO_REVIEW_SCHEMA, type ParsedTakeComparison } from '../utils/videoReview';
-import { getGoogleModelProvider } from './googleModelProvider';
-import { composeMessageWithDocuments } from './assistantAttachments';
-import { isAgentTextReady, isPermanentPipelineTextError, withPipelineText } from './pipelineTextService';
-import { runWithRetry } from './geminiRetry';
-import { askClaudeAboutPictures, isPictureCheckViaClaude } from './pictureCheckProvider';
-import { assertAnalysisRoute, parseNeurocinematicsResult, resolveLocalVision } from './analysisRouting';
-import { generateImageWithGemini3ProReplicate, generateTextWithGemini3ProReplicate, generateVideoWithVeoReplicate } from './replicateService';
+import { trackTask } from './taskCenter.ts';
+import { keyTermsInstruction } from './voiceKeyTerms.ts';
+import { registerBlobUrl } from '../utils/blobRegistry.ts';
+import { styleLockFromBrief } from './styleLock.ts';
+import { buildCinematographyPrompt } from '../utils/cinematographyRubric.ts';
+import { extractVerdictObject, parseVisualContinuityVerdict, VISUAL_CONTINUITY_SCHEMA, type VisualContinuityVerdict } from '../utils/visualContinuity.ts';
+import { parseTakeComparison, parseVideoReview, TAKE_COMPARISON_SCHEMA, VIDEO_REVIEW_SCHEMA, type ParsedTakeComparison } from '../utils/videoReview.ts';
+import { getGoogleModelProvider } from './googleModelProvider.ts';
+import { composeMessageWithDocuments } from './assistantAttachments.ts';
+import { isAgentTextReady, isPermanentPipelineTextError, withPipelineText } from './pipelineTextService.ts';
+import { runWithRetry } from './geminiRetry.ts';
+import { askClaudeAboutPictures, isPictureCheckViaClaude } from './pictureCheckProvider.ts';
+import { assertAnalysisRoute, parseNeurocinematicsResult, resolveLocalVision } from './analysisRouting.ts';
+import { generateImageWithGemini3ProReplicate, generateTextWithGemini3ProReplicate, generateVideoWithVeoReplicate } from './replicateService.ts';
 
 declare global {
     interface AIStudio {
@@ -493,10 +493,11 @@ const generateVideoWithVeoInner = async (
     referenceImage?: { base64: string; mimeType: string; },
     model: string = 'gemini-omni-1.1-flash',
     resolution?: '720p' | '1080p',
-    generateAudio?: boolean
+    generateAudio?: boolean,
+    usage?: UsageTag
 ): Promise<MediaItem> => {
     if (model !== 'gemini-omni-1.1-flash' && (model === 'veo-3.1-fast-generate-preview' || model === 'veo-3.1-generate-preview')) {
-        return generateVideoWithVeoReplicate(prompt, aspectRatio, model, referenceImage, onProgress, resolution, generateAudio);
+        return generateVideoWithVeoReplicate(prompt, aspectRatio, model, referenceImage, onProgress, resolution, generateAudio, usage);
     }
     if (model !== 'gemini-omni-1.1-flash') {
         throw new Error(`Unsupported Gemini video model: ${model}.`);
@@ -524,7 +525,7 @@ const generateVideoWithVeoInner = async (
     const videoUrl = URL.createObjectURL(new Blob([bytes], { type: 'video/mp4' }));
     let duration = 5;
     try { duration = await getVideoDuration(videoUrl); } catch (error) { console.warn('Could not read generated video duration', error); }
-    recordUsage({ provider: 'gemini', model, kind: 'video', units: duration, unitLabel: 'second', note: 'Gemini Omni Flash video generation' });
+    recordUsage({ provider: 'gemini', model, kind: 'video', units: duration, unitLabel: 'second', note: 'Gemini Omni Flash video generation', ...usageFields(usage) });
     return { id: `omni-${Date.now()}`, name: `gemini_omni_${prompt.slice(0, 15)}.mp4`, type: 'video', url: videoUrl, source: 'generated', duration };
 
 };
@@ -536,17 +537,18 @@ export const generateVideoWithVeo = (
     referenceImage?: { base64: string; mimeType: string; },
     model: string = 'gemini-omni-1.1-flash',
     resolution?: '720p' | '1080p',
-    generateAudio?: boolean
+    generateAudio?: boolean,
+    usage?: UsageTag
 ): Promise<MediaItem> => {
     // The Veo-via-Replicate path (generateVideoWithVeoReplicate) already opens its own,
     // cancellable Task Center entry; wrapping it here too used to show a second, uncancellable
     // card for the same job. Only Gemini Omni Flash (a single request, no task of its own) needs
     // this wrapper.
     if (model !== 'gemini-omni-1.1-flash') {
-        return generateVideoWithVeoInner(prompt, onProgress, aspectRatio, referenceImage, model, resolution, generateAudio);
+        return generateVideoWithVeoInner(prompt, onProgress, aspectRatio, referenceImage, model, resolution, generateAudio, usage);
     }
     return trackTask({ label: 'Gemini Omni Flash', kind: 'video', provider: 'gemini', estimatedMs: 150_000, message: 'Generating…' }, (task) =>
-        generateVideoWithVeoInner(prompt, (message) => { task.update({ message }); onProgress(message); }, aspectRatio, referenceImage, model));
+        generateVideoWithVeoInner(prompt, (message) => { task.update({ message }); onProgress(message); }, aspectRatio, referenceImage, model, undefined, undefined, usage));
 };
 
 const generateImageWithNanoInner = async (
@@ -4501,6 +4503,8 @@ export type DirectorContext = {
     productionFormat?: string;
     /** Subject of a Commercial film; adds its camera guide line (APP-191). */
     commercialSubject?: string;
+    /** The Director style as one rule (shot-size mix, preferred moves, lens, pace) from src/data/directorBias.ts; empty when the project chose no style (audit B-016). */
+    directorStyleRule?: string;
 };
 
 const directorNamedList = (title: string, items?: DirectorNamedItem[]) => {
@@ -4513,6 +4517,7 @@ const buildDirectorContextBlock = (context?: DirectorContext) => [
     context?.style ? `**Visual style:** ${context.style}` : '',
     context?.period ? `**Period/setting:** ${context.period}` : '',
     context?.aspectRatio ? `**Frame:** ${context.aspectRatio}, compose every shot for this aspect ratio.` : '',
+    context?.directorStyleRule ? `**Director style:** ${context.directorStyleRule}` : '',
     directorNamedList('Cast (use these exact names)', context?.characters),
     directorNamedList('Locations (use these exact names)', context?.environments),
     directorNamedList('Props (use these exact names)', context?.props),

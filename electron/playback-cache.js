@@ -122,7 +122,10 @@ const commitFile = (dir, key, limitBytes) => {
   return { bytes: stat.size, removed };
 };
 
-const registerPlaybackCacheIpc = ({ ipcMain, getDir, initialLimitBytes = DEFAULT_LIMIT_BYTES }) => {
+/**
+ * `render` (optional) also registers the render handlers of electron/playback-render.js (stage 4): { batchGuard, ffmpegPath }.
+ */
+const registerPlaybackCacheIpc = ({ ipcMain, getDir, initialLimitBytes = DEFAULT_LIMIT_BYTES, render = null }) => {
   let limitBytes = clampLimit(initialLimitBytes);
   const wrap = (fn) => async (_event, args) => {
     try { return { ok: true, ...(await fn(args || {})) }; } catch (error) { return { ok: false, error: error instanceof Error ? error.message : String(error) }; }
@@ -140,6 +143,8 @@ const registerPlaybackCacheIpc = ({ ipcMain, getDir, initialLimitBytes = DEFAULT
     limitBytes = clampLimit(bytes);
     return { limitBytes, removed: enforceLimit(dir(), limitBytes) };
   }));
+  if (render) return require('./playback-render').registerPlaybackRender({ ipcMain, getDir, getLimitBytes: () => limitBytes, ...render });
+  return null;
 };
 
 module.exports = {

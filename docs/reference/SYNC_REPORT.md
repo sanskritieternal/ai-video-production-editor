@@ -4,14 +4,16 @@ What changed in the app source since the previous sync. The time and commit of e
 
 | Change | Count |
 |---|---|
-| New | 0 |
+| New | 3 |
 | Removed | 0 |
-| Changed | 1 |
+| Changed | 0 |
 
 
-## Changed
+## New
 
-- `enum:UsageProvider`
+- `type:ElectronProjectApi.duplicateProject`
+- `type:ElectronProjectApi.readRecentProjects`
+- `type:ElectronProjectApi.writeRecentProjects`
 
 ## Counts
 
@@ -23,4 +25,4 @@ What changed in the app source since the previous sync. The time and commit of e
 | Catalog entries | 1353 |
 | Agent tools | 59 |
 | Package files | 6 |
-| Snapshot items | 3137 |
+| Snapshot items | 3140 |

@@ -1,9 +1,9 @@
 import { providerFetch } from './providerAbort.ts';
-import { MediaItem } from '../types';
-import { getVideoDuration } from '../utils/helpers';
-import { recordUsage, usageFields, type UsageTag } from '../utils/usageTracker';
-import { startTask } from './taskCenter';
-import { getFalVideoCatalogEntry, pickCatalogAspect, pickCatalogDuration, type FalVideoCatalogEntry } from './falVideoCatalog';
+import { type MediaItem } from '../types.ts';
+import { getVideoDuration } from '../utils/helpers.ts';
+import { recordUsage, usageFields, type UsageTag } from '../utils/usageTracker.ts';
+import { startTask } from './taskCenter.ts';
+import { getFalVideoCatalogEntry, pickCatalogAspect, pickCatalogDuration, type FalVideoCatalogEntry } from './falVideoCatalog.ts';
 
 /**
  * Higgsfield API (https://docs.higgsfield.ai) — an alternative host for the same
@@ -186,7 +186,7 @@ export const DOP_ENTRY: FalVideoCatalogEntry = {
   paths: {}, imageField: 'image_url', aspectRatios: ['16:9', '9:16', '1:1'], aspectOnlyForText: true, durations: [5], defaultDuration: 5, noDuration: true, costPerSecond: 0.1,
 };
 
-export const generateImageWithHiggsfield = async (modelId: string, prompt: string, opts?: { aspectRatio?: string; resolution?: '720p' | '1080p' }): Promise<MediaItem> => {
+export const generateImageWithHiggsfield = async (modelId: string, prompt: string, opts?: { aspectRatio?: string; resolution?: '720p' | '1080p'; usage?: UsageTag }): Promise<MediaItem> => {
   const model = HIGGSFIELD_IMAGE_MODELS.find((m) => m.id === modelId);
   if (!model) throw new Error(`Unknown Higgsfield image model: ${modelId}`);
   const requested = (opts?.aspectRatio || '16:9').replace(/\s/g, '');
@@ -194,6 +194,6 @@ export const generateImageWithHiggsfield = async (modelId: string, prompt: strin
   const state = await runHiggsfieldQueue(model.path, { prompt, aspect_ratio: aspect, resolution: opts?.resolution || '1080p', batch_size: 1, enhance_prompt: false }, { label: model.label, pollIntervalMs: 2500, maxChecks: 120 });
   const url = state.images?.[0]?.url;
   if (!url) throw new Error(`${model.label} returned no image.`);
-  recordUsage({ provider: 'higgsfield', model: model.path, kind: 'image', units: 1, unitLabel: 'image', note: model.label });
+  recordUsage({ provider: 'higgsfield', model: model.path, kind: 'image', units: 1, unitLabel: 'image', note: model.label, ...usageFields(opts?.usage) });
   return { id: `${modelId}-${Date.now()}`, name: `${modelId}_${prompt.slice(0, 15) || 'image'}.png`, type: 'image', url, source: 'generated', generatedBy: model.label, prompt };
 };

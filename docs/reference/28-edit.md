@@ -9,6 +9,7 @@
 - `src/workspaces/EditWorkspace.tsx`
 - `src/workspaces/edit-pro/KeyframeLane.tsx`
 - `src/workspaces/edit-pro/ModeBar.tsx`
+- `src/workspaces/edit-pro/PlaybackMenu.tsx`
 - `src/workspaces/edit-pro/PlaybackResolutionContext.ts`
 - `src/workspaces/edit-pro/ProDock.tsx`
 - `src/workspaces/edit-pro/ProPanels.tsx`

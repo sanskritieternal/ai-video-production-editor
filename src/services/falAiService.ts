@@ -1,15 +1,15 @@
 import { providerFetch } from './providerAbort.ts';
 import { directProviderUrl } from './browserDirectCall.ts';
-import { MediaItem } from '../types';
-import { ProviderJobStillRunningError, findPendingJob, isDeadJobStatus, forgetJob, rememberJob, requestKey } from './providerJobLedger';
-import { checkSpend } from './spendGuard';
+import { type MediaItem } from '../types.ts';
+import { ProviderJobStillRunningError, findPendingJob, isDeadJobStatus, forgetJob, rememberJob, requestKey } from './providerJobLedger.ts';
+import { checkSpend } from './spendGuard.ts';
 import { providerKeyHint } from './providerKeyHint.ts';
-import { getVideoDuration } from '../utils/helpers';
-import { recordUsage, usageFields, type UsageTag } from '../utils/usageTracker';
-import { buildCatalogRequestInput, getFalVideoCatalogEntry, pickCatalogDuration } from './falVideoCatalog';
-import { byokProxyJson, shouldUseByokProxy } from './byokProxyClient';
-import { startTask, type TaskKind } from './taskCenter';
-import { assertProviderOutputReady } from './providerOutputPreflight';
+import { getVideoDuration } from '../utils/helpers.ts';
+import { recordUsage, usageFields, type UsageTag } from '../utils/usageTracker.ts';
+import { buildCatalogRequestInput, getFalVideoCatalogEntry, pickCatalogDuration } from './falVideoCatalog.ts';
+import { byokProxyJson, shouldUseByokProxy } from './byokProxyClient.ts';
+import { startTask, type TaskKind } from './taskCenter.ts';
+import { assertProviderOutputReady } from './providerOutputPreflight.ts';
 
 const MODELS = {
     GROK_IMAGINE_IMAGE_T2I: 'xai/grok-imagine-image',
@@ -610,6 +610,7 @@ export const editImageWithFalGptImage2 = async (
 export const generateImageWithFalGptImage2 = async (
     prompt: string,
     opts?: {
+        usage?: UsageTag;
         aspectRatio?: '16:9' | '9:16' | '1:1' | '4:3' | '3:4';
         numOutputs?: number;
         quality?: 'low' | 'medium' | 'high';
@@ -640,6 +641,7 @@ export const generateImageWithFalGptImage2 = async (
         units: 1,
         unitLabel: 'image',
         note: 'FAL GPT Image 2 text-to-image',
+        ...usageFields(opts?.usage),
     });
 
     return {
@@ -771,6 +773,7 @@ const falNanoBananaEndpoint = (version: FalNanoBananaVersion, kind: 't2i' | 'edi
 export const generateImageWithFalNanoBanana2 = async (
     prompt: string,
     opts?: {
+        usage?: UsageTag;
         aspectRatio?: FalNanoBananaAspectRatio;
         resolution?: FalNanoBananaResolution;
         numOutputs?: number;
@@ -808,6 +811,7 @@ export const generateImageWithFalNanoBanana2 = async (
         units: 1,
         unitLabel: 'image',
         note: `${label} text-to-image`,
+        ...usageFields(opts?.usage),
     });
 
     const slug = version === '2.1' ? 'nano_banana_2_1' : 'nano_banana_2';
@@ -885,7 +889,7 @@ export const editImageWithFalNanoBanana2 = async (
 
 export const generateImageWithFalQwenImageMax = async (
     prompt: string,
-    opts?: { aspectRatio?: '16:9' | '9:16' | '1:1' | '4:3' | '3:4'; numOutputs?: number }
+    opts?: { usage?: UsageTag; aspectRatio?: '16:9' | '9:16' | '1:1' | '4:3' | '3:4'; numOutputs?: number }
 ): Promise<MediaItem> => {
     const input: Record<string, any> = {
         prompt,
@@ -910,6 +914,7 @@ export const generateImageWithFalQwenImageMax = async (
         units: 1,
         unitLabel: 'image',
         note: 'FAL Qwen Image Max text-to-image',
+        ...usageFields(opts?.usage),
     });
 
     return {
@@ -1020,7 +1025,7 @@ export const editImageWithFalQwenImage21 = async (
 
 export const generateImageWithFalSeedreamV5Lite = async (
     prompt: string,
-    opts?: { aspectRatio?: '16:9' | '9:16' | '1:1' | '4:3' | '3:4'; numOutputs?: number }
+    opts?: { usage?: UsageTag; aspectRatio?: '16:9' | '9:16' | '1:1' | '4:3' | '3:4'; numOutputs?: number }
 ): Promise<MediaItem> => {
     const input: Record<string, any> = {
         prompt,
@@ -1045,6 +1050,7 @@ export const generateImageWithFalSeedreamV5Lite = async (
         units: 1,
         unitLabel: 'image',
         note: 'FAL Seedream v5 Lite text-to-image',
+        ...usageFields(opts?.usage),
     });
 
     return {
@@ -1059,6 +1065,7 @@ export const generateImageWithFalSeedreamV5Lite = async (
 export const generateImageWithFalWanV27Pro = async (
     prompt: string,
     opts?: {
+        usage?: UsageTag;
         aspectRatio?: FalWanImageAspectRatio;
         numOutputs?: number;
         negativePrompt?: string;
@@ -1097,6 +1104,7 @@ export const generateImageWithFalWanV27Pro = async (
         units: 1,
         unitLabel: 'image',
         note: 'FAL WAN 2.7 Pro text-to-image',
+        ...usageFields(opts?.usage),
     });
 
     return {
@@ -1171,7 +1179,7 @@ export const editImageWithFalWanV27Pro = async (
 
 export const generateImageWithFalGrokImagine = async (
     prompt: string,
-    opts?: { aspectRatio?: '16:9' | '9:16' | '1:1' | '4:3' | '3:4' | '3:2' | '2:3' | 'auto' }
+    opts?: { usage?: UsageTag; aspectRatio?: '16:9' | '9:16' | '1:1' | '4:3' | '3:4' | '3:2' | '2:3' | 'auto' }
 ): Promise<MediaItem> => {
     const input: Record<string, any> = { prompt };
     if (opts?.aspectRatio) {
@@ -1193,6 +1201,7 @@ export const generateImageWithFalGrokImagine = async (
         units: 1,
         unitLabel: 'image',
         note: 'FAL Grok Imagine text-to-image',
+        ...usageFields(opts?.usage),
     });
 
     return {
@@ -1711,6 +1720,7 @@ export const generateVideoWithFalSeedanceImage = async (
     prompt: string,
     image: { base64: string; mimeType: string },
     opts?: {
+        usage?: UsageTag;
         endImage?: { base64: string; mimeType: string };
         duration?: number | 'auto';
         aspectRatio?: FalSeedanceVideoAspectRatio;
@@ -1757,6 +1767,7 @@ export const generateVideoWithFalSeedanceImage = async (
         units: resolvedDuration || (duration === 'auto' ? 10 : Number(duration)),
         unitLabel: 'second',
         note: 'FAL Seedance 2.0 image-to-video',
+        ...usageFields(opts?.usage),
     });
 
     return {
@@ -1772,6 +1783,7 @@ export const generateVideoWithFalSeedanceImage = async (
 export const generateVideoWithFalSeedanceReference = async (
     prompt: string,
     opts?: {
+        usage?: UsageTag;
         images?: Array<{ base64: string; mimeType: string }>;
         videos?: Array<{ base64: string; mimeType: string }>;
         audios?: Array<{ base64: string; mimeType: string }>;
@@ -1831,6 +1843,7 @@ export const generateVideoWithFalSeedanceReference = async (
         units: resolvedDuration || (duration === 'auto' ? 10 : Number(duration)),
         unitLabel: 'second',
         note: 'FAL Seedance 2.0 reference-to-video',
+        ...usageFields(opts?.usage),
     });
 
     return {
@@ -2058,6 +2071,7 @@ export const generateVideoWithFalWanV27Image = async (
 export const generateVideoWithFalHappyHorseText = async (
     prompt: string,
     opts?: {
+        usage?: UsageTag;
         duration?: number;
         aspectRatio?: FalHappyHorseAspectRatio;
         resolution?: FalHappyHorseResolution;
@@ -2103,6 +2117,7 @@ export const generateVideoWithFalHappyHorseText = async (
         units: resolvedDuration || duration,
         unitLabel: 'second',
         note: 'FAL Happy Horse text-to-video',
+        ...usageFields(opts?.usage),
     });
 
     return {
@@ -2119,6 +2134,7 @@ export const generateVideoWithFalHappyHorseImage = async (
     prompt: string,
     image: { base64: string; mimeType: string },
     opts?: {
+        usage?: UsageTag;
         duration?: number;
         resolution?: FalHappyHorseResolution;
         seed?: number;
@@ -2163,6 +2179,7 @@ export const generateVideoWithFalHappyHorseImage = async (
         units: resolvedDuration || duration,
         unitLabel: 'second',
         note: 'FAL Happy Horse image-to-video',
+        ...usageFields(opts?.usage),
     });
 
     return {
@@ -2377,6 +2394,7 @@ const finalizeFalImages = (
     label: string,
     idPrefix: string,
     extension: 'png' | 'jpg' = 'png',
+    usage?: UsageTag,
 ): MediaItem[] => {
     const urls = Array.from(new Set(collectFalImageUrls(output)));
     if (urls.length === 0) {
@@ -2389,6 +2407,7 @@ const finalizeFalImages = (
         units: urls.length,
         unitLabel: 'image',
         note: `FAL ${label}`,
+        ...usageFields(usage),
     });
     const stamp = Date.now();
     return urls.map((url, index) => ({
@@ -2411,7 +2430,7 @@ const seedreamEndpoint = (version: FalSeedreamVersion | undefined, mode: 't2i' |
 
 export const generateImageWithFalSeedreamV5Pro = async (
     prompt: string,
-    opts?: { aspectRatio?: FalStandardImageAspectRatio; resolution?: '1K' | '2K'; numOutputs?: number; outputFormat?: 'png' | 'jpeg'; version?: FalSeedreamVersion }
+    opts?: { usage?: UsageTag; aspectRatio?: FalStandardImageAspectRatio; resolution?: '1K' | '2K'; numOutputs?: number; outputFormat?: 'png' | 'jpeg'; version?: FalSeedreamVersion }
 ): Promise<MediaItem> => {
     const endpoint = seedreamEndpoint(opts?.version, 't2i');
     const input: Record<string, any> = {
@@ -2421,7 +2440,7 @@ export const generateImageWithFalSeedreamV5Pro = async (
         output_format: opts?.outputFormat || 'png',
     };
     const output = await runFalQueue(endpoint.model, input, { pollIntervalMs: 2500, maxChecks: 120 });
-    return finalizeFalImages(output, endpoint.model, prompt, `${endpoint.label} text-to-image`, `${endpoint.tag}-t2i`)[0];
+    return finalizeFalImages(output, endpoint.model, prompt, `${endpoint.label} text-to-image`, `${endpoint.tag}-t2i`, 'png', opts?.usage)[0];
 };
 
 export const editImageWithFalSeedreamV5Pro = async (
@@ -2451,6 +2470,7 @@ export type FalKrea2AspectRatio = '1:1' | '4:3' | '3:2' | '16:9' | '2.35:1' | '4
 export const generateImageWithFalKrea2 = async (
     prompt: string,
     opts?: {
+        usage?: UsageTag;
         variant?: FalKrea2Variant;
         aspectRatio?: FalKrea2AspectRatio;
         creativity?: 'raw' | 'low' | 'medium' | 'high';
@@ -2475,7 +2495,7 @@ export const generateImageWithFalKrea2 = async (
         };
         if (typeof opts?.seed === 'number') input.seed = opts.seed;
         const output = await runFalQueue(MODELS.KREA_2_TURBO_T2I, input, { pollIntervalMs: 2000, maxChecks: 90 });
-        return finalizeFalImages(output, MODELS.KREA_2_TURBO_T2I, prompt, 'Krea 2 Turbo text-to-image', 'fal-krea-2-turbo')[0];
+        return finalizeFalImages(output, MODELS.KREA_2_TURBO_T2I, prompt, 'Krea 2 Turbo text-to-image', 'fal-krea-2-turbo', 'png', opts?.usage)[0];
     }
     const input: Record<string, any> = {
         prompt,
@@ -2490,7 +2510,7 @@ export const generateImageWithFalKrea2 = async (
         }));
     }
     const output = await runFalQueue(MODELS.KREA_2_LARGE_T2I, input, { pollIntervalMs: 2500, maxChecks: 120 });
-    return finalizeFalImages(output, MODELS.KREA_2_LARGE_T2I, prompt, 'Krea 2 Large text-to-image', 'fal-krea-2-large')[0];
+    return finalizeFalImages(output, MODELS.KREA_2_LARGE_T2I, prompt, 'Krea 2 Large text-to-image', 'fal-krea-2-large', 'png', opts?.usage)[0];
 };
 
 export type FalIdeogramRenderingSpeed = 'TURBO' | 'BALANCED' | 'QUALITY';
@@ -2498,6 +2518,7 @@ export type FalIdeogramRenderingSpeed = 'TURBO' | 'BALANCED' | 'QUALITY';
 export const generateImageWithFalIdeogramV4 = async (
     prompt: string,
     opts?: {
+        usage?: UsageTag;
         aspectRatio?: FalStandardImageAspectRatio;
         renderingSpeed?: FalIdeogramRenderingSpeed;
         promptExpansion?: 'None' | 'Medium' | 'Large';
@@ -2515,7 +2536,7 @@ export const generateImageWithFalIdeogramV4 = async (
     };
     if (typeof opts?.seed === 'number') input.seed = opts.seed;
     const output = await runFalQueue(MODELS.IDEOGRAM_V4_T2I, input, { pollIntervalMs: 2500, maxChecks: 120 });
-    return finalizeFalImages(output, MODELS.IDEOGRAM_V4_T2I, prompt, 'Ideogram 4 text-to-image', 'fal-ideogram-v4')[0];
+    return finalizeFalImages(output, MODELS.IDEOGRAM_V4_T2I, prompt, 'Ideogram 4 text-to-image', 'fal-ideogram-v4', 'png', opts?.usage)[0];
 };
 
 // ---------------------------------------------------------------------------
@@ -2527,7 +2548,7 @@ export type FalKrea3Variant = 'berry' | 'jam';
 /** Krea 3 bills per megapixel of output plus every reference, so the size is explicit. */
 export const generateImageWithFalKrea3 = async (
     prompt: string,
-    opts?: { aspectRatio?: FalStandardImageAspectRatio; variant?: FalKrea3Variant; negativePrompt?: string; seed?: number }
+    opts?: { usage?: UsageTag; aspectRatio?: FalStandardImageAspectRatio; variant?: FalKrea3Variant; negativePrompt?: string; seed?: number }
 ): Promise<MediaItem> => {
     const input: Record<string, any> = {
         prompt,
@@ -2538,7 +2559,7 @@ export const generateImageWithFalKrea3 = async (
     if (opts?.negativePrompt) input.negative_prompt = opts.negativePrompt;
     if (typeof opts?.seed === 'number') input.seed = opts.seed;
     const output = await runFalQueue(MODELS.KREA_3_T2I, input, { pollIntervalMs: 2500, maxChecks: 120 });
-    return finalizeFalImages(output, MODELS.KREA_3_T2I, prompt, 'Krea 3 text-to-image', 'fal-krea-3-t2i')[0];
+    return finalizeFalImages(output, MODELS.KREA_3_T2I, prompt, 'Krea 3 text-to-image', 'fal-krea-3-t2i', 'png', opts?.usage)[0];
 };
 
 /** References are numbered in the prompt as <image-1> … <image-8>, in the order passed. */
@@ -2594,11 +2615,11 @@ const buildFlux3ImageInput = (prompt: string, opts?: FalFlux3ImageOptions) => ({
     output_format: 'png',
 });
 
-export const generateImageWithFalFlux3 = async (prompt: string, opts?: FalFlux3ImageOptions): Promise<MediaItem> => {
+export const generateImageWithFalFlux3 = async (prompt: string, opts?: FalFlux3ImageOptions & { usage?: UsageTag }): Promise<MediaItem> => {
     const input = buildFlux3ImageInput(prompt, opts);
     // 4k renders can take several minutes.
     const output = await runFalQueue(MODELS.FLUX_3_T2I, input, { pollIntervalMs: 3000, maxChecks: input.resolution === '4k' ? 200 : 120 });
-    return finalizeFalImages(output, MODELS.FLUX_3_T2I, prompt, 'FLUX.3 text-to-image', 'fal-flux-3-t2i')[0];
+    return finalizeFalImages(output, MODELS.FLUX_3_T2I, prompt, 'FLUX.3 text-to-image', 'fal-flux-3-t2i', 'png', opts?.usage)[0];
 };
 
 /** Up to 10 references; the first one sets the aspect ratio when it is left on auto. */

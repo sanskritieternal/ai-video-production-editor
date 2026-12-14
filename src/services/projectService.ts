@@ -782,6 +782,16 @@ export const renameProjectFolder = async (folderPath: string, name: string) => {
   return api.renameProject({ folderPath: resolvedFolderPath, name });
 };
 
+/** Copies a project folder next to the original with its own name (see electron/project-duplicate.js). */
+export const duplicateProjectFolder = async (folderPath: string) => {
+  const api = ensureProjectApi();
+  const resolvedFolderPath = resolveProjectFolderPath(folderPath);
+  if (!api.duplicateProject) {
+    throw new Error('Project file access is only available in the desktop app.');
+  }
+  return api.duplicateProject({ folderPath: resolvedFolderPath });
+};
+
 export const probeProjectFolder = async (folderPath: string) => {
   const api = ensureProjectApi();
   return api.probeFolder({ folderPath });

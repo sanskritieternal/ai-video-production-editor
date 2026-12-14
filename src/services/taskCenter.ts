@@ -276,7 +276,11 @@ export const estimateProgress = (task: TaskRecord, now = Date.now()) => {
 
 export const summarizeTasks = (list: TaskRecord[]) => {
   const active = list.filter((task) => task.status === 'running' || task.status === 'queued');
-  const failed = list.filter((task) => task.status === 'failed');
+  // A failed batch record already stands for the single provider calls it made from the same project page, so they are not counted again (APP-872).
+  const failedBatches = list.filter((task) => task.status === 'failed' && task.key?.includes(':batch:'));
+  const coveredByBatch = (task: TaskRecord) => !task.key && failedBatches.some((batch) => batch.kind === task.kind
+    && String(task.workspaceId || '').startsWith('project') && (!batch.projectId || !task.projectId || batch.projectId === task.projectId));
+  const failed = list.filter((task) => task.status === 'failed' && !coveredByBatch(task));
   return { active, failed, activeCount: active.length, failedCount: failed.length };
 };
 

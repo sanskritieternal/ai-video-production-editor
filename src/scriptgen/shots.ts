@@ -19,6 +19,7 @@ import { FOCUS_IDS, PACE_IDS, STABILITY_IDS } from './shotIds.ts';
 import { castOf, chosenVoice, readCast, withNarratorCast } from './shotCast.ts';
 import { scriptOf, scriptToText, sceneCards, wordsPerSecond } from './script.ts';
 import { musicCueFor, musicForNiche } from './music.ts';
+import { nicheMoveFindings, type ShotMoves } from './nicheCompliance.ts';
 import { DEFAULT_FRAME_RULES } from './types.ts';
 import type { MusicStyle, Niche, Run, ScriptLine, ShotDraft, Shots } from './types.ts';
 
@@ -369,6 +370,13 @@ export const shotRuleFindings = (run: Run): RuleFinding[] => {
   });
 };
 
+/** The written shots' camera moves and whether a deity is in frame, for the niche's own camera rules (C-009). */
+export const nicheMoveShots = (run: Run): ShotMoves[] =>
+  shotPlan(run).filter((s) => s.kind === 'narrated' && isWritten(run, s.key)).map((s) => {
+    const draft = shotsOf(run).drafts[s.key];
+    return { label: s.label, moves: [draft.movement, draft.movement2 ?? ''], deity: shotCodes(run, s.sceneIndex, draft).some((code) => code.startsWith('DV-')) };
+  });
+
 export const shotsIssues = (run: Run, ctx: CheckContext): ShotIssue[] => {
   const issues: ShotIssue[] = [];
   const plan = shotPlan(run);
@@ -390,6 +398,7 @@ export const shotsIssues = (run: Run, ctx: CheckContext): ShotIssue[] => {
     for (const problem of checkOutfitPicks(run, s.sceneIndex, picked, shotCodes(run, s.sceneIndex, draft)).problems) issues.push({ level: 'error', text: `${s.label}: the outfit choice ${problem}.` });
   }
   for (const finding of shotRuleFindings(run)) issues.push({ level: 'warning', text: findingLine(finding) });
+  for (const text of nicheMoveFindings(run.snapshots.niche, nicheMoveShots(run))) issues.push({ level: 'warning', text });
   // Replaced preset ids (Library > Shot presets > Replace) are rewritten first, so the check only sees ids the app has.
   const checked = ctx.presetAliases && Object.keys(ctx.presetAliases).length ? withShots(run, { ...shotsOf(run), drafts: aliasDrafts(shotsOf(run).drafts, ctx.presetAliases) }, run.updatedAt) : run;
   const result = checkProject(packageOf(checked), ctx);
@@ -456,6 +465,7 @@ export const buildShotsPrompt = (run: Run, chapterIndex: number, context: ShotsA
     'Return only the JSON asked for. Write single lines of plain text. Do not invent characters, places or props that are not listed.',
     '', `Topic: ${run.brief.topic}`, `Look: ${bible.basics.selectedStyle || run.brief.visualStyle}. Tone: ${run.brief.tone}.`,
     context.niche && context.niche.sections.scriptAndShots.length ? `Niche (${context.niche.name}) rules for the script and shots — follow them:\n${context.niche.sections.scriptAndShots.map((i) => `- ${i}`).join('\n')}` : '',
+    context.niche && (context.niche.sections.must?.length || context.niche.sections.never?.length) ? `${context.niche.name} niche: what every shot must do and must never do:\n${[...(context.niche.sections.must ?? []).map((i) => `- Must: ${i}`), ...(context.niche.sections.never ?? []).map((i) => `- Never: ${i}`)].join('\n')}` : '',
     context.niche && context.niche.sections.checklist.length ? `Check each of these before you answer (${context.niche.name} checklist):\n${context.niche.sections.checklist.map((i) => `- ${i}`).join('\n')}` : '',
     '', `Chapter ${chapterIndex + 1}: "${chapter?.title ?? ''}" — ${chapter?.summary ?? ''}`, '', 'The shots to write:', ...lines, '',
     CAMERA_RULES_BLOCK, '',

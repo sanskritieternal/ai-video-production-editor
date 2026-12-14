@@ -3,6 +3,8 @@
 // Pure data. The phrases are short and written for a video model. "note" is shown to the user where a model is unlikely to follow the text.
 // Camera pace is how fast the CAMERA moves, not playback speed (slow motion is a different thing and is not touched here).
 
+import { matchGenre } from './genreMatch.ts';
+
 export type CameraFeelKind = 'focus' | 'stability' | 'pace';
 
 export type CameraFeelOption = { id: string; label: string; prompt: string; note?: string };
@@ -92,8 +94,7 @@ export const suggestCameraFeelForBehavior = (behavior: string | undefined): (Gen
 export const suggestCameraFeelForGenre = (genre: string | undefined): (GenreFeelSuggestion & { chip: string }) | undefined => {
   const chips = (genre || '').split(',').map((part) => part.trim()).filter(Boolean);
   for (const chip of chips) {
-    const lower = chip.toLowerCase();
-    const hit = GENRE_FEEL_SUGGESTIONS.find((family) => family.keywords.some((word) => lower.includes(word)));
+    const hit = matchGenre(chip, GENRE_FEEL_SUGGESTIONS)[0];
     if (hit) return { ...hit, chip };
   }
   return undefined;

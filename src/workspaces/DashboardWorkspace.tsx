@@ -7,6 +7,7 @@ import { isLocalAgentConnected, isLocalAgentsAvailable, listLocalAgents, type Lo
 import { TaskRecord } from '../services/taskCenter';
 import { useDesignLayout } from '../services/designStyle';
 import VividHome from './VividHome';
+import SceneProgressCard from '../components/SceneProgressCard';
 import { ActionBar, EmptyState, ToolGroup } from '../components/calm/CalmParts';
 import './calmPages.css';
 import {
@@ -300,6 +301,7 @@ const DashboardWorkspace: React.FC<DashboardWorkspaceProps> = ({
                 progress={progress}
                 recentProjects={recentProjectsBlock}
                 providers={providersBlock}
+                scenes={shotPrompts.length > 0 ? <SceneProgressCard shots={shotPrompts} onOpenProject={() => onOpenWorkspace('PROJECT')} /> : undefined}
                 onOpenProjectPicker={onOpenProjectPicker}
                 onNewProject={onNavigateToProjects}
                 onOpenWorkspace={onOpenWorkspace}
@@ -368,6 +370,12 @@ const DashboardWorkspace: React.FC<DashboardWorkspaceProps> = ({
                     <button type="button" onClick={() => onOpenWorkspace('PROJECT')} className="app-button app-secondary text-sm flex-shrink-0">Resume</button>
                 </div>
             </ToolGroup>
+
+            {shotPrompts.length > 0 && (
+                <ToolGroup title="Progress by scene" count={String(shotPrompts.length) + (shotPrompts.length === 1 ? ' shot' : ' shots')}>
+                    <SceneProgressCard shots={shotPrompts} onOpenProject={() => onOpenWorkspace('PROJECT')} />
+                </ToolGroup>
+            )}
 
             <ToolGroup title="Recent projects" count={String(otherProjects.length)}>
                 {otherProjects.length === 0 ? (

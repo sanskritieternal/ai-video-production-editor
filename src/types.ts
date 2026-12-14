@@ -2457,6 +2457,9 @@ export interface ElectronProjectApi {
     savedAt: string | null;
   } | null>;
   renameProject?: (payload: { folderPath: string; name: string }) => Promise<{ ok: boolean }>;
+  duplicateProject?: (payload: { folderPath: string }) => Promise<{ ok: boolean; path: string; name: string }>;
+  readRecentProjects?: () => Promise<RecentProject[]>;
+  writeRecentProjects?: (payload: { projects: RecentProject[] }) => Promise<{ ok: boolean; count: number }>;
   readFile?: (payload: { filePath: string }) => Promise<Uint8Array>;
   prepareVideoForEditing?: (payload: { filePath: string; fileName?: string }) => Promise<{
     ok: boolean;

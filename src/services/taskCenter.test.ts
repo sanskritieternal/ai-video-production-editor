@@ -108,3 +108,36 @@ test('an owner that cancels its own row from inside the cancel callback stops ex
   assert.equal(record?.status, 'cancelled');
   cleanup();
 });
+
+test('a failed batch and the single provider call it made count once in the header chip (APP-872)', () => {
+  cleanup();
+  const single = startTask({ label: 'Concept image', kind: 'image', projectId: 'p1', workspaceId: 'project.concept' });
+  single.fail('Provider said no');
+  const batch = startTask({ key: 'project:p1:batch:concept', label: 'Concept · 1 reference', kind: 'image', projectId: 'p1', workspaceId: 'project.concept' });
+  batch.fail('Concept: 0 done, 1 failed.');
+  const summary = summarizeTasks(getTasks());
+  assert.equal(summary.failedCount, 1);
+  assert.equal(summary.failed[0].key, 'project:p1:batch:concept');
+  cleanup();
+});
+
+test('three failed items of one batch read as one batch, never four', () => {
+  cleanup();
+  for (let i = 0; i < 3; i += 1) startTask({ label: `Ref ${i}`, kind: 'image', projectId: 'p1', workspaceId: 'project.concept' }).fail('x');
+  startTask({ key: 'project:p1:batch:concept', label: 'Concept', kind: 'image', projectId: 'p1', workspaceId: 'project.concept' }).fail('3 failed');
+  assert.equal(summarizeTasks(getTasks()).failedCount, 1);
+  cleanup();
+});
+
+test('failed calls not covered by a failed batch still count', () => {
+  cleanup();
+  // No batch record at all: a lone failed call counts.
+  startTask({ label: 'Lone', kind: 'image', projectId: 'p1', workspaceId: 'project.concept' }).fail('x');
+  assert.equal(summarizeTasks(getTasks()).failedCount, 1);
+  // Another kind, another project, and a non-project page are not covered by the batch.
+  startTask({ key: 'project:p1:batch:filming', label: 'Filming', kind: 'video', projectId: 'p1', workspaceId: 'project.filming' }).fail('x');
+  startTask({ label: 'Other project', kind: 'video', projectId: 'p2', workspaceId: 'project.filming' }).fail('x');
+  startTask({ label: 'Sound page', kind: 'video', projectId: 'p1', workspaceId: 'sound' }).fail('x');
+  assert.equal(summarizeTasks(getTasks()).failedCount, 4);
+  cleanup();
+});

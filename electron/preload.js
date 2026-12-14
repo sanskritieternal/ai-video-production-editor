@@ -63,6 +63,9 @@ contextBridge.exposeInMainWorld('electron', {
     trashFolder: (payload) => ipcRenderer.invoke('project:trashFolder', payload),
     statSummary: (payload) => ipcRenderer.invoke('project:statSummary', payload),
     renameProject: (payload) => ipcRenderer.invoke('project:renameProject', payload),
+    duplicateProject: (payload) => ipcRenderer.invoke('project:duplicateProject', payload),
+    readRecentProjects: () => ipcRenderer.invoke('project:readRecentProjects'),
+    writeRecentProjects: (payload) => ipcRenderer.invoke('project:writeRecentProjects', payload),
     statProjectPath: (payload) => ipcRenderer.invoke('project:statPath', payload),
     readFile: (payload) => ipcRenderer.invoke('project:readFile', payload),
     prepareVideoForEditing: (payload) => ipcRenderer.invoke('project:prepareVideoForEditing', payload),
@@ -113,6 +116,13 @@ contextBridge.exposeInMainWorld('electron', {
     remove: (keys) => ipcRenderer.invoke('playbackCache:remove', { keys }),
     clear: () => ipcRenderer.invoke('playbackCache:clear'),
     setLimit: (bytes) => ipcRenderer.invoke('playbackCache:setLimit', { bytes }),
+    /** Render one section: start, send one JPEG per frame, finish (commits the file) or cancel (electron/playback-render.js). */
+    render: {
+      start: (payload) => ipcRenderer.invoke('playbackRender:start', payload),
+      frame: (id, data) => ipcRenderer.invoke('playbackRender:frame', { id, data }),
+      finish: (id) => ipcRenderer.invoke('playbackRender:finish', { id }),
+      cancel: (id) => ipcRenderer.invoke('playbackRender:cancel', { id }),
+    },
   },
   promo: {
     render: (payload) => ipcRenderer.invoke('promo:render', payload),

@@ -99,6 +99,13 @@ import { extractRange, liftRange, rangeEditTracks } from './edit-pro/editOps';
 import { registerLiveCommands } from '../mcp/liveCommands';
 import FrameRateSelect from '../components/FrameRateSelect';
 import { EDIT_LIVE } from '../mcp/modules/timelineTools';
+import { PLAYBACK_LIVE } from '../mcp/modules/playbackTools';
+import { RenderCacheContext } from '../playback/RenderCacheContext';
+import { useRenderCache } from '../playback/useRenderCache';
+import { monitorMediaItems, proxyCandidates, withProxy, USE_PROXIES_KEY } from '../playback/proxyControls';
+import { segmentsInRange } from '../playback/renderSegments';
+import { startTask } from '../services/taskCenter';
+import { PlaybackMenu } from './edit-pro/PlaybackMenu';
 import { fullscreenKeyLabel, isFullscreenKeyEvent, loadFullscreenKey, normalizeFullscreenKey, saveFullscreenKey } from './edit-pro/fullscreenShortcut';
 import { EDIT_SHORTCUT_DOCS, formatShuttleRate, nextShuttleRate, resolveEditShortcut, shuttleStepFrames } from './edit-pro/editShortcuts';
 
@@ -1748,6 +1755,63 @@ const EditWorkspace: React.FC<EditWorkspaceProps> = (props) => {
     };
     const do3PERef = useRef(do3PE);
     do3PERef.current = do3PE;
+    /* ─── MCP live commands for playback and the render cache (src/mcp/modules/playbackTools.ts) ─── */
+    const playbackLiveRef = useRef<Record<string, (args: Record<string, unknown>) => unknown>>({});
+    playbackLiveRef.current = {
+        [PLAYBACK_LIVE.status]: () => {
+            const { snapshot } = renderCache;
+            const segments = renderCache.segments.map((segment) => ({ start: segment.start, end: segment.end, status: renderCache.statusOf(segment), cost: segment.cost, clips: segment.clipIds.length, key: segment.key }));
+            return {
+                available: renderCache.available,
+                renderCacheEnabled: renderCache.enabled,
+                useProxies,
+                proxiesToMake,
+                makingProxies,
+                playbackResolution: playbackRes,
+                programIn: pgmIn,
+                programOut: pgmOut,
+                cache: { files: snapshot.fileCount, bytes: snapshot.totalBytes, limitBytes: snapshot.limitBytes, rendering: snapshot.rendering, queued: snapshot.queued, lastError: snapshot.lastError },
+                sections: segments.length,
+                heavy: segments.filter((entry) => entry.status === 'heavy').length,
+                rendered: segments.filter((entry) => entry.status === 'rendered').length,
+                segments,
+            };
+        },
+        [PLAYBACK_LIVE.setCache]: (args) => {
+            renderCache.setEnabled(args.enabled === true);
+            return { renderCacheEnabled: args.enabled === true, available: renderCache.available };
+        },
+        [PLAYBACK_LIVE.render]: (args) => {
+            if (!renderCache.available) throw new Error('The render cache works in the desktop app only.');
+            const ignoreMarks = args.ignoreMarks === true || args.mode === 'all';
+            const pick = (value: unknown, mark: number | null): number | null => (value === undefined ? (ignoreMarks ? null : mark) : value === null ? null : Number(value));
+            let rangeIn = pick(args.in, pgmIn);
+            let rangeOut = pick(args.out, pgmOut);
+            if (rangeIn !== null && rangeOut === null) rangeOut = Math.max(sequenceDuration, rangeIn + 0.001);
+            if (rangeOut !== null && rangeIn === null) rangeIn = 0;
+            const wanted = segmentsInRange(renderCache.segments, rangeIn, rangeOut).length;
+            const queued = args.mode === 'heavy' ? renderCache.renderHeavy(rangeIn, rangeOut) : renderCache.renderRange(rangeIn, rangeOut);
+            return { queued, sectionsInRange: wanted, range: { in: rangeIn, out: rangeOut } };
+        },
+        [PLAYBACK_LIVE.cancel]: () => { renderCache.cancel(); return { cancelled: true }; },
+        [PLAYBACK_LIVE.clear]: async () => {
+            if (!renderCache.available) throw new Error('The render cache works in the desktop app only.');
+            return { removed: await renderCache.clear() };
+        },
+        [PLAYBACK_LIVE.setLimit]: async (args) => {
+            if (!renderCache.available) throw new Error('The render cache works in the desktop app only.');
+            await renderCache.setLimitGigabytes(Number(args.gigabytes));
+            return { limitGigabytes: Number(args.gigabytes) };
+        },
+        [PLAYBACK_LIVE.proxies]: async (args) => {
+            if (typeof args.use === 'boolean') setUseProxies(args.use);
+            const result = args.make === true ? await makeProxies() : null;
+            return { useProxies: typeof args.use === 'boolean' ? args.use : useProxies, ...(result ?? {}) };
+        },
+    };
+    useEffect(() => registerLiveCommands(Object.fromEntries(
+        Object.values(PLAYBACK_LIVE).map((name) => [name, (args: Record<string, unknown>) => playbackLiveRef.current[name](args ?? {})]),
+    )), []);
     useEffect(() => registerLiveCommands(Object.fromEntries(
         Object.values(EDIT_LIVE).filter((name) => name.startsWith('edit.')).map((name) => [name, (args: Record<string, unknown>) => liveRef.current[name](args ?? {})]),
     )), []);
@@ -1824,6 +1888,51 @@ const EditWorkspace: React.FC<EditWorkspaceProps> = (props) => {
         () => (hiddenTrackSet.size > 0 ? timelineClips.filter((clip) => !hiddenTrackSet.has(clip.trackId)) : timelineClips),
         [hiddenTrackSet, timelineClips],
     );
+    // Proxies and the render cache of the Program monitor (plan 89). The export never reads either; it always uses the original files.
+    const [useProxies, setUseProxiesState] = useState<boolean>(() => loadJson<boolean>(USE_PROXIES_KEY, true) !== false);
+    const setUseProxies = useCallback((next: boolean) => {
+        setUseProxiesState(next);
+        try { window.localStorage?.setItem(USE_PROXIES_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+    }, []);
+    const monitorMedia = useMemo(() => monitorMediaItems(mediaItems, useProxies), [mediaItems, useProxies]);
+    const renderCache = useRenderCache({ clips: programClips, tracks: timelineTracks, media: monitorMedia, width: preview.width, height: preview.height, fps: timelineFps() });
+    const renderBar = useMemo(
+        () => (renderCache.available ? renderCache.segments.map((segment) => ({ start: segment.start, end: segment.end, status: renderCache.statusOf(segment) })) : undefined),
+        // statusOf reads the controller; the snapshot revision says when it changed.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [renderCache.available, renderCache.segments, renderCache.snapshot.revision],
+    );
+    const mediaItemsRef = useRef(mediaItems);
+    mediaItemsRef.current = mediaItems;
+    const [makingProxies, setMakingProxies] = useState(false);
+    const proxiesToMake = useMemo(
+        () => (window.electron?.project?.prepareVideoForEditing ? proxyCandidates(mediaItems).length : 0),
+        [mediaItems],
+    );
+    const makeProxies = useCallback(async (): Promise<{ made: number; failed: number }> => {
+        const prepare = window.electron?.project?.prepareVideoForEditing;
+        if (!prepare) throw new Error('Proxies are made in the desktop app.');
+        setMakingProxies(true);
+        const task = startTask({ label: 'Proxies', kind: 'other', message: 'Making preview copies of the videos...' });
+        let made = 0;
+        let failed = 0;
+        try {
+            for (const candidate of proxyCandidates(mediaItemsRef.current)) {
+                try {
+                    const result = await prepare({ filePath: candidate.filePath, fileName: candidate.item.name });
+                    const next = withProxy(candidate.item, { proxyUrl: result.proxyUrl, sourceUrl: result.sourceUrl, durationSeconds: result.durationSeconds });
+                    if (next) { props.onUpdateMediaItem(next); made += 1; }
+                } catch { failed += 1; }
+            }
+            task.complete();
+        } catch (error) {
+            task.fail(error);
+            throw error;
+        } finally {
+            setMakingProxies(false);
+        }
+        return { made, failed };
+    }, [props.onUpdateMediaItem]);
     const trackLevels = useTrackLevels(timelineTracks, timelineClips, mediaItems, waveformCache, props.playheadPosition);
     const sessionHistory = useSessionHistory(timelineClips, timelineTracks, mediaItems);
     const trackLabelById = useMemo(() => {
@@ -1970,11 +2079,13 @@ const EditWorkspace: React.FC<EditWorkspaceProps> = (props) => {
                 </div>
             </div>
             <div ref={programStageRef} className="edit-monitor-panel__stage" onDoubleClick={() => setIsFullscreen(true)} title="Double-click for fullscreen">
-                <PreviewPlayer
-                    timelineClips={timelineClips} timelineTracks={timelineTracks} mediaItems={mediaItems}
-                    playheadPosition={props.playheadPosition} isPlaying={props.isPlaying} onTogglePlayback={props.onTogglePlayback}
-                    canvasWidth={preview.width} canvasHeight={preview.height} aspectStyle={aspect} showControls={false}
-                />
+                <RenderCacheContext.Provider value={renderCache.value}>
+                    <PreviewPlayer
+                        timelineClips={timelineClips} timelineTracks={timelineTracks} mediaItems={monitorMedia}
+                        playheadPosition={props.playheadPosition} isPlaying={props.isPlaying} onTogglePlayback={props.onTogglePlayback}
+                        canvasWidth={preview.width} canvasHeight={preview.height} aspectStyle={aspect} showControls={false}
+                    />
+                </RenderCacheContext.Provider>
                 {(guides !== 'off' || maskRatio) && fitted && (
                     <div className="edit-guides" style={{ left: fitted.left, top: fitted.top, width: fitted.width, height: fitted.height }} aria-hidden>
                         {maskRatio && maskBars && (
@@ -2086,11 +2197,13 @@ const EditWorkspace: React.FC<EditWorkspaceProps> = (props) => {
                     data-automation-id="pp.program.canvas"
                 >
                     <PlaybackResolutionContext.Provider value={playbackResValue}>
-                        <PreviewPlayer
-                            timelineClips={programClips} timelineTracks={timelineTracks} mediaItems={mediaItems}
-                            playheadPosition={props.playheadPosition} isPlaying={props.isPlaying} onTogglePlayback={props.onTogglePlayback}
-                            canvasWidth={preview.width} canvasHeight={preview.height} aspectStyle={aspect} showControls={false}
-                        />
+                        <RenderCacheContext.Provider value={renderCache.value}>
+                            <PreviewPlayer
+                                timelineClips={programClips} timelineTracks={timelineTracks} mediaItems={monitorMedia}
+                                playheadPosition={props.playheadPosition} isPlaying={props.isPlaying} onTogglePlayback={props.onTogglePlayback}
+                                canvasWidth={preview.width} canvasHeight={preview.height} aspectStyle={aspect} showControls={false}
+                            />
+                        </RenderCacheContext.Provider>
                     </PlaybackResolutionContext.Provider>
                     {(guides !== 'off' || maskRatio) && (
                         <div className="edit-guides" style={{ inset: 0 }} aria-hidden>
@@ -2155,6 +2268,14 @@ const EditWorkspace: React.FC<EditWorkspaceProps> = (props) => {
                 </select>
                 {renderResolutionSelect('program')}
                 {renderResolutionSelect('pause')}
+                <PlaybackMenu
+                    resolution={playbackRes.program}
+                    onResolution={(value) => setPlaybackRes((prev) => ({ ...prev, program: value }))}
+                    cache={renderCache}
+                    rangeIn={pgmIn}
+                    rangeOut={pgmOut}
+                    proxies={{ use: useProxies, onUse: setUseProxies, canMake: proxiesToMake, onMake: () => { void makeProxies().catch(() => undefined); }, busy: makingProxies }}
+                />
                 <button
                     type="button"
                     className={`ppx-icon ${pro.safeMargins ? 'ppx-icon--on' : ''}`}
@@ -2253,6 +2374,7 @@ const EditWorkspace: React.FC<EditWorkspaceProps> = (props) => {
                             onMatchGap={handleMatchTimelineGap}
                             rangeIn={pgmIn}
                             rangeOut={pgmOut}
+                            renderBar={renderBar}
                             onDeleteClip={props.onDeleteClip}
                             onRippleDeleteClip={props.onRippleDeleteClip}
                             markers={markers}
@@ -2513,6 +2635,7 @@ const EditWorkspace: React.FC<EditWorkspaceProps> = (props) => {
                         onMatchGap={handleMatchTimelineGap}
                         rangeIn={pgmIn}
                         rangeOut={pgmOut}
+                        renderBar={renderBar}
                         onDeleteClip={props.onDeleteClip}
                         onRippleDeleteClip={props.onRippleDeleteClip}
                     />
@@ -2545,11 +2668,13 @@ const EditWorkspace: React.FC<EditWorkspaceProps> = (props) => {
             {isFullscreen && (
                 <FullscreenMonitor onClose={() => setIsFullscreen(false)} fullscreenKey={fullscreenKey}>
                     <PlaybackResolutionContext.Provider value={playbackResValue}>
-                        <PreviewPlayer
-                            timelineClips={programClips} timelineTracks={timelineTracks} mediaItems={mediaItems}
-                            playheadPosition={props.playheadPosition} isPlaying={props.isPlaying} onTogglePlayback={props.onTogglePlayback}
-                            canvasWidth={preview.width} canvasHeight={preview.height} showControls={true}
-                        />
+                        <RenderCacheContext.Provider value={renderCache.value}>
+                            <PreviewPlayer
+                                timelineClips={programClips} timelineTracks={timelineTracks} mediaItems={monitorMedia}
+                                playheadPosition={props.playheadPosition} isPlaying={props.isPlaying} onTogglePlayback={props.onTogglePlayback}
+                                canvasWidth={preview.width} canvasHeight={preview.height} showControls={true}
+                            />
+                        </RenderCacheContext.Provider>
                     </PlaybackResolutionContext.Provider>
                 </FullscreenMonitor>
             )}

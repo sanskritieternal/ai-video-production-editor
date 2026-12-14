@@ -105,7 +105,7 @@ import {
 } from '../services/geminiService';
 import { buildLoreSuggestionPrompt, parseLoreSuggestions } from '../data/loreGuide';
 import { summarizeWorld } from '../data/worldbuildingPresets';
-import { generateSpeechWithElevenLabs, fetchElevenLabsVoices, ElevenLabsVoice } from '../services/elevenLabsService';
+import { generateSpeechWithElevenLabs } from '../services/elevenLabsService';
 import { describeResolved, resolveVoice } from '../services/resolveVoice';
 import { describeNarratedClips, effectiveAudioPolicy } from '../services/narrationClipSound';
 import { SOUND_NOTE_PREFIX, silenceClip, silenceNote } from '../services/silentClip';
@@ -944,10 +944,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     const [isGeneratingExtraShot, setIsGeneratingExtraShot] = useState(false);
     const [fullResView, setFullResView] = useState<{ url: string; title?: string } | null>(null);
     const [compareState, setCompareState] = useState<{ shotId: number; leftIndex: number; rightIndex: number } | null>(null);
-    const [elevenLabsVoices, setElevenLabsVoices] = useState<ElevenLabsVoice[]>([]);
     const [hubVoiceEndpoint, setHubVoiceEndpoint] = useState(() => loadHubVoiceEndpoint());
-    const [voiceListStatus, setVoiceListStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
-    const [voiceListError, setVoiceListError] = useState<string | null>(null);
     const [activeCharacterSheetId, setActiveCharacterSheetId] = useState<string | null>(null);
     const activeShotActivity = useMemo<number | null>(() => {
         if (typeof activeAngleShotId === 'number') return activeAngleShotId;
@@ -1919,20 +1916,6 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             setApiKeyReady(false);
         }
         setIsLoading(false);
-    };
-
-    const handleLoadElevenLabsVoices = async () => {
-        setVoiceListStatus('loading');
-        setVoiceListError(null);
-        try {
-            const voices = await fetchElevenLabsVoices();
-            setElevenLabsVoices(voices);
-            setVoiceListStatus('ready');
-        } catch (e) {
-            const msg = e instanceof Error ? e.message : String(e);
-            setVoiceListStatus('error');
-            setVoiceListError(msg);
-        }
     };
 
     const getShotVoiceMatches = (shot: ShotPrompt) => {
@@ -5409,7 +5392,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
 
                         {/* Concept Phase */}
                         {activePhase === 'concept' && (
-                            <ConceptPhase {...{ addAgeVariant, addCustomEnvironmentCoverageZone, AGE_PRESETS, angleImageModel, angleSameLabel, appendGarmentPieceReferenceFiles, appendOutfitReferenceFiles, applyReferenceVersion, askAgentToBuildEnvironment, canGenerateConcepts, canGenerateStoryboard, charactersMissingBase, charactersMissingOutfits, conceptBatch, conceptBatchItems, conceptBrandingSubtab, conceptCharacterSubtab, conceptEntityTab, conceptEnvironmentSubtab, conceptPropSubtab, customCoverageZoneDrafts, elevenLabsVoices, ensureReferencePrompt, environment3dEngine, environmentWorldModel, environmentWorldModelOptions, fileToDataUrl, finalizeReferenceImage, finalReferencePrompt, generateAgeVariant, generateAllAgeVariants, generateReferenceImageWithAngles, handleBuildEnvironment3d, handleError, handleGenerateAllCharacterAges, handleGenerateAllCharacterAngles, handleGenerateAllCharacterBases, handleGenerateAllCharacterOutfits, handleGenerateAllPrompts, handleGenerateAllReferenceAngles, handleGenerateCharacterOutfits, handleGenerateCharacterProfile, handleGenerateCharacterSwimsuitBase, handleGenerateEnvironmentWorld, handleGenerateOutfitAngles, handleGenerateOutfitGarmentPiece, handleGenerateReferenceAngles, handleGenerateStoryboard, handleLoadElevenLabsVoices, handleReferenceUpload, handleRegenerateOutfitImage, imagePromptBrief, imageSize, isLoading, isMultiAngleModel, isReferenceModelDropdownOpen, missingAgeCount, normalizeCoverageZoneLabel, onAskAssistant, onOpenWorkspace, onSendWorldMeshToSetDesign, openLibraryPicker, openRelightForReference, outfitImageModel, referenceAspectRatio, referenceImageModel, referenceLoraScale, referenceLoraUrl, referenceModelLabel, references, referenceStylePrompt, regenerateReferenceImage, removeAgeVariant, removeGarmentPieceReference, removeOutfitReference, sameAsImageModelLabel, setActiveCharacterSheetId, setActivePhase, setAngleImageModel, setConceptBrandingSubtab, setConceptCharacterSubtab, setConceptEntityTab, setConceptEnvironmentSubtab, setConceptPropSubtab, setCustomCoverageZoneDrafts, setEnvironment3dEngine, setEnvironmentWorldModel, setFullResView, setGarmentPieceSelectedReference, setImageSize, setIsReferenceModelDropdownOpen, setOutfitImageModel, setReferenceAspectRatio, setReferenceImageModel, setReferenceLoraScale, setReferenceLoraUrl, setReferences, setVeoJobStatus, setVisualStyle, shotPrompts, storyBible, styleRefsButton, styleSuggestions, toggleEnvironmentCoverageZone, updateBible, updateCharacterOutfit, updateCharacterReference, updateReferenceFields, updateReferenceItem, upsertOutfitGarmentPiece, veoJobStatus, voiceListError, voiceListStatus }} />
+                            <ConceptPhase {...{ addAgeVariant, addCustomEnvironmentCoverageZone, AGE_PRESETS, angleImageModel, angleSameLabel, appendGarmentPieceReferenceFiles, appendOutfitReferenceFiles, applyReferenceVersion, askAgentToBuildEnvironment, canGenerateConcepts, canGenerateStoryboard, charactersMissingBase, charactersMissingOutfits, conceptBatch, conceptBatchItems, conceptBrandingSubtab, conceptCharacterSubtab, conceptEntityTab, conceptEnvironmentSubtab, conceptPropSubtab, customCoverageZoneDrafts, ensureReferencePrompt, environment3dEngine, environmentWorldModel, environmentWorldModelOptions, fileToDataUrl, finalizeReferenceImage, finalReferencePrompt, generateAgeVariant, generateAllAgeVariants, generateReferenceImageWithAngles, handleBuildEnvironment3d, handleError, handleGenerateAllCharacterAges, handleGenerateAllCharacterAngles, handleGenerateAllCharacterBases, handleGenerateAllCharacterOutfits, handleGenerateAllPrompts, handleGenerateAllReferenceAngles, handleGenerateCharacterOutfits, handleGenerateCharacterProfile, handleGenerateCharacterSwimsuitBase, handleGenerateEnvironmentWorld, handleGenerateOutfitAngles, handleGenerateOutfitGarmentPiece, handleGenerateReferenceAngles, handleGenerateStoryboard, handleReferenceUpload, handleRegenerateOutfitImage, imagePromptBrief, imageSize, isLoading, isMultiAngleModel, isReferenceModelDropdownOpen, missingAgeCount, normalizeCoverageZoneLabel, onAskAssistant, onOpenWorkspace, onSendWorldMeshToSetDesign, openLibraryPicker, openRelightForReference, outfitImageModel, referenceAspectRatio, referenceImageModel, referenceLoraScale, referenceLoraUrl, referenceModelLabel, references, referenceStylePrompt, regenerateReferenceImage, removeAgeVariant, removeGarmentPieceReference, removeOutfitReference, sameAsImageModelLabel, setActiveCharacterSheetId, setActivePhase, setAngleImageModel, setConceptBrandingSubtab, setConceptCharacterSubtab, setConceptEntityTab, setConceptEnvironmentSubtab, setConceptPropSubtab, setCustomCoverageZoneDrafts, setEnvironment3dEngine, setEnvironmentWorldModel, setFullResView, setGarmentPieceSelectedReference, setImageSize, setIsReferenceModelDropdownOpen, setOutfitImageModel, setReferenceAspectRatio, setReferenceImageModel, setReferenceLoraScale, setReferenceLoraUrl, setReferences, setVeoJobStatus, setVisualStyle, shotPrompts, storyBible, styleRefsButton, styleSuggestions, toggleEnvironmentCoverageZone, updateBible, updateCharacterOutfit, updateCharacterReference, updateReferenceFields, updateReferenceItem, upsertOutfitGarmentPiece, veoJobStatus }} />
                         )}
 
                         {/* Scene Wall Phase (Pro) */}

@@ -4,6 +4,7 @@ import {
   applyProjectMediaRelinks, listProjectMediaTrash, moveProjectMediaToTrash, restoreProjectMediaFromTrash, scanProjectMediaHealth, searchProjectMediaRelinks,
 } from '../services/projectService';
 import type { ProjectMediaReport } from '../types';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 
 type Props = { folderPath: string; onClose: () => void };
 
@@ -15,6 +16,8 @@ const size = (bytes: number) => (bytes >= 1048576 ? `${(bytes / 1048576).toFixed
  * the place the project expects it. The scan reads the last saved version, so save first.
  */
 const MediaHealthDialog: React.FC<Props> = ({ folderPath, onClose }) => {
+  const dialogRef = React.useRef<HTMLDivElement>(null);
+  useDialogFocus(dialogRef, true, onClose);
   const [report, setReport] = useState<ProjectMediaReport | null>(null);
   const [trash, setTrash] = useState<Array<{ stamp: string; movedAt: string; files: string[] }>>([]);
   const [relinks, setRelinks] = useState<Array<{ path: string; found: string[] }> | null>(null);
@@ -70,7 +73,7 @@ const MediaHealthDialog: React.FC<Props> = ({ folderPath, onClose }) => {
   };
 
   return (
-    <div className="app-confirm__backdrop" role="dialog" aria-modal="true" aria-label="Media health" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+    <div ref={dialogRef} className="app-confirm__backdrop" role="dialog" aria-modal="true" aria-label="Media health" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <div className="app-confirm" style={{ maxWidth: 680, width: '94vw', maxHeight: '88vh', overflowY: 'auto' }} data-automation-id="media.health">
         <h2 className="app-confirm__title">Media health</h2>
         <p className="app-confirm__message">What is in this project's media folder and what the project uses. This reads the last saved version of the project. Cleaning up moves files to the project's .trash folder; nothing is deleted and you can put them back.</p>

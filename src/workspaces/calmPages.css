@@ -44,3 +44,19 @@
 .ws-phone__who { font-weight: 650; }
 .ws-phone__action { color: var(--app-muted); overflow: hidden; }
 .ws-phone__foot { position: absolute; bottom: 0.35rem; left: 0; right: 0; text-align: center; font-size: var(--fs-2xs); color: var(--app-muted); }
+/* Dashboard: progress by scene (audit A-033). */
+.ws-scenes { display: flex; flex-direction: column; gap: 0.75rem; }
+.ws-scenes__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.6rem; }
+.ws-scenes__row { display: grid; grid-template-columns: minmax(7rem, 14rem) minmax(5rem, 1fr) 19rem; align-items: center; gap: 0.75rem; font-size: var(--fs-xs); color: var(--app-text); }
+@media (max-width: 900px) { .ws-scenes__row { grid-template-columns: minmax(0, 1fr); gap: 0.25rem; } }
+.ws-scenes__name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ws-scenes__bar { position: relative; height: 0.5rem; border-radius: 999px; background: var(--app-inset); overflow: hidden; }
+.ws-scenes__framed, .ws-scenes__filmed { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; }
+.ws-scenes__framed { background: var(--app-border-strong); }
+.ws-scenes__filmed { background: var(--app-success); }
+.ws-scenes__count { color: var(--app-muted); white-space: nowrap; text-align: right; }
+@media (max-width: 900px) { .ws-scenes__count { white-space: normal; text-align: left; } }
+.ws-scenes__tag--warn { color: var(--app-danger); }
+.ws-scenes__attention { display: flex; flex-direction: column; gap: 0.35rem; align-items: flex-start; font-size: var(--fs-xs); color: var(--app-text); }
+.ws-scenes__attention ul { margin: 0; padding-left: 1.1rem; }
+.ws-scenes__title { font-weight: 600; }

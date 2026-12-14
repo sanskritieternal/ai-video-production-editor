@@ -112,6 +112,13 @@ declare global {
                 remove: (keys: string[]) => Promise<{ ok: boolean; removed?: number; error?: string }>;
                 clear: () => Promise<{ ok: boolean; removed?: number; error?: string }>;
                 setLimit: (bytes: number) => Promise<{ ok: boolean; limitBytes?: number; removed?: string[]; error?: string }>;
+                /** Render one section into the cache: start, one JPEG per frame, then finish (commits the file) or cancel. */
+                render: {
+                    start: (payload: { key: string; width: number; height: number; fps: number; seconds: number }) => Promise<{ ok: boolean; id?: string; error?: string }>;
+                    frame: (id: string, data: Uint8Array) => Promise<{ ok: boolean; frames?: number; error?: string }>;
+                    finish: (id: string) => Promise<{ ok: boolean; frames?: number; bytes?: number; removed?: string[]; error?: string }>;
+                    cancel: (id: string) => Promise<{ ok: boolean; cancelled?: boolean }>;
+                };
             };
             /** Promo templates: the template, what the user typed and the pictures go to the main process, which renders the MP4 (electron/promo-ipc.js). */
             promo?: {

@@ -1,10 +1,10 @@
 import { providerFetch } from './providerAbort.ts';
-import type { MediaItem } from '../types';
-import { recordUsage } from '../utils/usageTracker';
-import { startTask } from './taskCenter';
-import { MACHGEN_VIDEO_MODELS, buildMachgenVideoInput, machgenReferenceLimit, type MachgenImageModelId, type MachgenVideoModelId } from './machgenModels';
+import type { MediaItem } from '../types.ts';
+import { recordUsage, usageFields, type UsageTag } from '../utils/usageTracker.ts';
+import { startTask } from './taskCenter.ts';
+import { MACHGEN_VIDEO_MODELS, buildMachgenVideoInput, machgenReferenceLimit, type MachgenImageModelId, type MachgenVideoModelId } from './machgenModels.ts';
 
-export { MACHGEN_VIDEO_MODELS, type MachgenImageModelId, type MachgenVideoModelId, type MachgenVideoSpec } from './machgenModels';
+export { MACHGEN_VIDEO_MODELS, type MachgenImageModelId, type MachgenVideoModelId, type MachgenVideoSpec } from './machgenModels.ts';
 
 /**
  * MachGen (machgen.ai): fast inference for open image and video models, including
@@ -131,6 +131,8 @@ export type MachgenVideoOptions = {
   endImage?: { base64: string; mimeType: string };
   /** Reference-to-video subjects (MiniMax H3 / Turbo, Vidu); address them as @ref1, @ref2… */
   references?: Array<{ base64: string; mimeType: string }>;
+  /** The scene, shot and job of a tagged call, so the usage row names them with certainty. */
+  usage?: UsageTag;
 };
 
 export const generateVideoWithMachgen = async (model: MachgenVideoModelId, prompt: string, opts: MachgenVideoOptions = {}): Promise<MediaItem> => {
@@ -150,7 +152,7 @@ export const generateVideoWithMachgen = async (model: MachgenVideoModelId, promp
   const state = await runMachgenTask(input, `${model} ${input.task_type}`, 'video');
   const url = await downloadAsset(state, 'video');
   const seconds = typeof state.metadata?.duration_secs === 'number' ? state.metadata.duration_secs : duration;
-  recordUsage({ provider: 'machgen', model, kind: 'video', units: seconds, unitLabel: 'second', note: `MachGen ${model} ${input.task_type}` });
+  recordUsage({ provider: 'machgen', model, kind: 'video', units: seconds, unitLabel: 'second', note: `MachGen ${model} ${input.task_type}`, ...usageFields(opts.usage) });
   return {
     id: `machgen-${model.toLowerCase()}-${Date.now()}`,
     name: `machgen_${model.toLowerCase().replace(/[^a-z0-9]+/g, '_')}_${prompt.slice(0, 15) || 'clip'}.mp4`,
@@ -174,7 +176,7 @@ const IMAGE_SIZES: Record<string, [number, number]> = {
 export const generateImageWithMachgen = async (
   model: MachgenImageModelId,
   prompt: string,
-  opts: { aspectRatio?: string; imageSize?: '1K' | '2K' | '4K'; seed?: number; references?: Array<{ base64: string; mimeType: string }> } = {}
+  opts: { aspectRatio?: string; imageSize?: '1K' | '2K' | '4K'; seed?: number; references?: Array<{ base64: string; mimeType: string }>; usage?: UsageTag } = {}
 ): Promise<MediaItem> => {
   const [baseW, baseH] = IMAGE_SIZES[opts.aspectRatio || '16:9'] || IMAGE_SIZES['16:9'];
   const scale = opts.imageSize === '2K' ? 1.5 : opts.imageSize === '4K' ? 2 : 1;
@@ -194,7 +196,7 @@ export const generateImageWithMachgen = async (
   }
   const state = await runMachgenTask(input, `${model} ${input.task_type}`, 'image');
   const url = await downloadAsset(state, 'image');
-  recordUsage({ provider: 'machgen', model, kind: input.task_type === 'I2I' ? 'edit' : 'image', units: 1, unitLabel: 'image', note: `MachGen ${model} ${input.task_type}` });
+  recordUsage({ provider: 'machgen', model, kind: input.task_type === 'I2I' ? 'edit' : 'image', units: 1, unitLabel: 'image', note: `MachGen ${model} ${input.task_type}`, ...usageFields(opts.usage) });
   return {
     id: `machgen-${model.toLowerCase()}-${Date.now()}`,
     name: `machgen_${model.toLowerCase().replace(/[^a-z0-9]+/g, '_')}_${prompt.slice(0, 16) || 'image'}.jpg`,

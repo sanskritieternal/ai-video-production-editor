@@ -1,4 +1,4 @@
-import { getSupabase } from '../lib/supabase';
+import { getSupabase } from '../lib/supabase.ts';
 
 export type ByokProvider = 'gemini' | 'replicate' | 'xai' | 'fal' | 'ltx' | 'elevenlabs' | 'worldlabs';
 
