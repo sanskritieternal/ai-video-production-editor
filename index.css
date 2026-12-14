@@ -6204,7 +6204,7 @@ body[data-theme="light"] .wb-sheet {
 .wb-chips { display: flex; flex-wrap: wrap; gap: 0.3rem; }
 
 .wb-chip {
-  height: 1.55rem;
+  height: 1.7rem;
   padding: 0 0.6rem;
   border: 1px solid var(--wb-hairline-strong);
   border-radius: 999px;
@@ -6250,7 +6250,7 @@ body[data-theme="light"] .wb-sheet {
 .wb-picker__tabs--dim { opacity: 0.45; }
 .wb-picker__tab {
   flex: none;
-  height: 1.5rem;
+  height: 1.7rem;
   padding: 0 0.55rem;
   border: 0;
   border-radius: 0.4rem;
@@ -7398,7 +7398,7 @@ label.wb-btn { cursor: pointer; }
 .pk-details > summary small { font-weight: 500; color: var(--app-muted); margin-left: auto; margin-right: 0.35rem; }
 .pk-details__body { display: flex; flex-direction: column; gap: 0.5rem; padding: 0 0.7rem 0.65rem; border-top: 1px solid var(--edit-hairline); padding-top: 0.55rem; }
 .pk-seg { display: grid; gap: 2px; padding: 2px; border-radius: 0.55rem; background: var(--edit-control-bg); border: 1px solid var(--edit-hairline); }
-.pk-seg > button { height: 1.55rem; padding: 0 0.4rem; border: 0; border-radius: 0.42rem; background: transparent; color: var(--app-muted); font-size: var(--fs-2xs); font-weight: 600; white-space: nowrap; cursor: pointer; overflow: hidden; text-overflow: ellipsis; }
+.pk-seg > button { height: 1.7rem; padding: 0 0.4rem; border: 0; border-radius: 0.42rem; background: transparent; color: var(--app-muted); font-size: var(--fs-2xs); font-weight: 600; white-space: nowrap; cursor: pointer; overflow: hidden; text-overflow: ellipsis; }
 .pk-seg > button:hover:not(:disabled) { color: var(--app-text); }
 .pk-seg > button[aria-pressed="true"], .pk-seg > button[aria-selected="true"] { background: var(--app-panel); color: var(--app-text); box-shadow: 0 1px 2px rgb(0 0 0 / 0.2); }
 .pk-seg > button:disabled { opacity: 0.4; cursor: default; }
