@@ -64,6 +64,7 @@ import { runLocalModel } from '../services/localModelService';
 import { MACHGEN_VIDEO_MODELS, generateVideoWithMachgen, getMachgenApiKey, type MachgenVideoModelId } from '../services/machgenService';
 import { videoSizeForAspect } from '../services/localWorkflowFill';
 import { VIDEO_RESOLUTION_LABELS, fitResolution, type VideoResolution } from '../config/videoResolutions';
+import { FACT_COVERED_DURATION_OPTIONS } from '../data/videoDurationOptions';
 import { videoResolutionSpecForEngine } from '../services/videoResolutionForEngine';
 import { upscaleOfferFor } from '../config/upscaleHandoff';
 import type { FalFlux3VideoResolution, FalMinimaxH3Resolution } from '../services/falAiService';
@@ -414,6 +415,7 @@ const getFixedVideoOutputLabel = (modelId: VideoModelId) => {
   if (modelId === 'aurora-fal' || modelId === 'pixverse-c1-ref-fal' || modelId === 'grok-imagine-i2v-fal') return '720p';
   if (modelId === 'seedance-2-fal' || modelId === 'seedance-2-omni-fal') return '720p';
   if (modelId === 'wan-i2v') return 'Source-driven';
+  if (modelId === 'ltx-audio') return 'Set by the model';
   if (modelId === 'ltx' || modelId.startsWith('wan-v27-') || modelId.startsWith('wan-3.0-') || modelId.startsWith('flux-3-') || modelId.startsWith('happy-horse-')) return '1080p';
   if (modelId.endsWith('-local')) return 'Derived from format';
   return 'Provider default';
@@ -481,11 +483,11 @@ const VIDEO_MODEL_PRICING: Partial<Record<VideoModelId, VideoModelPricing>> = {
 };
 
 const VIDEO_DURATION_OPTIONS: Record<VideoModelId, { supported: boolean; options: number[]; fallback: number }> = {
+  // The models videoModelFacts.ts covers: their lengths come from one pure file so a test can compare them with the provider docs.
+  ...FACT_COVERED_DURATION_OPTIONS,
   auto: { supported: true, options: [4, 5, 6, 8, 10, 12, 15], fallback: 5 },
   'custom-video': { supported: true, options: [2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 30], fallback: 5 },
   'gemini-omni': { supported: false, options: [5], fallback: 5 },
-  'veo-fast': { supported: false, options: [5], fallback: 5 },
-  veo: { supported: false, options: [5], fallback: 5 },
   'grok-video': { supported: true, options: [3, 5, 8, 10, 12, 15], fallback: 5 },
   seedance: { supported: false, options: [5], fallback: 5 },
   'seedance-2-fal': { supported: true, options: [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], fallback: 10 },
@@ -494,7 +496,6 @@ const VIDEO_DURATION_OPTIONS: Record<VideoModelId, { supported: boolean; options
   'seedance-25-i2v-fal': { supported: true, options: SEEDANCE_25_DURATIONS, fallback: 10 },
   'seedance-25-ref-fal': { supported: true, options: SEEDANCE_25_DURATIONS, fallback: 10 },
   'minimax-h3-reference-fal': { supported: true, options: [5, 6, 8, 10], fallback: 5 },
-  'wan-i2v': { supported: true, options: [3, 5, 8, 10, 12], fallback: 5 },
   'wan-v27-t2v-fal': { supported: true, options: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], fallback: 5 },
   'wan-v27-i2v-fal': { supported: true, options: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], fallback: 5 },
   'wan-3.0-fal': { supported: true, options: [2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30], fallback: 5 },
@@ -518,20 +519,12 @@ const VIDEO_DURATION_OPTIONS: Record<VideoModelId, { supported: boolean; options
   'ltx-25-local': { supported: true, options: [4, 5, 6, 8, 10, 12, 15, 20], fallback: 6 },
   'happy-horse-t2v-fal': { supported: true, options: [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], fallback: 5 },
   'happy-horse-i2v-fal': { supported: true, options: [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], fallback: 5 },
-  'kling-26': { supported: true, options: [5, 10], fallback: 5 },
-  'kling-25': { supported: false, options: [5], fallback: 5 },
   'kling-o3-pro-fal': { supported: true, options: [3, 5, 8, 10, 12, 15], fallback: 5 },
   'kling-v3-pro-i2v-fal': { supported: true, options: [3, 5, 8, 10, 12, 15], fallback: 5 },
   'kling-v3-pro-t2v-fal': { supported: true, options: [3, 5, 8, 10, 12, 15], fallback: 5 },
   'pixverse-c1-ref-fal': { supported: true, options: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], fallback: 5 },
   'grok-imagine-i2v-fal': { supported: true, options: [3, 5, 6, 8, 10, 12, 15], fallback: 6 },
   'aurora-fal': { supported: false, options: [8], fallback: 8 },
-  'kling-motion': { supported: false, options: [5], fallback: 5 },
-  ltx: { supported: true, options: [6, 8, 10, 12, 14, 16, 18, 20], fallback: 6 },
-  'ltx-23-fast': { supported: true, options: [6, 8, 10, 12, 14, 16, 18, 20], fallback: 6 },
-  'ltx-23-pro': { supported: true, options: [6, 8, 10], fallback: 6 },
-  'ltx-audio': { supported: true, options: [6, 8, 10], fallback: 6 },
-  'p-video': { supported: true, options: [1, 2, 3, 4, 5, 6, 8, 10], fallback: 5 },
 };
 
 const closestDurationOption = (options: number[], requested: number, fallback: number) => {
@@ -809,6 +802,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
   const hasStoryboardReferences = storyboardReferenceAssets.length > 0;
   const hasRequiredImageReference = hasStartFrame || (supportsStoryboardRefs && hasStoryboardReferences);
   const hasSeedanceOmniReference = hasStartFrame || hasMotionReference || hasStoryboardReferences;
+  const followsAudioLength = modelId === 'ltx-audio';
   const normalizedDurationSeconds = durationConfig.supported
     ? closestDurationOption(durationConfig.options, Number(videoDurationSeconds) || durationConfig.fallback, durationConfig.fallback)
     : durationConfig.fallback;
@@ -876,7 +870,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
     return base;
   }, [generationCostEstimate, modelId, needsAudio, pixverseGenerateAudio]);
   const selectedModelBadges = useMemo(() => {
-    const durationLabel = durationConfig.supported
+    const durationLabel = modelId === 'ltx-audio' ? 'length follows audio' : durationConfig.supported
       ? `${durationConfig.options[0]}-${durationConfig.options[durationConfig.options.length - 1]}s`
       : `${durationConfig.fallback}s fixed`;
     const badges = [modelOption?.provider || 'Provider', durationLabel];
@@ -1753,8 +1747,6 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
           item = await generateVideoWithLtxAudioToVideo(audioReference, {
             prompt: shapedPrompt,
             image: reference,
-            duration: normalizedDurationSeconds as 6 | 8 | 10,
-            resolution: resolutionApi as '720p' | '1080p' | '1440p' | '2160p',
           });
           break;
         case 'p-video':
@@ -1982,7 +1974,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
             </ActionBar>
             <div className="ck-setup__chips gn-chips" aria-label="Current setup">
               <span className="ck-setup__chip gn-chip"><span>Engine</span>{modelOption?.label || 'Model'}</span>
-              <span className="ck-setup__chip gn-chip"><span>Duration</span>{normalizedDurationSeconds}s</span>
+              <span className="ck-setup__chip gn-chip"><span>Duration</span>{followsAudioLength ? 'follows audio' : `${normalizedDurationSeconds}s`}</span>
               <span className="ck-setup__chip gn-chip"><span>Format</span>{aspectRatio}</span>
               <span className={`ck-setup__chip gn-chip${generationBlockers.length === 0 ? ' ck-setup__chip--on' : ''}`}><span>Readiness</span>{generationBlockers.length === 0 ? 'Ready' : `${generationBlockers.length} needed`}</span>
             </div>
@@ -2129,6 +2121,11 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
               </div>
               <div>
                 <label className="text-xs uppercase tracking-[0.12em] text-fg-subtle">Duration</label>
+                {followsAudioLength ? (
+                  <div className="mt-2 rounded-lg border border-fg/8 bg-inset px-3 py-2 text-sm text-fg-muted" data-testid="video-duration-follows-audio">
+                    Follows your audio
+                  </div>
+                ) : (
                 <select aria-label="Duration"
                   value={normalizedDurationSeconds}
                   onChange={(event) => { setDurationSnap(null); setVideoDurationSeconds(Number(event.target.value) || durationConfig.fallback); }}
@@ -2141,10 +2138,13 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                     </option>
                   ))}
                 </select>
+                )}
                 <p className="text-[11px] text-fg-subtle mt-2">
-                  {durationConfig.supported
-                    ? 'Adjustable for this model.'
-                    : `Fixed by provider (uses ${durationConfig.fallback}s).`}
+                  {followsAudioLength
+                    ? 'This model has no length setting: the clip is as long as the audio you add, and the size is set by the model.'
+                    : durationConfig.supported
+                      ? 'Adjustable for this model.'
+                      : `Fixed by provider (uses ${durationConfig.fallback}s).`}
                 </p>
                 {durationSnapNote && (
                   <p className="text-[11px] text-warn mt-1" role="note" data-testid="video-duration-snap-note">{durationSnapNote}</p>
@@ -2182,7 +2182,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                   </>
                 ) : (
                   <div className="mt-2 rounded-lg border border-fg/8 bg-inset px-3 py-2 text-sm text-fg-muted" data-testid="video-resolution-fixed">
-                    {modelId === 'auto' ? 'Set by the engine Auto picks' : `Fixed by this engine (${submittedResolution})`}
+                    {modelId === 'auto' ? 'Set by the engine Auto picks' : followsAudioLength ? 'Set by the model (no size setting)' : `Fixed by this engine (${submittedResolution})`}
                   </div>
                 )}
                 <p className="text-[11px] text-fg-subtle mt-2">Need 8K? Make the clip at the highest size above, then use the Upscale page.</p>
@@ -2190,7 +2190,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
               <div className="rounded-xl border border-fg/8 bg-inset p-3" data-testid="video-request-summary">
                 <div className="text-[10px] uppercase tracking-[0.14em] text-fg-subtle">Request that will be sent</div>
                 <div className="mt-2 grid gap-2 text-xs text-fg-muted sm:grid-cols-2 xl:grid-cols-3">
-                  <span><strong className="text-fg">Duration:</strong> {normalizedDurationSeconds}s</span>
+                  <span><strong className="text-fg">Duration:</strong> {followsAudioLength ? 'follows your audio' : `${normalizedDurationSeconds}s`}</span>
                   <span><strong className="text-fg">Format:</strong> {supportsAspectRatioControl ? aspectRatio : 'source/provider controlled'}</span>
                   <span><strong className="text-fg">Resolution:</strong> {submittedResolution}</span>
                   <span><strong className="text-fg">Frame rate:</strong> {submittedFps}</span>

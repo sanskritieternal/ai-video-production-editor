@@ -26,7 +26,8 @@ Nodes lets you build multi-step AI workflows for images, video, text agents, com
 - Nodes that call a provider need that provider set up. If setup is missing, that route fails, while local branches can still run.
 - Provider nodes can use credits.
 - **Model** and **Video** nodes also list your own endpoint models from Settings, AI providers. A connected picture needs a model that takes one.
-- A **Video** node also lists the FAL video models and the MachGen video models that the Video page offers (BytePlus Seedance is not in the list yet). They use your FAL or MachGen key and run the same way as on the Video page. The node uses each model's usual length and resolution, and sends the connected picture as the start frame.
+- A **Video** node also lists the FAL video models and the MachGen video models that the Video page offers, and the two BytePlus Seedance 2.5 models (Seedance 2.5 and Seedance 2.5 Flash). They use your FAL, MachGen or BytePlus key (BytePlus is set in Settings) and run the same way as on the Video page. The BytePlus ones have never been run with a real key yet, and their price is not known. The node uses each model's usual length and resolution, and sends the connected picture as the start frame.
+- An **Image In** node with no picture does not stop a **Video** node. The clip is made from the prompt alone, and the run says so ("Image In ... is empty: made from the prompt alone"). A model that needs a picture (Wan I2V) still stops and tells you to add one or remove the connection. Other nodes that need a picture also stop, with a message that names the node.
 - **Native finishing** needs the desktop app, a saved project and at least two saved videos from one run.
 - A Camera node with nothing connected in writes only the camera words. It needs at least one choice; with none it reports an error when the graph runs. It makes no pictures or clips itself, so it never uses credits.
 - **Locked** stops the graph from running.

@@ -945,8 +945,6 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
                     return generateVideoWithLtxAudioToVideo(voiceoverPayload, {
                         prompt: candidateMotionPrompt,
                         image: referencePayload,
-                        duration: normalizedDurationSeconds as 6 | 8 | 10,
-                        resolution: resolutionApi as '720p' | '1080p' | '1440p' | '2160p',
                         usage,
                     });
                 }

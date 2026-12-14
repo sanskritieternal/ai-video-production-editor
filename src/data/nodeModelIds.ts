@@ -8,6 +8,8 @@ import { findEndpointChoice, listEndpointChoices } from '../services/customEndpo
 import { FAL_VIDEO_CATALOG } from '../services/falVideoCatalog.ts';
 import { MACHGEN_VIDEO_MODELS } from '../services/machgenModels.ts';
 import type { MachgenVideoModelId } from '../services/machgenModels.ts';
+import { BYTEPLUS_VIDEO_MODELS, isByteplusVideoModelId } from '../services/byteplusModels.ts';
+import type { ByteplusVideoModelId } from '../services/byteplusModels.ts';
 
 export type NodeModelKind = 'image' | 'video' | 'image-upscale' | 'video-upscale' | 'music' | 'sfx';
 
@@ -56,6 +58,9 @@ export const NODE_MODELS: readonly NodeModel[] = [
   model('video', 'machgen', 'machgen-ltx-23-pro', 'LTX-2.3 Pro 1080p (MachGen, audio)'),
   model('video', 'machgen', 'machgen-vidu-q3-turbo', 'Vidu Q3 Turbo (MachGen, audio)'),
   model('video', 'machgen', 'machgen-wan22-a14b', 'Wan 2.2 A14B (MachGen)'),
+  // BytePlus ModelArk Seedance (APP-898): the id is BytePlus's own model id (the one the model registry already holds for it) and the label is
+  // the one in byteplusModels.ts, so neither is typed twice.
+  ...Object.values(BYTEPLUS_VIDEO_MODELS).map((spec) => model('video', 'byteplus', spec.id, spec.label)),
   model('image-upscale', 'replicate', 'crystal-upscaler', 'Crystal Upscaler'),
   model('image-upscale', 'replicate', 'clarity-upscaler', 'Clarity Upscaler'),
   model('image-upscale', 'replicate', 'topaz-upscale', 'Topaz Upscale'),
@@ -71,13 +76,14 @@ export const machgenNodeId = (model: string): string => `machgen-${model.toLower
 
 const MACHGEN_BY_NODE_ID = new Map<string, MachgenVideoModelId>((Object.keys(MACHGEN_VIDEO_MODELS) as MachgenVideoModelId[]).map((entry) => [machgenNodeId(entry), entry]));
 
-/** How a Video node runs a model it holds as a catalog entry: a fal catalog id, or a MachGen model. Anything else is run by its label. */
-export type NodeVideoRoute = { via: 'fal-catalog'; id: string } | { via: 'machgen'; model: MachgenVideoModelId };
+/** How a Video node runs a model it holds as a catalog entry: a fal catalog id, a MachGen model or a BytePlus model. Anything else is run by its label. */
+export type NodeVideoRoute = { via: 'fal-catalog'; id: string } | { via: 'machgen'; model: MachgenVideoModelId } | { via: 'byteplus'; model: ByteplusVideoModelId };
 
 export const nodeVideoRoute = (value: string | null | undefined): NodeVideoRoute | null => {
   const found = findNodeModel(value);
   if (!found || found.kind !== 'video') return null;
   if (found.provider === 'fal') return { via: 'fal-catalog', id: found.id };
+  if (found.provider === 'byteplus' && isByteplusVideoModelId(found.id)) return { via: 'byteplus', model: found.id };
   const machgen = MACHGEN_BY_NODE_ID.get(found.id);
   return machgen ? { via: 'machgen', model: machgen } : null;
 };

@@ -112,6 +112,8 @@ declare global {
                 remove: (keys: string[]) => Promise<{ ok: boolean; removed?: number; error?: string }>;
                 clear: () => Promise<{ ok: boolean; removed?: number; error?: string }>;
                 setLimit: (bytes: number) => Promise<{ ok: boolean; limitBytes?: number; removed?: string[]; error?: string }>;
+                /** Sets the date of these files to now: a section is playing from its file, so the 7-day age prune leaves it (APP-906). */
+                touch?: (keys: string[]) => Promise<{ ok: boolean; touched?: number; error?: string }>;
                 /** Render one section into the cache: start, one JPEG per frame, then finish (commits the file) or cancel. */
                 render: {
                     start: (payload: { key: string; width: number; height: number; fps: number; seconds: number }) => Promise<{ ok: boolean; id?: string; error?: string }>;

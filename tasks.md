@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 38 |
+| Tracker rows (APP, GEN) | 39 |
 | Owner list (O-, L-) | 108 |
 | Plans in future-improvements/ | 10 of 81 |
-| Completed or closed tracker rows | 717 (listed at the end) |
+| Completed or closed tracker rows | 725 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -52,12 +52,13 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-818 | App | Improvement | Check delivery: one local check of the finished video file (frozen and black frames, silence, loudness, frame rate) beside the existing package review | Pending | Stages 0 to 3 are on main (merged 2026-12-14, not released); stage 4 (cost by scene) moved to APP-819. Audit 2026-12-14 (branch claude/app818-finish, local): a… |
 | APP-819 | App | Improvement | Cost accuracy on the usage ledger: a missing price counted as 0; no scene, shot, job id, attempt or outcome on an entry; a repeated completion counted twice | Pending | Stages 0 to 4 built 2026-12-14 and merged to main by PR 527 (c4fcce02), not released; left: live checks (O-255), saving an estimate to compare with, shot image… |
 | APP-826 | App | Improvement | The scene and shot tag is handed to only a few services (fal and Higgsfield catalog video, Gemini Nano Banana and reference images); the other recordUsage call… | Pending | Partly done 2026-12-14 (branch claude/open-items-1, unit-tested only, no real run): the tag is now passed by the shot image and shot video routes to Replicate… |
-| APP-897 | App | Improvement | The Edit page asks fonts.gstatic.com for IBM Plex Mono (Google Fonts) when it opens, so a desktop app that should work offline makes an outside request | Pending |  |
-| APP-898 | App | Improvement | Node Space: BytePlus Seedance is not in the Video node model list | Pending |  |
-| APP-899 | App | Issue | Video models that are not in a typed catalog (Veo, Kling 2.5 and similar) still round a shot length without saying so | Pending |  |
-| APP-900 | App | Issue | Node Space: a graph "Image In to Video" with an empty Image In node stops with "Image In ... is empty", so a text-only run needs that node deleted | Pending |  |
-| APP-903 | App | Improvement | Edit render cache: a 6 s section took about 100 s to render (17 times real time) | Pending | 1.5x to 2x faster 2026-12-15 (branch claude/open-items-3); 3x not reached |
-| APP-906 | App | Issue | Edit render cache: an edited section leaves its old file in the cache until the size limit or Clear; making proxies changes every section key, so earlier rende… | Pending |  |
+| APP-912 | App | Improvement | The design styles other than Calm (Vivid, Clean, Cinema, Blocks, Playful, Studio) still load their fonts from Google Fonts when chosen | Pending |  |
+| APP-913 | App | Issue | Seedance 1.5 Pro on Replicate: bytedance/seedance-1.5-pro answers 404 on replicate.com, so the Make Video route may fail at run time | Pending | Needs a Replicate key (O-30) to confirm |
+| APP-914 | App | Issue | Gemini Omni: the app calls gemini-omni-1.1-flash and sends no length; Google's docs now name gemini-omni-1.2-flash with 3 to 15 s videos, and the Make Video pa… | Pending | Needs a Google key to verify |
+| APP-915 | App | Issue | Grok video: the app sends grok-imagine-video, the xAI docs name grok-imagine-video-1.5 ("up to 15 s", no list of lengths) | Pending | Needs an xAI key to verify |
+| APP-916 | App | Improvement | Video routes could pass the chosen length to the provider: P-Video up to 20 s (the app clamps to 10), Veo 4, 6 or 8 s (always 8 now), Kling 2.5 Turbo 5 or 10 s… | Pending |  |
+| APP-917 | App | Improvement | Make proxies leaves old long key-frame proxies as they are; there is no way to remake them with the new short interval | Pending |  |
+| APP-918 | App | Issue | The MCP setting key ltxAudioResolution is still in the Make Video settings map but does nothing now | Pending |  |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
 | APP-283 | App | Improvement | Image, video and sound makers that are listed but not wired: Recraft, Luma, SkyReels, Decart, Topaz Labs, Bria AI, VEED, HeyGen, Mirelo AI, MAGI | Blocked (key) | Needs a fal or Replicate key and your say-so to spend credits: each endpoint's exact input fields must be read and one test run made before it is wired |
@@ -277,7 +278,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>717 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>725 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -943,15 +944,23 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-894 | Completed | Edit render cache, stage 5: a render bar over the timeline ruler and a Playback menu in the Program monitor |
 | APP-895 | Completed | Edit render cache, stage 6: 8 playback_* MCP tools |
 | APP-896 | Completed | Edit render cache, stage 7: proxy controls (Use proxies, Make proxies) |
+| APP-897 | Completed | The Edit page asks fonts.gstatic.com for IBM Plex Mono (Google Fonts) when it opens, so a desktop app that should work offline makes an out… |
+| APP-898 | Completed | Node Space: BytePlus Seedance is not in the Video node model list |
+| APP-899 | Completed | Video models that are not in a typed catalog (Veo, Kling 2.5 and similar) still round a shot length without saying so |
+| APP-900 | Completed | Node Space: a graph "Image In to Video" with an empty Image In node stops with "Image In ... is empty", so a text-only run needs that node… |
 | APP-901 | Completed | Edit render cache: a section played from its file looked slightly different from the live picture (hues shifted, mean difference about 4 of… |
 | APP-902 | Completed | Edit Playback menu was cut off at 1024x700: only 8 of 11 rows visible, covering the header |
+| APP-903 | Completed | Edit render cache: a 6 s section took about 100 s to render (17 times real time) |
 | APP-904 | Completed | Edit: after a reload the Make proxies count was back to 3 although the proxy files exist |
 | APP-905 | Completed | Edit render cache: cancelling a render left a .mp4.part file on Windows |
+| APP-906 | Completed | Edit render cache: an edited section leaves its old file in the cache until the size limit or Clear; making proxies changes every section k… |
 | APP-907 | Completed | Export: "Lower music under voices" did nothing for a project with a Sound page mix and said nothing |
 | APP-908 | Completed | Export: the finished job said only "Saved." so you could not tell whether NVIDIA, Intel or the CPU encoded it |
 | APP-909 | Completed | Export: the Pacing note counted a voice clip only with word times or speech runs, while the ducking also counted a voice-maker clip |
 | APP-910 | Completed | Export page at 1024x700: the preview was squashed to about 100 px and the transport row was overlapped by the Range and Scaling labels when… |
 | APP-911 | Completed | Dashboard: the Recent projects tile said 8 while the section heading said 6 |
+| APP-919 | Completed | Make Video offered lengths the models do not take: Veo fixed at 5 s (the route makes 8), Wan I2V 3 to 12 s (the model takes 81 to 121 frame… |
+| APP-920 | Completed | Lightricks audio-to-video: the route sent a length, a resolution and a seed the model does not take (its schema has audio, image, prompt, g… |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |

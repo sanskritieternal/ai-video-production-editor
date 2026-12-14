@@ -6,15 +6,23 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Added
 
+- Node Space: Seedance 2.5 and 2.5 Flash (BytePlus) in the Video node, and a Video node with an empty Image In now makes the clip from the prompt alone and says so (APP-898, APP-900).
+- The shot-length note also covers Veo, Kling 2.5 and 2.6, Wan, the LTX models and P-Video, from each provider's own docs (APP-899).
 - Node Space: the Video node offers the nine built-in fal catalog video models and the five MachGen models, run through the same calls as Make Video (APP-876).
 - Filming and Make Video say before anything is made when the chosen video model will change the shot's length, in plain words (for example "makes 6 or 10 s; your 5 s shot will be made at 6 s") (APP-877).
 
 ### Fixed
 
+- Make Video offers only the lengths the model takes: Veo 8 s, Wan 5 to 7 s, P-Video 1 to 10 s; Lightricks audio-to-video follows the audio and no longer sends a length, size or seed (APP-919, APP-920).
 - Edit render cache: a section played from its file keeps the colours of the live picture (the file is now BT.709 and tagged), cancelling a render no longer leaves a .part file on Windows, a reloaded project knows its proxies exist, and renders are 1.5 to 2 times faster (APP-901, 903 to 905).
 - Edit Playback menu: opens downward when there is more room below, so it is not cut off in a short window (APP-902).
 - Export: Lower music under voices says when it is not applied because the project has a Sound mix; the finished job names the video encoder used; the Pacing note and the ducking use one rule for what is a voice (APP-907 to APP-909).
 - Export page at 1024 wide keeps a usable preview and the transport row is no longer overlapped (APP-910). Dashboard: the Recent projects tile and its heading agree (APP-911).
+
+### Changed
+
+- The app ships its interface fonts (Instrument Sans, IBM Plex Mono) and no longer asks Google Fonts for them (APP-897).
+- Make proxies encodes with a key frame every 12 frames, so cached renders from proxies are about 2.5 times faster; the render cache deletes files unused for 7 days (APP-903, APP-906).
 
 ## [3.2.266] - 2026-12-14
 
