@@ -4,6 +4,11 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Fixed
+
+- Scene Wall: the Auto Sync checkbox is no longer cut off in a narrow window, a scene you parked no longer shows an "unmatched shots" warning, and a single loose shot reads "needs" not "need".
+- Concept tiles: the Add tile no longer runs under the inspector, the inspector sticks below the Concept bar, and in a narrow window a click on a tile brings the inspector into view.
+
 ## [3.2.262] - 2026-12-14
 
 ### Added

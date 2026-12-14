@@ -23,9 +23,9 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 33 |
-| Owner list (O-, L-) | 104 |
+| Owner list (O-, L-) | 105 |
 | Plans in future-improvements/ | 10 of 81 |
-| Completed or closed tracker rows | 667 (listed at the end) |
+| Completed or closed tracker rows | 669 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -177,6 +177,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-257 | Open | Look at the estimate column, the budget targets and the invoice scene table (APP-822, APP-823, APP-824) | Unit-tested only so far; nothing was seen in the app. In the desktop app: (1) start a Filming batch of a shot with a mo… |
 | O-260 | Open | Check Review with real model feedback and Compare 2 takes | Review and the take compare need a model key and a real film; the 2026-12-14 live check used a seeded project and saw o… |
 | O-272 | Open | APP-718 Mixamo animation import and 3D Previs animation | Needs your Mixamo (Adobe) account and a decision: say whether you want character animation clips imported from Mixamo i… |
+| O-261 | Open | Finish release 3.2.262: push the tag, update the QA copy | 3.2.262 is packaged unpacked in F:/ai-video-production-editor-build-262/release-262/win-unpacked and its release branch… |
 
 ## 3. Plans in future-improvements/
 
@@ -268,7 +269,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>667 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>669 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -891,6 +892,8 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-840 | Completed | Scene Wall with Auto Sync on: a sync put the cards back in script order and made a second, active card for a scene the user had parked |
 | APP-841 | Completed | Script step: the editor box was about 90 px high inside a 600 px card, and a 110 px blank band sat above the card |
 | APP-842 | Completed | Concept: a grid of tiles with one sticky inspector for characters, environments, props and products |
+| APP-843 | Completed | Scene Wall: the Auto Sync checkbox was cut off at 1024 wide; parking a scene made an amber "unmatched shots" warning; "1 shot need" grammar |
+| APP-844 | Completed | Concept tiles: the Add tile ran 25 px under the inspector, the sticky inspector hid under the sticky Concept bar, and at 1024 a click on a… |
 | APP-850 | Completed | Typing a number or a sum into a Set Design number field did nothing in the running app |
 | APP-851 | Completed | Set Design in the light theme and in a narrow window: tool strip icons unreadable, viewport header cut off, Timeline keys a 10 px click tar… |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
