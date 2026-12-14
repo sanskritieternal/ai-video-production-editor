@@ -45,6 +45,18 @@ export const frameDurationSeconds = (frameRate: FrameRate): number => 1 / frameR
 /** The time of the nearest frame boundary at or before `seconds` (edits land on frames, not between them). */
 export const snapToFrame = (seconds: number, frameRate: FrameRate): number => Math.round(Math.max(0, seconds) * frameRate.fps) / frameRate.fps;
 
+/**
+ * The time to give a paused video element so it shows the frame at `seconds`. A time exactly on a frame boundary can land a hair before it
+ * (the clip's own timestamps and the browser's rounding disagree) and show the frame before; so a time on a boundary is moved to the middle
+ * of its frame. Any other time (a trim that is not on a frame) is returned as it is. For a paused seek only; playback and export keep the exact time.
+ */
+export const frameSeekTime = (seconds: number, fps: number): number => {
+  if (!Number.isFinite(seconds) || !Number.isFinite(fps) || fps <= 0) return seconds;
+  const position = seconds * fps;
+  const frame = Math.round(position);
+  return Math.abs(position - frame) < 0.01 ? (frame + 0.5) / fps : seconds;
+};
+
 const pad = (value: number) => String(Math.max(0, Math.floor(value))).padStart(2, '0');
 
 /** Frame numbers skipped each minute in drop-frame: 2 at 29.97, 4 at 59.94. */
