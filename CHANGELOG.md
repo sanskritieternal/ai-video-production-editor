@@ -4,6 +4,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [3.2.262] - 2026-12-14
+
 ### Added
 
 - Cost by scene (APP-820, plan 98): shot images, their reviews, angle edits and take reviews now put their scene and shot on the cost entries, and a Bulk queue row can carry a scene and shot (optional `scene` and `shot` columns in an imported CSV or JSON file). The scene and shot are handed to the generator for the fal and Higgsfield catalog video models and for Gemini Nano Banana and reference images, so they are right even when several shots or rows run at once. Other generators still show under No scene when two or more run together, rather than being given a guess. Checked by unit tests only, not yet in a real filming or bulk run.
