@@ -9,7 +9,7 @@
 | Script-package bible fields | 124 |
 | Typed record shapes (src/types.ts) | 154 |
 | Enumerations (src/types.ts) | 64 |
-| Catalogs (presets and libraries) | 1360 |
+| Catalogs (presets and libraries) | 1365 |
 | Agent tools | 59 |
 | Package files | 6 |
 | Screen-only fields (ui_overlay.json) | 35 |
@@ -3350,6 +3350,14 @@ Source: `src/data/productionLibraries.ts`
 | video-polish | Video Polish | Video input through interpolation and video upscale. | Cloud | 3 |
 | video-soundtrack | Video Soundtrack | Rendered cut into a Sonilo-generated original track. | Cloud | 2 |
 | video-sfx | Video SFX | Rendered cut into Sonilo-generated sound effects. | Cloud | 2 |
+
+#### `VEO_REPLICATE_DURATIONS` (src/data/replicateVideoBodies.ts)
+
+`4`, `6`, `8`
+
+#### `KLING_TURBO_DURATIONS` (src/data/replicateVideoBodies.ts)
+
+`5`, `10`
 
 #### `ELEMENT_TEMPLATES` (src/data/sceneMapTypes.ts)
 
