@@ -10,6 +10,7 @@ import { registerBlobUrl } from '../utils/blobRegistry.ts';
 import { recordUsage, usageFields, type UsageTag } from '../utils/usageTracker.ts';
 import { byokProxyBinaryUrl, byokProxyJson, shouldUseByokProxy } from './byokProxyClient.ts';
 import { startTask, type TaskKind } from './taskCenter.ts';
+import { buildLtxAudioInput, buildWanI2VInput } from '../data/replicateVideoBodies.ts';
 
 // Models
 const MODELS = {
@@ -2798,14 +2799,8 @@ export const generateVideoWithWanI2V = async (
     opts?: { resolution?: '480p' | '720p'; numFrames?: number; fps?: number; interpolate?: boolean }
 ): Promise<MediaItem> => {
     const dataUri = `data:${image.mimeType};base64,${image.base64}`;
-    const output = await runReplicate(MODELS.WAN_2_2_I2V_FAST, {
-        prompt,
-        image: dataUri,
-        resolution: opts?.resolution || '720p',
-        num_frames: opts?.numFrames || 81,
-        frames_per_second: opts?.fps || 16,
-        interpolate_output: opts?.interpolate || false,
-    });
+    // The schema takes 81 to 121 frames; buildWanI2VInput clamps into that range (5 to 7 s at 16 fps).
+    const output = await runReplicate(MODELS.WAN_2_2_I2V_FAST, buildWanI2VInput(prompt, dataUri, opts));
 
     const rawUrl = pickBestImageUrl(output);
     const videoUrl = await ensureDisplayableFileUrl(rawUrl, { forceDownload: true });
@@ -3325,21 +3320,12 @@ export const generateVideoWithLtxAudioToVideo = async (
         usage?: UsageTag;
         prompt?: string;
         image?: { base64: string; mimeType: string };
-        duration?: 6 | 8 | 10;
-        resolution?: '720p' | '1080p' | '1440p' | '2160p';
-        seed?: number;
     }
 ): Promise<MediaItem> => {
     const imageUri = opts?.image ? `data:${opts.image.mimeType};base64,${opts.image.base64}` : undefined;
     const audioUri = `data:${audio.mimeType};base64,${audio.base64}`;
-    const input: Record<string, any> = {
-        audio: audioUri,
-        image: imageUri,
-        prompt: opts?.prompt?.trim() || undefined,
-        duration: opts?.duration || 6,
-        resolution: opts?.resolution || '1080p',
-        seed: opts?.seed,
-    };
+    // The model takes audio, image, prompt and guidance_scale only: the clip is as long as the audio and its size is the model's own.
+    const input = buildLtxAudioInput(audioUri, { imageDataUri: imageUri, prompt: opts?.prompt });
     const output = await runReplicate(MODELS.LTX_AUDIO_TO_VIDEO, input);
     const rawUrl = pickBestImageUrl(output);
     const videoUrl = await ensureDisplayableFileUrl(rawUrl, { forceDownload: true });
@@ -3348,14 +3334,14 @@ export const generateVideoWithLtxAudioToVideo = async (
     try {
         duration = await getVideoDuration(videoUrl);
     } catch {
-        duration = opts?.duration || 6;
+        duration = 6;
     }
 
     recordUsage({
         provider: 'replicate',
         model: MODELS.LTX_AUDIO_TO_VIDEO,
         kind: 'video',
-        units: duration || opts?.duration || 6,
+        units: duration || 6,
         unitLabel: 'second',
         note: 'LTX audio-to-video',
         ...usageFields(opts?.usage),

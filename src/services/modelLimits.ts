@@ -6,12 +6,13 @@
 import { getFalVideoCatalogEntry, pickCatalogAspect, type FalVideoCatalogEntry } from './falVideoCatalog.ts';
 import { MACHGEN_VIDEO_MODELS, type MachgenVideoModelId } from './machgenModels.ts';
 import { BYTEPLUS_VIDEO_MODELS, isByteplusVideoModelId } from './byteplusModels.ts';
+import { getVideoModelFact } from '../data/videoModelFacts.ts';
 
 export type VideoModelLimits = {
   /** The id the limits were read for, as the catalog spells it. */
   id: string;
   label: string;
-  source: 'fal-catalog' | 'machgen' | 'byteplus';
+  source: 'fal-catalog' | 'machgen' | 'byteplus' | 'provider-docs';
   /** Clip lengths the model offers. Empty when the endpoint takes no length. */
   durations: readonly number[];
   aspectRatios: readonly string[];
@@ -63,6 +64,16 @@ export const getVideoModelLimits = (rawId: string | null | undefined): VideoMode
     return {
       id, label: spec.label, source: 'byteplus', durations, aspectRatios: spec.aspectRatios, resolutions: spec.resolutions,
       textToVideo: true, imageToVideo: true, endFrame: spec.endFrame, audio: spec.audio, costPerSecondUsd: spec.usdPerSecond,
+    };
+  }
+  // Models no typed catalog covers (Replicate, xAI): facts read from the provider's docs (APP-899). A fact that is not known is left
+  // out there, and here it becomes "no limit" (an empty list, or true), so the note and the router say nothing about it.
+  const fact = getVideoModelFact(id);
+  if (fact) {
+    return {
+      id, label: fact.label, source: 'provider-docs', durations: fact.durations ?? [], aspectRatios: fact.aspectRatios ?? [],
+      resolutions: fact.resolutions ?? [], textToVideo: fact.textToVideo ?? true, imageToVideo: fact.imageToVideo ?? true,
+      endFrame: fact.endFrame ?? true, audio: fact.audio ?? true, costPerSecondUsd: null,
     };
   }
   return null;

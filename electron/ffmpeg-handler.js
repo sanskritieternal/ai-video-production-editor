@@ -413,6 +413,45 @@ const sanitizeFileStem = (value) => String(value || 'video')
 
 const pixelFormatHasAlpha = (pixelFormat) => /^(yuva|rgba|bgra|argb|abgr|gbrap|ya\d)/i.test(String(pixelFormat || ''));
 
+// A proxy is seeked a lot by the render cache (hidden video elements decode from the last key frame), so it gets a key frame every 12 frames
+// (APP-903). Only proxies made from now on carry this tag in the file name ("name-k12-<key>.mp4"); older proxies (a long key-frame interval)
+// are still found and used, and are not remade by Make proxies.
+const PROXY_KEYFRAME_INTERVAL = 12;
+const PROXY_SETTINGS_TAG = `k${PROXY_KEYFRAME_INTERVAL}`;
+const buildProxyH264Args = ({ sourcePath, proxyPath, maxWidth = 1280, crf = 23, preset = 'veryfast' }) => [
+    '-hide_banner',
+    '-y',
+    '-i',
+    sourcePath,
+    '-map',
+    '0:v:0',
+    '-map',
+    '0:a?',
+    '-vf',
+    `scale=min(${Math.max(640, Number(maxWidth) || 1280)}\\,iw):-2`,
+    '-c:v',
+    'libx264',
+    '-preset',
+    preset,
+    '-crf',
+    String(Math.max(16, Math.min(32, Number(crf) || 23))),
+    '-g',
+    String(PROXY_KEYFRAME_INTERVAL),
+    '-keyint_min',
+    String(PROXY_KEYFRAME_INTERVAL),
+    '-sc_threshold',
+    '0',
+    '-pix_fmt',
+    'yuv420p',
+    '-c:a',
+    'aac',
+    '-b:a',
+    '160k',
+    '-movflags',
+    '+faststart',
+    proxyPath,
+];
+
 const prepareVideoProxy = async ({ sourcePath, cacheRoot, fileName, maxWidth = 1280, crf = 23, preset = 'veryfast', reuseOnly = false, alsoFrom = [] }) => {
     if (!sourcePath || !fs.existsSync(sourcePath)) {
         throw new Error('Source video file is missing.');
@@ -452,10 +491,17 @@ const prepareVideoProxy = async ({ sourcePath, cacheRoot, fileName, maxWidth = 1
 
     const stem = sanitizeFileStem(fileName || path.basename(sourcePath));
     const sourceInfo = await inspectVideoStream(sourcePath);
+    // A proxy made earlier (any file name, any settings) still works: it is used as it is and not remade.
+    const earlier = (await fs.promises.readdir(cacheRoot)).filter((name) => name.endsWith(`-${cacheKey}.mp4`) || name.endsWith(`-${cacheKey}-alpha.webm`));
+    for (const name of earlier) {
+        const found = path.join(cacheRoot, name);
+        const info = await fs.promises.stat(found).catch(() => null);
+        if (info && info.size > 0) return { proxyPath: found, durationSeconds: sourceInfo?.durationSeconds ?? null };
+    }
     // Sources with an alpha channel (e.g. ProRes 4444 titles) need a proxy that keeps it,
     // otherwise an overlay track turns into an opaque frame. Chromium plays VP9 alpha in WebM.
     const hasAlpha = pixelFormatHasAlpha(sourceInfo?.pixelFormat);
-    const proxyPath = path.join(cacheRoot, `${stem}-${cacheKey}${hasAlpha ? '-alpha.webm' : '.mp4'}`);
+    const proxyPath = path.join(cacheRoot, hasAlpha ? `${stem}-${cacheKey}-alpha.webm` : `${stem}-${PROXY_SETTINGS_TAG}-${cacheKey}.mp4`);
     const scaleFilter = `scale=min(${Math.max(640, Number(maxWidth) || 1280)}\\,iw):-2`;
 
     if (hasAlpha && !fs.existsSync(proxyPath)) {
@@ -478,33 +524,7 @@ const prepareVideoProxy = async ({ sourcePath, cacheRoot, fileName, maxWidth = 1
     }
 
     if (!fs.existsSync(proxyPath)) {
-        await execFileAsync(ffmpegBinaryPath, [
-            '-hide_banner',
-            '-y',
-            '-i',
-            sourcePath,
-            '-map',
-            '0:v:0',
-            '-map',
-            '0:a?',
-            '-vf',
-            `scale=min(${Math.max(640, Number(maxWidth) || 1280)}\\,iw):-2`,
-            '-c:v',
-            'libx264',
-            '-preset',
-            preset,
-            '-crf',
-            String(Math.max(16, Math.min(32, Number(crf) || 23))),
-            '-pix_fmt',
-            'yuv420p',
-            '-c:a',
-            'aac',
-            '-b:a',
-            '160k',
-            '-movflags',
-            '+faststart',
-            proxyPath,
-        ]);
+        await execFileAsync(ffmpegBinaryPath, buildProxyH264Args({ sourcePath, proxyPath, maxWidth, crf, preset }));
     }
 
     return {
@@ -2273,6 +2293,8 @@ const renderTimeline = async (folderPath, project, settings, onProgress) => {
 module.exports = {
     renderTimeline,
     prepareVideoProxy,
+    buildProxyH264Args,
+    PROXY_KEYFRAME_INTERVAL,
     resolveSourcePath,
     resolveExportSourcePath,
     needsLibvpxAlphaDecode,

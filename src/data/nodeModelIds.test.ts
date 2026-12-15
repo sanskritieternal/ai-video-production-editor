@@ -7,6 +7,8 @@ import {
 } from './nodeModelIds.ts';
 import { FAL_VIDEO_CATALOG, buildCatalogRequestInput, getFalVideoCatalogEntry } from '../services/falVideoCatalog.ts';
 import { MACHGEN_VIDEO_MODELS } from '../services/machgenModels.ts';
+import { BYTEPLUS_HOST, BYTEPLUS_VIDEO_MODELS, buildByteplusVideoRequest, runByteplusVideo } from '../services/byteplusModels.ts';
+import type { ByteplusFetch } from '../services/byteplusModels.ts';
 import { NODE_GRAPH_FILE_VERSION, nodeRunFingerprint, parseNodeGraph, serializeNodeGraph } from './nodeGraphFile.ts';
 import { buildNodeCapabilityAudit } from './nodeCapabilityAudit.ts';
 
@@ -126,4 +128,39 @@ test('a fal catalog node sends what Make Video sends for the same inputs (the bo
   assert.equal(body.generate_audio, true);
   assert.equal('aspect_ratio' in body, false, 'image-to-video infers the ratio from the frame');
   assert.equal(buildCatalogRequestInput(entry, 'a fox runs', { aspectRatio: '9:16' }).aspect_ratio, '9:16');
+});
+
+test('a Video node runs the two BytePlus Seedance models through the BytePlus route, under the ids and labels BytePlus has (APP-898)', () => {
+  for (const spec of Object.values(BYTEPLUS_VIDEO_MODELS)) {
+    assert.equal(nodeModelLabel(spec.id), spec.label);
+    assert.equal(nodeModelId(spec.label), spec.id);
+    assert.deepEqual(nodeVideoRoute(spec.id), { via: 'byteplus', model: spec.id });
+    assert.deepEqual(nodeVideoRoute(spec.label), { via: 'byteplus', model: spec.id });
+    assert.equal(NODE_MODELS.find((entry) => entry.id === spec.id)?.provider, 'byteplus');
+  }
+  assert.deepEqual(Object.values(BYTEPLUS_VIDEO_MODELS).map((spec) => spec.label), ['Seedance 2.5 (BytePlus)', 'Seedance 2.5 Flash (BytePlus)']);
+  assert.equal(resolveNodeModelInput('video', 'seedance 2.5 flash (byteplus)'), 'dreamina-seedance-2-5-flash-261115');
+});
+
+test('a BytePlus node sends the picture as the first frame, audio on, and one request goes to the BytePlus host (stubbed network)', async () => {
+  const calls: Array<{ url: string; method: string; body?: string }> = [];
+  const fetchImpl: ByteplusFetch = async (url, init) => {
+    calls.push({ url, method: init.method, body: init.body });
+    if (init.method === 'POST') return { ok: true, status: 200, text: async () => JSON.stringify({ id: 'task-1' }) };
+    return { ok: true, status: 200, text: async () => JSON.stringify({ status: 'succeeded', content: { video_url: 'https://example.invalid/v.mp4' } }) };
+  };
+  const picture = 'data:image/png;base64,AAAA';
+  const address = await runByteplusVideo({ apiKey: 'test-key', model: 'dreamina-seedance-2-5-260628', prompt: 'a fox runs', options: { aspectRatio: '9:16', audio: true, imageUri: picture }, fetchImpl, sleep: async () => {} });
+  assert.equal(address, 'https://example.invalid/v.mp4');
+  const posts = calls.filter((call) => call.method === 'POST');
+  assert.equal(posts.length, 1);
+  assert.ok(posts[0].url.startsWith(`https://${BYTEPLUS_HOST}/`));
+  const body = JSON.parse(posts[0].body!);
+  assert.equal(body.model, 'dreamina-seedance-2-5-260628');
+  assert.equal(body.generate_audio, true);
+  assert.equal(body.ratio, 'adaptive', 'with a first frame BytePlus keeps the picture shape');
+  assert.deepEqual(body.content[1], { type: 'image_url', image_url: { url: picture }, role: 'first_frame' });
+  const textOnly = buildByteplusVideoRequest('dreamina-seedance-2-5-flash-261115', 'a fox runs', { aspectRatio: '9:16', audio: true });
+  assert.equal(textOnly.ratio, '9:16');
+  assert.equal((textOnly.content as unknown[]).length, 1);
 });

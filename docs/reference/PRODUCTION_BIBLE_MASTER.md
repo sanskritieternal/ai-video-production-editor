@@ -9,7 +9,7 @@
 | Script-package bible fields | 124 |
 | Typed record shapes (src/types.ts) | 154 |
 | Enumerations (src/types.ts) | 64 |
-| Catalogs (presets and libraries) | 1359 |
+| Catalogs (presets and libraries) | 1360 |
 | Agent tools | 59 |
 | Package files | 6 |
 | Screen-only fields (ui_overlay.json) | 35 |
@@ -3295,6 +3295,7 @@ Source: `src/data/productionLibraries.ts`
 | model('video', 'machgen', 'machgen-ltx-23-pro', 'LTX-2.3 Pro 1080p (MachGen, audio)') |
 | model('video', 'machgen', 'machgen-vidu-q3-turbo', 'Vidu Q3 Turbo (MachGen, audio)') |
 | model('video', 'machgen', 'machgen-wan22-a14b', 'Wan 2.2 A14B (MachGen)') |
+| Object.values(BYTEPLUS_VIDEO_MODELS).map((spec) => model('video', 'byteplus', spec.id, spec.label)) |
 | model('image-upscale', 'replicate', 'crystal-upscaler', 'Crystal Upscaler') |
 | model('image-upscale', 'replicate', 'clarity-upscaler', 'Clarity Upscaler') |
 | model('image-upscale', 'replicate', 'topaz-upscale', 'Topaz Upscale') |

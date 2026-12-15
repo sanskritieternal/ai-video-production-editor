@@ -59,7 +59,7 @@ const SPECS: Record<string, VideoResolutionSpec> = {
   ltx: { options: ['1080p', '1440p', '2160p'], default: '1080p', api: LTX_API },
   'ltx-23-fast': { options: ['1080p', '1440p', '2160p'], default: '1080p', api: LTX_API },
   'ltx-23-pro': { options: ['1080p', '1440p', '2160p'], default: '1080p', api: LTX_API },
-  'ltx-audio': { options: ['720p', '1080p', '1440p', '2160p'], default: '1080p' },
+  // Lightricks audio-to-video has no size field (audio, image, prompt, guidance_scale only), so it has no spec.
   'p-video': { options: ['720p', '1080p'], default: '720p' },
 };
 

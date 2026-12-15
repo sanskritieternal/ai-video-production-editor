@@ -44,7 +44,7 @@ import { generateWithCustomVideoAdapter, getCustomVideoAdapterConfig, isCustomVi
 import { isCodexTextReady } from '../services/pipelineTextService';
 import { UGC_DEMO_LINES, UGC_PRESENTER_PROMPT, ugcScenePrompt } from '../data/ugcAdDemo';
 import { buildNodeCapabilityAudit, buildLocalUgcFinish } from '../data/nodeCapabilityAudit';
-import { nodeReviewGateAction, nodeRunBlockedReason, NODE_EXECUTION_MODE_COPY, NODE_PROVIDER_KINDS, NODE_SAFETY_MODE_COPY } from '../services/nodeRunPolicy';
+import { emptyImageInDecision, isEmptyImageIn, VIDEO_MODELS_NEEDING_PICTURE, nodeReviewGateAction, nodeRunBlockedReason, NODE_EXECUTION_MODE_COPY, NODE_PROVIDER_KINDS, NODE_SAFETY_MODE_COPY } from '../services/nodeRunPolicy';
 import { createNodeJob, finishedSteps, normalizeNodeJobs, recoverInterruptedNodeJobs, updateNodeJob } from '../services/nodeJobQueue';
 import { CUSTOM_ENDPOINT_PREFIX, subscribeCustomEndpoints } from '../services/customEndpoints';
 import { generateWithEndpoint } from '../services/endpointGenerate';
@@ -88,6 +88,7 @@ import {
 import { generateImageWithFalGrokImagine, generateImageWithFalQwenImageMax } from '../services/falAiService';
 import { generateCatalogVideo } from '../services/videoCatalogRouter';
 import { generateVideoWithMachgen } from '../services/machgenService';
+import { generateVideoWithByteplus } from '../services/byteplusService';
 import { generateMusicFromVideoWithSonilo, generateSfxFromVideoWithSonilo, hasSoniloApiKey } from '../services/soniloService';
 import { getBase64FromUrl, getVideoDuration } from '../utils/helpers';
 import { FILM_LUTS, buildFilterString, getBloomStrength, getGrainStrength, getHalationStrength, getVignetteStrength, normalizeFilters } from '../utils/colorGrading';
@@ -1268,6 +1269,8 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
   const [edges, setEdges, onEdgesChange] = useEdgesState((nodeGraph?.edges ?? initialEdges) as Edge[]);
   const [viewport, setViewportState] = useState<NodeGraphViewport>({ x: -120, y: -40, zoom: 0.9 });
   const [runStatus, setRunStatus] = useState<string | null>(null);
+  // What a run skipped on purpose (an empty Image In on a Video node), by the node that skipped it; shown in the node's run trace (APP-900).
+  const emptyInputNotesRef = useRef<Map<string, string>>(new Map());
   const [isRunning, setIsRunning] = useState(false);
   const [runResults, setRunResults] = useState<MediaItem[]>([]);
   const [runTextResults, setRunTextResults] = useState<Array<{ id: string; model: string; text: string }>>([]);
@@ -2115,6 +2118,9 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
         }
         if (modelLabel === 'Wan I2V' && !hasImageInput) {
           addError(`Video ${node.id} (Wan I2V) needs an Image In node.`);
+        } else if (VIDEO_MODELS_NEEDING_PICTURE.has(modelLabel) && isEmptyImageIn(imageSource)) {
+          const decision = emptyImageInDecision({ consumerType: 'video', consumerId: node.id, sourceId: imageSource!.id, modelLabel });
+          if (decision.action === 'stop') addError(decision.message);
         }
         if (imageSource?.type === 'video') {
           addError(`Video ${node.id} expects an image reference, not a video node.`);
@@ -2902,6 +2908,8 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
     const route = nodeVideoRoute(modelLabel);
     if (route?.via === 'fal-catalog') return generateCatalogVideo(route.id, prompt, { image: reference, aspectRatio: ratio, audio: true });
     if (route?.via === 'machgen') return generateVideoWithMachgen(route.model, prompt, { aspectRatio: ratio, startImage: reference });
+    // BytePlus Seedance 2.5 (APP-898): the one generator call the BytePlus request builder has; the connected picture is the start frame, audio is on.
+    if (route?.via === 'byteplus') return generateVideoWithByteplus(route.model, prompt, { aspectRatio: ratio, startImage: reference, audio: true, onProgress: setRunStatus });
     switch (modelLabel) {
       case 'VEO Studio Video (8s)': {
         const config = getCustomVideoAdapterConfig();
@@ -3148,6 +3156,14 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
     ) => {
       const source = findHandleSource(targetId, handle);
       if (!source) return null;
+      if (isEmptyImageIn(source)) {
+        // An empty Image In is no input (APP-900): an optional picture is skipped and said so, a required one stops with what to do.
+        const decision = emptyImageInDecision({ consumerType: nodeMap.get(targetId)?.type || 'node', consumerId: targetId, sourceId: source.id, modelLabel: nodeModelLabel(nodeMap.get(targetId)?.data.selected) });
+        if (decision.action === 'stop') throw new Error(decision.message);
+        emptyInputNotesRef.current.set(targetId, decision.note);
+        setRunStatus(decision.note);
+        return null;
+      }
       const output = await resolveNodeOutput(source.id, cache, inProgress);
       if (!output.item || !allowedKinds.includes(output.kind as 'image' | 'video')) {
         throw new Error(`Node ${targetId} expects ${allowedKinds.join(' or ')} input.`);
@@ -3189,7 +3205,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
       case 'imageInput': {
         const value = node.data.value?.trim() || '';
         if (!value) {
-          throw new Error(`Image In ${node.id} is empty.`);
+          throw new Error(`Image In ${node.id} is empty. Add a picture to it, or remove its connection.`);
         }
         const isVideo = isVideoAsset(value);
         const item: MediaItem = {
@@ -3490,6 +3506,8 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
     const newResults: MediaItem[] = [];
     const newTextResults: Array<{ id: string; model: string; text: string }> = [];
     const failures: string[] = [];
+    const skippedInputs: string[] = [];
+    emptyInputNotesRef.current.clear();
     const cache = new Map<string, EvaluatedOutput>();
     const inProgress = new Set<string>();
 
@@ -3519,6 +3537,10 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
           )
         );
         const output = await resolveNodeOutput(pipeline.nodeId, cache, inProgress);
+        const skipNote = [...emptyInputNotesRef.current.values()].join('. ');
+        if (skipNote) skippedInputs.push(skipNote);
+        emptyInputNotesRef.current.clear();
+        const withSkip = (detail: string) => (skipNote ? `${detail}. ${skipNote}` : detail);
         if (output.kind === 'text' && output.text) {
           newTextResults.push({
             id: `llm-${Date.now()}-${pipeline.nodeId}`,
@@ -3550,7 +3572,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
           setRunTrace((prev) =>
             prev.map((entry) =>
               entry.nodeId === pipeline.nodeId
-                ? { ...entry, status: 'done', detail: `${itemWithMeta.type} output captured` }
+                ? { ...entry, status: 'done', detail: withSkip(`${itemWithMeta.type} output captured`) }
                 : entry
             )
           );
@@ -3559,7 +3581,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
             if (!current) return prev;
             return updateNodeJob(prev, jobId, {
               outputMediaIds: current.outputMediaIds.includes(itemWithMeta.id) ? current.outputMediaIds : [...current.outputMediaIds, itemWithMeta.id],
-              steps: current.steps.map((step) => step.nodeId === pipeline.nodeId ? { ...step, status: 'completed', detail: `${itemWithMeta.type} output captured`, outputMediaId: itemWithMeta.id } : step),
+              steps: current.steps.map((step) => step.nodeId === pipeline.nodeId ? { ...step, status: 'completed', detail: withSkip(`${itemWithMeta.type} output captured`), outputMediaId: itemWithMeta.id } : step),
             });
           });
         }
@@ -3614,7 +3636,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
         `Generated ${newResults.length} asset${newResults.length > 1 ? 's' : ''} and ${newTextResults.length} text output${newTextResults.length > 1 ? 's' : ''}.`
       );
     } else if (newResults.length > 0) {
-      setRunStatus(`Generated ${newResults.length} asset${newResults.length > 1 ? 's' : ''}.`);
+      setRunStatus(`Generated ${newResults.length} asset${newResults.length > 1 ? 's' : ''}.${skippedInputs.length ? ` ${skippedInputs.join('. ')}.` : ''}`);
     } else if (newTextResults.length > 0) {
       setRunStatus(`Generated ${newTextResults.length} text output${newTextResults.length > 1 ? 's' : ''}.`);
     } else {

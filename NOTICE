@@ -74,6 +74,17 @@ its SHA-256 and its source.
 - Noto Sans Devanagari, Copyright 2022 The Noto Project Authors
   (https://github.com/notofonts/devanagari).
 
+Interface fonts
+---------------
+The editor ships the interface fonts inside the app (from the npm packages
+@fontsource/instrument-sans and @fontsource/ibm-plex-mono, latin and latin-ext
+subsets as woff2), so it asks no outside server for them. Both are under the SIL
+Open Font License 1.1 (the licence text is in each package's LICENSE file).
+
+- Instrument Sans, Copyright 2022 The Instrument Sans Project Authors
+  (https://github.com/Instrument/instrument-sans).
+- IBM Plex Mono, Copyright 2017 IBM Corp. All rights reserved.
+
 FFmpeg
 ------
 The app runs FFmpeg for export, conversion and analysis. It ships the binary from the npm package ffmpeg-static (https://github.com/eugeneware/ffmpeg-static), which downloads a build of FFmpeg (https://ffmpeg.org). FFmpeg is licensed under the LGPL 2.1 or later, and the build used here may include GPL parts; the source code of FFmpeg is available from https://ffmpeg.org/download.html and from the ffmpeg-static project. The app starts FFmpeg as a separate program and does not link it.

@@ -9,6 +9,11 @@
  *   playbackCache:remove ({ keys }) -> { ok, removed: n }
  *   playbackCache:clear  ()        -> { ok, removed: n }
  *   playbackCache:setLimit ({ bytes }) -> { ok, limitBytes }
+ *   playbackCache:touch  ({ keys }) -> { ok, touched: n }   sets the files' date to now (a section is playing from it)
+ *
+ * Age (APP-906): a file whose date (mtime) is more than 7 days old is deleted, once when the folder is first used after the app starts and
+ * after every commit. The date is the time of the last use: a section that starts playing from its file touches it, so a section in use is
+ * never old. A part file (being written) is never listed, so never pruned; a file that is open (Windows keeps it locked) is left for next time.
  *
  * Upstream's cache has no size limit; this one removes the oldest files first once the folder is over the limit (default 10 GB). Only names that
  * match a content key are ever read or deleted, so a path sent by the page can not leave the folder. Pure of Electron apart from the registration,
@@ -23,6 +28,7 @@ const MIN_LIMIT_BYTES = 256 * 1024 * 1024;
 const KEY_PATTERN = /^[0-9a-f]{14}-[0-9a-f]{6}$/;
 const FILE_SUFFIX = '.mp4';
 const PART_SUFFIX = '.part';
+const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
 const isKey = (key) => typeof key === 'string' && KEY_PATTERN.test(key);
 
@@ -84,6 +90,35 @@ const enforceLimit = (dir, limitBytes, { keep = [] } = {}) => {
   return removed;
 };
 
+/**
+ * Deletes the finished files whose last use (mtime) is more than `maxAgeMs` ago (default 7 days). `keep` names keys that must stay.
+ * A file that can not be deleted (open, locked: EBUSY or EPERM) is skipped. Returns the removed keys, oldest first.
+ */
+const pruneOld = (dir, maxAgeMs = MAX_AGE_MS, { keep = [], now = Date.now() } = {}) => {
+  const limit = Number(maxAgeMs);
+  if (!Number.isFinite(limit) || limit <= 0) return [];
+  const removed = [];
+  for (const file of listFiles(dir)) {
+    if (now - file.mtimeMs <= limit || keep.includes(file.key)) continue;
+    try {
+      fs.unlinkSync(path.join(dir, `${file.key}${FILE_SUFFIX}`));
+      removed.push(file.key);
+    } catch { /* in use or already gone: leave it */ }
+  }
+  return removed;
+};
+
+/** Sets the date of the named files to now, so the age prune and the oldest-first limit see them as just used. */
+const touchKeys = (dir, keys) => {
+  let touched = 0;
+  const now = new Date();
+  for (const key of Array.isArray(keys) ? keys : []) {
+    if (!isKey(key)) continue;
+    try { fs.utimesSync(filePath(dir, key), now, now); touched += 1; } catch { /* not there */ }
+  }
+  return touched;
+};
+
 /** Deletes every cache file and every leftover part file. Returns how many finished files went. */
 const clearAll = (dir) => {
   let names;
@@ -110,7 +145,7 @@ const removeKeys = (dir, keys) => {
 };
 
 /** Renames the finished part file into place, then trims the folder. A zero-byte file is refused. */
-const commitFile = (dir, key, limitBytes) => {
+const commitFile = (dir, key, limitBytes, maxAgeMs = MAX_AGE_MS) => {
   const part = partPath(dir, key);
   const stat = fs.statSync(part);
   if (!stat.isFile() || stat.size === 0) {
@@ -118,38 +153,49 @@ const commitFile = (dir, key, limitBytes) => {
     throw new Error('The rendered file is empty.');
   }
   fs.renameSync(part, filePath(dir, key));
-  const removed = enforceLimit(dir, limitBytes, { keep: [key] });
+  const removed = pruneOld(dir, maxAgeMs, { keep: [key] });
+  for (const gone of enforceLimit(dir, limitBytes, { keep: [key] })) removed.push(gone);
   return { bytes: stat.size, removed };
 };
 
 /**
  * `render` (optional) also registers the render handlers of electron/playback-render.js (stage 4): { batchGuard, ffmpegPath }.
  */
-const registerPlaybackCacheIpc = ({ ipcMain, getDir, initialLimitBytes = DEFAULT_LIMIT_BYTES, render = null }) => {
+const registerPlaybackCacheIpc = ({ ipcMain, getDir, initialLimitBytes = DEFAULT_LIMIT_BYTES, maxAgeMs = MAX_AGE_MS, render = null }) => {
   let limitBytes = clampLimit(initialLimitBytes);
+  let prunedAtStart = false;
   const wrap = (fn) => async (_event, args) => {
     try { return { ok: true, ...(await fn(args || {})) }; } catch (error) { return { ok: false, error: error instanceof Error ? error.message : String(error) }; }
   };
-  const dir = () => ensureDir(getDir());
+  const dir = () => {
+    const folder = ensureDir(getDir());
+    if (!prunedAtStart) {
+      prunedAtStart = true;
+      try { pruneOld(folder, maxAgeMs); } catch { /* the folder is still usable */ }
+    }
+    return folder;
+  };
   ipcMain.handle('playbackCache:list', wrap(() => {
     const files = listFiles(dir());
     return { dir: getDir(), files, totalBytes: totalBytes(files), limitBytes };
   }));
   ipcMain.handle('playbackCache:reserve', wrap(({ key }) => ({ path: partPath(dir(), key) })));
-  ipcMain.handle('playbackCache:commit', wrap(({ key }) => commitFile(dir(), key, limitBytes)));
+  ipcMain.handle('playbackCache:commit', wrap(({ key }) => commitFile(dir(), key, limitBytes, maxAgeMs)));
+  ipcMain.handle('playbackCache:touch', wrap(({ keys }) => ({ touched: touchKeys(dir(), keys) })));
   ipcMain.handle('playbackCache:remove', wrap(({ keys }) => ({ removed: removeKeys(dir(), keys) })));
   ipcMain.handle('playbackCache:clear', wrap(() => ({ removed: clearAll(dir()) })));
   ipcMain.handle('playbackCache:setLimit', wrap(({ bytes }) => {
     limitBytes = clampLimit(bytes);
     return { limitBytes, removed: enforceLimit(dir(), limitBytes) };
   }));
-  if (render) return require('./playback-render').registerPlaybackRender({ ipcMain, getDir, getLimitBytes: () => limitBytes, ...render });
+  if (render) return require('./playback-render').registerPlaybackRender({ ipcMain, getDir: dir, getLimitBytes: () => limitBytes, ...render });
   return null;
 };
 
 module.exports = {
   DEFAULT_LIMIT_BYTES,
   MIN_LIMIT_BYTES,
+  MAX_AGE_MS,
   isKey,
   filePath,
   partPath,
@@ -158,6 +204,8 @@ module.exports = {
   totalBytes,
   clampLimit,
   enforceLimit,
+  pruneOld,
+  touchKeys,
   clearAll,
   removeKeys,
   commitFile,

@@ -116,6 +116,7 @@ contextBridge.exposeInMainWorld('electron', {
     remove: (keys) => ipcRenderer.invoke('playbackCache:remove', { keys }),
     clear: () => ipcRenderer.invoke('playbackCache:clear'),
     setLimit: (bytes) => ipcRenderer.invoke('playbackCache:setLimit', { bytes }),
+    touch: (keys) => ipcRenderer.invoke('playbackCache:touch', { keys }),
     /** Render one section: start, send one JPEG per frame, finish (commits the file) or cancel (electron/playback-render.js). */
     render: {
       start: (payload) => ipcRenderer.invoke('playbackRender:start', payload),

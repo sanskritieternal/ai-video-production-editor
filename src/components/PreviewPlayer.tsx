@@ -62,6 +62,8 @@ const PreviewPlayer = forwardRef<PreviewPlayerHandle, PreviewPlayerProps>(({
     const renderCacheRef = useRef(renderCache);
     renderCacheRef.current = renderCache;
     const cacheVideosRef = useRef<Map<string, HTMLVideoElement>>(new Map());
+    /** When each rendered file was last marked as in use (APP-906): the 7-day age prune looks at the file's date. */
+    const cacheTouchedRef = useRef<Map<string, number>>(new Map());
     const cacheSegments = useMemo(
         () => (renderCache.enabled && renderCache.urls.size > 0
             ? buildSequenceSegments(timelineClips, timelineTracks, mediaItems, canvasWidth, canvasHeight, getActiveFrameRate().fps)
@@ -202,6 +204,12 @@ const PreviewPlayer = forwardRef<PreviewPlayerHandle, PreviewPlayerProps>(({
         if (!segment || !url) return false;
         const ctx = canvas.getContext('2d');
         if (!ctx) return false;
+        // The file is in use: its date moves to now (at most once an hour per file), so the 7-day prune never takes a section being played (APP-906).
+        const lastTouch = cacheTouchedRef.current.get(segment.key) ?? 0;
+        if (Date.now() - lastTouch > 60 * 60 * 1000) {
+            cacheTouchedRef.current.set(segment.key, Date.now());
+            void window.electron?.playbackCache?.touch?.([segment.key]);
+        }
         let video = cacheVideosRef.current.get(segment.key);
         if (!video) {
             video = document.createElement('video');
