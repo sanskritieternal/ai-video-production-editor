@@ -4,6 +4,12 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [3.2.271] - 2026-12-16
+
+### Fixed
+
+- Gemini "credits depleted" answers (HTTP 402) stop at once with a plain message. Before, each call was retried five times, about 33 seconds, as if it were a short rate limit, which made Storyboard frames and Concept pictures crawl or fail slowly while the key had no credit.
+
 ## [3.2.270] - 2026-12-15
 
 ### Changed
