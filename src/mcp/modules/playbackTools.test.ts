@@ -62,6 +62,8 @@ test('each tool sends the right live command with checked arguments', async () =
         assert.deepEqual(calls.at(-1), [PLAYBACK_LIVE.proxies, { use: false, make: false }]);
         await mcp.call('playback_set_proxies', { make: true });
         assert.deepEqual(calls.at(-1), [PLAYBACK_LIVE.proxies, { use: undefined, make: true }]);
+        await mcp.call('playback_set_proxies', { remake: true });
+        assert.deepEqual(calls.at(-1), [PLAYBACK_LIVE.proxies, { use: undefined, make: false, remake: true }]);
         assert.equal((await mcp.call('playback_set_proxies', {})).ok, false);
     } finally {
         mcp.dispose();

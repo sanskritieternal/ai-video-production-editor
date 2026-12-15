@@ -94,12 +94,12 @@ export const PLAYBACK_TOOL_MODULE: StudioToolModule = {
         },
         {
             name: 'playback_set_proxies',
-            description: 'Proxies for the monitor. use=true/false: the Program monitor plays the smaller proxy copies (true) or the original files (false); the export always uses the originals. make=true: make a proxy for every local video that has none (desktop app; takes a while, the call returns when done).',
+            description: 'Proxies for the monitor. use=true/false: the Program monitor plays the smaller proxy copies (true) or the original files (false); the export always uses the originals. make=true: make a proxy for every local video that has none (desktop app; takes a while, the call returns when done). remake=true: replace the older proxies (made without a key frame every 12 frames) with new ones, then delete the old files that nothing reads; same as Remake proxies in the Playback menu.',
             writes: true,
-            parameters: { type: 'object', properties: { use: { type: 'boolean' }, make: { type: 'boolean' } } },
+            parameters: { type: 'object', properties: { use: { type: 'boolean' }, make: { type: 'boolean' }, remake: { type: 'boolean' } } },
             handler: (args, ctx) => {
-                if (args.use === undefined && args.make !== true) throw new Error('Pass use (true or false) and/or make=true.');
-                return live(PLAYBACK_LIVE.proxies, { use: typeof args.use === 'boolean' ? args.use : undefined, make: args.make === true }, ctx);
+                if (args.use === undefined && args.make !== true && args.remake !== true) throw new Error('Pass use (true or false), make=true and/or remake=true.');
+                return live(PLAYBACK_LIVE.proxies, { use: typeof args.use === 'boolean' ? args.use : undefined, make: args.make === true, ...(args.remake === true ? { remake: true } : {}) }, ctx);
             },
         },
     ],

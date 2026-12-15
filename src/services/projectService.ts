@@ -39,6 +39,7 @@ import type {
   SceneWallState,
 } from '../types.ts';
 import { renderNamingTemplate } from '../utils/naming.ts';
+import { isOldProxy } from '../playback/proxyNames.ts';
 import type { NamingTokens } from '../utils/naming.ts';
 
 type ProjectSnapshot = {
@@ -885,7 +886,9 @@ export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectS
     if (item.type === 'video' && item.proxyPreview && item.sourceUrl) {
       // Two files: the original (what export reads) and the smaller preview the editor plays (APP-391).
       const originalPath = applyNamingTemplate(buildMediaPath(item, resolveExtension(item.name, '', 'mp4'), i), tokens);
-      const previewPath = ensureUniquePath(`media/proxies/${sanitizeName(item.name) || 'video'}_${sanitizeName(item.id) || i + 1}.mp4`);
+      // A copy of a proxy with the short key-frame interval keeps the "-k12" tag, so Remake proxies knows it after the project is reopened (APP-917).
+      const previewTag = isOldProxy(item.url) ? '' : '-k12';
+      const previewPath = ensureUniquePath(`media/proxies/${sanitizeName(item.name) || 'video'}_${sanitizeName(item.id) || i + 1}${previewTag}.mp4`);
       for (const [from, to] of [[item.sourceUrl, originalPath], [item.url, previewPath]]) {
         if (toFileUrl(folderPath, to) === from) continue;
         if (from.startsWith('file://')) assets.push({ relativePath: to, copyFrom: fileUrlToPath(from) });

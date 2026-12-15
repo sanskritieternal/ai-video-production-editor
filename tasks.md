@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 40 |
-| Owner list (O-, L-) | 107 |
+| Tracker rows (APP, GEN) | 36 |
+| Owner list (O-, L-) | 108 |
 | Plans in future-improvements/ | 10 of 81 |
-| Completed or closed tracker rows | 725 (listed at the end) |
+| Completed or closed tracker rows | 729 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -52,13 +52,9 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-818 | App | Improvement | Check delivery: one local check of the finished video file (frozen and black frames, silence, loudness, frame rate) beside the existing package review | Pending | Stages 0 to 3 are on main (merged 2026-12-14, not released); stage 4 (cost by scene) moved to APP-819. Audit 2026-12-14 (branch claude/app818-finish, local): a… |
 | APP-819 | App | Improvement | Cost accuracy on the usage ledger: a missing price counted as 0; no scene, shot, job id, attempt or outcome on an entry; a repeated completion counted twice | Pending | Stages 0 to 4 built 2026-12-14 and merged to main by PR 527 (c4fcce02), not released; left: live checks (O-255), saving an estimate to compare with, shot image… |
 | APP-826 | App | Improvement | The scene and shot tag is handed to only a few services (fal and Higgsfield catalog video, Gemini Nano Banana and reference images); the other recordUsage call… | Pending | Partly done 2026-12-14 (branch claude/open-items-1, unit-tested only, no real run): the tag is now passed by the shot image and shot video routes to Replicate… |
-| APP-912 | App | Improvement | The design styles other than Calm (Vivid, Clean, Cinema, Blocks, Playful, Studio) still load their fonts from Google Fonts when chosen | Pending |  |
 | APP-913 | App | Issue | Seedance 1.5 Pro on Replicate: bytedance/seedance-1.5-pro answers 404 on replicate.com, so the Make Video route may fail at run time | Pending | Needs a Replicate key (O-30) to confirm |
 | APP-914 | App | Issue | Gemini Omni: the app calls gemini-omni-1.1-flash and sends no length; Google's docs now name gemini-omni-1.2-flash with 3 to 15 s videos, and the Make Video pa… | Pending | Needs a Google key to verify |
 | APP-915 | App | Issue | Grok video: the app sends grok-imagine-video, the xAI docs name grok-imagine-video-1.5 ("up to 15 s", no list of lengths) | Pending | Needs an xAI key to verify |
-| APP-916 | App | Improvement | Video routes could pass the chosen length to the provider: P-Video up to 20 s (the app clamps to 10), Veo 4, 6 or 8 s (always 8 now), Kling 2.5 Turbo 5 or 10 s… | Pending |  |
-| APP-917 | App | Improvement | Make proxies leaves old long key-frame proxies as they are; there is no way to remake them with the new short interval | Pending |  |
-| APP-918 | App | Issue | The MCP setting key ltxAudioResolution is still in the Make Video settings map but does nothing now | Pending |  |
 | APP-921 | App | Bug | A Concept batch that cannot reach the local VEO Studio engine shows the raw text "connect ECONNREFUSED 127.0.0.1:38108" on the page | Pending | Needs a fix |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
@@ -187,6 +183,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-281 | Open | Look at 3.2.265 in the QA copy | Release 3.2.265 (tag v3.2.265 pushed, QA copy updated 2026-12-14) holds the follow-ups APP-860 to APP-871. Seen only in… |
 | O-282 | Open | Look at the Edit render cache in the packaged app | Stages 1 and 4 to 7 of plan 89 (APP-892 to APP-896) were seen only in Electron run against a fresh renderer build. When… |
 | O-283 | Open | Look at 3.2.266 in the QA copy | Release 3.2.266 holds PR 543 (render cache for the Edit page, usage tags in more generators, audit slices, music duckin… |
+| O-284 | Open | Check the three changes from the remaining-3 batch in your editor | (1) Edit page Playback menu: on a project with old proxies, "Remake proxies" makes new ones, Stop works, the old files… |
 
 ## 3. Plans in future-improvements/
 
@@ -278,7 +275,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>725 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>729 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -959,6 +956,10 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-909 | Completed | Export: the Pacing note counted a voice clip only with word times or speech runs, while the ducking also counted a voice-maker clip |
 | APP-910 | Completed | Export page at 1024x700: the preview was squashed to about 100 px and the transport row was overlapped by the Range and Scaling labels when… |
 | APP-911 | Completed | Dashboard: the Recent projects tile said 8 while the section heading said 6 |
+| APP-912 | Completed | The design styles other than Calm (Vivid, Clean, Cinema, Blocks, Playful, Studio) still load their fonts from Google Fonts when chosen |
+| APP-916 | Completed | Video routes could pass the chosen length to the provider: P-Video up to 20 s (the app clamps to 10), Veo 4, 6 or 8 s (always 8 now), Kling… |
+| APP-917 | Completed | Make proxies leaves old long key-frame proxies as they are; there is no way to remake them with the new short interval |
+| APP-918 | Completed | The MCP setting key ltxAudioResolution is still in the Make Video settings map but does nothing now |
 | APP-919 | Completed | Make Video offered lengths the models do not take: Veo fixed at 5 s (the route makes 8), Wan I2V 3 to 12 s (the model takes 81 to 121 frame… |
 | APP-920 | Completed | Lightricks audio-to-video: the route sent a length, a resolution and a seed the model does not take (its schema has audio, image, prompt, g… |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |

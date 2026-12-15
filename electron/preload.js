@@ -69,6 +69,7 @@ contextBridge.exposeInMainWorld('electron', {
     statProjectPath: (payload) => ipcRenderer.invoke('project:statPath', payload),
     readFile: (payload) => ipcRenderer.invoke('project:readFile', payload),
     prepareVideoForEditing: (payload) => ipcRenderer.invoke('project:prepareVideoForEditing', payload),
+    removeOldVideoProxies: (payload) => ipcRenderer.invoke('project:removeOldVideoProxies', payload),
     openFolder: (payload) => ipcRenderer.invoke('project:openFolder', payload),
     listSystemFonts: () => ipcRenderer.invoke('project:listSystemFonts'),
     exportVideo: (payload) => ipcRenderer.invoke('project:exportVideo', payload),

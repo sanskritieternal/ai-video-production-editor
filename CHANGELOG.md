@@ -4,6 +4,19 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Added
+
+- Edit page: "Remake proxies" in the Playback menu remakes old long key-frame proxies with the short interval, with progress and a Stop; the old files are removed once nothing reads them. The MCP tool playback_set_proxies takes a remake option.
+- Make Video: Veo can be made at 4, 6 or 8 s, Kling 2.5 Turbo at 5 or 10 s, and P-Video at 1 to 20 s; the chosen length is now sent to the provider.
+
+### Changed
+
+- The Vivid, Clean, Cinema, Blocks, Playful and Studio design styles use fonts that ship with the app, so choosing one makes no request to Google Fonts.
+
+### Fixed
+
+- Removed a Make Video MCP setting (ltxAudioResolution) that no longer did anything.
+
 ## [3.2.267] - 2026-12-15
 
 ### Added

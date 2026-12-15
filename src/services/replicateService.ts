@@ -10,7 +10,7 @@ import { registerBlobUrl } from '../utils/blobRegistry.ts';
 import { recordUsage, usageFields, type UsageTag } from '../utils/usageTracker.ts';
 import { byokProxyBinaryUrl, byokProxyJson, shouldUseByokProxy } from './byokProxyClient.ts';
 import { startTask, type TaskKind } from './taskCenter.ts';
-import { buildLtxAudioInput, buildWanI2VInput } from '../data/replicateVideoBodies.ts';
+import { buildKlingTurboInput, buildLtxAudioInput, buildPVideoInput, buildVeoReplicateInput, buildWanI2VInput, clampPVideoDuration, pickVeoDuration, pickKlingTurboDuration } from '../data/replicateVideoBodies.ts';
 
 // Models
 const MODELS = {
@@ -2735,21 +2735,15 @@ export const generateVideoWithVeoReplicate = async (
     resolution: '720p' | '1080p' = '720p',
     /** false = ask Veo for a silent clip (its generate_audio switch, on by default). Left out when true or unset. */
     generateAudio?: boolean,
-    usage?: UsageTag
+    usage?: UsageTag,
+    /** The clip length in seconds; Veo takes 4, 6 or 8, so the nearest is sent. Left out = 8. */
+    durationSeconds?: number
 ): Promise<MediaItem> => {
     const normalizedRatio = normalizeAspectRatio(aspectRatio);
     const imageUri = referenceImage ? `data:${referenceImage.mimeType};base64,${referenceImage.base64}` : undefined;
     const modelId = model.includes('fast') ? MODELS.VEO_3_1_FAST : MODELS.VEO_3_1;
-    const basePayload: Record<string, any> = {
-        prompt,
-        aspect_ratio: normalizedRatio,
-        resolution,
-        duration: 8,
-    };
-    if (generateAudio === false) basePayload.generate_audio = false;
-    if (imageUri) {
-        basePayload.image = imageUri;
-    }
+    const veoSeconds = pickVeoDuration(durationSeconds);
+    const basePayload = buildVeoReplicateInput(prompt, { aspectRatio: normalizedRatio, resolution, durationSeconds: veoSeconds, imageDataUri: imageUri, generateAudio });
 
     let output: any;
     onProgress?.('Starting Veo on Replicate...');
@@ -2770,14 +2764,14 @@ export const generateVideoWithVeoReplicate = async (
     try {
         duration = await getVideoDuration(videoUrl);
     } catch (e) {
-        duration = 8;
+        duration = veoSeconds;
     }
 
     recordUsage({
         provider: 'replicate',
         model: modelId,
         kind: 'video',
-        units: duration || 8,
+        units: duration || veoSeconds,
         unitLabel: 'second',
         note: 'Veo video generation (Replicate)',
         ...usageFields(usage),
@@ -3021,13 +3015,11 @@ export const generateVideoWithKling26 = async (
 export const generateVideoWithKling = async (
     prompt: string,
     image: { base64: string; mimeType: string },
-    opts?: { usage?: UsageTag }
+    opts?: { usage?: UsageTag; /** 5 or 10; the nearest is sent. Left out = 5. */ durationSeconds?: number }
 ): Promise<MediaItem> => {
     const dataUri = `data:${image.mimeType};base64,${image.base64}`;
-    const output = await runReplicate(MODELS.KLING_V2_5_TURBO_PRO, {
-        prompt,
-        image: dataUri,
-    });
+    const klingSeconds = pickKlingTurboDuration(opts?.durationSeconds);
+    const output = await runReplicate(MODELS.KLING_V2_5_TURBO_PRO, buildKlingTurboInput(prompt, dataUri, klingSeconds));
 
     const rawUrl = pickBestImageUrl(output);
     const videoUrl = await ensureDisplayableFileUrl(rawUrl, { forceDownload: true });
@@ -3036,14 +3028,14 @@ export const generateVideoWithKling = async (
     try {
         duration = await getVideoDuration(videoUrl);
     } catch (e) {
-        duration = 5;
+        duration = klingSeconds;
     }
 
     recordUsage({
         provider: 'replicate',
         model: MODELS.KLING_V2_5_TURBO_PRO,
         kind: 'video',
-        units: duration || 5,
+        units: duration || klingSeconds,
         unitLabel: 'second',
         note: 'Kling Turbo video',
         ...usageFields(opts?.usage),
@@ -3374,19 +3366,11 @@ export const generateVideoWithPVideo = async (
 ): Promise<MediaItem> => {
     const imageUri = opts?.image ? `data:${opts.image.mimeType};base64,${opts.image.base64}` : undefined;
     const audioUri = opts?.audio ? `data:${opts.audio.mimeType};base64,${opts.audio.base64}` : undefined;
-    const safeDuration = Number.isFinite(opts?.duration) ? Math.max(1, Math.min(10, Math.round(Number(opts?.duration)))) : 5;
-    const input: Record<string, any> = {
-        prompt,
-        image: imageUri,
-        audio: audioUri,
-        duration: audioUri ? undefined : safeDuration,
-        aspect_ratio: opts?.aspectRatio || '16:9',
-        resolution: opts?.resolution || '720p',
-        fps: opts?.fps || 24,
-        draft_mode: opts?.draftMode ?? false,
-        prompt_upsampling: opts?.promptUpsampling ?? true,
-        seed: opts?.seed,
-    };
+    const safeDuration = clampPVideoDuration(opts?.duration);
+    const input = buildPVideoInput(prompt, {
+        imageDataUri: imageUri, audioDataUri: audioUri, durationSeconds: safeDuration, aspectRatio: opts?.aspectRatio,
+        resolution: opts?.resolution, fps: opts?.fps, draftMode: opts?.draftMode, promptUpsampling: opts?.promptUpsampling, seed: opts?.seed,
+    });
     const output = await runReplicate(MODELS.P_VIDEO, input);
     const rawUrl = pickBestImageUrl(output);
     const videoUrl = await ensureDisplayableFileUrl(rawUrl, { forceDownload: true });

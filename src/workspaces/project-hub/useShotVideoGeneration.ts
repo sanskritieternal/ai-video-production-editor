@@ -36,6 +36,7 @@ import { effectiveAudioPolicy } from '../../services/narrationClipSound';
 import { adaptPromptForModel, lockVideoPrompt, promptStyleGuide } from '../../services/promptStyle';
 import { resolveRanking, type RankingSelection } from '../../services/rankingChoice';
 import { type TextProviderId } from '../../services/referenceRankingProviders';
+import { FACT_COVERED_DURATION_OPTIONS } from '../../data/videoDurationOptions';
 import { generateVideoWithLtxAudioToVideo, generateVideoWithSeedance, generateVideoWithWanI2V, generateVideoWithLtx23Fast, generateVideoWithLtx23Pro, generateVideoWithPVideo, generateVideoWithKlingMotionControl, generateVideoWithKling, generateVideoWithKling26, generateVideoWithLtx } from '../../services/replicateService';
 import { silenceClip, silenceNote, SOUND_NOTE_PREFIX } from '../../services/silentClip';
 import { checkSpend, recordSpend } from '../../services/spendGuard';
@@ -393,7 +394,7 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
             case 'wan-v27-i2v-fal':
                 return { supported: true, options: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], fallback: 5 };
             case 'kling-25':
-                return { supported: false, options: [5], fallback: 5 };
+                return { ...FACT_COVERED_DURATION_OPTIONS['kling-25'], options: [...FACT_COVERED_DURATION_OPTIONS['kling-25'].options] };
             case 'flux-3-t2v-fal':
             case 'flux-3-i2v-fal':
                 return { supported: true, options: [5, 6, 8, 10, 12, 15, 20], fallback: 8 };
@@ -426,14 +427,14 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
             case 'ltx-audio':
                 return { supported: true, options: [6, 8, 10], fallback: 6 };
             case 'p-video':
-                return { supported: true, options: [1, 2, 3, 4, 5, 6, 8, 10], fallback: 5 };
+                return { ...FACT_COVERED_DURATION_OPTIONS['p-video'], options: [...FACT_COVERED_DURATION_OPTIONS['p-video'].options] };
             case 'aurora-fal':
                 return { supported: false, options: [8], fallback: 8 };
             case 'ltx-23-local':
                 return { supported: true, options: [4, 5, 6, 8, 10, 12, 15, 20], fallback: 6 };
             case 'veo-fast':
             case 'veo':
-                return { supported: false, options: [8], fallback: 8 };
+                return { ...FACT_COVERED_DURATION_OPTIONS.veo, options: [...FACT_COVERED_DURATION_OPTIONS.veo.options] };
             case 'gemini-omni':
             case 'seedance':
                 return { supported: false, options: [5], fallback: 5 };
@@ -991,7 +992,8 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
                         resolutionApi as '720p' | '1080p' | undefined,
                         // Veo on Replicate has an off switch for its sound; a Sound policy that allows none turns it off (plan 56).
                         audioFx.allowModelAudio ? undefined : false,
-                        usage
+                        usage,
+                        normalizedDurationSeconds
                     );
                 }
                 if (activeVideoModel === 'seedance') {
@@ -1169,7 +1171,7 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
                     if (!referencePayload) {
                         throw new Error('Kling 2.5 Turbo requires a storyboard or start frame.');
                     }
-                    return generateVideoWithKling(candidateMotionPrompt, referencePayload, { usage });
+                    return generateVideoWithKling(candidateMotionPrompt, referencePayload, { usage, durationSeconds: normalizedDurationSeconds });
                 }
                 if (activeVideoModel === 'kling-o3-pro-fal') {
                     const referenceVideo = resolvedMotionReferenceUrl

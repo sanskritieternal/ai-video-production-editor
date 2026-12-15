@@ -1407,7 +1407,10 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
             availableAspectRatios.includes(aspectRatio) ? (aspectRatio as '16:9' | '9:16') : '16:9',
             veoStartReference,
             'veo-3.1-fast-generate-preview',
-            resolutionApi as '720p' | '1080p' | undefined
+            resolutionApi as '720p' | '1080p' | undefined,
+            undefined,
+            undefined,
+            normalizedDurationSeconds
           );
           break;
         case 'veo':
@@ -1417,7 +1420,10 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
             availableAspectRatios.includes(aspectRatio) ? (aspectRatio as '16:9' | '9:16') : '16:9',
             veoStartReference,
             'veo-3.1-generate-preview',
-            resolutionApi as '720p' | '1080p' | undefined
+            resolutionApi as '720p' | '1080p' | undefined,
+            undefined,
+            undefined,
+            normalizedDurationSeconds
           );
           break;
         case 'grok-video': {
@@ -1619,7 +1625,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
           break;
         case 'kling-25':
           if (!reference) throw new Error('Kling 2.5 requires a reference image.');
-          item = await generateVideoWithKling(shapedPrompt, reference);
+          item = await generateVideoWithKling(shapedPrompt, reference, { durationSeconds: normalizedDurationSeconds });
           break;
         case 'kling-o3-pro-fal':
           if (!reference) throw new Error('Kling O3 Pro requires a reference image.');
@@ -1851,7 +1857,6 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
       ltxFps: { value: ltxFps, set: setLtxFps, type: 'number', options: [24, 25, 48, 50] },
       ltxCameraMotion: { value: ltxCameraMotion, set: setLtxCameraMotion, type: 'string', options: ['none', 'low', 'medium', 'high'] },
       ltxGenerateAudio: { value: ltxGenerateAudio, set: setLtxGenerateAudio, type: 'boolean' },
-      ltxAudioResolution: { value: wantedResolution ?? '1080p', set: ((value: string) => setWantedResolution(legacyResolution(value))) as never, type: 'string', options: ['720p', '1080p', '1440p', '2160p'] },
       pVideoResolution: { value: wantedResolution ?? '720p', set: ((value: string) => setWantedResolution(legacyResolution(value))) as never, type: 'string', options: ['720p', '1080p'] },
       pVideoFps: { value: pVideoFps, set: setPVideoFps, type: 'number', options: [24, 48] },
       pVideoDraftMode: { value: pVideoDraftMode, set: setPVideoDraftMode, type: 'boolean' },

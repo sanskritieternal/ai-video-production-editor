@@ -30,8 +30,6 @@ export type DesignStyle = {
   layout?: 'rail' | 'single';
   /** Fully rounded buttons and chips. */
   pillButtons?: boolean;
-  /** Google Fonts query for the families above that the app does not already load. */
-  fontQuery?: string;
   /** One colour per sidebar group (Bold colour blocks); other styles leave this out. */
   groupColours?: string[];
   dark: StyleThemeTokens;
@@ -51,7 +49,6 @@ export const DESIGN_STYLES: DesignStyle[] = [
     radius: { sm: '0.6rem', md: '0.8rem', lg: '1.25rem' },
     font: VIVID_FONT,
     headingFont: VIVID_FONT,
-    fontQuery: 'family=Plus+Jakarta+Sans:wght@400;500;600;700;800',
     layout: 'rail',
     rules: [
       `.app-card { border-radius: 1.25rem; box-shadow: ${VIVID_SHADOW}; }`,
@@ -116,7 +113,6 @@ export const DESIGN_STYLES: DesignStyle[] = [
     radius: { sm: '0.2rem', md: '0.3rem', lg: '0.4rem' },
     font: '"Inter", "Segoe UI", system-ui, sans-serif',
     headingFont: '"Inter", "Segoe UI", system-ui, sans-serif',
-    fontQuery: 'family=Inter:wght@400;500;600;700',
     dark: {
       bg: '#0b0b0c', panel: '#131315', card: '#19191c', inset: '#0f0f11', overlay: '#1d1d21', raised: '#25252a', raised2: '#32323a',
       border: '#2b2b31', borderStrong: '#3d3d46', borderSubtle: '#202025',
@@ -139,7 +135,6 @@ export const DESIGN_STYLES: DesignStyle[] = [
     radius: { sm: '0.5rem', md: '0.7rem', lg: '1rem' },
     font: '"Source Sans 3", "Segoe UI", system-ui, sans-serif',
     headingFont: '"Source Sans 3", "Segoe UI", system-ui, sans-serif',
-    fontQuery: 'family=Source+Sans+3:wght@400;500;600;700',
     dark: {
       bg: '#14181d', panel: '#1a1f26', card: '#212832', inset: '#161b21', overlay: '#222933', raised: '#2c3541', raised2: '#3a4554',
       border: '#323c49', borderStrong: '#465263', borderSubtle: '#272f39',
@@ -162,7 +157,6 @@ export const DESIGN_STYLES: DesignStyle[] = [
     radius: { sm: '0.3rem', md: '0.45rem', lg: '0.65rem' },
     font: SANS,
     headingFont: '"Fraunces", Georgia, serif',
-    fontQuery: 'family=Fraunces:opsz,wght@9..144,500;9..144,650',
     dark: {
       bg: '#13100e', panel: '#1b1613', card: '#241e19', inset: '#100d0b', overlay: '#261f1a', raised: '#312921', raised2: '#41372c',
       border: '#3a3128', borderStrong: '#54473a', borderSubtle: '#2c251e',
@@ -185,7 +179,6 @@ export const DESIGN_STYLES: DesignStyle[] = [
     radius: { sm: '0.25rem', md: '0.4rem', lg: '0.55rem' },
     font: '"Space Grotesk", "Segoe UI", system-ui, sans-serif',
     headingFont: '"Space Grotesk", "Segoe UI", system-ui, sans-serif',
-    fontQuery: 'family=Space+Grotesk:wght@400;500;600;700',
     groupColours: ['#ff5d8f', '#ffb020', '#2fd180', '#3aa8ff', '#a97bff', '#ff7a45', '#22cfd4'],
     dark: {
       bg: '#0d0d14', panel: '#14141f', card: '#1c1c2a', inset: '#101019', overlay: '#202030', raised: '#2a2a3e', raised2: '#383852',
@@ -210,7 +203,6 @@ export const DESIGN_STYLES: DesignStyle[] = [
     pillButtons: true,
     font: '"Nunito", "Segoe UI", system-ui, sans-serif',
     headingFont: '"Baloo 2", "Nunito", system-ui, sans-serif',
-    fontQuery: 'family=Nunito:wght@400;500;600;700;800&family=Baloo+2:wght@600;700',
     dark: {
       bg: '#1a1426', panel: '#221b32', card: '#2c2340', inset: '#171122', overlay: '#2f2644', raised: '#3a2f54', raised2: '#4a3d6a',
       border: '#44385f', borderStrong: '#5f5083', borderSubtle: '#33294a',

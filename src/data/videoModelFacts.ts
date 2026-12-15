@@ -31,18 +31,18 @@ export type VideoModelFact = {
 const REPLICATE = 'https://replicate.com';
 
 export const VIDEO_MODEL_FACTS: Readonly<Record<string, VideoModelFact>> = {
-  // Veo 3.1 on Replicate: duration enum 4, 6, 8 (default 8); aspect 16:9 and 9:16; resolution 720p and 1080p; image, last_frame, reference_images,
-  // generate_audio (default true). generateVideoWithVeoReplicate always sends duration 8, so 8 is all the app gets (the docs allow 4 and 6).
+  // Veo 3.1 on Replicate: duration integer enum 4, 6, 8 (default 8); aspect 16:9 and 9:16; resolution 720p and 1080p; image, last_frame, reference_images,
+  // generate_audio (default true). generateVideoWithVeoReplicate sends the chosen length (nearest of 4, 6, 8; read 2026-12-15).
   // The route never sends last_frame, so the end frame is left out.
   veo: {
     label: 'Veo 3.1 (Replicate)',
-    sources: [`${REPLICATE}/google/veo-3.1/api/schema`],
-    durations: [8], aspectRatios: ['16:9', '9:16'], resolutions: ['720p', '1080p'], textToVideo: true, imageToVideo: true, audio: true,
+    sources: [`${REPLICATE}/google/veo-3.1/api/schema`, `${REPLICATE}/google/veo-3.1`],
+    durations: [4, 6, 8], aspectRatios: ['16:9', '9:16'], resolutions: ['720p', '1080p'], textToVideo: true, imageToVideo: true, audio: true,
   },
   'veo-fast': {
     label: 'Veo 3.1 Fast (Replicate)',
     sources: [`${REPLICATE}/google/veo-3.1-fast/api/schema`],
-    durations: [8], aspectRatios: ['16:9', '9:16'], resolutions: ['720p', '1080p'], textToVideo: true, imageToVideo: true, audio: true,
+    durations: [4, 6, 8], aspectRatios: ['16:9', '9:16'], resolutions: ['720p', '1080p'], textToVideo: true, imageToVideo: true, audio: true,
   },
   // Kling 2.6 on Replicate: duration enum 5 and 10 (default 5); aspect 16:9, 9:16, 1:1; start_image is optional (only `prompt` is required);
   // generate_audio (default true); no end image field.
@@ -51,12 +51,12 @@ export const VIDEO_MODEL_FACTS: Readonly<Record<string, VideoModelFact>> = {
     sources: [`${REPLICATE}/kwaivgi/kling-v2.6/api/schema`],
     durations: [5, 10], aspectRatios: ['16:9', '9:16', '1:1'], textToVideo: true, imageToVideo: true, endFrame: false, audio: true,
   },
-  // Kling 2.5 Turbo Pro on Replicate: duration enum 5 and 10, but generateVideoWithKling sends only prompt and image, so the app gets the
-  // default 5. The schema marks generate_audio and resolution "not used". `end_image` exists; the route never sends it (left out).
+  // Kling 2.5 Turbo Pro on Replicate: duration integer enum 5 and 10 (default 5); generateVideoWithKling sends the chosen one
+  // (read 2026-12-15 from https://replicate.com/kwaivgi/kling-v2.5-turbo-pro). The schema marks generate_audio and resolution "not used". `end_image` exists; the route never sends it (left out).
   'kling-25': {
     label: 'Kling 2.5 Turbo',
-    sources: [`${REPLICATE}/kwaivgi/kling-v2.5-turbo-pro/api/schema`],
-    durations: [5], textToVideo: true, imageToVideo: true, audio: false,
+    sources: [`${REPLICATE}/kwaivgi/kling-v2.5-turbo-pro/api/schema`, `${REPLICATE}/kwaivgi/kling-v2.5-turbo-pro`],
+    durations: [5, 10], textToVideo: true, imageToVideo: true, audio: false,
   },
   // Kling 2.6 Motion Control on Replicate: image and video are required; the schema has no duration, aspect or resolution field.
   'kling-motion': {
@@ -102,12 +102,12 @@ export const VIDEO_MODEL_FACTS: Readonly<Record<string, VideoModelFact>> = {
     durations: [], textToVideo: false, imageToVideo: true,
   },
   // P-Video on Replicate: duration 1 to 20 (ignored when audio is given); aspect 16:9, 9:16, 4:3, 3:4, 3:2, 2:3, 1:1; resolution 720p and 1080p;
-  // last_frame_image exists (the route never sends it). generateVideoWithPVideo clamps the length to 1..10, so 1 to 10 is what the app gets
-  // and the page offers 1 to 10 (the docs allow up to 20; raising the clamp is an owner choice).
+  // last_frame_image exists (the route never sends it). generateVideoWithPVideo clamps the length to 1..20 (the docs: integer 1 to 20,
+  // default 5, ignored when audio is given; read 2026-12-15 from https://replicate.com/prunaai/p-video) and the page offers 1 to 20.
   'p-video': {
     label: 'P-Video',
-    sources: [`${REPLICATE}/prunaai/p-video/api/schema`],
-    durations: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], aspectRatios: ['16:9', '9:16', '4:3', '3:4', '3:2', '2:3', '1:1'], resolutions: ['720p', '1080p'],
+    sources: [`${REPLICATE}/prunaai/p-video/api/schema`, `${REPLICATE}/prunaai/p-video`],
+    durations: Array.from({ length: 20 }, (_, index) => index + 1), aspectRatios: ['16:9', '9:16', '4:3', '3:4', '3:2', '2:3', '1:1'], resolutions: ['720p', '1080p'],
     textToVideo: true, imageToVideo: true,
   },
   // Grok Imagine Video (xAI): the docs list "text, image -> video" for grok-imagine-video-1.5 and "up to 15s". They give no minimum, no

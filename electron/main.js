@@ -83,6 +83,7 @@ const { createRecentProjectsStore } = require('./recent-projects-store');
 const { redactSecrets } = require('./redactSecrets');
 const { spawn } = require('child_process');
 const { renderTimeline, prepareVideoProxy, resolveSourcePath, ffmpegBinaryPath } = require('./ffmpeg-handler');
+const { removeOldProxyFiles } = require('./proxy-remake');
 const { finishNodeVideos, cancelNodeFinish } = require('./nodes-finishing');
 const { registerFxBakeIpc } = require('./fx-bake');
 const { registerOfxIpc } = require('./ofx/registerOfxIpc');
@@ -802,7 +803,7 @@ ipcMain.handle('project:readFile', async (_event, { filePath }) => {
   return data;
 });
 
-ipcMain.handle('project:prepareVideoForEditing', async (_event, { filePath, fileName, reuseOnly, alsoFrom }) => {
+ipcMain.handle('project:prepareVideoForEditing', async (_event, { filePath, fileName, reuseOnly, alsoFrom, remake }) => {
   await assertNotSensitivePath(filePath);
   const cacheRoot = path.join(app.getPath('userData'), 'media-cache', 'video-proxies');
   const sourcePath = path.resolve(filePath);
@@ -819,6 +820,7 @@ ipcMain.handle('project:prepareVideoForEditing', async (_event, { filePath, file
     fileName,
     reuseOnly: reuseOnly === true,
     alsoFrom: otherFiles,
+    remake: remake === true && reuseOnly !== true,
   });
   const proxyPath = sourceInfo.proxyPath;
 
@@ -829,7 +831,15 @@ ipcMain.handle('project:prepareVideoForEditing', async (_event, { filePath, file
     proxyPath,
     proxyUrl: proxyPath ? pathToFileURL(proxyPath).toString() : null,
     durationSeconds: typeof sourceInfo.durationSeconds === 'number' ? sourceInfo.durationSeconds : null,
+    replaced: Array.isArray(sourceInfo.replaced) ? sourceInfo.replaced : [],
   };
+});
+
+// Remake proxies (APP-917): removes the old proxy files once the editor plays the new ones. Only old proxy files in the proxy cache folder
+// are touched, and never one in keepPaths (a proxy another media item still plays).
+ipcMain.handle('project:removeOldVideoProxies', async (_event, { paths, keepPaths } = {}) => {
+  const cacheRoot = path.join(app.getPath('userData'), 'media-cache', 'video-proxies');
+  return removeOldProxyFiles({ cacheRoot, paths, keepPaths });
 });
 
 const batchGuard = require('./batch-guard').createBatchGuard({ powerSaveBlocker });
