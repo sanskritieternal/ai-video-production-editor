@@ -121,7 +121,12 @@ test('search finds tasks, key cards and endpoints by any word, and says whether 
 });
 
 test('every engine of the Voice page can be the default voice, and a free one needs no key (APP-923)', async () => {
-  const { VOICE_ENGINES } = await import('./voiceStudio.ts');
+  // voiceStudio.ts needs the browser build to load, so its engine list is read from the source.
+  const { readFileSync } = await import('node:fs');
+  const studio = readFileSync(new URL('./voiceStudio.ts', import.meta.url), 'utf8');
+  const listLine = studio.split('\n').find((line) => line.startsWith('export const VOICE_ENGINES')) || '';
+  const VOICE_ENGINES = listLine.slice(listLine.indexOf('= [') + 3, listLine.lastIndexOf(']')).split("'").filter((_, index) => index % 2 === 1);
+  assert.ok(VOICE_ENGINES.length >= 8, 'found the engine list in voiceStudio.ts');
   const { VOICE_DEFAULT_CHOICES } = await import('./voiceDefaults.ts');
   assert.deepEqual([...VOICE_DEFAULT_CHOICES.map((choice) => choice.id)].sort(), [...VOICE_ENGINES].sort(), 'the default list and the Voice page list must name the same engines');
   const edge = task(base({ defaults: { image: 'gemini', video: 'fal', voice: 'edge', music: 'lyria2' } }), 'voice');

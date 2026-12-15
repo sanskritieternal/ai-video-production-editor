@@ -18,7 +18,7 @@ export type SettingsTab = 'overview' | 'connect' | 'endpoints' | 'defaults' | 'm
 export const TASK_PROVIDERS: Readonly<Record<AiTaskId, readonly string[]>> = {
   image: ['gemini', 'fal', 'replicate', 'xai', 'higgsfield', 'machgen'],
   video: ['gemini', 'fal', 'replicate', 'xai', 'higgsfield', 'machgen'],
-  voice: ['elevenlabs', 'replicate', 'gemini'],
+  voice: ['elevenlabs', 'replicate'],
   music: ['replicate', 'sonauto'],
   subtitles: ['gemini', 'elevenlabs', 'deepgram'],
   text: ['gemini', 'openai-api', 'anthropic', 'openrouter', 'deepseek', 'moonshot', 'zai', 'xai'],
