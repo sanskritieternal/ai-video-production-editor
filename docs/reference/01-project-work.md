@@ -54,6 +54,7 @@
 - `src/workspaces/project-hub/setupReveal.ts`
 - `src/workspaces/project-hub/shotPresetAliases.ts`
 - `src/workspaces/project-hub/stepPanel.ts`
+- `src/workspaces/project-hub/storyboardBatchGuards.ts`
 - `src/workspaces/project-hub/types.ts`
 - `src/workspaces/project-hub/useConceptPhase.ts`
 - `src/workspaces/project-hub/useDirectorPhase.ts`
