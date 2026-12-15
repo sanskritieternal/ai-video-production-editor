@@ -487,6 +487,7 @@ import ScriptPhase from './project-hub/ScriptPhase';
 import ConceptPhase from './project-hub/ConceptPhase';
 import SceneWallPhase from './project-hub/SceneWallPhase';
 import StoryboardPhase from './project-hub/StoryboardPhase';
+import { storyboardBatchCreditsLatch } from './project-hub/storyboardBatchGuards';
 
 export type { ProjectHubStudioAutomationBindings, ProjectHubModelOption, ProjectHubModelCatalog } from './project-hub/types';
 
@@ -4383,10 +4384,11 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         parallel: referenceImageModel === 'midjourney' ? getMidjourneyConcurrency() : 2,
         nouns: { one: 'frame', many: 'frames' }, title: 'Storyboard', kind: 'image', provider: referenceModelLabel,
         workspaceId: 'project.storyboard', open: () => setActivePhase('storyboard'),
-        runItem: async (id) => { lastErrorRef.current = null; return batchOutcome(await batchLiveRef.current.handleGenerateShotImage(Number(id))); },
+        runItem: async (id) => { lastErrorRef.current = null; return batchOutcome(await batchLiveRef.current.handleGenerateShotImage(Number(id), { batch: true })); },
         // Frames take their look from the reference images. Without them every frame invents its
         // own version of a character or place, so say so before credits are spent.
         beforeStart: () => {
+            storyboardBatchCreditsLatch.reset();
             const missing = batchLiveRef.current.references.filter((reference) => !reference.voiceOnly && !reference.imageUrl);
             if (missing.length === 0) return null;
             const names = missing.slice(0, 5).map((reference) => reference.name || reference.type).join(', ');
