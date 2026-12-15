@@ -138,3 +138,9 @@ test('waits are written in hours and minutes', () => {
   assert.equal(describeWait(2700), '45 min');
   assert.equal(describeWait(40), '40 s');
 });
+
+test('depleted prepaid credits (402) stop at once and are not retried as a short rate limit (APP-926)', () => {
+  const CREDITS = '{"error":{"code":402,"message":"Your prepayment credits are depleted. Please go to AI Studio to manage your project and billing.","status":"RESOURCE_EXHAUSTED"}}';
+  assert.equal(classifyQuotaError(CREDITS).kind, 'exhausted');
+  assert.equal(classifyQuotaError('429 Resource has been exhausted (e.g. check quota).').kind, 'transient');
+});
