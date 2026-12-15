@@ -19,7 +19,7 @@ type Props = {
     cache: RenderCacheState;
     rangeIn: number | null;
     rangeOut: number | null;
-    proxies: { use: boolean; onUse: (value: boolean) => void; canMake: number; onMake: () => void; busy: boolean };
+    proxies: { use: boolean; onUse: (value: boolean) => void; canMake: number; onMake: () => void; canRemake: number; onRemake: () => void; onStop: () => void; busy: boolean };
 };
 
 export const PlaybackMenu: React.FC<Props> = ({ resolution, onResolution, cache, rangeIn, rangeOut, proxies }) => {
@@ -102,6 +102,8 @@ export const PlaybackMenu: React.FC<Props> = ({ resolution, onResolution, cache,
                     <div className="ppx-menu__item" style={{ cursor: 'default', opacity: 0.7, fontSize: 11 }}>Proxies</div>
                     {item('Use proxies', () => proxies.onUse(!proxies.use), { checked: proxies.use, id: 'use-proxies', title: 'Switched off, the monitor plays the original files. The export always uses the originals.' })}
                     {item(proxies.busy ? 'Making proxies...' : `Make proxies${proxies.canMake > 0 ? ` (${proxies.canMake})` : ''}`, proxies.onMake, { disabled: proxies.busy || proxies.canMake === 0, id: 'make-proxies', title: 'Make a smaller preview copy of every video that has none (desktop app).' })}
+                    {item(`Remake proxies${proxies.canRemake > 0 ? ` (${proxies.canRemake})` : ''}`, proxies.onRemake, { disabled: proxies.busy || proxies.canRemake === 0, id: 'remake-proxies', title: 'Replace the older preview copies with new ones that have a key frame every 12 frames. The old files are deleted after the new ones are in use (desktop app).' })}
+                    {item('Stop making proxies', proxies.onStop, { disabled: !proxies.busy, id: 'stop-proxies', title: 'The video being made finishes; the rest are not started.' })}
                 </div>
             )}
         </div>

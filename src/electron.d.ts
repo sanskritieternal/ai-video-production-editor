@@ -261,14 +261,18 @@ declare global {
                 }>;
                 readFile: (payload: { filePath: string }) => Promise<Uint8Array>;
                 /** `reuseOnly`: make nothing, only look for a proxy made before (also for the files in `alsoFrom` when they have the same size); `proxyPath` and `proxyUrl` are then null when there is none. */
-                prepareVideoForEditing?: (payload: { filePath: string; fileName?: string; reuseOnly?: boolean; alsoFrom?: string[] }) => Promise<{
+                prepareVideoForEditing?: (payload: { filePath: string; fileName?: string; reuseOnly?: boolean; alsoFrom?: string[]; remake?: boolean }) => Promise<{
                     ok: boolean;
                     sourcePath: string;
                     sourceUrl: string;
                     proxyPath: string | null;
                     proxyUrl: string | null;
                     durationSeconds?: number | null;
+                    /** With `remake`: the old proxy files of this video that the new proxy replaces (not deleted yet). */
+                    replaced?: string[];
                 }>;
+                /** Remake proxies: deletes old proxy files from the proxy cache folder; a file in `keepPaths` or one that is open stays. */
+                removeOldVideoProxies?: (payload: { paths: string[]; keepPaths?: string[] }) => Promise<{ removed: string[]; kept: string[] }>;
                 openFolder: (payload: { folderPath: string }) => Promise<{ ok: boolean; error: string | null }>;
                 listSystemFonts: () => Promise<{ fonts: string[]; error?: string }>;
                 exportVideo: (payload: { folderPath: string; project: any; settings: any }) => Promise<{ ok: boolean; outputPath?: string; error?: string; warnings?: string[]; findings?: unknown[]; checkSkipped?: string[] }>;

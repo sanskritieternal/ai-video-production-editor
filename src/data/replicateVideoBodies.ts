@@ -34,3 +34,57 @@ export const buildLtxAudioInput = (
   if (Number.isFinite(opts?.guidanceScale)) input.guidance_scale = opts?.guidanceScale;
   return input;
 };
+
+const nearestOf = (options: readonly number[], requested: number | undefined, fallback: number): number => {
+  if (!Number.isFinite(requested) || !requested) return fallback;
+  return options.reduce((best, option) => (Math.abs(option - Number(requested)) < Math.abs(best - Number(requested)) ? option : best), options[0]);
+};
+
+/** Replicate google/veo-3.1 and -fast: duration is an integer enum 4, 6 or 8, default 8 (read 2026-12-15). */
+export const VEO_REPLICATE_DURATIONS = [4, 6, 8] as const;
+export const pickVeoDuration = (requested?: number): 4 | 6 | 8 => nearestOf(VEO_REPLICATE_DURATIONS, requested, 8) as 4 | 6 | 8;
+
+export const buildVeoReplicateInput = (
+  prompt: string,
+  opts: { aspectRatio: string; resolution: '720p' | '1080p'; durationSeconds?: number; imageDataUri?: string; generateAudio?: boolean }
+): Record<string, unknown> => {
+  const input: Record<string, unknown> = { prompt, aspect_ratio: opts.aspectRatio, resolution: opts.resolution, duration: pickVeoDuration(opts.durationSeconds) };
+  if (opts.generateAudio === false) input.generate_audio = false;
+  if (opts.imageDataUri) input.image = opts.imageDataUri;
+  return input;
+};
+
+/** Replicate kwaivgi/kling-v2.5-turbo-pro: duration is an integer enum 5 or 10, default 5 (read 2026-12-15). */
+export const KLING_TURBO_DURATIONS = [5, 10] as const;
+export const pickKlingTurboDuration = (requested?: number): 5 | 10 => nearestOf(KLING_TURBO_DURATIONS, requested, 5) as 5 | 10;
+
+export const buildKlingTurboInput = (prompt: string, imageDataUri: string, durationSeconds?: number): Record<string, unknown> => ({
+  prompt,
+  image: imageDataUri,
+  duration: pickKlingTurboDuration(durationSeconds),
+});
+
+/** Replicate prunaai/p-video: duration is an integer 1 to 20, default 5, ignored when audio is given (read 2026-12-15). */
+export const P_VIDEO_MIN_SECONDS = 1;
+export const P_VIDEO_MAX_SECONDS = 20;
+export const clampPVideoDuration = (requested?: number): number =>
+  Number.isFinite(requested) ? Math.max(P_VIDEO_MIN_SECONDS, Math.min(P_VIDEO_MAX_SECONDS, Math.round(Number(requested)))) : 5;
+
+export const buildPVideoInput = (
+  prompt: string,
+  opts?: {
+    imageDataUri?: string; audioDataUri?: string; durationSeconds?: number; aspectRatio?: string; resolution?: '720p' | '1080p';
+    fps?: 24 | 48; draftMode?: boolean; promptUpsampling?: boolean; seed?: number;
+  }
+): Record<string, unknown> => ({
+  prompt,
+  image: opts?.imageDataUri,
+  audio: opts?.audioDataUri,
+  duration: opts?.audioDataUri ? undefined : clampPVideoDuration(opts?.durationSeconds),
+  aspect_ratio: opts?.aspectRatio || '16:9',
+  resolution: opts?.resolution || '720p',
+  fps: opts?.fps || 24,
+  draft_mode: opts?.draftMode ?? false,
+  prompt_upsampling: opts?.promptUpsampling ?? true,
+  seed: opts?.seed,
+});

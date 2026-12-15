@@ -19,6 +19,7 @@ const exportGuard = require('./export-guard');
 const { createBatchGuard } = require('./batch-guard');
 const speedRamp = require('./speed-ramp');
 const { resolveProjectPath } = require('./projectPaths');
+const { isOldProxyName } = require('./proxy-remake');
 
 const execFileAsync = promisify(execFile);
 const ffmpegBinaryPath = ffmpegStatic ? ffmpegStatic.replace('app.asar', 'app.asar.unpacked') : 'ffmpeg';
@@ -452,7 +453,9 @@ const buildProxyH264Args = ({ sourcePath, proxyPath, maxWidth = 1280, crf = 23, 
     proxyPath,
 ];
 
-const prepareVideoProxy = async ({ sourcePath, cacheRoot, fileName, maxWidth = 1280, crf = 23, preset = 'veryfast', reuseOnly = false, alsoFrom = [] }) => {
+// `remake` (APP-917): an MP4 proxy made without the short key-frame interval does not count; a new one is made next to it. The old files are
+// not deleted here: `replaced` lists them, and the editor removes them once the new proxy is in use (removeOldProxyFiles).
+const prepareVideoProxy = async ({ sourcePath, cacheRoot, fileName, maxWidth = 1280, crf = 23, preset = 'veryfast', reuseOnly = false, alsoFrom = [], remake = false }) => {
     if (!sourcePath || !fs.existsSync(sourcePath)) {
         throw new Error('Source video file is missing.');
     }
@@ -492,11 +495,13 @@ const prepareVideoProxy = async ({ sourcePath, cacheRoot, fileName, maxWidth = 1
     const stem = sanitizeFileStem(fileName || path.basename(sourcePath));
     const sourceInfo = await inspectVideoStream(sourcePath);
     // A proxy made earlier (any file name, any settings) still works: it is used as it is and not remade.
-    const earlier = (await fs.promises.readdir(cacheRoot)).filter((name) => name.endsWith(`-${cacheKey}.mp4`) || name.endsWith(`-${cacheKey}-alpha.webm`));
+    const cacheNames = await fs.promises.readdir(cacheRoot);
+    const replaced = remake ? cacheNames.filter((name) => isOldProxyName(name) && name.endsWith(`-${cacheKey}.mp4`)).map((name) => path.join(cacheRoot, name)) : [];
+    const earlier = cacheNames.filter((name) => (name.endsWith(`-${cacheKey}.mp4`) || name.endsWith(`-${cacheKey}-alpha.webm`)) && !(remake && isOldProxyName(name)));
     for (const name of earlier) {
         const found = path.join(cacheRoot, name);
         const info = await fs.promises.stat(found).catch(() => null);
-        if (info && info.size > 0) return { proxyPath: found, durationSeconds: sourceInfo?.durationSeconds ?? null };
+        if (info && info.size > 0) return { proxyPath: found, durationSeconds: sourceInfo?.durationSeconds ?? null, replaced: found.endsWith('.mp4') ? replaced : [] };
     }
     // Sources with an alpha channel (e.g. ProRes 4444 titles) need a proxy that keeps it,
     // otherwise an overlay track turns into an opaque frame. Chromium plays VP9 alpha in WebM.
@@ -530,6 +535,7 @@ const prepareVideoProxy = async ({ sourcePath, cacheRoot, fileName, maxWidth = 1
     return {
         proxyPath,
         durationSeconds: sourceInfo?.durationSeconds ?? null,
+        replaced: hasAlpha ? [] : replaced,
     };
 };
 

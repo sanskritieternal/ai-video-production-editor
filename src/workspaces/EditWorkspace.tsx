@@ -102,7 +102,7 @@ import { EDIT_LIVE } from '../mcp/modules/timelineTools';
 import { PLAYBACK_LIVE } from '../mcp/modules/playbackTools';
 import { RenderCacheContext } from '../playback/RenderCacheContext';
 import { useRenderCache } from '../playback/useRenderCache';
-import { monitorMediaItems, proxyCandidates, proxyLookups, withProxy, USE_PROXIES_KEY } from '../playback/proxyControls';
+import { monitorMediaItems, proxyCandidates, proxyLookups, withProxy, remakeCount, remakeGroups, withRemadeProxies, filesInUse, USE_PROXIES_KEY } from '../playback/proxyControls';
 import { segmentsInRange } from '../playback/renderSegments';
 import { startTask } from '../services/taskCenter';
 import { PlaybackMenu } from './edit-pro/PlaybackMenu';
@@ -1805,7 +1805,7 @@ const EditWorkspace: React.FC<EditWorkspaceProps> = (props) => {
         },
         [PLAYBACK_LIVE.proxies]: async (args) => {
             if (typeof args.use === 'boolean') setUseProxies(args.use);
-            const result = args.make === true ? await makeProxies() : null;
+            const result = args.remake === true ? await remakeProxies() : args.make === true ? await makeProxies() : null;
             return { useProxies: typeof args.use === 'boolean' ? args.use : useProxies, ...(result ?? {}) };
         },
     };
@@ -1909,20 +1909,32 @@ const EditWorkspace: React.FC<EditWorkspaceProps> = (props) => {
         () => (window.electron?.project?.prepareVideoForEditing ? proxyCandidates(mediaItems).length : 0),
         [mediaItems],
     );
-    const makeProxies = useCallback(async (): Promise<{ made: number; failed: number }> => {
+    // Stop for "Make proxies" and "Remake proxies": the video being made finishes, the next ones are not started.
+    const proxyCancelRef = useRef(false);
+    const proxiesToRemake = useMemo(
+        () => (window.electron?.project?.prepareVideoForEditing ? remakeCount(mediaItems) : 0),
+        [mediaItems],
+    );
+    const makeProxies = useCallback(async (): Promise<{ made: number; failed: number; cancelled: boolean }> => {
         const prepare = window.electron?.project?.prepareVideoForEditing;
         if (!prepare) throw new Error('Proxies are made in the desktop app.');
+        proxyCancelRef.current = false;
         setMakingProxies(true);
-        const task = startTask({ label: 'Proxies', kind: 'other', message: 'Making preview copies of the videos...' });
+        const todo = proxyCandidates(mediaItemsRef.current);
+        const task = startTask({ label: 'Proxies', kind: 'other', message: 'Making preview copies of the videos...', progress: 0, cancel: () => { proxyCancelRef.current = true; }, cancelLabel: 'Stop', cancelMessage: 'Stopped' });
         let made = 0;
         let failed = 0;
+        let done = 0;
         try {
-            for (const candidate of proxyCandidates(mediaItemsRef.current)) {
+            for (const candidate of todo) {
+                if (proxyCancelRef.current) break;
                 try {
                     const result = await prepare({ filePath: candidate.filePath, fileName: candidate.item.name });
                     const next = withProxy(candidate.item, { proxyUrl: result.proxyUrl, sourceUrl: result.sourceUrl, durationSeconds: result.durationSeconds });
                     if (next) { props.onUpdateMediaItem(next); made += 1; }
                 } catch { failed += 1; }
+                done += 1;
+                task.update({ progress: done / todo.length, message: `Proxy ${done} of ${todo.length}` });
             }
             task.complete();
         } catch (error) {
@@ -1931,7 +1943,49 @@ const EditWorkspace: React.FC<EditWorkspaceProps> = (props) => {
         } finally {
             setMakingProxies(false);
         }
-        return { made, failed };
+        return { made, failed, cancelled: proxyCancelRef.current };
+    }, [props.onUpdateMediaItem]);
+    // Remake proxies (APP-917): a proxy made before the short key-frame interval (no "-k12-" in the name) is replaced by a new one. The item
+    // plays the new proxy first; the old file is deleted only afterwards, and never when an item still reads it.
+    const remakeProxies = useCallback(async (): Promise<{ remade: number; failed: number; cancelled: boolean; removedOldFiles: number }> => {
+        const project = window.electron?.project;
+        const prepare = project?.prepareVideoForEditing;
+        if (!prepare) throw new Error('Proxies are made in the desktop app.');
+        proxyCancelRef.current = false;
+        setMakingProxies(true);
+        const groups = remakeGroups(mediaItemsRef.current);
+        const task = startTask({ label: 'Remake proxies', kind: 'other', message: 'Remaking the preview copies...', progress: 0, cancel: () => { proxyCancelRef.current = true; }, cancelLabel: 'Stop', cancelMessage: 'Stopped' });
+        let remade = 0;
+        let failed = 0;
+        let done = 0;
+        let removedOldFiles = 0;
+        const replaced = new Set<string>();
+        try {
+            for (const group of groups) {
+                if (proxyCancelRef.current) break;
+                try {
+                    const result = await prepare({ filePath: group.filePath, fileName: group.name, remake: true });
+                    const fresh = withRemadeProxies(mediaItemsRef.current, group, { proxyUrl: result.proxyUrl, sourceUrl: result.sourceUrl, durationSeconds: result.durationSeconds });
+                    fresh.forEach((next) => props.onUpdateMediaItem(next));
+                    if (fresh.length > 0) { remade += fresh.length; (result.replaced ?? []).forEach((file) => replaced.add(file)); }
+                } catch { failed += 1; }
+                done += 1;
+                task.update({ progress: done / groups.length, message: `Video ${done} of ${groups.length}` });
+            }
+            if (replaced.size > 0 && project?.removeOldVideoProxies) {
+                // Let the monitor switch to the new files, then delete what no media item reads any more.
+                await new Promise((resolve) => setTimeout(resolve, 1500));
+                const result = await project.removeOldVideoProxies({ paths: [...replaced], keepPaths: filesInUse(mediaItemsRef.current) }).catch(() => null);
+                removedOldFiles = result?.removed.length ?? 0;
+            }
+            task.complete(`Remade ${remade} proxy file${remade === 1 ? '' : 's'}`);
+        } catch (error) {
+            task.fail(error);
+            throw error;
+        } finally {
+            setMakingProxies(false);
+        }
+        return { remade, failed, cancelled: proxyCancelRef.current, removedOldFiles };
     }, [props.onUpdateMediaItem]);
     // A proxy that was made but not saved with the project (the project is saved a little after a change, and a project can be reopened
     // before that) is still in the cache folder: pick it up again, so "Make proxies" does not offer it and the monitor plays it (APP-893).
@@ -2295,7 +2349,7 @@ const EditWorkspace: React.FC<EditWorkspaceProps> = (props) => {
                     cache={renderCache}
                     rangeIn={pgmIn}
                     rangeOut={pgmOut}
-                    proxies={{ use: useProxies, onUse: setUseProxies, canMake: proxiesToMake, onMake: () => { void makeProxies().catch(() => undefined); }, busy: makingProxies }}
+                    proxies={{ use: useProxies, onUse: setUseProxies, canMake: proxiesToMake, onMake: () => { void makeProxies().catch(() => undefined); }, canRemake: proxiesToRemake, onRemake: () => { void remakeProxies().catch(() => undefined); }, onStop: () => { proxyCancelRef.current = true; }, busy: makingProxies }}
                 />
                 <button
                     type="button"

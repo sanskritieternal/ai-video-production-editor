@@ -68,3 +68,32 @@ test('a new proxy has a key frame at least every 12 frames; an earlier proxy is 
         fs.rmSync(dir, { recursive: true, force: true });
     }
 });
+
+test('remake: an old proxy is replaced by a k12 proxy, the old file is listed and left for the editor to remove (APP-917)', { skip: !hasFfmpeg }, async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'proxy-remake-ff-'));
+    try {
+        const source = path.join(dir, 'clip.mp4');
+        execFileSync(ffmpegBinaryPath, ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc=s=320x180:d=2:r=25', '-c:v', 'libx264', '-g', '250', '-pix_fmt', 'yuv420p', source]);
+        const cacheRoot = path.join(dir, 'cache');
+        const first = await prepareVideoProxy({ sourcePath: source, cacheRoot, fileName: 'clip.mp4' });
+        const key = path.basename(first.proxyPath).split('-k12-')[1];
+        const oldFile = path.join(cacheRoot, `old-${key}`);
+        fs.renameSync(first.proxyPath, oldFile);
+
+        // Nothing to remake when remake is not asked for; the old one is used.
+        const plain = await prepareVideoProxy({ sourcePath: source, cacheRoot, fileName: 'clip.mp4' });
+        assert.equal(plain.proxyPath, oldFile);
+
+        const remade = await prepareVideoProxy({ sourcePath: source, cacheRoot, fileName: 'clip.mp4', remake: true });
+        assert.match(path.basename(remade.proxyPath), /^clip-k12-[0-9a-f]{12}\.mp4$/);
+        assert.deepEqual(remade.replaced, [oldFile]);
+        assert.ok(fs.existsSync(oldFile), 'the old file is not deleted here');
+
+        // A second remake finds the new proxy and makes nothing.
+        const again = await prepareVideoProxy({ sourcePath: source, cacheRoot, fileName: 'clip.mp4', remake: true });
+        assert.equal(again.proxyPath, remade.proxyPath);
+        assert.equal(fs.readdirSync(cacheRoot).length, 2);
+    } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+    }
+});

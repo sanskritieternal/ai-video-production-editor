@@ -60,7 +60,7 @@ Font: the app's own (Instrument Sans). One grouped sidebar, 8/12/16 px corners, 
 
 Vivid was the default from 2026-12-05 to 2026-12-13 (`vivid` in `src/config/designStyles.ts`). Colours: dark bg `#0c0d11`, accent `#a995ff`, action `#5b3fd0`; light bg `#eef0f4`, accent `#5b3fd0`, action `#17181d`.
 
-Font: Plus Jakarta Sans (from Google Fonts; a system font without a network). Cards have 20px corners and a soft shadow.
+Font: Plus Jakarta Sans (bundled in the app from `@fontsource/plus-jakarta-sans`; no request to Google Fonts). Every other style's fonts (Inter, Source Sans 3, Fraunces, Space Grotesk, Nunito, Baloo 2) are bundled the same way in `src/styles/bundledFonts.css`; `designStyle.ts` loads no web font and `studio.html` allows no Google host (APP-912). Cards have 20px corners and a soft shadow.
 
 ### Page colour (Vivid style)
 

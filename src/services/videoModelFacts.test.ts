@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { VIDEO_MODEL_FACTS } from '../data/videoModelFacts.ts';
 import { FACT_COVERED_DURATION_OPTIONS } from '../data/videoDurationOptions.ts';
-import { buildLtxAudioInput, buildWanI2VInput, clampWanI2VFrames } from '../data/replicateVideoBodies.ts';
+import { buildKlingTurboInput, buildLtxAudioInput, buildPVideoInput, buildVeoReplicateInput, buildWanI2VInput, clampPVideoDuration, clampWanI2VFrames, pickKlingTurboDuration, pickVeoDuration } from '../data/replicateVideoBodies.ts';
 import { checkShotAgainstLimits, getVideoModelLimits, routeModelsForShot } from './modelLimits.ts';
 import { describeShotLimitNote } from './shotLimitNote.ts';
 
@@ -39,10 +39,11 @@ test('lengths are whole seconds, sorted and without repeats; sizes and shapes ar
 });
 
 test('the lengths written down match the provider docs read on 2026-12-15', () => {
-  assert.deepEqual(VIDEO_MODEL_FACTS.veo.durations, [8], 'Replicate allows 4, 6, 8 but the route always sends 8');
-  assert.deepEqual(VIDEO_MODEL_FACTS['veo-fast'].durations, [8]);
+  assert.deepEqual(VIDEO_MODEL_FACTS.veo.durations, [4, 6, 8], 'Replicate: integer enum 4, 6, 8; the route sends the chosen one');
+  assert.deepEqual(VIDEO_MODEL_FACTS['veo-fast'].durations, [4, 6, 8]);
   assert.deepEqual(VIDEO_MODEL_FACTS['kling-26'].durations, [5, 10]);
-  assert.deepEqual(VIDEO_MODEL_FACTS['kling-25'].durations, [5], 'Replicate allows 5 and 10 but the route sends no duration');
+  assert.deepEqual(VIDEO_MODEL_FACTS['kling-25'].durations, [5, 10], 'Replicate: integer enum 5 and 10; the route sends the chosen one');
+  assert.deepEqual(VIDEO_MODEL_FACTS['p-video'].durations, Array.from({ length: 20 }, (_, index) => index + 1), 'Replicate: integer 1 to 20');
   assert.deepEqual(VIDEO_MODEL_FACTS['kling-motion'].durations, [], 'no duration field');
   assert.deepEqual(VIDEO_MODEL_FACTS['ltx-audio'].durations, [], 'no duration field: the audio sets the length');
   assert.deepEqual(VIDEO_MODEL_FACTS['ltx-23-pro'].durations, [6, 8, 10]);
@@ -54,7 +55,7 @@ test('the lengths written down match the provider docs read on 2026-12-15', () =
 test('getVideoModelLimits reads the facts after the typed catalogs, and a fact that is left out becomes no limit', () => {
   const veo = getVideoModelLimits('veo')!;
   assert.equal(veo.source, 'provider-docs');
-  assert.deepEqual([...veo.durations], [8]);
+  assert.deepEqual([...veo.durations], [4, 6, 8]);
   const grok = getVideoModelLimits('grok-video')!;
   assert.equal(grok.source, 'provider-docs');
   assert.deepEqual([...grok.durations], []);
@@ -66,13 +67,19 @@ test('getVideoModelLimits reads the facts after the typed catalogs, and a fact t
   assert.equal(getVideoModelLimits('gemini-omni'), null);
 });
 
-test('a 5 s shot on Veo 3.1 says it will be made at 8 s; one on Kling 2.6 at 5 s; a fitting shot says nothing', () => {
+test('a 5 s shot on Veo 3.1 says it will be made at 4 s; one on Kling 2.6 at 5 s; a fitting shot says nothing', () => {
   const veo = describeShotLimitNote('veo', { durationSec: 5 });
   assert.ok(veo);
   assert.equal(veo.blocks, false);
-  assert.equal(veo.billedSeconds, 8);
-  assert.equal(veo.text, 'Veo 3.1 (Replicate) makes 8 s; your 5 s shot will be made at 8 s.');
+  assert.equal(veo.billedSeconds, 4);
+  assert.equal(veo.text, 'Veo 3.1 (Replicate) makes 4, 6 or 8 s; your 5 s shot will be made at 4 s.');
   assert.equal(describeShotLimitNote('veo-fast', { durationSec: 8, aspectRatio: '16:9' }), null);
+  assert.equal(describeShotLimitNote('veo', { durationSec: 6 }), null);
+  assert.equal(describeShotLimitNote('veo', { durationSec: 12 })?.blocks, true, 'longer than 8 s cannot be made');
+  assert.equal(describeShotLimitNote('kling-25', { startFrame: true, durationSec: 10 }), null);
+  assert.equal(describeShotLimitNote('kling-25', { startFrame: true, durationSec: 7 })?.text, 'Kling 2.5 Turbo makes 5 or 10 s; your 7 s shot will be made at 5 s.');
+  assert.equal(describeShotLimitNote('p-video', { durationSec: 15 }), null);
+  assert.equal(describeShotLimitNote('p-video', { durationSec: 25 })?.blocks, true);
   const kling = describeShotLimitNote('kling-26', { startFrame: true, durationSec: 7 });
   assert.equal(kling?.text, 'Kling 2.6 makes 5 or 10 s; your 7 s shot will be made at 5 s.');
   assert.equal(describeShotLimitNote('kling-26', { startFrame: true, durationSec: 10 }), null);
@@ -107,10 +114,11 @@ test('every length the Make Video page offers for a covered model is a length th
     if (config.supported) assert.deepEqual(config.options, [...allowed], `${id}: the page offers every length the app can get`);
   }
   for (const id of Object.keys(FACT_COVERED_DURATION_OPTIONS)) assert.ok(videoPage.includes('...FACT_COVERED_DURATION_OPTIONS'), id);
-  assert.deepEqual(FACT_COVERED_DURATION_OPTIONS.veo.options, [8]);
+  assert.deepEqual(FACT_COVERED_DURATION_OPTIONS.veo.options, [4, 6, 8]);
+  assert.deepEqual(FACT_COVERED_DURATION_OPTIONS['veo-fast'].options, [4, 6, 8]);
   assert.deepEqual(FACT_COVERED_DURATION_OPTIONS['wan-i2v'].options, [5, 6, 7]);
-  assert.deepEqual(FACT_COVERED_DURATION_OPTIONS['p-video'].options, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-  assert.deepEqual(FACT_COVERED_DURATION_OPTIONS['kling-25'].options, [5]);
+  assert.deepEqual(FACT_COVERED_DURATION_OPTIONS['p-video'].options, Array.from({ length: 20 }, (_, index) => index + 1));
+  assert.deepEqual(FACT_COVERED_DURATION_OPTIONS['kling-25'].options, [5, 10]);
 });
 
 test('Wan 2.2 I2V Fast: the frame count always lands inside the schema range of 81 to 121', () => {
@@ -137,4 +145,49 @@ test('Lightricks audio-to-video: the body has only the fields the schema has', (
   assert.deepEqual(full, { audio: 'data:audio/wav;base64,AAAA', image: 'data:image/png;base64,BBBB', prompt: 'a cat sings' });
   for (const key of Object.keys(buildLtxAudioInput('x', { imageDataUri: 'y', prompt: 'z', guidanceScale: 3 }))) assert.ok(['audio', 'image', 'prompt', 'guidance_scale'].includes(key), key);
   assert.ok(!('duration' in full) && !('resolution' in full) && !('seed' in full));
+});
+
+test('Veo 3.1 on Replicate: the body carries the chosen length, one of 4, 6 or 8', () => {
+  assert.equal(pickVeoDuration(undefined), 8);
+  assert.equal(pickVeoDuration(NaN), 8);
+  assert.equal(pickVeoDuration(4), 4);
+  assert.equal(pickVeoDuration(6), 6);
+  assert.equal(pickVeoDuration(8), 8);
+  assert.equal(pickVeoDuration(5), 4, 'a tie goes to the shorter one');
+  assert.equal(pickVeoDuration(7), 6);
+  assert.equal(pickVeoDuration(30), 8);
+  assert.equal(pickVeoDuration(1), 4);
+  assert.deepEqual(buildVeoReplicateInput('a cat', { aspectRatio: '16:9', resolution: '720p' }), { prompt: 'a cat', aspect_ratio: '16:9', resolution: '720p', duration: 8 });
+  assert.deepEqual(
+    buildVeoReplicateInput('a cat', { aspectRatio: '9:16', resolution: '1080p', durationSeconds: 6, imageDataUri: 'data:image/png;base64,AAAA', generateAudio: false }),
+    { prompt: 'a cat', aspect_ratio: '9:16', resolution: '1080p', duration: 6, generate_audio: false, image: 'data:image/png;base64,AAAA' },
+  );
+  assert.ok(!('generate_audio' in buildVeoReplicateInput('a cat', { aspectRatio: '16:9', resolution: '720p', generateAudio: true })));
+});
+
+test('Kling 2.5 Turbo on Replicate: the body carries the chosen length, 5 or 10', () => {
+  assert.equal(pickKlingTurboDuration(undefined), 5);
+  assert.equal(pickKlingTurboDuration(5), 5);
+  assert.equal(pickKlingTurboDuration(10), 10);
+  assert.equal(pickKlingTurboDuration(8), 10);
+  assert.equal(pickKlingTurboDuration(7), 5);
+  assert.equal(pickKlingTurboDuration(3), 5);
+  assert.equal(pickKlingTurboDuration(15), 10);
+  assert.deepEqual(buildKlingTurboInput('a cat', 'data:image/png;base64,AAAA'), { prompt: 'a cat', image: 'data:image/png;base64,AAAA', duration: 5 });
+  assert.deepEqual(buildKlingTurboInput('a cat', 'data:image/png;base64,AAAA', 10), { prompt: 'a cat', image: 'data:image/png;base64,AAAA', duration: 10 });
+});
+
+test('P-Video on Replicate: the length is clamped to 1..20 and left out when audio is given', () => {
+  assert.equal(clampPVideoDuration(undefined), 5);
+  assert.equal(clampPVideoDuration(NaN), 5);
+  assert.equal(clampPVideoDuration(0), 1);
+  assert.equal(clampPVideoDuration(1), 1);
+  assert.equal(clampPVideoDuration(10), 10);
+  assert.equal(clampPVideoDuration(15.4), 15);
+  assert.equal(clampPVideoDuration(20), 20);
+  assert.equal(clampPVideoDuration(45), 20);
+  assert.equal(buildPVideoInput('a cat', { durationSeconds: 18 }).duration, 18);
+  assert.equal(buildPVideoInput('a cat', { durationSeconds: 18, audioDataUri: 'data:audio/wav;base64,AAAA' }).duration, undefined);
+  const plain = buildPVideoInput('a cat');
+  assert.deepEqual(plain, { prompt: 'a cat', image: undefined, audio: undefined, duration: 5, aspect_ratio: '16:9', resolution: '720p', fps: 24, draft_mode: false, prompt_upsampling: true, seed: undefined });
 });

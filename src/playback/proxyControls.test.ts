@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { monitorMediaItems, proxyCandidates, proxyLookups, withProxy } from './proxyControls.ts';
+import { monitorMediaItems, proxyCandidates, proxyLookups, withProxy, remakeGroups, remakeCount, withRemadeProxies, filesInUse } from './proxyControls.ts';
+import { isOldProxy } from './proxyNames.ts';
 import type { MediaItem } from '../types.ts';
 
 const item = (id: string, extra: Partial<MediaItem> = {}): MediaItem => ({ id, name: id, type: 'video', url: `file:///C:/clips/${id}.mov`, source: 'upload', ...extra });
@@ -50,6 +51,55 @@ test('withProxy keeps the original in sourceUrl and marks the item', () => {
 
 test('withProxy takes no proxy when the look for an existing one found none (proxyUrl null)', () => {
     assert.equal(withProxy(item('a'), { proxyUrl: null, sourceUrl: 'file:///C:/clips/a.mov' }), null);
+});
+
+test('old proxy: an MP4 proxy without the k12 tag; k12 cache names, k12 project copies and WebM proxies are not old (APP-917)', () => {
+    assert.equal(isOldProxy('file:///C:/cache/clip-0123456789ab.mp4'), true);
+    assert.equal(isOldProxy('file:///C:/Project/media/proxies/clip_id1.mp4'), true);
+    assert.equal(isOldProxy('file:///C:/cache/clip-k12-0123456789ab.mp4'), false);
+    assert.equal(isOldProxy('file:///C:/Project/media/proxies/clip_id1-k12.mp4'), false);
+    assert.equal(isOldProxy('file:///C:/cache/title-0123456789ab-alpha.webm'), false);
+    assert.equal(isOldProxy('C:\\cache\\Clip-K12-0123456789AB.MP4'), false);
+    assert.equal(isOldProxy('file:///C:/cache/my%20clip-0123456789ab.mp4?x=1'), true);
+    assert.equal(isOldProxy(undefined), false);
+});
+
+test('remake: old proxies of videos with a local original, one group per original; new proxies and unproxied videos are left out (APP-917)', () => {
+    const oldOne = item('a', { url: 'file:///C:/cache/a-0123456789ab.mp4', sourceUrl: 'file:///C:/clips/a.mov', proxyPreview: true });
+    const twin = item('a2', { url: 'file:///C:/cache/a-0123456789ab.mp4', sourceUrl: 'file:///C:/clips/A.mov', proxyPreview: true });
+    const fresh = item('n', { url: 'file:///C:/cache/n-k12-0123456789ab.mp4', sourceUrl: 'file:///C:/clips/n.mov', proxyPreview: true });
+    const noProxy = item('x');
+    const webSource = item('w', { url: 'file:///C:/cache/w-0123456789ab.mp4', sourceUrl: 'https://example.com/w.mov', proxyPreview: true });
+    const image = item('i', { type: 'image', url: 'file:///C:/cache/i-0123456789ab.mp4', sourceUrl: 'file:///C:/clips/i.png', proxyPreview: true });
+    const media = [oldOne, twin, fresh, noProxy, webSource, image];
+    const groups = remakeGroups(media);
+    assert.equal(groups.length, 1);
+    assert.deepEqual(groups[0].itemIds, ['a', 'a2']);
+    assert.equal(groups[0].filePath, 'C:/clips/a.mov');
+    assert.equal(remakeCount(media), 2);
+    assert.equal(remakeCount([fresh, noProxy]), 0);
+});
+
+test('remake: every item of the group gets the new proxy, the original stays in sourceUrl, the input is not touched (APP-917)', () => {
+    const a = item('a', { url: 'file:///C:/cache/a-0123456789ab.mp4', sourceUrl: 'file:///C:/clips/a.mov', proxyPreview: true });
+    const a2 = item('a2', { url: 'file:///C:/cache/a-0123456789ab.mp4', sourceUrl: 'file:///C:/clips/a.mov', proxyPreview: true });
+    const other = item('o', { url: 'file:///C:/cache/o-0123456789ab.mp4', sourceUrl: 'file:///C:/clips/o.mov', proxyPreview: true });
+    const media = [a, a2, other];
+    const [group] = remakeGroups(media);
+    const made = withRemadeProxies(media, group, { proxyUrl: 'file:///C:/cache/a-k12-0123456789ab.mp4', sourceUrl: 'file:///C:/clips/a.mov' });
+    assert.deepEqual(made.map((entry) => entry.id), ['a', 'a2']);
+    assert.ok(made.every((entry) => entry.url === 'file:///C:/cache/a-k12-0123456789ab.mp4' && entry.sourceUrl === 'file:///C:/clips/a.mov' && entry.proxyPreview === true));
+    assert.equal(a.url, 'file:///C:/cache/a-0123456789ab.mp4');
+    // No new proxy (or the same file) changes nothing.
+    assert.deepEqual(withRemadeProxies(media, group, { proxyUrl: null, sourceUrl: 'file:///C:/clips/a.mov' }), []);
+    assert.deepEqual(withRemadeProxies(media, group, { proxyUrl: 'file:///C:/cache/a-0123456789ab.mp4', sourceUrl: 'file:///C:/clips/a.mov' }), []);
+    // The next look: the remade items are no longer candidates.
+    assert.deepEqual(remakeGroups([...made, other]).map((entry) => entry.itemIds), [['o']]);
+});
+
+test('files in use: the proxy and the original of every item (the old proxy file is only deleted when it is not in this list)', () => {
+    const media = [item('a', { url: 'file:///C:/cache/a%20b-k12-0123456789ab.mp4', sourceUrl: 'file:///C:/clips/a.mov', proxyPreview: true }), item('w', { url: 'https://example.com/w.mp4' })];
+    assert.deepEqual(filesInUse(media).sort(), ['C:/cache/a b-k12-0123456789ab.mp4', 'C:/clips/a.mov']);
 });
 
 test('lookups: the videos without a proxy that were not looked at yet, so a reopened project finds the proxies that exist (APP-893)', () => {

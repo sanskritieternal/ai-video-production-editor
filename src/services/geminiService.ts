@@ -494,10 +494,11 @@ const generateVideoWithVeoInner = async (
     model: string = 'gemini-omni-1.1-flash',
     resolution?: '720p' | '1080p',
     generateAudio?: boolean,
-    usage?: UsageTag
+    usage?: UsageTag,
+    durationSeconds?: number
 ): Promise<MediaItem> => {
     if (model !== 'gemini-omni-1.1-flash' && (model === 'veo-3.1-fast-generate-preview' || model === 'veo-3.1-generate-preview')) {
-        return generateVideoWithVeoReplicate(prompt, aspectRatio, model, referenceImage, onProgress, resolution, generateAudio, usage);
+        return generateVideoWithVeoReplicate(prompt, aspectRatio, model, referenceImage, onProgress, resolution, generateAudio, usage, durationSeconds);
     }
     if (model !== 'gemini-omni-1.1-flash') {
         throw new Error(`Unsupported Gemini video model: ${model}.`);
@@ -538,14 +539,16 @@ export const generateVideoWithVeo = (
     model: string = 'gemini-omni-1.1-flash',
     resolution?: '720p' | '1080p',
     generateAudio?: boolean,
-    usage?: UsageTag
+    usage?: UsageTag,
+    /** Clip length in seconds for the Veo models on Replicate (4, 6 or 8; the nearest is sent). Ignored by Gemini Omni Flash. */
+    durationSeconds?: number
 ): Promise<MediaItem> => {
     // The Veo-via-Replicate path (generateVideoWithVeoReplicate) already opens its own,
     // cancellable Task Center entry; wrapping it here too used to show a second, uncancellable
     // card for the same job. Only Gemini Omni Flash (a single request, no task of its own) needs
     // this wrapper.
     if (model !== 'gemini-omni-1.1-flash') {
-        return generateVideoWithVeoInner(prompt, onProgress, aspectRatio, referenceImage, model, resolution, generateAudio, usage);
+        return generateVideoWithVeoInner(prompt, onProgress, aspectRatio, referenceImage, model, resolution, generateAudio, usage, durationSeconds);
     }
     return trackTask({ label: 'Gemini Omni Flash', kind: 'video', provider: 'gemini', estimatedMs: 150_000, message: 'Generating…' }, (task) =>
         generateVideoWithVeoInner(prompt, (message) => { task.update({ message }); onProgress(message); }, aspectRatio, referenceImage, model, undefined, undefined, usage));
