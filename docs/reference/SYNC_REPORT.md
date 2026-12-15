@@ -4,18 +4,10 @@ What changed in the app source since the previous sync. The time and commit of e
 
 | Change | Count |
 |---|---|
-| New | 5 |
+| New | 0 |
 | Removed | 0 |
 | Changed | 0 |
 
-
-## New
-
-- `catalog:src/data/replicateVideoBodies.ts:KLING_TURBO_DURATIONS:0`
-- `catalog:src/data/replicateVideoBodies.ts:KLING_TURBO_DURATIONS:1`
-- `catalog:src/data/replicateVideoBodies.ts:VEO_REPLICATE_DURATIONS:0`
-- `catalog:src/data/replicateVideoBodies.ts:VEO_REPLICATE_DURATIONS:1`
-- `catalog:src/data/replicateVideoBodies.ts:VEO_REPLICATE_DURATIONS:2`
 
 ## Counts
 
