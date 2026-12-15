@@ -10,6 +10,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Settings > AI providers explains why each key is needed, and no longer shows "recommended" chips or "Add a key" buttons.
 - Settings > Defaults > Voice lists every engine of the Voice page (Edge, Azure, Windows, Local and others) as a default voice.
+- Extra assets: the pictures are saved as files in the project folder instead of inside project.json; old projects still open and convert on their next save.
 
 ### Fixed
 
@@ -17,6 +18,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 - Outfits, angles and turnarounds: "Same as image model" now uses a project image model that is a custom endpoint (for example the hosted VEO Studio images) when it takes reference pictures. Before, it fell back to Seedream or Qwen on Replicate and failed with "Insufficient credit". An endpoint that takes no pictures falls back to VEO Studio (for VEO endpoints) or Seedream, and the picker label names the model.
 - Storyboard: a shot whose text names a character now gets that character's reference picture even when its cast list is empty.
 - A health probe records which page the editor was on when it stops responding, so the next report can name it.
+- Storyboard: after the first Gemini "credits depleted" answer in a batch the per-shot reviews stop and one notice is shown. Every frame logs how long each step took, and the two Gemini checks before a render now run side by side.
+- When the window stops responding, the log records where the page is stuck (or that it is not running script).
 
 ## [3.2.268] - 2026-12-15
 
