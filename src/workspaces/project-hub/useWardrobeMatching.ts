@@ -266,6 +266,18 @@ export function useWardrobeMatching({ storyBible, shotPrompts, formatShotLabel, 
             const outfit = ref.outfits?.find((item) => item.id === outfitSelections?.[ref.id]);
             if (outfit?.imageUrl) add(outfit.imageUrl, `${ref.name} · ${outfit.name}`, 'outfit');
         });
+        // A character the shot's own words name still goes along when the shot's cast list is empty or leaves them out (a wide shot
+        // that says "Pip waits at the hedge" but lists no cast would otherwise be drawn without her reference picture).
+        const shotText = [alignedShot.description, alignedShot.prompt, shot.description, shot.prompt].filter(Boolean).join(' ');
+        if (shotText) {
+            references.forEach((r) => {
+                if (r.type !== 'character' || !r.imageUrl || !r.name.trim()) return;
+                const escaped = r.name.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                if (new RegExp('(^|[^\\p{L}\\p{N}])' + escaped + '($|[^\\p{L}\\p{N}])', 'iu').test(shotText)) {
+                    add(r.characterSheetUrl || r.imageUrl, r.characterSheetUrl ? `${r.name} reference sheet` : r.name, 'character');
+                }
+            });
+        }
         if (alignedShot.environment) {
             const env = references.find((r) => r.type === 'environment' && r.imageUrl && matchesRefName(r.name, alignedShot.environment || ''));
             if (env) add(pickReferenceImageForYaw(env, shot.cameraYaw), env.name, 'environment');

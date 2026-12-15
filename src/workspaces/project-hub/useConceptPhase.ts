@@ -2,6 +2,8 @@
 import React, { useRef, useState, useCallback, useEffect } from 'react';
 import { type CreatureStep } from '../../components/CharacterSheetTabs';
 import { notify } from '../../services/appDialogs';
+import { generateWithEndpoint } from '../../services/endpointGenerate';
+import { endpointImageInput, endpointReferenceLimit } from '../../services/endpointPages';
 import { buildSwatchPrompt, buildTurnaroundPrompt, buildExpressionPrompt, buildPosePrompt, buildScaleReferencePrompt } from '../../services/characterSheetPrompts';
 import { generateImageWithDrawThings } from '../../services/drawThingsService';
 import { generate3dWithFalHunyuan3dV3, generate3dWithFalRodinV25, generate3dWithFalTrellis2, editImageWithFalNanoBanana2, editImageWithFalQwenMultiAngle, editImageWithFalSeedreamV5Pro, editImageWithFalGptImage2, editImageWithFalFlux3, toFlux3Options, editImageWithFalKrea3, editImageWithFalWanV27Pro, generateImageWithFalQwenImage21, editImageWithFalQwenImage21, generateImageWithFalFlux3Klein, editImageWithFalFlux3Klein, generateImageWithFalGptImage25, editImageWithFalGptImage25, generateImageWithFalSeedreamV5Pro, generateImageWithFalSeedreamV5Lite } from '../../services/falAiService';
@@ -27,7 +29,7 @@ import { ENVIRONMENT_COVERAGE_PRESETS, formatCameraAngleHintFromAngles, PROP_VIE
 import { type ModelAspectRatio, type AspectRatioOption, resolveModelAspectRatio, applyCinemascopeCrop } from './aspectRatio';
 import { DEFAULT_SHEET_MODEL, DEFAULT_CLAY_MODEL, type SheetPictureSpec } from './CharacterSheetModal';
 import { type Environment3dEngine, ENVIRONMENT_3D_ENGINES, ENVIRONMENT_3D_STORAGE_KEY, referenceModelName, ADDED_IMAGE_MODELS_WITH_REFERENCES, type ReferenceImageModel, type MarketingImageModel } from './modelCatalogs';
-import { isQwenAngleModel, angleModelLabel, type OutfitImageModel, OUTFIT_MODEL_STORAGE_KEY, OUTFIT_MODEL_OPTIONS, outfitModelForImageModel, type AngleImageModel, ANGLE_MODEL_STORAGE_KEY, ANGLE_MODEL_OPTIONS, angleModelForImageModel, outfitModelLabel } from './outfitAngleModels';
+import { isQwenAngleModel, angleModelLabel, type OutfitImageModel, OUTFIT_MODEL_STORAGE_KEY, OUTFIT_MODEL_OPTIONS, outfitModelForImageModel, endpointFallbackModel, type AngleImageModel, ANGLE_MODEL_STORAGE_KEY, ANGLE_MODEL_OPTIONS, angleModelForImageModel, outfitModelLabel } from './outfitAngleModels';
 import { getGarmentCategoryLabel } from './referenceOptions';
 import { resolveBaseReferenceMode, composeReferencePrompt, stabilizeReferenceImageUrl, isLikelyChildReference, composeCharacterBaseReferencePrompt } from './referencePrompts';
 import { useMarketingImages } from './useMarketingImages';
@@ -964,8 +966,12 @@ export function useConceptPhase({ setReferences, references, setError, reference
         }
     };
 
+    /** A project endpoint model that takes no reference pictures cannot dress a character: it falls back (VEO Studio to VEO Studio, else Seedream). */
+    const usableEditModel = <T extends string>(model: T): T | Exclude<OutfitImageModel, 'same'> =>
+        model.startsWith('ep-') && endpointReferenceLimit(model) === 0 ? endpointFallbackModel(model) : model;
+
     const resolveOutfitModel = (): Exclude<OutfitImageModel, 'same'> =>
-        outfitImageModel === 'same' ? outfitModelForImageModel(referenceImageModel) : outfitImageModel;
+        usableEditModel(outfitImageModel === 'same' ? outfitModelForImageModel(referenceImageModel) : outfitImageModel) as Exclude<OutfitImageModel, 'same'>;
 
     const [angleImageModel, setAngleImageModelState] = useState<AngleImageModel>(() => {
         try {
@@ -984,8 +990,9 @@ export function useConceptPhase({ setReferences, references, setError, reference
         }
     };
     const resolveAngleModel = (): Exclude<AngleImageModel, 'same'> =>
-        angleImageModel === 'same' ? angleModelForImageModel(referenceImageModel) : angleImageModel;
-    const angleSameLabel = `Same as image model (${angleModelLabel(angleModelForImageModel(referenceImageModel))})`;
+        usableEditModel(angleImageModel === 'same' ? angleModelForImageModel(referenceImageModel) : angleImageModel) as Exclude<AngleImageModel, 'same'>;
+    const editModelName = (model: string) => model.startsWith('ep-') ? referenceModelName(model) : angleModelLabel(model as AngleImageModel);
+    const angleSameLabel = `Same as image model (${editModelName(usableEditModel(angleModelForImageModel(referenceImageModel)))})`;
 
     const [environment3dEngine, setEnvironment3dEngineState] = useState<Environment3dEngine>(() => {
         try {
@@ -1003,7 +1010,7 @@ export function useConceptPhase({ setReferences, references, setError, reference
             /* storage unavailable */
         }
     };
-    const sameAsImageModelLabel = `Same as image model (${outfitModelLabel(outfitModelForImageModel(referenceImageModel))})`;
+    const sameAsImageModelLabel = `Same as image model (${editModelName(usableEditModel(outfitModelForImageModel(referenceImageModel)))})`;
 
     /** One image from reference images with a given edit model (outfits, garments, angles). */
     const renderWithEditModel = async (
@@ -1016,6 +1023,9 @@ export function useConceptPhase({ setReferences, references, setError, reference
             if (!items.length) throw new Error(`${label} returned no images.`);
             return items[0];
         };
+        if (model.startsWith('ep-')) {
+            return generateWithEndpoint(model, 'image', endpointImageInput(model, { prompt, aspectRatio: modelAspectRatio, references: refs }));
+        }
         switch (model) {
             case 'qwen-multiangle':
                 return firstEdit(await editImageWithQwenMultiAngle(prompt, refs[0], { numOutputs: 1 }), 'Qwen Multi-Angle');

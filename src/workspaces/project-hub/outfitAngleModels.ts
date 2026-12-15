@@ -33,7 +33,9 @@ export type OutfitImageModel =
     | 'qwen-image-21-local'
     | 'qwen-image-21-turbo-local'
     | 'flux-2-klein-4b-local'
-    | 'draw-things';
+    | 'draw-things'
+    /** The project's own image endpoint (for example the hosted VEO Studio images), used as it is when it takes references. */
+    | `ep-${string}`;
 
 export const OUTFIT_MODEL_OPTIONS: Array<{ id: OutfitImageModel; label: string; group: 'Cloud' | 'Local' | '' }> = [
     { id: 'veo-studio-image', label: 'VEO Studio Nano Banana Pro', group: 'Local' },
@@ -92,6 +94,7 @@ export const OUTFIT_FALLBACK_MODEL: Exclude<OutfitImageModel, 'same'> = 'seedrea
 
 /** The reference-capable edit model behind an image model: itself or its edit sibling. */
 export const editModelForImageModel = (imageModel: string): Exclude<OutfitImageModel, 'same'> | null => {
+    if (imageModel.startsWith('ep-')) return imageModel as Exclude<OutfitImageModel, 'same'>;
     const direct = OUTFIT_MODEL_OPTIONS.find((option) => option.id !== 'same' && option.id === imageModel);
     if (direct) return direct.id as Exclude<OutfitImageModel, 'same'>;
     return OUTFIT_EDIT_SIBLINGS[imageModel] || null;
@@ -100,6 +103,10 @@ export const editModelForImageModel = (imageModel: string): Exclude<OutfitImageM
 /** The outfit model "Same as image model" stands for: the image model itself, its edit sibling, or Seedream 4.5. */
 export const outfitModelForImageModel = (imageModel: string): Exclude<OutfitImageModel, 'same'> =>
     editModelForImageModel(imageModel) || OUTFIT_FALLBACK_MODEL;
+
+/** The model a project endpoint falls back to when it takes no reference pictures: VEO Studio's own endpoint to VEO Studio, else Seedream. */
+export const endpointFallbackModel = (endpointId: string): Exclude<OutfitImageModel, 'same'> =>
+    endpointId.includes('veo-studio') ? 'veo-studio-image' : OUTFIT_FALLBACK_MODEL;
 
 export const outfitModelLabel = (model: OutfitImageModel) => OUTFIT_MODEL_OPTIONS.find((option) => option.id === model)?.label || model;
 

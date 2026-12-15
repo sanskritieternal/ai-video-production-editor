@@ -23,9 +23,9 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 38 |
-| Owner list (O-, L-) | 109 |
+| Owner list (O-, L-) | 110 |
 | Plans in future-improvements/ | 10 of 81 |
-| Completed or closed tracker rows | 732 (listed at the end) |
+| Completed or closed tracker rows | 734 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -187,6 +187,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-283 | Open | Look at 3.2.266 in the QA copy | Release 3.2.266 holds PR 543 (render cache for the Edit page, usage tags in more generators, audit slices, music duckin… |
 | O-284 | Open | Check the three changes from the remaining-3 batch in your editor | (1) Edit page Playback menu: on a project with old proxies, "Remake proxies" makes new ones, Stop works, the old files… |
 | O-285 | Open | Check the Settings and Concept changes in your editor | (1) Settings > AI providers: no "recommended" chip or "Add a key" buttons; the header and Needs attention explain why a… |
+| O-286 | Open | Check the outfit model and shot picture changes in your editor | (1) Pip and the Moon Garden, Concept, Pip: Generate Outfits and Generate turnaround should use the hosted VEO Studio mo… |
 
 ## 3. Plans in future-improvements/
 
@@ -278,7 +279,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>732 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>734 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -968,6 +969,8 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-922 | Completed | Settings > AI providers: recommendations for API keys removed. The "recommended" chip, the "Add a key" buttons and the header sentence are… |
 | APP-923 | Completed | Settings > Defaults > Voice lists only ElevenLabs, MiniMax and your endpoint; the Voice page also has Edge, Azure, Windows, local and Gemin… |
 | APP-924 | Completed | Concept tabs ignored clicks while pictures rendered: the page followed the work and snapped back to the tab being rendered after every click |
+| APP-927 | Completed | Outfits, angles and turnarounds ignored a project image model that is a custom endpoint (the hosted VEO Studio images): "Same as image mode… |
+| APP-928 | Completed | A shot that names a character in its words but lists no cast was drawn without that character's reference picture |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |
