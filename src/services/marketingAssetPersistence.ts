@@ -1,7 +1,7 @@
 import { persistImageUrl } from './imageUrlPersistence.ts';
 import type { ExtraAssetsState } from '../types';
 
-/** Object URLs expire when the renderer closes. Preserve marketing images in the project JSON. */
+/** Object URLs expire when the renderer closes. Turn them into data: urls here; saveProjectToFolder then writes every one as a file in the project folder (APP-929). */
 export async function persistMarketingImages(state: ExtraAssetsState): Promise<ExtraAssetsState> {
   const pending = new Map<string, Promise<string>>();
   const persist = (url: string): Promise<string> => {

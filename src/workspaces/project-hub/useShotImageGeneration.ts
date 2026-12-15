@@ -26,6 +26,7 @@ import { leaveOutLine } from '../../services/shotLeaveOut';
 import { checkSpend, recordSpend } from '../../services/spendGuard';
 import { storyboardFrameInstruction } from '../../services/storyboardFrameInstruction';
 import { type StyleLock, type WorldLook } from '../../services/styleLock';
+import { notify } from '../../services/appDialogs';
 import { startTask } from '../../services/taskCenter';
 import { framePromptForShot, usesAppTextCard, CARD_PLATE_CLEAN_PROMPT } from '../../services/textCard';
 import { generateVeoStudioImage } from '../../services/veoStudioImage';
@@ -40,6 +41,7 @@ import { resolveModelAspectRatio, buildAspectRatioPromptHint, applyCinemascopeCr
 import { type LensPreset, type CameraPreset } from './cameraPresets';
 import { alignShotToConcept, buildContextReferencesFromConcept, matchesRefName } from './conceptMatching';
 import { STORYBOARD_CONTINUITY_AUTO_REFINE_MAX_ATTEMPTS } from './hubPrefs';
+import { createGeminiCreditsLatch, createStoryboardTimings, formatStoryboardTiming, GEMINI_CREDITS_DEPLETED_NOTICE, isGeminiCreditsDepletedError, storyboardBatchCreditsLatch, timeStep } from './storyboardBatchGuards';
 import { isLocalImageModel, STORYBOARD_FIRST_IMAGE_IS_BASE, REFERENCE_MODEL_OPTIONS, STORYBOARD_TEXT_ONLY_MODELS, ADDED_IMAGE_MODELS, ADDED_IMAGE_MODELS_WITH_REFERENCES, type ReferenceImageModel, type FilmingVideoModel } from './modelCatalogs';
 import { type ProductionPhase } from './phases';
 import { resolveLightingPresetId, resolveShotTypePresetId } from './shotPresetAliases';
@@ -105,9 +107,23 @@ export type UseShotImageGenerationInputs = {
 };
 
 export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible, useGeminiContextMemory, handleSuggestGeminiContextForShot, mergeShotContextReferences, references, resolveOutfitSelectionsForShot, resolveShotReferenceImages, shotLookWords, styleLock, referenceAspectRatio, referenceImageModel, styleFrameUrl, loadStyleFrame, referenceLoraUrl, referenceLoraScale, getOutfitLabelsForShot, useStoryboardContinuityAutoRefine, stylePromptForShot, worldLook, midjourneyStyleRefs, projectPath, imageSize, styleReferences, isMultiAngleModel, editMultiAngleImages, useFalMultiAngle, renderQwenImage21, renderMachgenImage, generateWithLocalImageModel, seedreamSize, renderAddedImageModel, handleRunGeminiContinuityReview, generateReferenceAngleForYaw, pendingReverseRendersRef, projectStyle, pushUiStatus, formatShotLabel, generateReferenceImage, buildVersionList, upsertGeminiContinuityReviewNote, referenceModelLabel, upsertContinuityAutoRefineNote, handleError, setError, applyShotVersion, setActivePhase, cameraPresetId, lensPresetId, setIsLoading, getCameraMovementPreset, buildShotMotionPromptContext, videoModel, buildShotStylePrompt, buildFilmingAspectRatioGuidance, applyFilmingAspectRatioToPrompt }: UseShotImageGenerationInputs) {
-    const handleGenerateShotImage = async (shotNumber: number) => {
+    // A batch (the Storyboard batch bar, Generate all) passes `{ batch: true }` and shares one credits latch between its lanes; a single
+    // click gets a latch of its own, so a refill of the credits is picked up on the next click (APP-930).
+    const handleGenerateShotImage = async (shotNumber: number, runOptions?: { batch?: boolean }) => {
         const shot = shotPrompts.find(s => s.shot === shotNumber);
         if (!shot) return false;
+
+        const creditsLatch = runOptions?.batch ? storyboardBatchCreditsLatch : createGeminiCreditsLatch();
+        // One notice per batch: only the call that trips the latch shows it.
+        const noteGeminiCreditsDepleted = (error: unknown): boolean => {
+            if (!isGeminiCreditsDepletedError(error)) return false;
+            if (creditsLatch.trip()) notify(GEMINI_CREDITS_DEPLETED_NOTICE, { tone: 'warning', key: 'storyboard-gemini-credits-depleted' });
+            return true;
+        };
+        // Where the time of this frame goes, written to the log when the frame is done (APP-926).
+        const timings = createStoryboardTimings();
+        const frameStartedAt = Date.now();
+        let timingNote = '';
 
         setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, isGenerating: true, isEditing: false } : s));
 
@@ -117,31 +133,44 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
             let usePreviousShotContext = shot.usePreviousShotContext;
             let previousShotReason = shot.previousShotContextReason;
 
-            if (previousShot?.imageUrl && usePreviousShotContext === undefined) {
-                try {
-                    const decision = await shouldUsePreviousShotContext({
-                        script: storyBible.script,
-                        previousShot: {
-                            description: previousShot.description,
-                            prompt: previousShot.prompt,
-                            environment: previousShot.environment
-                        },
-                        currentShot: {
-                            description: shot.description,
-                            prompt: shot.prompt,
-                            environment: shot.environment
-                        }
-                    });
-                    usePreviousShotContext = decision.usePreviousShot;
-                    previousShotReason = decision.reason;
-                    setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? {
-                        ...s,
-                        usePreviousShotContext,
-                        previousShotContextReason: previousShotReason
-                    } : s));
-                } catch (error) {
-                    console.warn('Continuity check failed, skipping previous shot context.', error);
-                }
+            // The previous-shot check and Gemini Context Memory do not depend on each other, so they run side by side (APP-926).
+            // Once the credits are known to be depleted neither is called (APP-930); the frame is then drawn without them.
+            const wantsPreviousShotCheck = Boolean(previousShot?.imageUrl) && usePreviousShotContext === undefined;
+            const wantsContextMemory = useGeminiContextMemory && isGeminiEmbedding2Configured();
+            if (creditsLatch.tripped && (wantsPreviousShotCheck || wantsContextMemory)) timingNote = 'Gemini credits depleted, checks skipped';
+            const previousShotCheck = wantsPreviousShotCheck && !creditsLatch.tripped && previousShot
+                ? shouldUsePreviousShotContext({
+                    script: storyBible.script,
+                    previousShot: {
+                        description: previousShot.description,
+                        prompt: previousShot.prompt,
+                        environment: previousShot.environment
+                    },
+                    currentShot: {
+                        description: shot.description,
+                        prompt: shot.prompt,
+                        environment: shot.environment
+                    }
+                }).catch((error) => {
+                    if (!noteGeminiCreditsDepleted(error)) console.warn('Continuity check failed, skipping previous shot context.', error);
+                    return null;
+                })
+                : Promise.resolve(null);
+            const contextMemoryCheck = wantsContextMemory && !creditsLatch.tripped
+                ? handleSuggestGeminiContextForShot(shotNumber).catch((contextError) => {
+                    if (!noteGeminiCreditsDepleted(contextError)) console.warn(`Gemini Context Memory failed for shot ${shotNumber}.`, contextError);
+                    return null;
+                })
+                : Promise.resolve(null);
+            const [decision, contextResult] = await timeStep(timings, 'check', () => Promise.all([previousShotCheck, contextMemoryCheck]));
+            if (decision) {
+                usePreviousShotContext = decision.usePreviousShot;
+                previousShotReason = decision.reason;
+                setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? {
+                    ...s,
+                    usePreviousShotContext,
+                    previousShotContextReason: previousShotReason
+                } : s));
             }
 
             // A shot is drawn anchored on the picture of the shot before it, and that picture carries the film look it was made with. When this
@@ -155,15 +184,7 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                 }
             }
 
-            let geminiContextReferences: NonNullable<ShotPrompt['contextReferences']> = [];
-            if (useGeminiContextMemory && isGeminiEmbedding2Configured()) {
-                try {
-                    const contextResult = await handleSuggestGeminiContextForShot(shotNumber);
-                    geminiContextReferences = contextResult.suggestions || [];
-                } catch (contextError) {
-                    console.warn(`Gemini Context Memory failed for shot ${shotNumber}.`, contextError);
-                }
-            }
+            const geminiContextReferences: NonNullable<ShotPrompt['contextReferences']> = contextResult?.suggestions || [];
 
             const effectiveShot = {
                 ...shot,
@@ -282,13 +303,13 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                     pushReferenceUrl(references.find(r => r.imageUrl && matchesRefName(r.name, ref.name))?.imageUrl);
                 }
             }
-            const contextImages = (await Promise.all(orderedReferenceUrls.map(async (url) => {
+            const contextImages = (await timeStep(timings, 'refs', () => Promise.all(orderedReferenceUrls.map(async (url) => {
                 try {
                     return await getBase64FromUrl(url);
                 } catch {
                     return null;
                 }
-            }))).filter(Boolean) as { base64: string; mimeType: string }[];
+            })))).filter(Boolean) as { base64: string; mimeType: string }[];
 
             const tagOrder: Array<'lighting' | 'wardrobe' | 'props' | 'other'> = ['lighting', 'wardrobe', 'props', 'other'];
             const tagLabels: Record<'lighting' | 'wardrobe' | 'props' | 'other', string> = {
@@ -638,7 +659,8 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
             };
 
             const reviewStoryboardAttempt = async (candidateUrl: string, candidatePrompt: string) => {
-                if (!shouldAutoRefineStoryboardContinuity) return null;
+                // After a "credits depleted" answer the review would only fail again, and so would the refine passes that hang on it (APP-930).
+                if (!shouldAutoRefineStoryboardContinuity || creditsLatch.tripped) return null;
                 try {
                     const nextShots = shotPrompts.map((entry) => (
                         entry.shot === shotNumber
@@ -666,7 +688,7 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                     );
                     return result.shotReviews?.[0]?.review || null;
                 } catch (reviewError) {
-                    console.warn(`Storyboard continuity review failed for shot ${shotNumber}.`, reviewError);
+                    if (!noteGeminiCreditsDepleted(reviewError)) console.warn(`Storyboard continuity review failed for shot ${shotNumber}.`, reviewError);
                     return null;
                 }
             };
@@ -700,7 +722,7 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                 // are claimed for the shot afterwards, only while it is the one open call. A failed pass is recorded as an attempt with no known
                 // charge against the engine that ran (on Auto, the one it picked; "unknown" when that could not be told; none for a local engine).
                 const isAutoImageModel = referenceImageModel === 'auto';
-                const rendered = await withUsageTag(
+                const rendered = await timeStep(timings, attempt > 1 ? 'rerender' : 'render', () => withUsageTag(
                     { sceneNumber: shot.sceneNumber, shot: shot.shot, jobId: usageJobId, attempt },
                     (usage) => renderStoryboardAttempt(promptText, usage),
                     () => {
@@ -708,8 +730,8 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                         const provider = usageProviderForEngine(engine, engine ? findModelCapability(engine)?.provider : undefined, isAutoImageModel);
                         return { provider, model: provider === 'unknown' ? undefined : engine, kind: 'image', unitLabel: 'image', note: provider === 'unknown' ? 'Failed attempt on the Auto engine: which engine ran is not known, so the cost is not known' : undefined };
                     },
-                );
-                const review = await reviewStoryboardAttempt(rendered.image.url, rendered.promptText);
+                ));
+                const review = await timeStep(timings, 'review', () => reviewStoryboardAttempt(rendered.image.url, rendered.promptText));
                 attemptResults.push({ ...rendered, review });
 
                 const currentIndex = attemptResults.length - 1;
@@ -743,7 +765,7 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                 }
 
                 try {
-                    const refinement = await refineStoryboardPromptForContinuity({
+                    const refinement = await timeStep(timings, 'refine', () => refineStoryboardPromptForContinuity({
                         script: storyBible.script,
                         projectTitle: storyBible.title,
                         projectStyle: storyBible.selectedStyle,
@@ -774,7 +796,7 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                             }
                             : null,
                         review,
-                    });
+                    }));
 
                     attemptResults[currentIndex].refinementSummary = refinement.summary;
                     const nextPrompt = refinement.refinedPrompt?.trim();
@@ -783,7 +805,7 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                     }
                     promptText = nextPrompt;
                 } catch (refinementError) {
-                    console.warn(`Continuity auto-refine failed for shot ${shotNumber}.`, refinementError);
+                    if (!noteGeminiCreditsDepleted(refinementError)) console.warn(`Continuity auto-refine failed for shot ${shotNumber}.`, refinementError);
                     break;
                 }
             }
@@ -795,7 +817,7 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
             if (usesAppTextCard(shot)) {
                 try {
                     pushUiStatus(`Shot ${formatShotLabel(shot)}: taking any writing out of the card background…`);
-                    plateImage = await generateReferenceImage(CARD_PLATE_CLEAN_PROMPT, effectiveAspectRatio, bestAttempt.image.url, referenceImageModel);
+                    plateImage = await timeStep(timings, 'plate', () => generateReferenceImage(CARD_PLATE_CLEAN_PROMPT, effectiveAspectRatio, bestAttempt.image.url, referenceImageModel));
                     attemptedUrls.push(plateImage.url);
                 } catch (cleanError) {
                     console.warn(`Taking the writing out of the card plate of shot ${shotNumber} failed; the first picture is kept.`, cleanError);
@@ -864,6 +886,8 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                 setError(`Failed to generate shot: ${msg}. Try removing complex references or sketching simpler composition.`);
             }
             return false;
+        } finally {
+            console.warn(formatStoryboardTiming(formatShotLabel(shot), timings, Date.now() - frameStartedAt, timingNote || undefined));
         }
     };
 
@@ -929,6 +953,7 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
         // Cards show their own spinners; no hub-wide overlay, so the rest of the app stays usable.
         // Midjourney renders several jobs at once (Settings → Midjourney → parallel jobs); API models get two lanes.
         const parallel = referenceImageModel === 'midjourney' ? getMidjourneyConcurrency() : 2;
+        storyboardBatchCreditsLatch.reset();
         let generatedCount = 0;
         let failedCount = 0;
         const pending = [...shotsToGenerate];
@@ -959,7 +984,7 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                 const shot = pending.shift();
                 if (!shot) return;
                 try {
-                    const generated = await handleGenerateShotImage(shot.shot);
+                    const generated = await handleGenerateShotImage(shot.shot, { batch: true });
                     if (generated) generatedCount += 1;
                     else failedCount += 1;
                 } catch (e) {

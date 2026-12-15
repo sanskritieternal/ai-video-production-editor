@@ -39,6 +39,7 @@ const fsSync = require('fs');
 // (no attached console to read console.error from).
 const diagnosticsLogPath = path.join(app.getPath('userData'), 'diagnostics.log');
 require('./diagnostics-log').rotateIfLarge(diagnosticsLogPath);
+const { captureHangStack } = require('./hang-stack');
 const writeDiagnostics = (line) => {
   try {
     fsSync.appendFileSync(diagnosticsLogPath, `[${new Date().toISOString()}] ${line}\n`);
@@ -239,6 +240,7 @@ function createWindow() {
   win.on('unresponsive', () => {
     writeDiagnostics('window unresponsive');
     logProcessMetrics('unresponsive');
+    captureHangStack(win.webContents, writeDiagnostics).catch(() => {});
     if (unresponsiveDialogOpen || win.isDestroyed()) return;
     unresponsiveDialogOpen = true;
     dialog

@@ -481,3 +481,79 @@ test('earlier takes filmed in this session are saved, once; a take that can no l
   assert.deepEqual(written(saves[0]), [3, 2]);
   assert.deepEqual(written(saves[1]), []);
 });
+
+const extraAssetsWindow = async (loadedProject: Record<string, unknown> | null, run: (saved: { project: any; assets: any[] }) => Promise<void>) => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  const saved: { project: any; assets: any[] } = { project: null, assets: [] };
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    value: { electron: { project: {
+      loadProject: async () => ({ project: loadedProject }),
+      saveProject: async ({ project, assets }: { project: any; assets: any[] }) => { saved.project = project; saved.assets = assets; return { ok: true }; },
+    } } },
+  });
+  try { await run(saved); } finally {
+    if (original) Object.defineProperty(globalThis, 'window', original);
+    else delete (globalThis as { window?: unknown }).window;
+  }
+};
+
+test('extra asset pictures are saved as files and project.json keeps only paths (APP-929)', async () => {
+  const big = 'data:image/png;base64,' + 'A'.repeat(1_200_000);
+  const other = 'data:image/jpeg;base64,' + 'B'.repeat(1_200_000);
+  const snapshot = emptySnapshot();
+  snapshot.storyBible.extraAssets = { assets: [{ id: 'a1', category: 'poster', name: 'Poster', createdAt: 'x', imageUrl: other, imageVersions: [big, other] }] };
+  const warn = console.warn; const warnings: string[] = [];
+  console.warn = (...args: unknown[]) => { warnings.push(args.join(' ')); };
+  try {
+    await extraAssetsWindow(null, async (saved) => {
+      const result = await saveProjectToFolder('/tmp/extra-assets', snapshot, 'P');
+      const asset = saved.project.storyBible.extraAssets.assets[0];
+      assert.equal(asset.imageVersions.length, 2);
+      assert.ok(asset.imageVersions.every((p: string) => p.startsWith('media/images/extra_assets/')));
+      assert.equal(asset.imageUrl, asset.imageVersions[1], 'the selected picture shares its version file');
+      assert.ok(!JSON.stringify(saved.project).includes('data:image'));
+      const written = saved.assets.map((a) => a.relativePath).filter((p: string) => p.startsWith('media/images/extra_assets/'));
+      assert.deepEqual([...written].sort(), [...asset.imageVersions].sort());
+      assert.equal(result.inlineData, null);
+      assert.equal(warnings.some((w) => w.includes('stored inside project.json')), false);
+      // Load: the paths come back as usable file urls.
+      const projectOnDisk = JSON.parse(JSON.stringify(saved.project));
+      await extraAssetsWindow(projectOnDisk, async () => {
+        const loaded = await loadProjectFromFolder('/tmp/extra-assets');
+        const back = (loaded.storyBible as any).extraAssets.assets[0];
+        assert.equal(back.imageUrl, toFileUrl('/tmp/extra-assets', asset.imageUrl));
+        assert.deepEqual(back.imageVersions, asset.imageVersions.map((p: string) => toFileUrl('/tmp/extra-assets', p)));
+      });
+    });
+  } finally { console.warn = warn; }
+});
+
+test('an old project with extra asset pictures inline still opens, and moves to files on the next save (APP-929)', async () => {
+  const inline = 'data:image/png;base64,' + 'C'.repeat(1_200_000);
+  const old = { version: 2, name: 'Old', storyBible: { extraAssets: { assets: [{ id: 'o1', category: 'thumbnail', name: 'Thumb', createdAt: 'x', imageUrl: inline, imageVersions: [inline] }] } }, references: [], avatars: [], mediaItems: [], timelineClips: [], timelineTracks: [] };
+  await extraAssetsWindow(old, async (saved) => {
+    const loaded = await loadProjectFromFolder('/tmp/old-extra');
+    const asset = (loaded.storyBible as any).extraAssets.assets[0];
+    assert.equal(asset.imageUrl, inline);
+    assert.deepEqual(asset.imageVersions, [inline]);
+    const snapshot = emptySnapshot();
+    snapshot.storyBible.extraAssets = (loaded.storyBible as any).extraAssets;
+    await saveProjectToFolder('/tmp/old-extra', snapshot, 'Old');
+    const next = saved.project.storyBible.extraAssets.assets[0];
+    assert.ok(next.imageUrl.startsWith('media/images/extra_assets/'));
+    assert.equal(next.imageVersions[0], next.imageUrl);
+    assert.equal(saved.assets.filter((a) => a.relativePath === next.imageUrl).length, 1);
+  });
+});
+
+test('an extra asset picture that is already a saved file is not written again (APP-929)', async () => {
+  const folder = '/tmp/extra-unchanged';
+  const snapshot = emptySnapshot();
+  snapshot.storyBible.extraAssets = { assets: [{ id: 'u1', category: 'poster', name: 'Poster', createdAt: 'x', imageUrl: toFileUrl(folder, 'media/images/extra_assets/poster_u1_main.png') }] };
+  await extraAssetsWindow(null, async (saved) => {
+    await saveProjectToFolder(folder, snapshot, 'P');
+    assert.equal(saved.project.storyBible.extraAssets.assets[0].imageUrl, 'media/images/extra_assets/poster_u1_main.png');
+    assert.equal(saved.assets.some((a) => a.relativePath.startsWith('media/images/extra_assets/')), false);
+  });
+});
