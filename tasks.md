@@ -22,7 +22,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 38 |
+| Tracker rows (APP, GEN) | 40 |
 | Owner list (O-, L-) | 110 |
 | Plans in future-improvements/ | 10 of 81 |
 | Completed or closed tracker rows | 734 (listed at the end) |
@@ -58,6 +58,8 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-921 | App | Bug | A Concept batch that cannot reach the local VEO Studio engine shows the raw text "connect ECONNREFUSED 127.0.0.1:38108" on the page | Pending | Needs a fix |
 | APP-925 | App | Bug | "The editor is not responding": diagnostics.log shows one hang episode on 2026-12-15 (five alerts between 09:27 and 09:56): the window process jumped from abou… | Pending | Cause not found yet; probe added |
 | APP-926 | App | Improvement | Storyboard frames take much longer than Concept pictures: each frame also runs a previous-shot check, optional Gemini context memory and an auto-refine loop th… | Pending | Owner will discuss |
+| APP-929 | App | Improvement | Pictures of the Extra assets (marketing) page are saved as data inside project.json (10 pictures, 40 MB for the "Agni in Ayurveda" project; the save warning ap… | Pending | Needs a fix |
+| APP-930 | App | Improvement | When Gemini answers 402 (credits depleted) each shot still runs its own continuity review and context memory and logs a failure, 7 shots in a row; there is no… | Pending | Needs a fix |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
 | APP-283 | App | Improvement | Image, video and sound makers that are listed but not wired: Recraft, Luma, SkyReels, Decart, Topaz Labs, Bria AI, VEED, HeyGen, Mirelo AI, MAGI | Blocked (key) | Needs a fal or Replicate key and your say-so to spend credits: each endpoint's exact input fields must be read and one test run made before it is wired |
