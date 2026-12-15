@@ -281,6 +281,7 @@ import {
     transferStudioAgentHandoffs,
 } from './services/studioAgentHandoffStore';
 import { DEFAULT_COST_RATES, DEFAULT_MODEL_RATES } from './data/defaultCostRates';
+import { noteWorkspace } from './services/healthProbe';
 
 // Audit A-023: each page is its own chunk, loaded the first time it is opened. Only the open page is mounted (see renderWorkspace), so nothing needs the page code before then.
 const TeamWorkspace = lazy(() => import('./workspaces/TeamWorkspace'));
@@ -880,6 +881,7 @@ function App() {
         workspaceCauseRef.current = null;
         const cause = named && Date.now() - named.at < 3000 ? named.cause : 'a button on a page, or a path that is not named';
         console.warn(`[workspace] ${from} -> ${activeWorkspace} by ${cause}`);
+        noteWorkspace(String(activeWorkspace));
     }, [activeWorkspace]);
     const mainSurfaceRef = useRef<HTMLElement | null>(null);
     const assistantReturnWorkspaceRef = useRef<Workspace>('PROJECT');
