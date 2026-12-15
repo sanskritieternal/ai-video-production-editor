@@ -24,9 +24,11 @@ export const classifyQuotaError = (message: string): QuotaVerdict => {
   const text = String(message || '');
   const isQuota = /\b429\b|RESOURCE_EXHAUSTED|quota/i.test(text);
   if (!isQuota) return { kind: 'none' };
+  // Prepaid credits that are used up ("Your prepayment credits are depleted", HTTP 402) also arrive as RESOURCE_EXHAUSTED. They do not
+  // come back in 30 s: they were retried five times per call (about 30 s each), so every storyboard frame crawled while the credits were gone. (APP-926)
   const retryAfterMs = parseRetryAfterMs(text);
   const perMinute = /PerMinute|per minute|per-minute|\bRPM\b|\bTPM\b/i.test(text);
-  const gone = /PerDay|per day|daily|limit:\s*0\b|exceeded your current quota|plan and billing|billing details/i.test(text);
+  const gone = /PerDay|per day|daily|limit:\s*0\b|exceeded your current quota|plan and billing|billing details|credits are depleted|prepayment|\b402\b/i.test(text);
   // A per-minute limit that says how long to wait: wait that long.
   if (perMinute && retryAfterMs !== undefined && retryAfterMs <= MAX_QUOTA_WAIT_MS) return { kind: 'transient', retryAfterMs };
   if (gone) return { kind: 'exhausted' };

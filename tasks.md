@@ -25,7 +25,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Tracker rows (APP, GEN) | 37 |
 | Owner list (O-, L-) | 111 |
 | Plans in future-improvements/ | 10 of 81 |
-| Completed or closed tracker rows | 737 (listed at the end) |
+| Completed or closed tracker rows | 738 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -279,7 +279,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>737 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>738 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -974,6 +974,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-928 | Completed | A shot that names a character in its words but lists no cast was drawn without that character's reference picture |
 | APP-929 | Completed | Extra assets (marketing) pictures were saved as data inside project.json (the save log said "10 pictures are stored inside project.json (40… |
 | APP-930 | Completed | When Gemini answers 402 (credits depleted) each shot still runs its own continuity review and context memory and logs a failure, 7 shots in… |
+| APP-931 | Completed | A Gemini "prepayment credits are depleted" answer (HTTP 402, RESOURCE_EXHAUSTED) was retried like a short rate limit: five tries with 2, 4,… |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |
