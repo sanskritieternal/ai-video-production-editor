@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 38 |
+| Tracker rows (APP, GEN) | 37 |
 | Owner list (O-, L-) | 111 |
 | Plans in future-improvements/ | 10 of 81 |
-| Completed or closed tracker rows | 736 (listed at the end) |
+| Completed or closed tracker rows | 737 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -57,7 +57,6 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-915 | App | Issue | Grok video: the app sends grok-imagine-video, the xAI docs name grok-imagine-video-1.5 ("up to 15 s", no list of lengths) | Pending | Needs an xAI key to verify |
 | APP-921 | App | Bug | A Concept batch that cannot reach the local VEO Studio engine shows the raw text "connect ECONNREFUSED 127.0.0.1:38108" on the page | Pending | Needs a fix |
 | APP-925 | App | Bug | "The editor is not responding": diagnostics.log shows one hang episode on 2026-12-15 (five alerts between 09:27 and 09:56): the window process jumped from abou… | Pending | Cause not found yet; probe added |
-| APP-929 | App | Improvement | Pictures of the Extra assets (marketing) page are saved as data inside project.json (10 pictures, 40 MB for the "Agni in Ayurveda" project; the save warning ap… | Pending | Needs a fix |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
 | APP-283 | App | Improvement | Image, video and sound makers that are listed but not wired: Recraft, Luma, SkyReels, Decart, Topaz Labs, Bria AI, VEED, HeyGen, Mirelo AI, MAGI | Blocked (key) | Needs a fal or Replicate key and your say-so to spend credits: each endpoint's exact input fields must be read and one test run made before it is wired |
@@ -280,7 +279,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>736 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>737 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -973,6 +972,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-926 | Completed | Storyboard frames take much longer than Concept pictures: each frame also runs a previous-shot check, optional Gemini context memory and an… |
 | APP-927 | Completed | Outfits, angles and turnarounds ignored a project image model that is a custom endpoint (the hosted VEO Studio images): "Same as image mode… |
 | APP-928 | Completed | A shot that names a character in its words but lists no cast was drawn without that character's reference picture |
+| APP-929 | Completed | Extra assets (marketing) pictures were saved as data inside project.json (the save log said "10 pictures are stored inside project.json (40… |
 | APP-930 | Completed | When Gemini answers 402 (credits depleted) each shot still runs its own continuity review and context memory and logs a failure, 7 shots in… |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |

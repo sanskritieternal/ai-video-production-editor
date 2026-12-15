@@ -1544,7 +1544,37 @@ export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectS
     encoding: 'utf8',
   });
 
-  const extraAssets = snapshot.storyBible.extraAssets ? await persistMarketingImages(snapshot.storyBible.extraAssets) : undefined;
+  const extraAssetsInMemory = snapshot.storyBible.extraAssets ? await persistMarketingImages(snapshot.storyBible.extraAssets) : undefined;
+  // Extra assets (marketing) pictures are files like the poster and the moodboard; project.json keeps only the relative path
+  // in the same field (imageUrl, imageVersions), which the loader turns back into a picture. Old projects hold data: urls there.
+  const extraAssets = extraAssetsInMemory
+    ? {
+      ...extraAssetsInMemory,
+      assets: await Promise.all((extraAssetsInMemory.assets || []).map(async (asset, assetIndex) => {
+        const written = new Map<string, string>();
+        const store = async (url: string, tag: string): Promise<string> => {
+          if (!url || /^https?:/.test(url)) return url;
+          const known = written.get(url);
+          if (known) return known;
+          if (!/^(data:|blob:|file:)/.test(url)) return url; // already a path inside the project
+          const { buffer, path } = await fetchAssetUnlessUnchanged(url, api, folderPath, ledger, (mime) => {
+            const ext = resolveExtension(asset.name || 'extra_asset', mime, 'png');
+            const safeName = sanitizeName(asset.name || '') || `asset_${assetIndex + 1}`;
+            const safeId = sanitizeName(asset.id || '') || `${assetIndex + 1}`;
+            return applyNamingTemplate(`media/images/extra_assets/${safeName}_${safeId}_${tag}.${ext}`, {
+              ...baseTokens, type: 'extra_asset', name: asset.name, id: asset.id, version: assetIndex + 1,
+            });
+          });
+          if (buffer) assets.push({ relativePath: path, data: buffer });
+          written.set(url, path);
+          return path;
+        };
+        const versions = asset.imageVersions ? await Promise.all(asset.imageVersions.map((url, v) => store(url, `v${v + 1}`))) : undefined;
+        const imageUrl = asset.imageUrl ? await store(asset.imageUrl, 'main') : undefined;
+        return { ...asset, ...(imageUrl !== undefined ? { imageUrl } : {}), ...(versions ? { imageVersions: versions } : {}) };
+      })),
+    }
+    : undefined;
   const storyBible = (() => {
     let next = extraAssets ? { ...snapshot.storyBible, extraAssets } : snapshot.storyBible;
     if (posterPath) {
@@ -1765,6 +1795,16 @@ export const loadProjectFromFolder = async (folderPath: string) => {
       posterUrl: project.storyBible.posterUrl && !/^https?:|^data:|^file:/.test(project.storyBible.posterUrl)
         ? toFileUrl(resolvedFolderPath, project.storyBible.posterUrl)
         : project.storyBible.posterUrl,
+      ...(project.storyBible.extraAssets ? {
+        extraAssets: {
+          ...project.storyBible.extraAssets,
+          assets: (project.storyBible.extraAssets.assets || []).map((asset) => ({
+            ...asset,
+            ...(asset.imageUrl ? { imageUrl: resolveAssetUrl(asset.imageUrl) || asset.imageUrl } : {}),
+            ...(asset.imageVersions ? { imageVersions: asset.imageVersions.map((url) => resolveAssetUrl(url) || url) } : {}),
+          })),
+        },
+      } : {}),
       moodboard: (project.storyBible.moodboard || []).map((entry) => ({
         ...entry,
         url: resolveAssetUrl(entry.url) || entry.url,
