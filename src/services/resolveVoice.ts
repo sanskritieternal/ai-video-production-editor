@@ -9,10 +9,11 @@
 // The answer says which one was used, and why an earlier one was passed over, so the screen can tell the user.
 
 import { describeProfile, profileFromLegacyFields, profileSettings, profileUnusableReason, sanitizeProfile, type CharacterVoiceProfile, type LegacyVoiceFields, type VoiceSettingsLike } from './characterVoice.ts';
+import { DEFAULT_VOICES, type VoiceEngineId } from './voiceDefaults.ts';
 import { narratorOwnProfile, type NarratorVoice } from './narratorVoice.ts';
 
 /** The Settings, AI providers, Defaults choice for voice. */
-export type DefaultVoiceProvider = 'elevenlabs' | 'minimax' | 'custom';
+export type DefaultVoiceProvider = VoiceEngineId;
 
 export type VoiceCharacter = { id: string; name: string; type?: string; voiceProfile?: CharacterVoiceProfile } & LegacyVoiceFields;
 
@@ -84,7 +85,7 @@ export const resolveVoice = (input: ResolveInput): ResolvedVoice => {
 
   const { provider, endpoint } = input.defaults;
   if (provider === 'custom' && endpoint) return { via: 'endpoint', endpoint, source: 'default', label: 'The voice endpoint saved as the default', notes };
-  const base: VoiceSettingsLike = { engine: provider, voice: '', rate: 0, pitch: 0, volume: 0 };
+  const base: VoiceSettingsLike = { engine: provider, voice: DEFAULT_VOICES[provider] ?? '', rate: 0, pitch: 0, volume: 0 };
   return { via: 'engine', source: 'default', notes, settings: base, label: describeProfile({ ...base, lockedAt: '' }) };
 };
 

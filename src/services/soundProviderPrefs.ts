@@ -1,7 +1,9 @@
-import { getAiProviderDefaults, getDefaultVoiceModel, type MusicProviderDefault, type VoiceProviderDefault } from './aiProviderDefaults.ts';
+import { getAiProviderDefaults, getDefaultVoiceModel, type MusicProviderDefault } from './aiProviderDefaults.ts';
 import { getConfiguredProviderIds, resolveAppWideProvider } from './appWidePreferredProvider.ts';
 
-type SoundProviderPrefs = { voice?: VoiceProviderDefault; music?: MusicProviderDefault; voiceModelId?: string };
+/** What the Sound page can speak with. The Settings default may be a free or offline engine too, which is for narration. */
+export type SoundVoiceProvider = 'elevenlabs' | 'minimax' | 'custom';
+type SoundProviderPrefs = { voice?: SoundVoiceProvider; music?: MusicProviderDefault; voiceModelId?: string };
 const STORAGE_KEY = 'sound_provider_prefs_v1';
 
 export const soundProviderScope = (projectPath?: string | null, projectName?: string | null): string =>
@@ -21,11 +23,13 @@ export const readSoundProviderPrefs = (scope: string): SoundProviderPrefs => {
   } catch { return {}; }
 };
 
-export const resolveSoundProviders = (scope: string): { voice: VoiceProviderDefault; music: MusicProviderDefault; voiceModelId: string } => {
+export const resolveSoundProviders = (scope: string): { voice: SoundVoiceProvider; music: MusicProviderDefault; voiceModelId: string } => {
   const defaults = getAiProviderDefaults();
+  // The Sound page speaks through ElevenLabs, MiniMax or a voice endpoint; a free or offline engine chosen as the default is for narration.
+  const soundVoiceDefault: 'elevenlabs' | 'minimax' | 'custom' = defaults.voice === 'minimax' || defaults.voice === 'custom' ? defaults.voice : 'elevenlabs';
   const voice = resolveAppWideProvider({
     workflow: 'voice',
-    fallbackProvider: defaults.voice === 'minimax' ? 'replicate' : defaults.voice,
+    fallbackProvider: soundVoiceDefault === 'minimax' ? 'replicate' : soundVoiceDefault,
     fallbackModelId: getDefaultVoiceModel(),
     configuredProviders: getConfiguredProviderIds(),
   });
@@ -35,7 +39,7 @@ export const resolveSoundProviders = (scope: string): { voice: VoiceProviderDefa
     fallbackModelId: defaults.music,
     configuredProviders: getConfiguredProviderIds(),
   });
-  const resolvedVoice: VoiceProviderDefault = voice.source === 'preferred-provider' && voice.provider === 'replicate' ? 'minimax' : defaults.voice;
+  const resolvedVoice: SoundVoiceProvider = voice.source === 'preferred-provider' && voice.provider === 'replicate' ? 'minimax' : soundVoiceDefault;
   const resolvedMusic: MusicProviderDefault = music.source === 'preferred-provider' && music.provider === 'replicate' ? 'lyria2' : music.source === 'preferred-provider' && music.provider === 'sonauto' ? 'sonauto-v3' : defaults.music;
   return { voice: resolvedVoice, music: resolvedMusic, voiceModelId: voice.modelId, ...readSoundProviderPrefs(scope) };
 };

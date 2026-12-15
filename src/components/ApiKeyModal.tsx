@@ -19,6 +19,7 @@ import { getLocalLlmConfig, setLocalLlmConfig } from '../services/localLlmServic
 import { getCustomVideoAdapterConfig, setCustomVideoAdapterConfig, validateCustomVideoAdapterConfig } from '../services/customVideoAdapter';
 import { CUSTOM_ENDPOINT_PREFIX, endpointMedia, listEndpointChoices, readEndpoints } from '../services/customEndpoints';
 import { attentionLines, buildAiReadiness, type SettingsTab } from '../services/aiReadiness';
+import { VOICE_DEFAULT_CHOICES } from '../services/voiceDefaults';
 import { AiProvidersOverview } from './AiProvidersOverview';
 import { getModelProvider, getProvidersWithSavedKey } from '../services/modelProviderRegistry';
 import { CustomEndpointsSection } from './CustomEndpointsSection';
@@ -383,7 +384,7 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
         if (workflow === 'text') return { provider: aiDefaults.text, modelId: aiDefaults.text };
         if (workflow === 'image' || workflow === 'imageEdit') return { provider: aiDefaults.image, modelId: aiModels.image || aiDefaults.image };
         if (workflow === 'video') return { provider: aiDefaults.video, modelId: aiModels.video || aiDefaults.video };
-        if (workflow === 'voice') return { provider: aiDefaults.voice === 'minimax' ? 'replicate' : aiDefaults.voice, modelId: aiModels.voice || aiDefaults.voice };
+        if (workflow === 'voice') return { provider: aiDefaults.voice === 'minimax' ? 'replicate' : aiDefaults.voice === 'elevenlabs' || aiDefaults.voice === 'custom' || aiDefaults.voice === 'gemini' ? aiDefaults.voice : 'elevenlabs', modelId: aiModels.voice || aiDefaults.voice };
         if (workflow === 'music') return { provider: aiDefaults.music === 'lyria2' ? 'replicate' : 'sonauto', modelId: aiDefaults.music };
         return { provider: 'Not configured', modelId: 'No workflow default' };
     };
@@ -404,10 +405,10 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
                     <div className="settings-provider__name">
                         <span className={`settings-provider__dot ${has ? 'settings-provider__dot--on' : ''}`} aria-hidden="true" />
                         <strong>{row.label}</strong>
-                        {row.essential && !has && <span className="pk-chip pk-chip--warn">recommended</span>}
+                        
                         {has && row.saved && <span className="pk-chip pk-chip--ok"><CheckCircleIcon className="w-3 h-3" />saved</span>}
                         {has && !row.saved && <span className="pk-chip pk-chip--accent">unsaved</span>}
-                        {!has && !row.essential && <span className="pk-chip">no key</span>}
+                        {!has && <span className="pk-chip">no key</span>}
                     </div>
                     <a className="settings-provider__link" href={row.href} target="_blank" rel="noreferrer">Get a key ↗</a>
                 </div>
@@ -594,7 +595,7 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
                                     <p className="pk-hint">
                                         {essentialMissing === 0
                                             ? 'Everything essential is connected. Add more providers as you need their models.'
-                                            : `Add ${essentialMissing === 4 ? 'a Gemini or fal.ai key' : 'the remaining recommended keys'} to unlock generation. Keys are stored locally and never sent anywhere but the provider.`}
+                                            : 'Pictures, video, voice and text are made by outside AI services, so each one needs a key from a provider that offers it. Keys are stored on this computer and sent only to that provider.'}
                                     </p>
                                 </div>
                                 <div className="settings-tabs" role="tablist" aria-label="AI providers" data-testid="ai-providers-tabs">
@@ -663,7 +664,8 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
                                         <section className="settings-group">
                                         <h4 className="settings-group__title">Voice, subtitles and music</h4>
                                         <div className="settings-grid">
-                                        <label className="pk-field"><span>Voice</span><select value={aiDefaults.voice} onChange={(event) => { setAiDefaults((current) => ({ ...current, voice: event.target.value as AiProviderDefaults['voice'] })); setAiModels((current) => ({ ...current, voice: '' })); }}><option value="elevenlabs">ElevenLabs</option><option value="minimax">Minimax (Replicate)</option>{listEndpointChoices('audio').length > 0 && <option value="custom">Your voice endpoint</option>}</select></label>
+                                        <label className="pk-field"><span>Voice</span><select value={aiDefaults.voice} onChange={(event) => { setAiDefaults((current) => ({ ...current, voice: event.target.value as AiProviderDefaults['voice'] })); setAiModels((current) => ({ ...current, voice: '' })); }}>{VOICE_DEFAULT_CHOICES.filter((choice) => choice.id !== 'custom' || listEndpointChoices('audio').length > 0 || aiDefaults.voice === 'custom').map((choice) => <option key={choice.id} value={choice.id}>{choice.label}</option>)}</select></label>
+                                        {VOICE_DEFAULT_CHOICES.find((choice) => choice.id === aiDefaults.voice)?.note && <p className="pk-hint">{VOICE_DEFAULT_CHOICES.find((choice) => choice.id === aiDefaults.voice)?.note}</p>}
                                         {aiDefaults.voice === 'custom' && <label className="pk-field"><span>Voice endpoint</span><select value={aiModels.voice} onChange={(event) => setAiModels((current) => ({ ...current, voice: event.target.value }))}><option value="">The first saved voice endpoint</option>{listEndpointChoices('audio').map((choice) => <option key={choice.id} value={choice.id}>{choice.label}</option>)}</select></label>}
                                         {aiDefaults.voice === 'elevenlabs' && <label className="pk-field"><span>ElevenLabs voice model</span><input value={aiModels.voice} maxLength={100} placeholder="eleven_multilingual_v2 (provider preset)" onChange={(event) => setAiModels((current) => ({ ...current, voice: event.target.value }))} /></label>}
                                         <p className="pk-hint settings-grid__wide">The Voice default speaks any line whose character has no voice chosen and that has no narrator set, in Filming and on the Storyboard. A voice chosen on a Character Sheet, or a narrator chosen in Filming, always comes first.</p>

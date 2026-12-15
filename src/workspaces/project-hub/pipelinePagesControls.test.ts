@@ -82,3 +82,10 @@ test('plan 96 follow-up: World uses the shared empty state for "nothing selected
   assert.match(world, /<EmptyState title=\{title\} text=\{hint\}>\{action\}<\/EmptyState>/);
   for (const text of ['No region selected', 'No faction selected', 'No place selected']) assert.ok(world.includes(text), text);
 });
+
+test('APP-924: a Concept tab the person clicks stays open while pictures render (the page no longer follows the work after a click)', () => {
+  const hub = read('../ProjectHubWorkspace.tsx');
+  assert.ok(hub.includes('personPickedConceptTabRef'), 'the hub remembers a tab the person picked');
+  assert.ok(hub.includes('setConceptEntityTab: pickConceptEntityTab'), 'the Concept page gets the picking wrapper, not the raw setter');
+  assert.ok(hub.includes('personPickedConceptTabRef.current || busy.includes(conceptEntityTab)'), 'the follow-the-work effect stands back after a click');
+});

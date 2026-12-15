@@ -8,6 +8,7 @@
  * (a key is missing, or the default is something this page cannot check), and `missing` when nothing can.
  */
 import type { EndpointMedia } from './endpointMapping.ts';
+import { VOICE_DEFAULT_CHOICES } from './voiceDefaults.ts';
 
 export type AiTaskId = 'image' | 'video' | 'voice' | 'music' | 'subtitles' | 'text';
 export type ReadinessStatus = 'ready' | 'partly' | 'missing';
@@ -67,6 +68,16 @@ export type TaskReadiness = {
   fixTab: SettingsTab;
 };
 
+/** Why a task needs a key, in plain words. Shown instead of a recommendation. */
+const WHY_KEY: Readonly<Record<AiTaskId, string>> = {
+  image: 'pictures are drawn by an outside AI service, which charges your own account',
+  video: 'clips are made by an outside AI service, which charges your own account',
+  voice: 'spoken lines are made by an outside voice service (the free Edge, Windows and offline voices on the Voice page need no key)',
+  music: 'music is made by an outside AI service',
+  subtitles: 'turning speech into text is done by an outside service (Whisper on this computer needs no key)',
+  text: 'the script, prompts and assistant run on a language model',
+};
+
 const labelOf = (input: ReadinessInput, id: string): string => input.providerLabels[id] || id;
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -82,9 +93,12 @@ const defaultNeed = (task: AiTaskId, input: ReadinessInput): { providerId?: stri
   }
   if (task === 'voice') {
     if (defaults.voice === 'custom') return { label: 'Your voice endpoint', custom: true };
-    return defaults.voice === 'minimax'
-      ? { providerId: 'replicate', label: 'MiniMax voice (Replicate key)' }
-      : { providerId: 'elevenlabs', label: labelOf(input, 'elevenlabs') };
+    if (defaults.voice === 'minimax') return { providerId: 'replicate', label: 'MiniMax voice (Replicate key)' };
+    const engine = VOICE_DEFAULT_CHOICES.find((choice) => choice.id === defaults.voice);
+    // A Voice-page engine that needs no key here (Edge, Windows, offline) or whose key lives on the Voice page (Azure) cannot be checked from Settings.
+    if (engine && engine.id !== 'elevenlabs' && engine.id !== 'gemini') return { label: engine.label, unchecked: engine.note || 'This engine is set up on the Voice page; this page cannot tell if it is.' };
+    if (engine?.id === 'gemini') return { providerId: 'gemini', label: engine.label };
+    return { providerId: 'elevenlabs', label: labelOf(input, 'elevenlabs') };
   }
   if (task === 'music') {
     return defaults.music === 'sonauto-v3'
@@ -116,7 +130,7 @@ const readTask = (task: AiTaskId, input: ReadinessInput): TaskReadiness => {
   if (task === 'text') {
     if (input.text.available) return { ...base, status: 'ready', headline: input.text.label, fixTab: 'defaults' };
     if (anything) return { ...base, status: 'partly', headline: `${input.text.label} cannot run`, attention: `Text: ${input.text.reason || 'the chosen connection cannot run'} Another text provider is connected; choose it under Agents.`, fixTab: 'connect' };
-    return { ...base, status: 'missing', headline: 'No key yet', attention: 'Text: no provider is connected. Add a Gemini key, or use Codex, Claude Code or a local model.', fixTab: 'connect' };
+    return { ...base, status: 'missing', headline: 'No key yet', attention: 'Text cannot run yet: the script, prompts and assistant run on a language model. A Gemini key, Codex, Claude Code or a local model all work.', fixTab: 'connect' };
   }
 
   let ready = false;
@@ -140,7 +154,7 @@ const readTask = (task: AiTaskId, input: ReadinessInput): TaskReadiness => {
   }
   return {
     ...base, status: 'missing', headline: 'Nothing connected',
-    attention: `${label}: no provider is connected. Add a key for ${notConnected.slice(0, 2).map((p) => p.label).join(' or ') || 'a provider'}, or add your own endpoint.`,
+    attention: `${label} cannot be made yet: ${WHY_KEY[task]}. It needs a key from ${notConnected.slice(0, 2).map((p) => p.label).join(' or ') || 'a provider'}, or an endpoint of your own.`,
     fixTab: 'connect',
   };
 };
@@ -158,7 +172,7 @@ export const attentionLines = (tasks: readonly TaskReadiness[]): { task: AiTaskI
   if (missing.length >= 3) {
     const names = missing.map((task) => task.label.toLowerCase());
     const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0];
-    return [{ task: 'many', text: `Nothing is connected for ${list}. A Gemini or fal.ai key unlocks most of it; your own endpoint works too.`, fixTab: 'connect' }, ...rest];
+    return [{ task: 'many', text: `Nothing is connected for ${list}. Each of these is made by an outside AI service, so it needs a key from a provider that offers it, or an endpoint of your own.`, fixTab: 'connect' }, ...rest];
   }
   return [...missing.map((task) => ({ task: task.id as AiTaskId | 'many', text: task.attention!, fixTab: task.fixTab })), ...rest];
 };
