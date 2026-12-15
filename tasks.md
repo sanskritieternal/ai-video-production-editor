@@ -25,7 +25,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Tracker rows (APP, GEN) | 36 |
 | Owner list (O-, L-) | 108 |
 | Plans in future-improvements/ | 10 of 81 |
-| Completed or closed tracker rows | 729 (listed at the end) |
+| Completed or closed tracker rows | 730 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -275,7 +275,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>729 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>730 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -962,6 +962,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-918 | Completed | The MCP setting key ltxAudioResolution is still in the Make Video settings map but does nothing now |
 | APP-919 | Completed | Make Video offered lengths the models do not take: Veo fixed at 5 s (the route makes 8), Wan I2V 3 to 12 s (the model takes 81 to 121 frame… |
 | APP-920 | Completed | Lightricks audio-to-video: the route sent a length, a resolution and a seed the model does not take (its schema has audio, image, prompt, g… |
+| APP-929 | Completed | Extra assets (marketing) pictures were saved as data inside project.json (the save log said "10 pictures are stored inside project.json (40… |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |
