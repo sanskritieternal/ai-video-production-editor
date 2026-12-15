@@ -4,6 +4,20 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [3.2.269] - 2026-12-15
+
+### Changed
+
+- Settings > AI providers explains why each key is needed, and no longer shows "recommended" chips or "Add a key" buttons.
+- Settings > Defaults > Voice lists every engine of the Voice page (Edge, Azure, Windows, Local and others) as a default voice.
+
+### Fixed
+
+- Concept: the tab you pick stays; the page follows the pictures being made only until you choose a tab.
+- Outfits, angles and turnarounds: "Same as image model" now uses a project image model that is a custom endpoint (for example the hosted VEO Studio images) when it takes reference pictures. Before, it fell back to Seedream or Qwen on Replicate and failed with "Insufficient credit". An endpoint that takes no pictures falls back to VEO Studio (for VEO endpoints) or Seedream, and the picker label names the model.
+- Storyboard: a shot whose text names a character now gets that character's reference picture even when its cast list is empty.
+- A health probe records which page the editor was on when it stops responding, so the next report can name it.
+
 ## [3.2.268] - 2026-12-15
 
 ### Added
