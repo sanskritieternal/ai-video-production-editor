@@ -4,6 +4,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [3.2.268] - 2026-12-15
+
 ### Added
 
 - Edit page: "Remake proxies" in the Playback menu remakes old long key-frame proxies with the short interval, with progress and a Stop; the old files are removed once nothing reads them. The MCP tool playback_set_proxies takes a remake option.
