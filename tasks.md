@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 36 |
-| Owner list (O-, L-) | 108 |
+| Tracker rows (APP, GEN) | 38 |
+| Owner list (O-, L-) | 109 |
 | Plans in future-improvements/ | 10 of 81 |
-| Completed or closed tracker rows | 729 (listed at the end) |
+| Completed or closed tracker rows | 732 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -56,6 +56,8 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-914 | App | Issue | Gemini Omni: the app calls gemini-omni-1.1-flash and sends no length; Google's docs now name gemini-omni-1.2-flash with 3 to 15 s videos, and the Make Video pa… | Pending | Needs a Google key to verify |
 | APP-915 | App | Issue | Grok video: the app sends grok-imagine-video, the xAI docs name grok-imagine-video-1.5 ("up to 15 s", no list of lengths) | Pending | Needs an xAI key to verify |
 | APP-921 | App | Bug | A Concept batch that cannot reach the local VEO Studio engine shows the raw text "connect ECONNREFUSED 127.0.0.1:38108" on the page | Pending | Needs a fix |
+| APP-925 | App | Bug | "The editor is not responding" during image batches: diagnostics.log shows the editor window process at about 1.5 GB with the CPU nearly idle at five freezes o… | Pending | Needs a fix |
+| APP-926 | App | Improvement | Storyboard frames take much longer than Concept pictures: each frame also runs a previous-shot check, optional Gemini context memory and an auto-refine loop th… | Pending | Owner will discuss |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
 | APP-283 | App | Improvement | Image, video and sound makers that are listed but not wired: Recraft, Luma, SkyReels, Decart, Topaz Labs, Bria AI, VEED, HeyGen, Mirelo AI, MAGI | Blocked (key) | Needs a fal or Replicate key and your say-so to spend credits: each endpoint's exact input fields must be read and one test run made before it is wired |
@@ -184,6 +186,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-282 | Open | Look at the Edit render cache in the packaged app | Stages 1 and 4 to 7 of plan 89 (APP-892 to APP-896) were seen only in Electron run against a fresh renderer build. When… |
 | O-283 | Open | Look at 3.2.266 in the QA copy | Release 3.2.266 holds PR 543 (render cache for the Edit page, usage tags in more generators, audit slices, music duckin… |
 | O-284 | Open | Check the three changes from the remaining-3 batch in your editor | (1) Edit page Playback menu: on a project with old proxies, "Remake proxies" makes new ones, Stop works, the old files… |
+| O-285 | Open | Check the Settings and Concept changes in your editor | (1) Settings > AI providers: no "recommended" chip or "Add a key" buttons; the header and Needs attention explain why a… |
 
 ## 3. Plans in future-improvements/
 
@@ -275,7 +278,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>729 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>732 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -962,6 +965,9 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-918 | Completed | The MCP setting key ltxAudioResolution is still in the Make Video settings map but does nothing now |
 | APP-919 | Completed | Make Video offered lengths the models do not take: Veo fixed at 5 s (the route makes 8), Wan I2V 3 to 12 s (the model takes 81 to 121 frame… |
 | APP-920 | Completed | Lightricks audio-to-video: the route sent a length, a resolution and a seed the model does not take (its schema has audio, image, prompt, g… |
+| APP-922 | Completed | Settings > AI providers: recommendations for API keys removed. The "recommended" chip, the "Add a key" buttons and the header sentence are… |
+| APP-923 | Completed | Settings > Defaults > Voice lists only ElevenLabs, MiniMax and your endpoint; the Voice page also has Edge, Azure, Windows, local and Gemin… |
+| APP-924 | Completed | Concept tabs ignored clicks while pictures rendered: the page followed the work and snapped back to the tab being rendered after every click |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |

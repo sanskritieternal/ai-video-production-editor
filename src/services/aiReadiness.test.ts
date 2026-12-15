@@ -119,3 +119,20 @@ test('search finds tasks, key cards and endpoints by any word, and says whether 
   assert.ok(find('subtitles').some((hit) => hit.kind === 'task'));
   assert.deepEqual(find('zzzz-nothing'), []);
 });
+
+test('every engine of the Voice page can be the default voice, and a free one needs no key (APP-923)', async () => {
+  const { VOICE_ENGINES } = await import('./voiceStudio.ts');
+  const { VOICE_DEFAULT_CHOICES } = await import('./voiceDefaults.ts');
+  assert.deepEqual([...VOICE_DEFAULT_CHOICES.map((choice) => choice.id)].sort(), [...VOICE_ENGINES].sort(), 'the default list and the Voice page list must name the same engines');
+  const edge = task(base({ defaults: { image: 'gemini', video: 'fal', voice: 'edge', music: 'lyria2' } }), 'voice');
+  assert.equal(edge.status, 'ready');
+  assert.match(edge.headline, /Edge neural voices/);
+  assert.equal(task(base({ defaults: { image: 'gemini', video: 'fal', voice: 'gemini', music: 'lyria2' } }), 'voice').status, 'missing');
+});
+
+test('a task with nothing connected says why it needs a key instead of recommending one (APP-922)', () => {
+  const video = task(base(), 'video');
+  assert.match(video.attention!, /cannot be made yet/);
+  assert.match(video.attention!, /outside AI service/);
+  assert.doesNotMatch(video.attention!, /recommend/i);
+});

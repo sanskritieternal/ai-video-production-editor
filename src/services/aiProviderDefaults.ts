@@ -6,6 +6,7 @@ import {
   findModelCapability,
 } from './modelCapabilityRegistry.ts';
 import { normalizeProviderId } from './modelProviderRegistry.ts';
+import { VOICE_DEFAULT_CHOICES, type VoiceEngineId } from './voiceDefaults.ts';
 import { getConfiguredProviderIds, resolveAppWideProvider, type PreferredWorkflow } from './appWidePreferredProvider.ts';
 import { isCustomVideoAdapterReady } from './customVideoAdapter.ts';
 import { CUSTOM_ENDPOINT_PREFIX, isEndpointModelId, listEndpointChoices } from './customEndpoints.ts';
@@ -27,7 +28,7 @@ export type AiDefaultMode = 'gemini' | 'auto';
 export type TextProviderDefault = 'gemini' | 'local';
 export type ImageProviderDefault = 'auto' | 'gemini' | 'fal' | 'replicate' | 'xai' | 'machgen' | 'local' | 'custom';
 export type VideoProviderDefault = 'auto' | 'gemini' | 'fal' | 'replicate' | 'xai' | 'machgen' | 'local' | 'custom';
-export type VoiceProviderDefault = 'elevenlabs' | 'minimax' | 'custom';
+export type VoiceProviderDefault = VoiceEngineId;
 export type MusicProviderDefault = 'lyria2' | 'sonauto-v3';
 
 export type AiProviderDefaults = {
@@ -63,7 +64,7 @@ const choices: { [K in keyof AiProviderDefaults]: readonly AiProviderDefaults[K]
   text: ['gemini', 'local'],
   image: ['auto', 'gemini', 'fal', 'replicate', 'xai', 'machgen', 'local', 'custom'],
   video: ['auto', 'gemini', 'fal', 'replicate', 'xai', 'machgen', 'local', 'custom'],
-  voice: ['elevenlabs', 'minimax', 'custom'],
+  voice: VOICE_DEFAULT_CHOICES.map((choice) => choice.id),
   music: ['lyria2', 'sonauto-v3'],
 };
 

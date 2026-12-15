@@ -77,6 +77,7 @@ In **Settings → AI providers → Defaults**, choose a starting provider for
 text, image, video, voice, and music. Image and video can start from Gemini, fal.ai, Replicate, xAI, MachGen, Local ComfyUI, a custom endpoint, or Auto; only providers whose models Make Image or Make Video can run are listed. Image and video also allow a specific model
 within the selected provider (any model of that provider that Make Image or Make Video can run, the same ones the **Models** tab lists;
 the Project hub uses it when it knows the model, and the provider's preset when it does not); ElevenLabs has an optional voice-model ID default, and a voice endpoint of your own can be the default voice (**Your voice endpoint**, with the endpoint to use).
+The voice default lists every engine of the Voice page (ElevenLabs, MiniMax, the free Edge voices, Azure, Windows, local voices, Gemini, and your own endpoint). The engines that need no key, or whose key is set on the Voice page, show as "not checked" on the Overview tab. The Sound page still speaks through ElevenLabs, MiniMax or a voice endpoint.
 These are starting choices, not a replacement for
 every specialized model: a saved project choice or a manual workspace choice wins.
 Sound's manually selected voice and music providers are remembered separately for

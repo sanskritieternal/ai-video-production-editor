@@ -61,7 +61,7 @@ export const AiProvidersOverview: React.FC<Props> = ({ tasks, cards, endpoints, 
                     <section className="ai-ov__card">
                         <h6>Providers that can do this</h6>
                         {open.connected.map((provider) => <div key={provider.id} className="ai-ov__line"><span>{provider.label}</span><span className="pk-chip pk-chip--ok">connected</span></div>)}
-                        {open.notConnected.map((provider) => <div key={provider.id} className="ai-ov__line"><span>{provider.label}</span><button type="button" className="edit-text-btn edit-text-btn--outline" onClick={() => onOpenTab('connect')}>Add key</button></div>)}
+                        {open.notConnected.map((provider) => <div key={provider.id} className="ai-ov__line"><span>{provider.label}</span><span className="pk-chip">no key</span></div>)}
                     </section>
                     {open.id !== 'music' && open.id !== 'subtitles' && (
                         <section className="ai-ov__card">
@@ -87,7 +87,7 @@ export const AiProvidersOverview: React.FC<Props> = ({ tasks, cards, endpoints, 
                             {attention.map((line) => (
                                 <div key={line.task} className="ai-ov__line">
                                     <span>{line.text}</span>
-                                    <button type="button" className="edit-text-btn edit-text-btn--outline" onClick={() => onOpenTab(line.fixTab)}>{line.fixTab === 'connect' ? 'Add a key' : 'Choose'}</button>
+                                    {line.fixTab !== 'connect' && <button type="button" className="edit-text-btn edit-text-btn--outline" onClick={() => onOpenTab(line.fixTab)}>Choose</button>}
                                 </div>
                             ))}
                         </div>
