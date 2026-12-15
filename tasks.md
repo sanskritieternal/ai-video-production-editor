@@ -22,8 +22,8 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 39 |
-| Owner list (O-, L-) | 108 |
+| Tracker rows (APP, GEN) | 40 |
+| Owner list (O-, L-) | 107 |
 | Plans in future-improvements/ | 10 of 81 |
 | Completed or closed tracker rows | 725 (listed at the end) |
 
@@ -59,6 +59,7 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-916 | App | Improvement | Video routes could pass the chosen length to the provider: P-Video up to 20 s (the app clamps to 10), Veo 4, 6 or 8 s (always 8 now), Kling 2.5 Turbo 5 or 10 s… | Pending |  |
 | APP-917 | App | Improvement | Make proxies leaves old long key-frame proxies as they are; there is no way to remake them with the new short interval | Pending |  |
 | APP-918 | App | Issue | The MCP setting key ltxAudioResolution is still in the Make Video settings map but does nothing now | Pending |  |
+| APP-921 | App | Bug | A Concept batch that cannot reach the local VEO Studio engine shows the raw text "connect ECONNREFUSED 127.0.0.1:38108" on the page | Pending | Needs a fix |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
 | APP-283 | App | Improvement | Image, video and sound makers that are listed but not wired: Recraft, Luma, SkyReels, Decart, Topaz Labs, Bria AI, VEED, HeyGen, Mirelo AI, MAGI | Blocked (key) | Needs a fal or Replicate key and your say-so to spend credits: each endpoint's exact input fields must be read and one test run made before it is wired |
@@ -183,7 +184,6 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-260 | Open | Check Review with real model feedback and Compare 2 takes | Review and the take compare need a model key and a real film; the 2026-12-14 live check used a seeded project and saw o… |
 | O-272 | Open | APP-718 Mixamo animation import and 3D Previs animation | Needs your Mixamo (Adobe) account and a decision: say whether you want character animation clips imported from Mixamo i… |
 | O-273 | Open | Look at 3.2.263 in the QA copy | Release 3.2.263 is packaged unpacked in F:/ai-video-production-editor-build-263/release/win-unpacked (tag v3.2.263 loca… |
-| O-280 | Open | Run one real image batch in Concept | 2026-12-14: the batch was run in the packaged 3.2.262 app against a stand-in provider (no credits, no keys): a tile sho… |
 | O-281 | Open | Look at 3.2.265 in the QA copy | Release 3.2.265 (tag v3.2.265 pushed, QA copy updated 2026-12-14) holds the follow-ups APP-860 to APP-871. Seen only in… |
 | O-282 | Open | Look at the Edit render cache in the packaged app | Stages 1 and 4 to 7 of plan 89 (APP-892 to APP-896) were seen only in Electron run against a fresh renderer build. When… |
 | O-283 | Open | Look at 3.2.266 in the QA copy | Release 3.2.266 holds PR 543 (render cache for the Edit page, usage tags in more generators, audit slices, music duckin… |
