@@ -4,6 +4,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [3.2.267] - 2026-12-15
+
 ### Added
 
 - Node Space: Seedance 2.5 and 2.5 Flash (BytePlus) in the Video node, and a Video node with an empty Image In now makes the clip from the prompt alone and says so (APP-898, APP-900).
