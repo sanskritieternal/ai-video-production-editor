@@ -23,7 +23,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 37 |
-| Owner list (O-, L-) | 111 |
+| Owner list (O-, L-) | 112 |
 | Plans in future-improvements/ | 10 of 81 |
 | Completed or closed tracker rows | 738 (listed at the end) |
 
@@ -188,6 +188,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-285 | Open | Check the Settings and Concept changes in your editor | (1) Settings > AI providers: no "recommended" chip or "Add a key" buttons; the header and Needs attention explain why a… |
 | O-286 | Open | Check the outfit model and shot picture changes in your editor | (1) Pip and the Moon Garden, Concept, Pip: Generate Outfits and Generate turnaround should use the hosted VEO Studio mo… |
 | O-287 | Open | Decide how to speed up Storyboard frames | Read the options (a) to (g) in the APP-926 row and say which to take (for example auto-refine off by default, at most 2… |
+| O-288 | Open | Check 3.2.271 and finish the storyboard speed run | (1) Top up the Gemini prepayment credits (and check the VEO Studio account that the hosted image model uses): both answ… |
 
 ## 3. Plans in future-improvements/
 
