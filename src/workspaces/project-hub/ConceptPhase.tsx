@@ -1176,6 +1176,10 @@ const ConceptPhase: React.FC<ConceptPhaseProps> = ({
                                                     detailsLabel="Character Sheet"
                                                     showAngleStrip
                                                     onOpenSheet={setActiveCharacterSheetId}
+                                                    // A wrong base picture (Wick the moth drawn as a toddler) comes back through Generate again, which hands it to the model; start over uses the text alone (APP-943).
+                                                    onRegenerateFromText={async (id) => {
+                                                        await regenerateReferenceImage(id, { fromText: true });
+                                                    }}
                                                     onGenerateDetails={async (id) => {
                                                         const { prompt, tags } = await generateReferenceDetails(
                                                             ref.type,

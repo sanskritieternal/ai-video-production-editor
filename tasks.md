@@ -23,9 +23,9 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 37 |
-| Owner list (O-, L-) | 115 |
+| Owner list (O-, L-) | 114 |
 | Plans in future-improvements/ | 11 of 82 |
-| Completed or closed tracker rows | 749 (listed at the end) |
+| Completed or closed tracker rows | 750 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -174,7 +174,6 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-223 | Open | Plan 96 (new look and one sidebar): look at stages 1 to 9 in the desktop app, then decide on stage 10 | Built by agents on 2026-12-13. Seen live in the browser pane (light, 1600 and 1024, no project folder): sidebar, Ctrl K… |
 | O-225 | Open | Photo selection tools and fill plumbing (APP-715, APP-716): look at Select > Tonal Range and Modify > Border / Smooth in the desktop app; send keys if you want the other fill models and SAM 3 connect… | 1) Merge branch worktree-agent-acdaacb5dee37e113 when you want it (not pushed, no PR). 2) Open a photo, try Select > To… |
 | O-226 | Open | APP-713 float nodes: merge the branch, look at the Nuke view, and decide on 3D/depth | 1) Merge worktree-agent-a0d10148e76191fa6 (not pushed, no PR). 2) In the desktop app open Composite, Nuke view, press T… |
-| L-34 | Later | Make Wick's base picture again | After the next package has the APP-941 fix: on the Concept page select Wick and press Generate again (or Start over fro… |
 | O-253 | Open | Look at 3.2.260 in the QA copy | Release 3.2.260 (PR 525) is plan 96 leftovers: a hidden page heading on the editors, Nodes, Set Design, Scene Map, 3D P… |
 | O-254 | Open | Look at Check delivery on the Export page (APP-818, plan 97) | On main (merged 2026-12-14, not released); a follow-up (per-filter skip note, block styling) is on local branch claude/… |
 | O-255 | Open | Look at the cost screen with an unpriced model (APP-819, plan 98 stage 1) | Merged to main (PR 527, c4fcce02); not in a packaged build yet. In the desktop app open the cost (Pricing) window of a… |
@@ -284,7 +283,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>749 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>750 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -989,6 +988,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-940 | Completed | Pause, Resume and Stop exist only for a whole batch; no control per shot or per scene, and Stop does not cancel a job already sent to the p… |
 | APP-941 | Completed | A character written as an animal or insect got the line "The person looks about N years old, not older", so Wick (a moth, base age 2) was d… |
 | APP-942 | Completed | Stop on a shot started a second provider job: several Replicate functions sent the request again with a simpler payload after ANY error, in… |
+| APP-943 | Completed | A character card had no Start over from the text, so a wrong base picture (Wick the moth drawn as a toddler) kept coming back through Gener… |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |
