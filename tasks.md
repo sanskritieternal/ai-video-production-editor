@@ -23,9 +23,9 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 37 |
-| Owner list (O-, L-) | 113 |
+| Owner list (O-, L-) | 114 |
 | Plans in future-improvements/ | 10 of 81 |
-| Completed or closed tracker rows | 746 (listed at the end) |
+| Completed or closed tracker rows | 747 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -190,6 +190,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-287 | Open | Decide how to speed up Storyboard frames | Option (a) auto-refine off by default is built (you chose it). (b) at most 2 renders is built too. (c) 3 lanes is built… |
 | O-288 | Open | Check 3.2.271 and finish the storyboard speed run | (1) Top up the Gemini prepayment credits: Gemini still answered "credits depleted" on 2026-12-16. The hosted VEO Studio… |
 | O-290 | Open | Re-check filming with Context memory on while Gemini has no credit (APP-936) | The QA copy now holds 3.2.280, so: in the QA editor switch Context memory on again (Filming, Setup and tools, Model & f… |
+| O-291 | Open | Check the freeze fix (APP-937) in a new package | After a package that includes APP-937: open the cartoon project (F:app926-cartoon), make the frames again from the batc… |
 
 ## 3. Plans in future-improvements/
 
@@ -281,7 +282,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>746 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>747 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -982,6 +983,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-934 | Completed | Generate All Angles on the Concept page hides a failed character: the error goes only to the browser console |
 | APP-935 | Completed | The frozen checker test for 05_Agni_Digestive_Fire failed on this computer with 0 shots, because that project folder is gone from the gener… |
 | APP-936 | Completed | Filming a shot stopped at Gemini's "credits are depleted" (HTTP 402) answer when Context memory was on, before any video request |
+| APP-937 | Completed | The Project Hub page stalls for several seconds while storyboard pictures are being made (the page was busy up to 15.5 s on 2026-12-16 duri… |
 | APP-941 | Completed | A character written as an animal or insect got the line "The person looks about N years old, not older", so Wick (a moth, base age 2) was d… |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |

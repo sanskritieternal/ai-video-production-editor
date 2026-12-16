@@ -42,6 +42,22 @@ export const imageInputsHash = (shot: ShotPrompt): string => hashText(pick(shot,
 /** Includes the picture the clip starts from, so a new picture makes an older clip out of date. */
 export const videoInputsHash = (shot: ShotPrompt): string => hashText(`${pick(shot, IMAGE_INPUTS)}#${pick(shot, MOTION_INPUTS)}#${mediaKey(shot.imageUrl)}`);
 
+/** A data: address up to this long is still hashed whole; a longer one is sampled (see mediaKeyOf). */
+const DATA_ADDRESS_FULL_HASH_LIMIT = 4096;
+const DATA_ADDRESS_SAMPLES = 16;
+const DATA_ADDRESS_SAMPLE_LENGTH = 48;
+
+/** The length, the first and last characters, and sixteen evenly spaced pieces of a long data: address. Two different pictures do not share these. */
+const sampledDataAddress = (url: string): string => {
+  const length = url.length;
+  let sample = `${length}:${url.slice(0, 64)}`;
+  for (let i = 1; i <= DATA_ADDRESS_SAMPLES; i += 1) {
+    const at = Math.floor(((length - DATA_ADDRESS_SAMPLE_LENGTH) * i) / (DATA_ADDRESS_SAMPLES + 1));
+    sample += `|${url.slice(at, at + DATA_ADDRESS_SAMPLE_LENGTH)}`;
+  }
+  return `${sample}|${url.slice(-64)}`;
+};
+
 /**
  * A short key for a media address (data: addresses can be megabytes). A file inside the project is keyed by its project-relative
  * path (`media/...`), so the same file has the same key whichever folder the project sits in and whether the address is a
@@ -49,6 +65,11 @@ export const videoInputsHash = (shot: ShotPrompt): string => hashText(`${pick(sh
  */
 export const mediaKeyOf = (url: string | undefined | null): string => {
   if (!url) return '';
+  // A picture that was just made is held as a data: address of several megabytes, and this runs for every shot on every redraw of the
+  // Project Hub (and again whenever a picture lands). Decoding, matching and hashing all of it cost about 50 ms per picture, so a
+  // 44-shot storyboard froze the page for 10 to 15 seconds while frames arrived (APP-937). Such an address can never be a project
+  // path, so it is keyed by its length and a few pieces taken along it instead.
+  if (url.length > DATA_ADDRESS_FULL_HASH_LIMIT && url.startsWith('data:')) return hashText(sampledDataAddress(url));
   let text = url;
   try { text = decodeURIComponent(url); } catch { /* keep as is */ }
   const inside = /(?:^|[\\/])(media\/[^?#]+)$/.exec(text.replace(/\\/g, '/'));
