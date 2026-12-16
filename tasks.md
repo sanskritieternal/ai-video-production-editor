@@ -189,7 +189,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-286 | Open | Check the outfit model and shot picture changes in your editor | (1) Seen working live 2026-12-16 (hosted VEO Studio, no 402): outfit, back view, Generate All Angles for three characte… |
 | O-287 | Open | Decide how to speed up Storyboard frames | Option (a) auto-refine off by default is built (you chose it). (b) at most 2 renders is built too. (c) 3 lanes is built… |
 | O-288 | Open | Check 3.2.271 and finish the storyboard speed run | (1) Top up the Gemini prepayment credits (and check the VEO Studio account that the hosted image model uses): both answ… |
-| O-289 | Open | Check that Filming sends each shot's own length (APP-933) | With a real key, in the packaged editor: give two shots different Length values (for example 4s and 8s) on a model that… |
+| O-289 | Open | Finish the live checks for APP-933 / GEN-050 | DONE 2026-12-16: filming sends each shot's own Length (4s and 6s clips measured 4.01 s and 6.02 s on VEO Studio hosted… |
 
 ## 3. Plans in future-improvements/
 
