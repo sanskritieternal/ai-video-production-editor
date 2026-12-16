@@ -95,3 +95,30 @@ test('the same file has the same key as a file:// address, a relative path and i
   assert.equal(baselineForSavedPaths(baseline, {}), undefined, 'no saved picture, nothing to keep');
   assert.equal(baselineForSavedPaths(undefined, { imagePath: 'media/a.png' }), undefined);
 });
+
+// A new picture is held as a data: address of several megabytes; keying it used to cost about 50 ms each, per shot, per redraw, and froze the
+// Project Hub for 10 to 15 seconds while a 44-shot storyboard was being made (APP-937).
+const fakePicture = (seed: number, length: number): string => `data:image/jpeg;base64,${Buffer.alloc(Math.floor((length * 3) / 4), seed).toString('base64')}`;
+
+test('a long data: picture gets a stable key that tells different pictures apart, and keying 44 of them is instant', async () => {
+  const { mediaKeyOf } = await import('./shotIdentity.ts');
+  const pictures = Array.from({ length: 44 }, (_, i) => fakePicture(i + 1, 3_000_000));
+  const started = Date.now();
+  const keys = pictures.map((picture) => mediaKeyOf(picture));
+  const elapsed = Date.now() - started;
+  assert.equal(new Set(keys).size, 44, 'every different picture has its own key');
+  assert.deepEqual(pictures.map((picture) => mediaKeyOf(picture)), keys, 'the same picture always has the same key');
+  assert.ok(elapsed < 250, `44 pictures of 3 MB took ${elapsed} ms; the whole-address hash took about 2,000 ms`);
+  // The same length with a different ending or a different middle part is a different picture.
+  const a = fakePicture(7, 500_000);
+  assert.notEqual(mediaKeyOf(a), mediaKeyOf(`${a.slice(0, -10)}ZZZZZZZZZZ`));
+  assert.notEqual(mediaKeyOf(a), mediaKeyOf(fakePicture(8, 500_000)));
+});
+
+test('a short data: address and a path are keyed as before', async () => {
+  const { mediaKeyOf } = await import('./shotIdentity.ts');
+  const small = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+  assert.notEqual(mediaKeyOf(small), mediaKeyOf(small.replace('iVBOR', 'iVBOS')));
+  assert.equal(mediaKeyOf(small), mediaKeyOf(small));
+  assert.equal(mediaKeyOf('file:///home/me/Film/media/images/storyboards/shot_01_image_v1.png'), mediaKeyOf('media/images/storyboards/shot_01_image_v1.png'));
+});
