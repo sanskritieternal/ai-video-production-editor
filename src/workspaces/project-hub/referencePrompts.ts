@@ -1,6 +1,6 @@
 // Prompt composition for concept references, including the character base reference.
 
-import { forObjectPicture, peopleRuleFor } from '../../services/referencePromptRules';
+import { forObjectPicture, isNonHumanCharacter, peopleRuleFor } from '../../services/referencePromptRules';
 import type { ReferenceItem } from '../../types';
 import { lockPromptLines, recognitionSignatureLine } from '../../services/characterLocks';
 import { characterReferenceNoteLines } from '../../services/characterPromptNotes';
@@ -15,7 +15,8 @@ export const composeReferencePrompt = (reference: ReferenceItem, opts?: { includ
     const extras: string[] = [];
     if (reference.type === 'character') {
         // The base age was only used for age variants, so a prompt like "ambiguous middle age" drew someone far older.
-        if (reference.baseAge && !/\b\d{1,3}[- ]?(?:year|yr)s?[- ]?old\b|\bage[d]?\s*\d{1,3}\b/i.test(basePrompt)) {
+        // A moth or a robot has no age in years: the line made the model draw a toddler for a moth (APP-941).
+        if (reference.baseAge && !isNonHumanCharacter(reference) && !/\b\d{1,3}[- ]?(?:year|yr)s?[- ]?old\b|\bage[d]?\s*\d{1,3}\b/i.test(basePrompt)) {
             extras.push(`The person looks about ${reference.baseAge} years old, not older`);
         }
         // What makes the character recognisable comes first among the identity details.

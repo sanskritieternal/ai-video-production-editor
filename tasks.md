@@ -23,9 +23,9 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 37 |
-| Owner list (O-, L-) | 113 |
-| Plans in future-improvements/ | 10 of 81 |
-| Completed or closed tracker rows | 746 (listed at the end) |
+| Owner list (O-, L-) | 114 |
+| Plans in future-improvements/ | 11 of 82 |
+| Completed or closed tracker rows | 748 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -104,6 +104,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-56 | Open | Script Generator audit batch C-016, C-035, C-036: try it in the app and decide the open points | (1) Wizard, Research: write an edition and a page on a source with no link (the line under its "I opened it" box) and p… |
 | O-52 | Open | Export interchange files into the project (APP-525..527): check on your own machine | (1) In the desktop app open a saved project with clips, Export, pick FCPXML, EDL and OpenTimelineIO and run each; confi… |
 | O-53 | Open | Agent permissions, approved folders and activity log (APP-528, APP-529): check in the desktop app | Start Claude Code or Codex from the Assistant. Under Settings, Agents, Permissions and folders confirm the session show… |
+| O-291 | Open | Plan 99 (per-shot and per-scene Pause, Resume, Stop): the live check in the packaged app | Film 3 shots in the packaged app with a real provider (hosted VEO Studio, credit use allowed), stop the second while it… |
 | L-04 | Later | AAF and Premiere XML export; FCPXML for several tracks | Premiere XML (xmeml) is built (O-12 asks you to open it in Premiere). FCPXML for several tracks is built, unit-tested o… |
 | L-13 | Later | Upstream features not ported: render cache, proxy toggle, dropped-frame meter, Fusion 3D and depth, Photo editor tools, SAM audio, 3D Previs, other provider rows | Done: dropped-frame meter (APP-351), video-prompt tools UP-007 (APP-359), SAM Audio and Mirelo SFX service and tools UP… |
 | L-14 | Later | Windows code signing, auto-update, macOS microphone entitlement; split the 22,000-line `ProjectHubWorkspace`; remove the unreachable root-level legacy folders; strict TypeScript | Platform and maintainability debt. 2026-12-05: macOS microphone permission added (APP-382). Left: code signing (needs y… |
@@ -173,7 +174,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-223 | Open | Plan 96 (new look and one sidebar): look at stages 1 to 9 in the desktop app, then decide on stage 10 | Built by agents on 2026-12-13. Seen live in the browser pane (light, 1600 and 1024, no project folder): sidebar, Ctrl K… |
 | O-225 | Open | Photo selection tools and fill plumbing (APP-715, APP-716): look at Select > Tonal Range and Modify > Border / Smooth in the desktop app; send keys if you want the other fill models and SAM 3 connect… | 1) Merge branch worktree-agent-acdaacb5dee37e113 when you want it (not pushed, no PR). 2) Open a photo, try Select > To… |
 | O-226 | Open | APP-713 float nodes: merge the branch, look at the Nuke view, and decide on 3D/depth | 1) Merge worktree-agent-a0d10148e76191fa6 (not pushed, no PR). 2) In the desktop app open Composite, Nuke view, press T… |
-| L-33 | Blocked | Live checks that need your profile: render the S01-01 picture with Pip, and the six-view turnaround for Gran Thistle and Wick | Close the editor on your profile when you can; the render uses the hosted VEO Studio key, which only your profile has. |
+| L-34 | Later | Make Wick's base picture again | After the next package has the APP-941 fix: on the Concept page select Wick and press Generate again (or Start over fro… |
 | O-253 | Open | Look at 3.2.260 in the QA copy | Release 3.2.260 (PR 525) is plan 96 leftovers: a hidden page heading on the editors, Nodes, Set Design, Scene Map, 3D P… |
 | O-254 | Open | Look at Check delivery on the Export page (APP-818, plan 97) | On main (merged 2026-12-14, not released); a follow-up (per-filter skip note, block styling) is on local branch claude/… |
 | O-255 | Open | Look at the cost screen with an unpriced model (APP-819, plan 98 stage 1) | Merged to main (PR 527, c4fcce02); not in a packaged build yet. In the desktop app open the cost (Pricing) window of a… |
@@ -278,10 +279,11 @@ The status is read from each plan's own status line; open the file to see what i
 | [96-redesign-new-look-and-single-sidebar.md](future-improvements/96-redesign-new-look-and-single-sidebar.md) Plan 96: a calmer look and one sidebar, page by page | Built or merged (check the file for leftovers) | stages 1 to 10 merged and released as 3.2.257 (calm is the default); a second pass (page bodies for Storyboard, Review, Director, Scene Wall, Script, Concept, Sound, Import, Moodboard, Script Generat… |
 | [97-delivery-check.md](future-improvements/97-delivery-check.md) Plan 97: Check delivery, one local check of the finished video and its package | Open | stages 0 to 3 built on 2026-12-14 (committed locally on branch claude/plan97-98-delivery-cost, not pushed, not released; the guide line, tests and changelog entry are in); stage 4 moved to plan 98. S… |
 | [98-cost-accuracy.md](future-improvements/98-cost-accuracy.md) Plan 98: Cost accuracy on the existing usage ledger | Open | stages 0 to 4 built on 2026-12-14 (committed locally on branch claude/plan97-98-delivery-cost, not pushed, not released); the three gaps named under Stage 4 were built the same day on branch claude/p… |
+| [99-per-shot-per-scene-run-controls.md](future-improvements/99-per-shot-per-scene-run-controls.md) Plan 99: Per-shot and per-scene Pause, Resume and Stop | Open | stages 0 to 4 built on 2026-12-16 on branch claude/plan99-run-controls (unit-tested; the screens seen in the dev server; not yet seen in the packaged app or with a real provider). Date: 2026-12-16. |
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>746 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>748 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -983,6 +985,8 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-935 | Completed | The frozen checker test for 05_Agni_Digestive_Fire failed on this computer with 0 shots, because that project folder is gone from the gener… |
 | APP-936 | Completed | Filming a shot stopped at Gemini's "credits are depleted" (HTTP 402) answer when Context memory was on, before any video request |
 | APP-937 | Completed | The Project Hub page stalls for several seconds while storyboard pictures are being made (the page was busy up to 15.5 s on 2026-12-16 duri… |
+| APP-940 | Completed | Pause, Resume and Stop exist only for a whole batch; no control per shot or per scene, and Stop does not cancel a job already sent to the p… |
+| APP-941 | Completed | A character written as an animal or insect got the line "The person looks about N years old, not older", so Wick (a moth, base age 2) was d… |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |

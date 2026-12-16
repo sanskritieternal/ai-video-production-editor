@@ -184,7 +184,7 @@ test('time left and progress read as plain words', () => {
   assert.equal(formatBatchDuration(12 * 60000), 'about 12 min');
   assert.equal(formatBatchDuration(72 * 60000), 'about 1 h 12 min');
   assert.equal(formatBatchDuration(null), '');
-  const snapshot: BatchSnapshot = { status: 'running', mode: 'remaining', total: 188, pending: ['4'], active: ['3'], completed: ['1'], failed: [{ id: '2' }], startedAt: 0, etaMs: 12 * 60000 };
+  const snapshot: BatchSnapshot = { status: 'running', mode: 'remaining', total: 188, pending: ['4'], active: ['3'], completed: ['1'], failed: [{ id: '2' }], stopped: [], held: [], startedAt: 0, etaMs: 12 * 60000 };
   assert.equal(describeBatchProgress(snapshot, (id) => `S00${id}`), '2 of 188 · now S003 · 1 failed · about 12 min left');
 });
 
@@ -195,7 +195,7 @@ const memoryStorage = () => {
 
 test('a checkpoint keeps the items in flight as still to do, and is cleared when the batch ends', () => {
   const storage = memoryStorage();
-  const running: BatchSnapshot = { status: 'running', mode: 'all', total: 4, pending: ['d'], active: ['c'], completed: ['a'], failed: [{ id: 'b', error: 'x' }], startedAt: 0, etaMs: null };
+  const running: BatchSnapshot = { status: 'running', mode: 'all', total: 4, pending: ['d'], active: ['c'], completed: ['a'], failed: [{ id: 'b', error: 'x' }], stopped: [], held: [], startedAt: 0, etaMs: null };
   const checkpoint = checkpointFromSnapshot(running, 'filming', 'F:/project', 1);
   assert.deepEqual(checkpoint?.pending, ['c', 'd']);
   saveBatchCheckpoint(checkpoint, 'filming', 'F:/project', storage);

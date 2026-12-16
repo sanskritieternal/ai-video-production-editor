@@ -489,7 +489,8 @@ export const runFalQueue = async (
             cancelled = true;
             const token = getFalKeyOptional();
             if (cancelUrl && token) {
-                providerFetch(proxyFalUrl(cancelUrl), { method: 'PUT', headers: { Authorization: `Key ${token}` } }).catch(() => undefined);
+                // Plain fetch: the run's own abort signal (Stop on a shot) must not cancel the cancel request itself.
+                fetch(proxyFalUrl(cancelUrl), { method: 'PUT', headers: { Authorization: `Key ${token}` } }).catch(() => undefined);
             }
         },
     });
