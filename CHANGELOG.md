@@ -4,6 +4,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [3.2.279] - 2026-12-16
+
 ### Fixed
 
 - Concept: Generate All Angles now says when a character's angles failed. A message names the character and the reason, and tells how many of the four angles failed when only some did. Characters that failed for the same reason are named together, so the message fits the page's error banner. Before, the failure went only to the browser console and the character just had no angles (APP-934). Unit-tested only; not yet seen with a real failure.
