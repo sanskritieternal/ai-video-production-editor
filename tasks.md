@@ -186,7 +186,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-283 | Open | Look at 3.2.266 in the QA copy | Release 3.2.266 holds PR 543 (render cache for the Edit page, usage tags in more generators, audit slices, music duckin… |
 | O-284 | Open | Check the three changes from the remaining-3 batch in your editor | (1) Edit page Playback menu: on a project with old proxies, "Remake proxies" makes new ones, Stop works, the old files… |
 | O-285 | Open | Check the Settings and Concept changes in your editor | (1) Settings > AI providers: no "recommended" chip or "Add a key" buttons; the header and Needs attention explain why a… |
-| O-286 | Open | Check the outfit model and shot picture changes in your editor | (1) Pip and the Moon Garden, Concept, Pip: Generate Outfits and Generate turnaround should use the hosted VEO Studio mo… |
+| O-286 | Open | Check the outfit model and shot picture changes in your editor | (1) Outfit part seen working live 2026-12-16 (hosted VEO Studio, no 402); back view (angle) also seen working live; the… |
 | O-287 | Open | Decide how to speed up Storyboard frames | Option (a) auto-refine off by default is built (you chose it). Still open: say whether to also take (b) at most 2 rende… |
 | O-288 | Open | Check 3.2.271 and finish the storyboard speed run | (1) Top up the Gemini prepayment credits (and check the VEO Studio account that the hosted image model uses): both answ… |
 
