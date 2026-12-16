@@ -26,6 +26,7 @@ import { buildCharacterSheetPrompt, buildClaySculptPrompt, buildClaySheetPrompt,
 import { applyGeneratedWorldToEnvironmentReference, pickEnvironmentViews, type EnvironmentViewSlot, MARBLE_VIEW_AZIMUTH, buildEnvironmentWorldPrompt } from '../../utils/environmentWorldModel';
 import { getBase64FromUrl, fileToBase64 } from '../../utils/helpers';
 import { ENVIRONMENT_COVERAGE_PRESETS, formatCameraAngleHintFromAngles, PROP_VIEW_PRESETS, buildAngleMetaFromPresets, buildAngleMetaFromUrls, type AnglePreset, CHARACTER_ANGLE_PRESETS, DEFAULT_CHARACTER_ANGLE_IDS, getReferenceAngleMeta } from './anglePresets';
+import { describeAngleFailures, type AngleRunReport } from './angleFailureNotice';
 import { type ModelAspectRatio, type AspectRatioOption, resolveModelAspectRatio, applyCinemascopeCrop } from './aspectRatio';
 import { DEFAULT_SHEET_MODEL, DEFAULT_CLAY_MODEL, type SheetPictureSpec } from './CharacterSheetModal';
 import { type Environment3dEngine, ENVIRONMENT_3D_ENGINES, ENVIRONMENT_3D_STORAGE_KEY, referenceModelName, ADDED_IMAGE_MODELS_WITH_REFERENCES, type ReferenceImageModel, type MarketingImageModel } from './modelCatalogs';
@@ -1478,6 +1479,7 @@ export function useConceptPhase({ setReferences, references, setError, reference
         if (selectedAngles.length > 0) {
             const results: MediaItem[] = [];
             const successfulAngles: AnglePreset[] = [];
+            const failedAngles: Array<{ label: string; message: string }> = [];
             for (const angle of selectedAngles) {
                 try {
                     const prompt = buildCharacterAnglePrompt(character, angle);
@@ -1488,16 +1490,18 @@ export function useConceptPhase({ setReferences, references, setError, reference
                     }
                 } catch (error) {
                     console.error(`Angle generation failed for ${character.name} (${angle.label})`, error);
+                    failedAngles.push({ label: angle.label, message: error instanceof Error ? error.message : String(error) });
                 }
             }
             if (results.length === 0) {
-                throw new Error('No angles were generated. Try a different selection.');
+                const reason = failedAngles[0]?.message;
+                throw new Error(reason ? `No angles were generated: ${reason}` : 'No angles were generated. Try a different selection.');
             }
             const cropped = results;
             const finalImage = await finalizeReferenceImage(character, cropped[0], cropped.map(img => img.url));
             const angleUrls = finalImage.multiAngleUrls || cropped.map(img => img.url);
             const angleMeta = buildAngleMetaFromPresets(successfulAngles, angleUrls);
-            return { finalImage, angleUrls, angleMeta };
+            return { finalImage, angleUrls, angleMeta, askedAngles: selectedAngles.length, failedAngles };
         }
         const prompt = buildCharacterAnglePrompt(character);
         const images = await editAngleImages(prompt, baseImage);
@@ -1505,7 +1509,7 @@ export function useConceptPhase({ setReferences, references, setError, reference
         const finalImage = await finalizeReferenceImage(character, cropped[0], cropped.map(img => img.url));
         const angleUrls = finalImage.multiAngleUrls || cropped.map(img => img.url);
         const angleMeta = buildAngleMetaFromUrls(angleUrls);
-        return { finalImage, angleUrls, angleMeta };
+        return { finalImage, angleUrls, angleMeta, askedAngles: 0, failedAngles: [] as Array<{ label: string; message: string }> };
     };
 
     const [sheetImageModel, setSheetImageModel] = useState<string>(() => localStorage.getItem('character_sheet_model_v1') || DEFAULT_SHEET_MODEL);
@@ -1781,11 +1785,14 @@ export function useConceptPhase({ setReferences, references, setError, reference
         }
         const requiredAngles = CHARACTER_ANGLE_PRESETS.filter((preset) => DEFAULT_CHARACTER_ANGLE_IDS.has(preset.id));
         setIsLoading('Generating required character angles (left/right/back/face close-up)...');
+        // A failure used to go only to the console, so a character without angles looked skipped (APP-934).
+        const reports: AngleRunReport[] = [];
         for (const character of characters) {
             if (!character.imageUrl) continue;
             try {
                 setReferences(prev => prev.map(ref => ref.id === character.id ? { ...ref, isGeneratingAngles: true } : ref));
-                const { finalImage, angleMeta } = await generateAnglesForCharacter(character, requiredAngles);
+                const { finalImage, angleMeta, askedAngles, failedAngles } = await generateAnglesForCharacter(character, requiredAngles);
+                reports.push({ name: character.name, asked: askedAngles, failed: failedAngles });
                 setReferences(prev => prev.map(ref => ref.id === character.id ? {
                     ...ref,
                     ...applyReferenceVersion(ref, finalImage.imageUrl, finalImage.multiAngleUrls, referenceModelLabel, angleMeta),
@@ -1794,9 +1801,12 @@ export function useConceptPhase({ setReferences, references, setError, reference
             } catch (error) {
                 setReferences(prev => prev.map(ref => ref.id === character.id ? { ...ref, isGeneratingAngles: false } : ref));
                 console.error(`Angle generation failed for ${character.name}`, error);
+                reports.push({ name: character.name, asked: requiredAngles.length, failed: [], error: error instanceof Error ? error.message : String(error) });
             }
         }
         setIsLoading(false);
+        const notice = describeAngleFailures(reports);
+        if (notice) setError(notice);
     };
 
     // "Generate All" for the other character tabs. Each one only fills what is missing, so a second
