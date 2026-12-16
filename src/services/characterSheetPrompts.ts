@@ -1,13 +1,22 @@
 // Prompts for the pictures on a character sheet's Look tab: turnaround views, expressions, material swatches, scale reference.
 // Pure text, so they can be tested. The caller adds the project's style line and sends the picture request.
 
-export type TurnaroundView = 'front' | 'side' | 'back';
+import type { TurnaroundViewKey } from '../types';
 
+export type TurnaroundView = TurnaroundViewKey;
+
+// `side` keeps its old key and its old meaning (profile facing left) so pictures saved before the right side and the three-quarter views existed still show in the same slot.
 export const TURNAROUND_VIEWS: ReadonlyArray<{ key: TurnaroundView; label: string; hint: string }> = [
   { key: 'front', label: 'Front', hint: 'seen straight from the front, facing the camera' },
-  { key: 'side', label: 'Side', hint: 'seen from the exact side, in profile, facing left' },
+  { key: 'frontLeft', label: 'Front 3/4 left', hint: 'seen in a three-quarter view from the front, the whole body and head turned about 45 degrees toward the left side of the picture' },
+  { key: 'side', label: 'Left side', hint: 'seen from the exact side, in profile, facing left' },
   { key: 'back', label: 'Back', hint: 'seen from directly behind, facing away from the camera' },
+  { key: 'frontRight', label: 'Front 3/4 right', hint: 'seen in a three-quarter view from the front, the whole body and head turned about 45 degrees toward the right side of the picture' },
+  { key: 'sideRight', label: 'Right side', hint: 'seen from the exact side, in profile, facing right' },
 ];
+
+/** The saved keys of the turnaround pictures, for code that writes or reads them. */
+export const TURNAROUND_KEYS: readonly TurnaroundView[] = TURNAROUND_VIEWS.map((view) => view.key);
 
 // The first eight are the original set (kept so old projects and habits work); the rest come from the Character Sheet Master
 // Framework (16 core and 14 advanced expressions; "Fearful" is the same as "Afraid" here). 32 in all.

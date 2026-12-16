@@ -1,6 +1,7 @@
 import { persistCharacterAgeVariants, restoreAngleMetadata } from './imageUrlPersistence.ts';
 import { describeInlineData, findInlinePictureData, summarizeInlineData } from './projectInlineData.ts';
 import { persistMarketingImages } from './marketingAssetPersistence.ts';
+import { TURNAROUND_KEYS } from './characterSheetPrompts.ts';
 import { getFileExtension } from '../utils/fileExtension.ts';
 import { dataUrlMime, decodeDataUrl } from './dataUrl.ts';
 import { openEmbeddedAssetLedger, type EmbeddedAssetLedger } from './embeddedAssetLedger.ts';
@@ -1003,7 +1004,7 @@ export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectS
     let sheetTurnarounds: ReferenceItem['turnaroundUrls'] = undefined;
     if (reference.turnaroundUrls) {
       sheetTurnarounds = {};
-      for (const view of ['front', 'side', 'back'] as const) {
+      for (const view of TURNAROUND_KEYS) {
         const saved = await persistSheetPicture(reference.turnaroundUrls[view], `turnaround_${view}`);
         if (saved) sheetTurnarounds[view] = saved;
       }
@@ -1713,7 +1714,7 @@ export const loadProjectFromFolder = async (folderPath: string) => {
       // Look tab pictures are saved as files; older projects hold them inline (data: urls), which resolveAssetUrl passes through.
       ...(ref.turnaroundUrls ? {
         turnaroundUrls: Object.fromEntries(
-          (['front', 'side', 'back'] as const)
+          TURNAROUND_KEYS
             .map((view) => [view, resolveAssetUrl(ref.turnaroundUrls?.[view] || null) || undefined] as const)
             .filter(([, url]) => Boolean(url)),
         ),

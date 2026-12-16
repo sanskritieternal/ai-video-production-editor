@@ -30,12 +30,16 @@ test('appearance keeps only the first sentence, so story events and co-stars sta
 });
 
 test('each turnaround view names its own direction and keeps identity from the base picture', () => {
-  assert.deepEqual(TURNAROUND_VIEWS.map((view) => view.key), ['front', 'side', 'back']);
+  assert.deepEqual(TURNAROUND_VIEWS.map((view) => view.key), ['front', 'frontLeft', 'side', 'back', 'frontRight', 'sideRight']);
   const prompts = TURNAROUND_VIEWS.map((view) => buildTurnaroundPrompt({ ...hero, view: view.key }));
-  assert.equal(new Set(prompts).size, 3);
-  assert.match(prompts[0], /facing the camera/);
-  assert.match(prompts[1], /profile/);
-  assert.match(prompts[2], /from directly behind/);
+  assert.equal(new Set(prompts).size, 6);
+  const byKey = (key: string) => prompts[TURNAROUND_VIEWS.findIndex((view) => view.key === key)];
+  assert.match(byKey('front'), /facing the camera/);
+  assert.match(byKey('side'), /profile, facing left/);
+  assert.match(byKey('sideRight'), /profile, facing right/);
+  assert.match(byKey('frontLeft'), /three-quarter.*left side of the picture/);
+  assert.match(byKey('frontRight'), /three-quarter.*right side of the picture/);
+  assert.match(byKey('back'), /from directly behind/);
   for (const prompt of prompts) {
     assert.ok(prompt.startsWith('soft watercolour'));
     assert.match(prompt, /strict identity anchor/);

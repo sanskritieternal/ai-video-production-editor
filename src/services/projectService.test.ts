@@ -220,7 +220,7 @@ test('a character sheet\'s Look tab pictures are saved as files, not inline in p
       storyBible: { logline: '', characters: [], plotBeats: '', script: '', productionGuidelines: '' } as any,
       references: [{
         id: 'c1', type: 'character', name: 'Mira', description: '', prompt: '', imageUrl: null, isGenerating: false,
-        turnaroundUrls: { front: big('A'), back: big('B') },
+        turnaroundUrls: { front: big('A'), back: big('B'), frontLeft: big('F'), sideRight: big('G') },
         expressionSet: [{ id: 'e1', label: 'Happy', url: big('C') }, { id: 'e2', label: 'Sad', url: '' }],
         materialSwatches: [{ id: 's1', label: 'leather', url: big('D') }],
         scaleReferenceUrl: big('E'),
@@ -231,6 +231,8 @@ test('a character sheet\'s Look tab pictures are saved as files, not inline in p
     const record = savedProject.references[0];
     assert.match(record.turnaroundUrls.front, /^media\/images\/references\/sheet\/.+\/turnaround_front\.jpg$/);
     assert.match(record.turnaroundUrls.back, /turnaround_back\.jpg$/);
+    assert.match(record.turnaroundUrls.frontLeft, /turnaround_frontleft\.jpg$/, 'the 3/4 view is saved as its own file');
+    assert.match(record.turnaroundUrls.sideRight, /turnaround_sideright\.jpg$/, 'the right side is saved as its own file');
     assert.equal('side' in record.turnaroundUrls, false);
     assert.match(record.expressionSet[0].url, /expression_e1\.jpg$/);
     assert.equal(record.expressionSet[0].label, 'Happy');
@@ -247,6 +249,9 @@ test('a character sheet\'s Look tab pictures are saved as files, not inline in p
     const loaded = await loadProjectFromFolder('/tmp/project');
     const back = loaded.references[0];
     assert.match(String(back.turnaroundUrls?.front), /^file:/);
+    assert.match(String(back.turnaroundUrls?.frontLeft), /^file:/);
+    assert.match(String(back.turnaroundUrls?.sideRight), /^file:/);
+    assert.equal('frontRight' in (back.turnaroundUrls || {}), false, 'a view that was never made stays absent');
     assert.equal(back.turnaroundUrls?.side, 'data:image/png;base64,AQID');
     assert.match(String(back.expressionSet?.[0].url), /^file:.*expression_e1\.jpg$/);
     assert.equal(back.expressionSet?.[1].url, '');
