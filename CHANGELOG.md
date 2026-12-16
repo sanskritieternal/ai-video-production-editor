@@ -4,6 +4,11 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Changed
+
+- Storyboard: "Self-refine storyboard continuity" now starts switched off for a new profile, so a frame is one render instead of up to three renders with reviews (APP-926). A choice you already saved is kept; Filming is unchanged. Unit-tested only; the time saved is not measured yet.
+
+
 ## [3.2.271] - 2026-12-16
 
 ### Fixed

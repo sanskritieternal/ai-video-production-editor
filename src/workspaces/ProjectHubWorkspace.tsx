@@ -747,7 +747,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     // Which model ranks a shot's references (APP-502 phase 2). 'inherit' follows the default saved for all projects.
     const [rankingSelection, setRankingSelection] = useState<RankingSelection>(() => storedUiPrefs.rankingSelection ?? 'inherit');
     const [rankingDefault, setRankingDefault] = useState<RankingSelection>(() => readRankingDefault());
-    const [useStoryboardContinuityAutoRefine, setUseStoryboardContinuityAutoRefine] = useState<boolean>(() => storedUiPrefs.useStoryboardContinuityAutoRefine ?? true);
+    const [useStoryboardContinuityAutoRefine, setUseStoryboardContinuityAutoRefine] = useState<boolean>(() => storedUiPrefs.useStoryboardContinuityAutoRefine ?? false);
     const [useFilmingContinuityAutoRefine, setUseFilmingContinuityAutoRefine] = useState<boolean>(() => storedUiPrefs.useFilmingContinuityAutoRefine ?? true);
     const [geminiContextShotId, setGeminiContextShotId] = useState<number | null>(null);
     const [geminiFilmingContextShotId, setGeminiFilmingContextShotId] = useState<number | null>(null);
