@@ -4,6 +4,14 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [3.2.277] - 2026-12-16
+
+### Changed
+
+- Filming: the Seconds setting no longer starts at 5 for every video model (APP-933). It starts from your own default for that model if you set one (new **Set as default** button next to Seconds; **Default · clear** removes it), else from the shot length your project format plans, moved to the nearest length the model offers, else from the model's own default. A model with one fixed length keeps it. You can still pick any length afterwards. Seen working in the dev server in the browser; the packaged app is not checked.
+- Filming: each shot has its own **Length** box in the shot panel (new optional `clipSeconds`). Filming uses it before the Seconds setting and shows a note when the model cannot give the planned length exactly, for example "Planned 5s; Veo 3.1 Fast (Replicate) gives 4s". The note and the box were seen in the dev server; the length sent to the video model when filming was not seen. The cost estimate, the Narrator fit check and the limit notes still use the single Seconds setting.
+- Script Generator: a shot can carry `clipSeconds: N` (1 to 60) in `5_Shots.md`; the model's answer can set it, the checker reports a value outside 1 to 60, and the importer and the project tools (`project_upsert_shots`) keep it (GEN-050). Unit-tested only; not run with a real model.
+
 ## [3.2.275] - 2026-12-16
 
 ### Changed
