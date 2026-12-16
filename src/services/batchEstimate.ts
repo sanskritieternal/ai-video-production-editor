@@ -103,6 +103,8 @@ export const listedBatchCost = (rows: Array<{ label: string; kind: 'image' | 'vi
 };
 
 export type BatchEstimate = {
+  /** The listed price of each clip, in queue order, when the clips differ in length (APP-933). */
+  itemPrices?: number[];
   items: number;
   seconds: number;
   /** True when the time is a default rather than something measured on this machine. */
@@ -116,7 +118,7 @@ export type BatchEstimate = {
   itemPrice: number | null;
 };
 
-export const estimateBatch = (input: { page: string; kind: EstimateKind; items: number; parallel?: number; provider?: string; clipSeconds?: number; store?: EstimateStore | null }): BatchEstimate => {
+export const estimateBatch = (input: { page: string; kind: EstimateKind; items: number; parallel?: number; provider?: string; clipSeconds?: number; /** The length of each clip, one number per item (APP-933): the listed price is then added up clip by clip instead of assuming one length for all. */ itemSeconds?: number[]; store?: EstimateStore | null }): BatchEstimate => {
   const store = input.store === undefined ? defaultStore() : input.store;
   const measured = recordedItemSeconds(input.page, store);
   const perItem = measured ?? DEFAULT_SECONDS_PER_ITEM[input.kind] ?? DEFAULT_SECONDS_PER_ITEM.other;
@@ -124,6 +126,23 @@ export const estimateBatch = (input: { page: string; kind: EstimateKind; items: 
   const saved = pricePerItem(input.provider, store);
   const listed = saved === null ? listedPricePerItem(input.provider, input.kind, [...DEFAULT_MODEL_RATES, ...DEFAULT_COST_RATES], input.clipSeconds) : null;
   const price = saved ?? listed;
+  // Clips of different lengths cost different amounts at a per-second price: add each clip's own listed price.
+  const perClip = saved === null && input.kind === 'video' && input.itemSeconds && input.itemSeconds.length > 0
+    ? input.itemSeconds.slice(0, Math.max(0, input.items)).map((seconds) => listedPricePerItem(input.provider, input.kind, [...DEFAULT_MODEL_RATES, ...DEFAULT_COST_RATES], seconds))
+    : null;
+  if (perClip && perClip.length > 0 && perClip.every((value): value is number => value !== null)) {
+    const total = perClip.reduce((sum, value) => sum + value, 0);
+    return {
+      items: input.items,
+      seconds: Math.round((perItem * input.items) / lanes),
+      secondsIsGuess: measured === null,
+      bytes: (DEFAULT_BYTES_PER_ITEM[input.kind] ?? 0) * input.items,
+      cost: Math.round(total * 100) / 100,
+      costSource: 'listed',
+      itemPrice: Math.round((total / perClip.length) * 100) / 100,
+      itemPrices: perClip,
+    };
+  }
   return {
     items: input.items,
     seconds: Math.round((perItem * input.items) / lanes),

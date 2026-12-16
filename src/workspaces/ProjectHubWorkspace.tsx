@@ -4339,8 +4339,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     const contextMemoryOn = useGeminiContextMemory && isGeminiEmbedding2Configured();
     const selfRefineOn = useFilmingContinuityAutoRefine && contextMemoryOn;
     const rankingEffectiveForBatch: EffectiveRanking = useGeminiContextMemory ? resolveRanking(rankingSelection, rankingDefault) : { mode: 'embeddings' };
-    const batchLiveRef = useRef({ references, handleGenerateShotImage, handleGenerateShotVideo, regenerateReferenceImage, storyBible, shotPrompts, setStoryBible, selfRefineOn, contextMemoryOn, rankingEffectiveForBatch });
-    batchLiveRef.current = { references, handleGenerateShotImage, handleGenerateShotVideo, regenerateReferenceImage, storyBible, shotPrompts, setStoryBible, selfRefineOn, contextMemoryOn, rankingEffectiveForBatch };
+    const batchLiveRef = useRef({ resolveShotSeconds, videoModel, references, handleGenerateShotImage, handleGenerateShotVideo, regenerateReferenceImage, storyBible, shotPrompts, setStoryBible, selfRefineOn, contextMemoryOn, rankingEffectiveForBatch });
+    batchLiveRef.current = { resolveShotSeconds, videoModel, references, handleGenerateShotImage, handleGenerateShotVideo, regenerateReferenceImage, storyBible, shotPrompts, setStoryBible, selfRefineOn, contextMemoryOn, rankingEffectiveForBatch };
     const batchProjectKey = projectPath || '';
     // The per-item handlers report a failure on the page (setError) and return false. The batch
     // keeps that message with the item, so the list of failures says why each one failed.
@@ -4447,6 +4447,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             return shot ? { sceneNumber: shot.sceneNumber, shot: shot.shot } : null;
         },
         nouns: { one: 'clip', many: 'clips' }, title: 'Filming', kind: 'video', provider: batchVideoModelLabel,
+        // Each clip is priced at its own length: the shot's Length, else the Seconds setting (APP-933).
+        secondsOf: (id: string) => { const live = batchLiveRef.current; return live.resolveShotSeconds(live.videoModel, (live.shotPrompts as ShotPrompt[]).find((candidate) => candidate.shot === Number(id))); },
         // A new project may have asked to be asked who speaks the narration; the first filming batch asks.
         beforeStartAsk: async () => {
             const live = batchLiveRef.current;

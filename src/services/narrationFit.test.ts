@@ -81,3 +81,14 @@ test('the effect of a longer clip is told in seconds, not money', () => {
   assert.equal(describeLengthChange(found, 8, 34), '', 'the suggestion is the length already in use');
   assert.equal(describeLengthChange(found, 6, 1), '2 s longer on each of 1 clip, 2 s more video in all; longer clips usually cost more.');
 });
+
+test('a shot with its own length is judged against that length, the others against the film clip length (APP-933)', () => {
+  const line = 'one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen';
+  const shots = [{ shot: 1, voiceoverText: line }, { shot: 2, voiceoverText: line, clipSeconds: 12 }];
+  const fit = narrationFit(shots, 4);
+  const first = fit.lines.find((l) => l.shot === 1)!;
+  const second = fit.lines.find((l) => l.shot === 2)!;
+  assert.notEqual(first.status, 'fits', 'the 16-word line does not fit the 4 s clip');
+  assert.equal(second.status, 'fits', 'but it fits the 12 s this shot is filmed at');
+  assert.equal(narrationFit([{ shot: 2, voiceoverText: line, clipSeconds: 0 }], 12).lines[0].status, 'fits', 'an empty or zero own length falls back to the film length');
+});

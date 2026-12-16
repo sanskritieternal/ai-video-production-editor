@@ -16,7 +16,7 @@ test('no warning when self-refine is off or there is nothing to film', () => {
   assert.equal(selfRefineBatchWarning(true, 0), '');
 });
 
-import { createGeminiStepAnnouncer, filmingGeminiWarning } from './filmingRefine.ts';
+import { createGeminiStepAnnouncer, filmingGeminiWarning, isGeminiCreditError, isGeminiLimitError } from './filmingRefine.ts';
 
 test('the batch dialog names Gemini whenever the context memory is on, and adds self-refine when it is on', () => {
   const both = filmingGeminiWarning(true, true, 10);
@@ -46,4 +46,18 @@ test('a failing Gemini step is announced once, with the reason, then not again f
   clock += 31 * 60 * 1000;
   assert.ok(announce('review', quota));
   assert.match(announce('review', 'x') ?? 'again', /./);
+});
+
+test('depleted Gemini credits (HTTP 402) count as a limit: Gemini is paused, references fall back, and the notice says credits (APP-933 follow-up)', () => {
+  const depleted = new Error('402 Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing.');
+  assert.equal(isGeminiCreditError(depleted), true);
+  assert.equal(isGeminiLimitError(depleted), true);
+  assert.equal(isGeminiCreditError(new Error('429 RESOURCE_EXHAUSTED')), false);
+  assert.equal(isGeminiLimitError(new Error('429 RESOURCE_EXHAUSTED')), true);
+  assert.equal(isGeminiLimitError(new Error('500 internal error')), false);
+  const announce = createGeminiStepAnnouncer(() => 0);
+  assert.match(announce('context', depleted) || '', /^Gemini has no credit left, so references are matched by name instead\. Filming carries on\./);
+  assert.match(announce('review', depleted) || '', /^Gemini has no credit left, so finished clips are not reviewed/);
+  const over = createGeminiStepAnnouncer(() => 0);
+  assert.match(over('context', new Error('429 quota exceeded')) || '', /^Gemini is over its limit/);
 });
