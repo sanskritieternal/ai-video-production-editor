@@ -709,6 +709,8 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
             const totalAttempts = shouldAutoRefineStoryboardContinuity ? STORYBOARD_CONTINUITY_AUTO_REFINE_MAX_ATTEMPTS : 1;
 
             for (let attempt = 1; attempt <= totalAttempts; attempt += 1) {
+                // Stop pressed during the review or the refinement of the last pass: no new paid picture (plan 99).
+                run.throwIfStopped();
                 // A refine pass is another paid render: it is held to the same spending limits as the first one (the batch counted that one).
                 if (attempt > 1) {
                     const gate = checkSpend({ provider: referenceImageModel });
@@ -756,6 +758,7 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                         const yaw = review.reverseAngle.yaw;
                         try {
                             const hasView = (environmentRef.multiAngleMeta || []).some((angle) => angle.url && typeof angle.yaw === 'number' && yawDistance(angle.yaw, yaw) <= 45);
+                            run.throwIfStopped();
                             if (!hasView) await generateReferenceAngleForYaw(environmentRef, yaw, review.reverseAngle.reason);
                             setShotPrompts((prev) => prev.map((entry) => (entry.shot === shotNumber ? { ...entry, cameraYaw: yaw } : entry)));
                             pendingReverseRendersRef.current.add(shotNumber);
@@ -813,6 +816,7 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                 }
             }
 
+            run.throwIfStopped();
             const bestAttempt = attemptResults[Math.max(0, bestAttemptIndex)];
             const attemptedUrls = attemptResults.map((entry) => entry.image.url);
             // A card plate often comes back with a title the model made up: a second pass takes the writing out.

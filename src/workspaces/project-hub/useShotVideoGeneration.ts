@@ -1355,6 +1355,8 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
             const totalAttempts = shouldAutoRefineFilmingContinuity ? FILMING_CONTINUITY_AUTO_REFINE_MAX_ATTEMPTS : 1;
 
             for (let attempt = 1; attempt <= totalAttempts; attempt += 1) {
+                // Stop pressed during the review or the prompt refinement of the last pass: no new paid clip (plan 99).
+                run.throwIfStopped();
                 // A refine pass is another paid clip: it is held to the same spending limits as the first one (the batch counted that one).
                 if (attempt > 1) {
                     const gate = checkSpend({ provider: videoModel });
@@ -1449,6 +1451,7 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
                 }
             }
 
+            run.throwIfStopped();
             const bestAttempt = attemptResults[Math.max(0, bestAttemptIndex)];
             const attemptedUrls = attemptResults.map((entry) => entry.video.url);
             // The sound policy allows no model sound, and not every model has a switch for it: a clip that still has some is cleared (APP-558).

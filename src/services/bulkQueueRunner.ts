@@ -180,7 +180,8 @@ export const runBulkQueue = async (hooks: BulkRunHooks, options: { ids?: string[
             );
           }, {
             maxAttempts: retries + 1,
-            signal: abortSignal,
+            // The run's signal, plus this row's own: Stop on one row must also end the retries of that row (plan 99).
+            signal: typeof AbortSignal.any === 'function' ? AbortSignal.any([abortSignal, rowRun.signal]) : abortSignal,
             sleep: hooks.sleep,
             onRetry: (failure, failedAttempt, waitMs) => { progress = `Row ${row.number}: ${failure.summary} Trying again in ${Math.round(waitMs / 1000)} s (try ${failedAttempt + 1} of ${retries + 1}).`; emit(); },
           }), rowRun.whenStopped.then((): never => { throw new ShotStoppedError(); })]);

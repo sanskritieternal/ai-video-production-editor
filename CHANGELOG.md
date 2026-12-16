@@ -4,6 +4,11 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Fixed
+
+- Stop on a shot no longer lets the shot start another paid clip or picture. Stop pressed while the continuity review or the prompt refinement ran could still start the next refine pass, the reverse-angle picture or the card-plate clean; each of these now checks Stop. In the Bulk queue, Stop on one row also ends that row's retries (APP-944). Unit-tested for the Bulk queue; the shot pages are checked by reading and the typecheck only.
+
+
 ## [3.2.282] - 2026-12-16
 
 ### Added

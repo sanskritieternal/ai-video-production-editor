@@ -107,3 +107,27 @@ test('Hold is refused when no run is going', () => {
   resetBulkQueueForTests();
   resetBulkRunnerForTests();
 });
+
+test('Stop on a running row also ends that row\'s retries: no second paid request after Stop', async () => {
+  setup();
+  setBulkQueue((previous) => ({ ...previous, settings: { ...previous.settings, retries: 3 } }));
+  let calls = 0;
+  const rejecters: Array<(error: Error) => void> = [];
+  const run = runBulkQueue({
+    addMedia: () => undefined,
+    sleep: async () => undefined,
+    generate: (row) => new Promise((resolve, reject) => { calls += 1; if (row.number === 1) rejecters.push(reject); else resolve(fakeItem(row)); }),
+  });
+  await wait();
+  assert.equal(calls, 1);
+  stopBulkRow(getBulkQueue().rows[0].id);
+  // The provider call fails with a retryable error after the stop: it must not be sent again.
+  rejecters[0](new Error('503 busy'));
+  await wait(20);
+  const result = await run;
+  assert.equal(calls, 3, 'rows 2 and 3 ran once each; row 1 was not sent again');
+  assert.equal(result.failed, 0);
+  assert.equal(getBulkQueue().rows[0].status, 'queued');
+  resetBulkQueueForTests();
+  resetBulkRunnerForTests();
+});
