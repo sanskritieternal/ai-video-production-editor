@@ -475,6 +475,7 @@ import DirectorPhase from './project-hub/DirectorPhase';
 import { useConceptPhase } from './project-hub/useConceptPhase';
 import { useShotImageGeneration } from './project-hub/useShotImageGeneration';
 import { useShotVideoGeneration } from './project-hub/useShotVideoGeneration';
+import { defaultShotSeconds } from '../services/defaultShotSeconds';
 import { useDirectorPhase } from './project-hub/useDirectorPhase';
 import { useWardrobeMatching } from './project-hub/useWardrobeMatching';
 import { useLibraryPicker } from './project-hub/useLibraryPicker';
@@ -701,9 +702,6 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     const [marketingImageModel, setMarketingImageModel] = useState<MarketingImageModel>(() => storedUiPrefs.marketingImageModel || getDefaultHubImageModel());
     const [videoModel, setVideoModel] = useState<FilmingVideoModel>(() => storedUiPrefs.videoModel || getDefaultHubVideoModel());
     const [videoDurationSeconds, setVideoDurationSeconds] = useState<number>(() => videoModel === 'custom-video' && getCustomVideoAdapterConfig().protocol === 'veo-studio' ? 8 : 5);
-    useEffect(() => {
-        if (videoModel === 'custom-video' && getCustomVideoAdapterConfig().protocol === 'veo-studio') setVideoDurationSeconds(8);
-    }, [videoModel]);
     const [ltxAspectRatio, setLtxAspectRatio] = useState<'16:9' | '9:16'>('16:9');
     const [ltxFps, setLtxFps] = useState<24 | 25 | 48 | 50>(24);
     const [ltxCameraMotion, setLtxCameraMotion] = useState<'none' | 'low' | 'medium' | 'high'>('medium');
@@ -4049,6 +4047,13 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
 
     const { handleGenerateShotImage, handleRegenerateShotAngle, handleGenerateAllShotImages, applyCameraLensToAllShots, handleGenerateMotionPrompt } = useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible, useGeminiContextMemory, handleSuggestGeminiContextForShot, mergeShotContextReferences, references, resolveOutfitSelectionsForShot, resolveShotReferenceImages, shotLookWords, styleLock, referenceAspectRatio, referenceImageModel, styleFrameUrl, loadStyleFrame, referenceLoraUrl, referenceLoraScale, getOutfitLabelsForShot, useStoryboardContinuityAutoRefine, stylePromptForShot, worldLook, midjourneyStyleRefs, projectPath, imageSize, styleReferences, isMultiAngleModel, editMultiAngleImages, useFalMultiAngle, renderQwenImage21, renderMachgenImage, generateWithLocalImageModel, seedreamSize, renderAddedImageModel, handleRunGeminiContinuityReview, generateReferenceAngleForYaw, pendingReverseRendersRef, projectStyle, pushUiStatus, formatShotLabel, generateReferenceImage, buildVersionList, upsertGeminiContinuityReviewNote, referenceModelLabel, upsertContinuityAutoRefineNote, handleError, setError, applyShotVersion, setActivePhase, cameraPresetId, lensPresetId, setIsLoading, getCameraMovementPreset, buildShotMotionPromptContext, videoModel, buildShotStylePrompt, buildFilmingAspectRatioGuidance, applyFilmingAspectRatioToPrompt });
     const { normalizeKlingMultiFrameShotNumbers, updateShotKlingMultiFrameSlot, handleOpenKlingMultiFramePanel, handleAutofillKlingMultiFramePanel, handleBuildKlingMultiFramePanel, getVideoDurationConfig, resolveVideoDurationSeconds, buildVeoElementsHintForShot, saveShotBurstFrame, shapeFilmingPrompt, lockFilmingPrompt, filmingVoiceFor, finishFilmingPrompt, filmingAudioFor, handleGenerateShotVideo } = useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMultiFrameSourceShots, setShotPrompts, setActiveKlingPanelShotId, klingAspectRatio, shotPrompts, setError, setBuildingKlingPanelShotIds, klingMultiFrameSourceMap, getShotFrameGuideSourceUrl, formatShotLabel, storyBible, pushUiStatus, handleError, videoModel, klingBindConceptElements, references, veoElementsText, veoBindConceptElements, getCameraMovementPreset, appendPromptClause, applyPersonaToPrompt, applyFilmingAspectRatioToPrompt, resolveFilmingDeliveryAspectRatio, resolveShotEffectiveAspectRatio, videoDurationSeconds, styleLock, klingGenerateAudio, ltxGenerateAudio, resolveShotVoiceCharacter, lensPresetId, LENS_PRESETS, useGeminiContextMemory, isTextOnlyVideoModel, useFilmingContinuityAutoRefine, previousShotMap, buildShotMotionPromptContext, buildShotStylePrompt, buildFilmingAspectRatioGuidance, klingMultiPromptText, klingVoiceIdsText, isKlingFalVideoModel, klingNegativePrompt, klingCfgScale, handleSuggestGeminiFilmingContextForShot, rankingSelection, rankingDefault, rankFilmingReferencesWithModel, referenceAspectRatio, klingShotType, ltxAspectRatio, ltxFps, ltxCameraMotion, pVideoAspectRatio, pVideoFps, pVideoDraftMode, pVideoPromptUpsampling, klingUseReferenceVideoForO3, handleRunGeminiContinuityReview, projectStyle, getOutfitLabelsForShot, upsertFilmingContinuityAutoRefineNote, applyGeminiContinuityReviewToShots });
+    // Seconds default (APP-933): when the video model or the project format changes, start from the project shot length snapped to the model, else the model default.
+    useEffect(() => {
+        const modelDefault = videoModel === 'custom-video' && getCustomVideoAdapterConfig().protocol === 'veo-studio' ? 8 : null;
+        const projectSeconds = storyBible.productionFormat ? getProductionFormat(storyBible.productionFormat).shotDuration : null;
+        setVideoDurationSeconds(defaultShotSeconds(getVideoDurationConfig(videoModel), projectSeconds, modelDefault));
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [videoModel, storyBible.productionFormat]);
     // Director Mode Handlers
     // MCP (project_burst_frame_* tools): read / set / clear a shot's Burst Frame while the Project Space is open.
     const burstLiveRef = useRef({ shotPrompts, references, save: saveShotBurstFrame, film: handleGenerateShotVideo, open: setBurstShotNumber });
