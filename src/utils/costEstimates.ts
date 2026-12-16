@@ -57,14 +57,20 @@ export const estimateInputsForQueue = (input: {
   queue: string[];
   source: 'saved' | 'listed' | null;
   itemPrice: number | null;
+  /** One listed price per queued item and the length it was priced at, when the clips differ in length (APP-933). */
+  itemPrices?: number[];
+  itemSeconds?: number[];
   target: (id: string) => { sceneNumber?: number; shot: number } | null;
 }): CostEstimateInput[] => {
   if (input.source !== 'listed' || input.itemPrice === null || !Number.isFinite(input.itemPrice)) return [];
   const note = input.kind === 'video' ? 'App price list, 5 s clip assumed' : 'App price list';
   const inputs: CostEstimateInput[] = [];
-  input.queue.forEach((id) => {
+  input.queue.forEach((id, index) => {
     const target = input.target(id);
-    if (target) inputs.push({ page: input.page, sceneNumber: target.sceneNumber, shot: target.shot, amount: input.itemPrice as number, note });
+    if (!target) return;
+    const own = input.itemPrices && Number.isFinite(input.itemPrices[index]) ? input.itemPrices[index] : null;
+    const ownSeconds = own !== null && input.itemSeconds && Number.isFinite(input.itemSeconds[index]) ? input.itemSeconds[index] : null;
+    inputs.push({ page: input.page, sceneNumber: target.sceneNumber, shot: target.shot, amount: own ?? (input.itemPrice as number), note: own !== null && ownSeconds !== null && input.kind === 'video' ? `App price list, ${ownSeconds} s clip` : note });
   });
   return inputs;
 };

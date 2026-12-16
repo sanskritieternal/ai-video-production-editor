@@ -25,7 +25,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Tracker rows (APP, GEN) | 37 |
 | Owner list (O-, L-) | 113 |
 | Plans in future-improvements/ | 10 of 81 |
-| Completed or closed tracker rows | 744 (listed at the end) |
+| Completed or closed tracker rows | 745 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -189,7 +189,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-285 | Open | Check the Settings and Concept changes in your editor | (1) Settings > AI providers: no "recommended" chip or "Add a key" buttons; the header and Needs attention explain why a… |
 | O-287 | Open | Decide how to speed up Storyboard frames | Option (a) auto-refine off by default is built (you chose it). (b) at most 2 renders is built too. (c) 3 lanes is built… |
 | O-288 | Open | Check 3.2.271 and finish the storyboard speed run | (1) Top up the Gemini prepayment credits: Gemini still answered "credits depleted" on 2026-12-16. The hosted VEO Studio… |
-| O-289 | Open | Finish the live checks for APP-933 / GEN-050 | DONE 2026-12-16: filming sends each shot's own Length (4s and 6s clips measured 4.01 s and 6.02 s on VEO Studio hosted… |
+| O-290 | Open | Re-check filming with Context memory on while Gemini has no credit (APP-936) | After the next package is in the QA copy: in the QA editor switch Context memory on again (Filming, Setup and tools, Mo… |
 
 ## 3. Plans in future-improvements/
 
@@ -281,7 +281,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>744 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>745 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -981,6 +981,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-933 | Completed | The Filming Seconds dropdown had one shared start value (5) for every model, so a model with 4/6/8s showed 4s whatever the project planned |
 | APP-934 | Completed | Generate All Angles on the Concept page hides a failed character: the error goes only to the browser console |
 | APP-935 | Completed | The frozen checker test for 05_Agni_Digestive_Fire failed on this computer with 0 shots, because that project folder is gone from the gener… |
+| APP-936 | Completed | Filming a shot stopped at Gemini's "credits are depleted" (HTTP 402) answer when Context memory was on, before any video request |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |

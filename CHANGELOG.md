@@ -6,7 +6,13 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Changed
 
+- Filming: the cost line before a batch and the cost estimates saved with the project now price each clip at its own length (a shot's Length, else the Seconds setting). Before, every clip was priced as a 5 s clip. The line before filming uses the average length of the clips. Seen in the dev server; the packaged app is not checked.
+- Filming: the Narrator check judges a shot that has its own Length against that length, and the per-shot note about what the model will change reads the shot's own length. The "use a longer length" suggestion only counts the shots that follow the Seconds setting.
 - Script Generator: each shot line in the shot prompt now says how long its spoken line needs when that is more than the shot's planned seconds, and the model is asked to set that shot's `clipSeconds` then (GEN-051). Checked with a real model: a 45-word line got `clipSeconds: 20`, ordinary shots stayed empty. The in-app wizard screen was not run (Gemini credits).
+
+### Fixed
+
+- Filming: when Gemini answers "credits are depleted" (HTTP 402) in a side step (Context memory ranking or the clip review), Gemini is now paused for an hour, references are matched by name, and the notice says "Gemini has no credit left" (APP-936). Before, a 402 was not treated like a limit. In the QA editor a shot stopped at this answer until Context memory was switched off; the exact place it threw was not found, so this needs a re-check in the packaged app (O-290).
 
 ## [3.2.279] - 2026-12-16
 

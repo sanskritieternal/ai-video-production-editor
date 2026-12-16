@@ -112,3 +112,27 @@ test('estimateBatch reports the price of one item behind the cost, so an estimat
   const unknown = estimateBatch({ page: 'x', kind: 'image', items: 4, provider: 'No such model 9000', store });
   assert.equal(unknown.itemPrice, null);
 });
+
+test('clips of different lengths are priced clip by clip, not at one assumed length (APP-933)', () => {
+  const rates = [{ id: 'x', provider: 'xai', kind: 'video', unitCost: 0.5, unitLabel: 'second', label: 'Test Video (avg/sec)' }] as Parameters<typeof listedPricePerItem>[2];
+  assert.equal(listedPricePerItem('Test Video', 'video', rates, 4), 2);
+  assert.equal(listedPricePerItem('Test Video', 'video', rates, 8), 4);
+  // estimateBatch uses the app's own price list: compare the clip-by-clip total with two single-length estimates of the same provider.
+  const store = memory();
+  const mixed = estimateBatch({ page: 'filming', kind: 'video', items: 2, provider: 'xAI Grok Video', itemSeconds: [4, 8], store });
+  const four = estimateBatch({ page: 'filming', kind: 'video', items: 1, provider: 'xAI Grok Video', clipSeconds: 4, store });
+  const eight = estimateBatch({ page: 'filming', kind: 'video', items: 1, provider: 'xAI Grok Video', clipSeconds: 8, store });
+  assert.equal(mixed.costSource, 'listed');
+  assert.equal(mixed.cost, Math.round(((four.cost as number) + (eight.cost as number)) * 100) / 100);
+  assert.deepEqual(mixed.itemPrices, [four.cost, eight.cost]);
+  assert.ok((eight.cost as number) > (four.cost as number));
+});
+
+test('a typed price per clip stays per clip, whatever the lengths (APP-933)', () => {
+  const store = memory();
+  setPricePerItem('xAI Grok Video', 3, store);
+  const estimate = estimateBatch({ page: 'filming', kind: 'video', items: 2, provider: 'xAI Grok Video', itemSeconds: [4, 8], store });
+  assert.equal(estimate.costSource, 'saved');
+  assert.equal(estimate.cost, 6);
+  assert.equal(estimate.itemPrices, undefined);
+});

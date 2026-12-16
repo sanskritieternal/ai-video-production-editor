@@ -20,9 +20,15 @@ export const filmingGeminiWarning = (contextMemoryOn: boolean, selfRefineOn: boo
 };
 
 /** A Gemini limit (HTTP 429, "exceeded your current quota", RESOURCE_EXHAUSTED), as opposed to a one-off failure. */
+/** Prepaid credits used up (HTTP 402, "Your prepayment credits are depleted"): Gemini refuses every call until they are topped up (APP-933 follow-up). */
+export const isGeminiCreditError = (error: unknown): boolean => {
+  const text = error instanceof Error ? error.message : String(error || '');
+  return /\b402\b|prepayment credits|credits are depleted/i.test(text);
+};
+
 export const isGeminiLimitError = (error: unknown): boolean => {
   const text = error instanceof Error ? error.message : String(error || '');
-  return /\b429\b|RESOURCE_EXHAUSTED|exceeded your current quota|quota exceeded|rate.?limit/i.test(text);
+  return /\b429\b|RESOURCE_EXHAUSTED|exceeded your current quota|quota exceeded|rate.?limit/i.test(text) || isGeminiCreditError(error);
 };
 
 /** How long Gemini steps are skipped after a quota error, so the remaining shots do not each wait for the same refusal. */
@@ -64,9 +70,10 @@ export const createGeminiStepAnnouncer = (now: () => number = Date.now, windowMs
     last.set(step, at);
     // A Gemini limit does not stop filming, so it is a quiet note, not a "Check this" warning (see geminiNoticeTone).
     if (isGeminiLimitError(error)) {
+      const why = isGeminiCreditError(error) ? 'Gemini has no credit left' : 'Gemini is over its limit';
       return step === 'context'
-        ? 'Gemini is over its limit, so references are matched by name instead. Filming carries on. Gemini is skipped for the next hour; turn off "Auto-rank filming refs" to stop trying.'
-        : 'Gemini is over its limit, so finished clips are not reviewed for now. Filming carries on. Gemini is skipped for the next hour.';
+        ? `${why}, so references are matched by name instead. Filming carries on. Gemini is skipped for the next hour; turn off "Auto-rank filming refs" to stop trying.`
+        : `${why}, so finished clips are not reviewed for now. Filming carries on. Gemini is skipped for the next hour.`;
     }
     const reason = (error instanceof Error ? error.message : String(error || '')).replace(/\s+/g, ' ').trim().slice(0, 260);
     return `The Gemini ${STEP_LABEL[step]} stopped${reason ? `: ${reason}` : '.'} Clips are still filmed, without it.`;

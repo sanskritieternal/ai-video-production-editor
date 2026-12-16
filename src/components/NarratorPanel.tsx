@@ -29,6 +29,8 @@ type Props = {
   references?: ReferenceItem[];
   /** The clip length the film is filmed at, and the lengths the model allows (empty when it has one fixed length). */
   clipSeconds?: number;
+  /** The length one shot is filmed at: its own Length, moved to what the model offers (APP-933). Left out: every shot uses clipSeconds. */
+  shotClipSeconds?: (shot: ShotPrompt) => number;
   clipOptions?: number[];
   onSetClipSeconds?: (seconds: number) => void;
   /** Opens a shot's text (the Storyboard) so a long line can be shortened. */
@@ -43,7 +45,7 @@ const DEFAULT_NARRATOR: NarratorVoice = { provider: 'gemini', voice: 'Kore' };
  * One narrator for the whole film: choose a provider and voice once, record every spoken line with it,
  * film the clips silent and lay the recordings over them.
  */
-export const NarratorPanel: React.FC<Props> = ({ shots, storyBible, setStoryBible, setShotPrompts, setMediaItems, context, clipSourceUrl, references, clipSeconds, clipOptions, onSetClipSeconds, onOpenShotText, film = '' }) => {
+export const NarratorPanel: React.FC<Props> = ({ shots, storyBible, setStoryBible, setShotPrompts, setMediaItems, context, clipSourceUrl, references, clipSeconds, shotClipSeconds, clipOptions, onSetClipSeconds, onOpenShotText, film = '' }) => {
   const narrator: NarratorVoice = isNarratorVoice(storyBible.narratorVoice) ? storyBible.narratorVoice : DEFAULT_NARRATOR;
   const characters = (references || []).filter((reference) => reference.type === 'character');
   const narratorCharacter = narrator.characterId ? characters.find((reference) => reference.id === narrator.characterId) : undefined;
@@ -94,10 +96,15 @@ export const NarratorPanel: React.FC<Props> = ({ shots, storyBible, setStoryBibl
     const url = shots.find((entry) => entry.shot === shot.shot)?.voiceoverUrl;
     return url && context ? context.getState().mediaItems.find((item) => item.url === url)?.duration : undefined;
   };
-  const fit = clipSeconds ? narrationFit(shots, clipSeconds, recordedSecondsOf) : null;
+  // A shot with its own Length is judged against that length; the longer-clip suggestion below only concerns the shots that follow the Seconds setting.
+  const ownLength = (shot: ShotPrompt) => Boolean(shot.clipSeconds && shot.clipSeconds > 0 && shotClipSeconds);
+  const fitShots = shotClipSeconds ? shots.map((shot) => (ownLength(shot) ? { ...shot, clipSeconds: shotClipSeconds(shot) } : shot)) : shots;
+  const onSetting = shots.filter((shot) => !ownLength(shot));
+  const fit = clipSeconds ? narrationFit(fitShots, clipSeconds, recordedSecondsOf) : null;
+  const fitOnSetting = clipSeconds ? narrationFit(onSetting, clipSeconds, recordedSecondsOf) : null;
   const attention: FitLine[] = fit ? fit.lines.filter((line) => line.status !== 'fits') : [];
-  const suggestion = fit && clipSeconds && attention.length > 0 && clipOptions?.length ? suggestClipSeconds(shots, clipOptions, recordedSecondsOf) : null;
-  const better = suggestion && fit && clipSeconds && suggestion.seconds > clipSeconds && suggestion.counts.fits > fit.counts.fits ? suggestion : null;
+  const suggestion = fit && fitOnSetting && clipSeconds && attention.length > 0 && clipOptions?.length ? suggestClipSeconds(onSetting, clipOptions, recordedSecondsOf) : null;
+  const better = suggestion && fitOnSetting && clipSeconds && suggestion.seconds > clipSeconds && suggestion.counts.fits > fitOnSetting.counts.fits ? suggestion : null;
   const recorded = spoken - todo.length;
   const warning = modelVoiceWarning(shots, storyBible.voiceSource);
   const setNarrator = (next: NarratorVoice | undefined) => setStoryBible((previous) => ({ ...previous, narratorVoice: next }));

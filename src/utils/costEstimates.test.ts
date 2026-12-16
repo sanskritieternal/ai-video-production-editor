@@ -66,3 +66,12 @@ test('an old ledger with no estimates stays as it is through a JSON round trip, 
   const withEstimates = { entries: [], estimates: makeCostEstimates([{ page: 'filming', sceneNumber: 1, shot: 1, amount: 0.5 }], NOW) };
   assert.deepEqual(JSON.parse(JSON.stringify(withEstimates)), withEstimates);
 });
+
+test('estimates saved for clips of different lengths carry each clip price and its length (APP-933)', () => {
+  const target = (id: string) => ({ sceneNumber: 1, shot: Number(id) });
+  const inputs = estimateInputsForQueue({ page: 'filming', kind: 'video', queue: ['1', '2'], source: 'listed', itemPrice: 3, itemPrices: [2, 4], itemSeconds: [4, 8], target });
+  assert.deepEqual(inputs.map((i) => i.amount), [2, 4]);
+  assert.deepEqual(inputs.map((i) => i.note), ['App price list, 4 s clip', 'App price list, 8 s clip']);
+  const same = estimateInputsForQueue({ page: 'filming', kind: 'video', queue: ['1'], source: 'listed', itemPrice: 3, target });
+  assert.equal(same[0].note, 'App price list, 5 s clip assumed');
+});

@@ -48,6 +48,8 @@ export type UseBatchRunOptions = {
   page: string;
   projectKey: string;
   items: BatchItem[];
+  /** For video batches: how many seconds each item will be filmed for, so the cost is priced clip by clip (APP-933). Left out: the listed price of a 5 s clip. */
+  secondsOf?: (id: string) => number;
   runItem: (id: string) => Promise<BatchItemResult>;
   parallel?: number;
   nouns: BatchNouns;
@@ -255,7 +257,8 @@ export const useBatchRun = (options: UseBatchRunOptions) => {
     }
     if (current.beforeStartAsk && !(await current.beforeStartAsk(plan.queue))) return false;
     const warning = current.beforeStart?.(plan.queue) || '';
-    const estimate = estimateBatch({ page: current.page, kind: current.kind, items: plan.queue.length, parallel: current.parallel, provider: current.provider });
+    const queueSeconds = current.secondsOf && current.kind === 'video' ? plan.queue.map((id) => current.secondsOf!(id)) : undefined;
+    const estimate = estimateBatch({ page: current.page, kind: current.kind, items: plan.queue.length, parallel: current.parallel, provider: current.provider, itemSeconds: queueSeconds });
     const verdict = checkDisk(estimate.bytes, await freeBytesFor(current.folderPath));
     if (warning || verdict.level === 'short' || verdict.level === 'tight' || plan.redoCount > 0 || plan.queue.length >= CONFIRM_FROM) {
       const count = plan.queue.length;
@@ -276,7 +279,7 @@ export const useBatchRun = (options: UseBatchRunOptions) => {
     // The dialog above can stay open a long time; look again, because a batch may have started meanwhile (a resumed one).
     if (target.snapshot && ACTIVE.includes(target.snapshot.status)) return false;
     if (current.estimateTarget) {
-      recordCostEstimates(estimateInputsForQueue({ page: current.page, kind: current.kind, queue: plan.queue, source: estimate.costSource, itemPrice: estimate.itemPrice, target: current.estimateTarget }));
+      recordCostEstimates(estimateInputsForQueue({ page: current.page, kind: current.kind, queue: plan.queue, source: estimate.costSource, itemPrice: estimate.itemPrice, itemPrices: estimate.itemPrices, itemSeconds: queueSeconds, target: current.estimateTarget }));
     }
     launch(plan.queue, mode);
     return true;
@@ -315,7 +318,10 @@ export const useBatchRun = (options: UseBatchRunOptions) => {
     provider: options.provider,
     /** Time, disk and cost for a number of items, for a line next to the start button. */
     estimateFor: (count: number) => {
-      const estimate = estimateBatch({ page, kind: options.kind, items: count, parallel: options.parallel, provider: options.provider });
+      // The line next to the start button knows how many clips are left, not which: use the average length of all of them.
+      const every = options.secondsOf && options.kind === 'video' ? options.items.map((item) => options.secondsOf!(item.id)).filter((value) => Number.isFinite(value) && value > 0) : [];
+      const average = every.length ? every.reduce((sum, value) => sum + value, 0) / every.length : null;
+      const estimate = estimateBatch({ page, kind: options.kind, items: count, parallel: options.parallel, provider: options.provider, itemSeconds: average === null ? undefined : Array.from({ length: Math.max(0, count) }, () => average) });
       const bits = [`${count} ${count === 1 ? nouns.one : nouns.many}`, formatSeconds(estimate.seconds)];
       if (estimate.bytes > 0) bits.push(formatBytes(estimate.bytes));
       if (estimate.cost !== null) bits.push(estimate.costSource === 'listed' ? `cost about $${estimate.cost}` : `cost ${estimate.cost}`);

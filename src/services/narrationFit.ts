@@ -8,7 +8,7 @@ import { estimateSpeechSeconds } from './narratorVoice.ts';
 
 export type FitStatus = 'fits' | 'stretches' | 'too-long';
 export type LineSource = 'recording' | 'planned' | 'estimate';
-export type FitShot = { shot: number; voiceoverText?: string; voiceoverDurationSeconds?: number };
+export type FitShot = { shot: number; voiceoverText?: string; voiceoverDurationSeconds?: number; /** The length this one shot is filmed at (already moved to what the model offers); empty: the film's clip length (APP-933). */ clipSeconds?: number };
 export type FitLine = { shot: number; /** How long the line takes to say. */ seconds: number; source: LineSource; /** The scene length it needs: the line plus the rough cut's pause. */ needs: number; status: FitStatus };
 export type FitCounts = { total: number; fits: number; stretches: number; tooLong: number };
 export type FitResult = { lines: FitLine[]; counts: FitCounts };
@@ -36,7 +36,8 @@ export const narrationFit = (shots: FitShot[], clipSeconds: number, recordedSeco
     if (!shot.voiceoverText?.trim()) continue;
     const { seconds, source } = lineSeconds(shot, recordedSecondsOf?.(shot));
     const needs = seconds + ROUGH_CUT_PAUSE;
-    lines.push({ shot: shot.shot, seconds: round1(seconds), source, needs: round1(needs), status: classifyLine(needs, clipSeconds) });
+    const own = Number(shot.clipSeconds);
+    lines.push({ shot: shot.shot, seconds: round1(seconds), source, needs: round1(needs), status: classifyLine(needs, Number.isFinite(own) && own > 0 ? own : clipSeconds) });
   }
   const count = (status: FitStatus) => lines.filter((line) => line.status === status).length;
   return { lines, counts: { total: lines.length, fits: count('fits'), stretches: count('stretches'), tooLong: count('too-long') } };
