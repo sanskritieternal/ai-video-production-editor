@@ -12,7 +12,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Fixed
 
-- Filming: when Gemini answers "credits are depleted" (HTTP 402) in a side step (Context memory ranking or the clip review), Gemini is now paused for an hour, references are matched by name, and the notice says "Gemini has no credit left" (APP-935). Before, a 402 was not treated like a limit. In the QA editor a shot stopped at this answer until Context memory was switched off; the exact place it threw was not found, so this needs a re-check in the packaged app (O-290).
+- Filming: when Gemini answers "credits are depleted" (HTTP 402) in a side step (Context memory ranking or the clip review), Gemini is now paused for an hour, references are matched by name, and the notice says "Gemini has no credit left" (APP-936). Before, a 402 was not treated like a limit. In the QA editor a shot stopped at this answer until Context memory was switched off; the exact place it threw was not found, so this needs a re-check in the packaged app (O-290).
 
 ## [3.2.279] - 2026-12-16
 

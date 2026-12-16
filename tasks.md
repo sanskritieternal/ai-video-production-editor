@@ -25,7 +25,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Tracker rows (APP, GEN) | 37 |
 | Owner list (O-, L-) | 113 |
 | Plans in future-improvements/ | 10 of 81 |
-| Completed or closed tracker rows | 744 (listed at the end) |
+| Completed or closed tracker rows | 745 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -173,6 +173,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-223 | Open | Plan 96 (new look and one sidebar): look at stages 1 to 9 in the desktop app, then decide on stage 10 | Built by agents on 2026-12-13. Seen live in the browser pane (light, 1600 and 1024, no project folder): sidebar, Ctrl K… |
 | O-225 | Open | Photo selection tools and fill plumbing (APP-715, APP-716): look at Select > Tonal Range and Modify > Border / Smooth in the desktop app; send keys if you want the other fill models and SAM 3 connect… | 1) Merge branch worktree-agent-acdaacb5dee37e113 when you want it (not pushed, no PR). 2) Open a photo, try Select > To… |
 | O-226 | Open | APP-713 float nodes: merge the branch, look at the Nuke view, and decide on 3D/depth | 1) Merge worktree-agent-a0d10148e76191fa6 (not pushed, no PR). 2) In the desktop app open Composite, Nuke view, press T… |
+| L-33 | Blocked | Live checks that need your profile: render the S01-01 picture with Pip, and the six-view turnaround for Gran Thistle and Wick | Close the editor on your profile when you can; the render uses the hosted VEO Studio key, which only your profile has. |
 | O-253 | Open | Look at 3.2.260 in the QA copy | Release 3.2.260 (PR 525) is plan 96 leftovers: a hidden page heading on the editors, Nodes, Set Design, Scene Map, 3D P… |
 | O-254 | Open | Look at Check delivery on the Export page (APP-818, plan 97) | On main (merged 2026-12-14, not released); a follow-up (per-filter skip note, block styling) is on local branch claude/… |
 | O-255 | Open | Look at the cost screen with an unpriced model (APP-819, plan 98 stage 1) | Merged to main (PR 527, c4fcce02); not in a packaged build yet. In the desktop app open the cost (Pricing) window of a… |
@@ -186,10 +187,9 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-283 | Open | Look at 3.2.266 in the QA copy | Release 3.2.266 holds PR 543 (render cache for the Edit page, usage tags in more generators, audit slices, music duckin… |
 | O-284 | Open | Check the three changes from the remaining-3 batch in your editor | (1) Edit page Playback menu: on a project with old proxies, "Remake proxies" makes new ones, Stop works, the old files… |
 | O-285 | Open | Check the Settings and Concept changes in your editor | (1) Settings > AI providers: no "recommended" chip or "Add a key" buttons; the header and Needs attention explain why a… |
-| O-286 | Open | Check the outfit model and shot picture changes in your editor | (1) Seen working live 2026-12-16 (hosted VEO Studio, no 402): outfit, back view, Generate All Angles for three characte… |
 | O-287 | Open | Decide how to speed up Storyboard frames | Option (a) auto-refine off by default is built (you chose it). (b) at most 2 renders is built too. (c) 3 lanes is built… |
 | O-288 | Open | Check 3.2.271 and finish the storyboard speed run | (1) Top up the Gemini prepayment credits: Gemini still answered "credits depleted" on 2026-12-16. The hosted VEO Studio… |
-| O-290 | Open | Re-check filming with Context memory on while Gemini has no credit (APP-935) | After the next package is in the QA copy: in the QA editor switch Context memory on again (Filming, Setup and tools, Mo… |
+| O-290 | Open | Re-check filming with Context memory on while Gemini has no credit (APP-936) | After the next package is in the QA copy: in the QA editor switch Context memory on again (Filming, Setup and tools, Mo… |
 
 ## 3. Plans in future-improvements/
 
@@ -281,7 +281,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>744 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>745 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -980,7 +980,8 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-932 | Completed | The character turnaround had only one side picture (left) and no three-quarter views |
 | APP-933 | Completed | The Filming Seconds dropdown had one shared start value (5) for every model, so a model with 4/6/8s showed 4s whatever the project planned |
 | APP-934 | Completed | Generate All Angles on the Concept page hides a failed character: the error goes only to the browser console |
-| APP-935 | Completed | Filming a shot stopped at Gemini's "credits are depleted" (HTTP 402) answer when Context memory was on, before any video request |
+| APP-935 | Completed | The frozen checker test for 05_Agni_Digestive_Fire failed on this computer with 0 shots, because that project folder is gone from the gener… |
+| APP-936 | Completed | Filming a shot stopped at Gemini's "credits are depleted" (HTTP 402) answer when Context memory was on, before any video request |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |
