@@ -22,7 +22,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 37 |
+| Tracker rows (APP, GEN) | 38 |
 | Owner list (O-, L-) | 113 |
 | Plans in future-improvements/ | 10 of 81 |
 | Completed or closed tracker rows | 741 (listed at the end) |
@@ -57,6 +57,7 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-915 | App | Issue | Grok video: the app sends grok-imagine-video, the xAI docs name grok-imagine-video-1.5 ("up to 15 s", no list of lengths) | Pending | Needs an xAI key to verify |
 | APP-921 | App | Bug | A Concept batch that cannot reach the local VEO Studio engine shows the raw text "connect ECONNREFUSED 127.0.0.1:38108" on the page | Pending | Needs a fix |
 | APP-925 | App | Bug | "The editor is not responding": diagnostics.log shows one hang episode on 2026-12-15 (five alerts between 09:27 and 09:56): the window process jumped from abou… | Pending | Cause not found yet; probe added |
+| APP-934 | App | Improvement | Generate All Angles on the Concept page hides a failed character: the error goes only to the browser console | Pending | Not started |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
 | APP-283 | App | Improvement | Image, video and sound makers that are listed but not wired: Recraft, Luma, SkyReels, Decart, Topaz Labs, Bria AI, VEED, HeyGen, Mirelo AI, MAGI | Blocked (key) | Needs a fal or Replicate key and your say-so to spend credits: each endpoint's exact input fields must be read and one test run made before it is wired |
@@ -186,7 +187,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-283 | Open | Look at 3.2.266 in the QA copy | Release 3.2.266 holds PR 543 (render cache for the Edit page, usage tags in more generators, audit slices, music duckin… |
 | O-284 | Open | Check the three changes from the remaining-3 batch in your editor | (1) Edit page Playback menu: on a project with old proxies, "Remake proxies" makes new ones, Stop works, the old files… |
 | O-285 | Open | Check the Settings and Concept changes in your editor | (1) Settings > AI providers: no "recommended" chip or "Add a key" buttons; the header and Needs attention explain why a… |
-| O-286 | Open | Check the outfit model and shot picture changes in your editor | (1) Outfit part seen working live 2026-12-16 (hosted VEO Studio, no 402); back view (angle) also seen working live; the… |
+| O-286 | Open | Check the outfit model and shot picture changes in your editor | (1) Seen working live 2026-12-16 (hosted VEO Studio, no 402): outfit, back view, Generate All Angles for three characte… |
 | O-287 | Open | Decide how to speed up Storyboard frames | Option (a) auto-refine off by default is built (you chose it). (b) at most 2 renders is built too. (c) 3 lanes is built… |
 | O-288 | Open | Check 3.2.271 and finish the storyboard speed run | (1) Top up the Gemini prepayment credits (and check the VEO Studio account that the hosted image model uses): both answ… |
 | O-289 | Open | Check that Filming sends each shot's own length (APP-933) | With a real key, in the packaged editor: give two shots different Length values (for example 4s and 8s) on a model that… |

@@ -4,6 +4,13 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [3.2.275] - 2026-12-16
+
+### Changed
+
+- No change to the app. This build is packaged again from main after the tracker update for APP-932; the app code is the same as 3.2.274.
+
+
 ## [3.2.274] - 2026-12-16
 
 ### Changed
