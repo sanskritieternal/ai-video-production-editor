@@ -433,6 +433,8 @@ export const buildShotsPrompt = (run: Run, chapterIndex: number, context: ShotsA
   const list = chapterShots(run, chapterIndex).filter((s) => !onlyKeys || onlyKeys.includes(s.key));
   const suggestedMusic = context.music ? musicForNiche(context.music, (run.brief.niche ?? '').trim()).suggested.slice(0, 4) : [];
   const seconds = per(run.brief);
+  // How long the spoken line takes at this run's speaking pace, so the model can lengthen a shot whose line does not fit its planned seconds (GEN-051).
+  const spokenNeed = (s: PlanShot): number => (s.text ? Math.ceil((countWords(s.text) / wordsPerSecond(run.brief)) * 2) / 2 : 0);
   const lines = list.map((s) => {
     const scene = script.scenes[s.sceneIndex];
     const place = bible.places.find((p) => p.id === scene.environment);
@@ -446,7 +448,7 @@ export const buildShotsPrompt = (run: Run, chapterIndex: number, context: ShotsA
       return p ? `${code} ${p.name}: ${p.prompt || p.description}` : code;
     });
     return [
-      `- key ${s.key} (shot ${s.label}, ${seconds} s)`,
+      `- key ${s.key} (shot ${s.label}, ${seconds} s${spokenNeed(s) > seconds ? `; its spoken line needs about ${spokenNeed(s)} s` : ''})`,
       `  scene: ${scene.slugline}; place ${scene.environment}${place ? ` (${place.name}: ${place.prompt || place.description})` : ''}`,
       `  what is seen: ${scene.action}`,
       `  in frame: ${inFrame.length ? inFrame.join(' | ') : 'nobody'}`,

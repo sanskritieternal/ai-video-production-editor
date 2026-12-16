@@ -4,6 +4,10 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Changed
+
+- Script Generator: each shot line in the shot prompt now says how long its spoken line needs when that is more than the shot's planned seconds, and the model is asked to set that shot's `clipSeconds` then (GEN-051). Checked with a real model: a 45-word line got `clipSeconds: 20`, ordinary shots stayed empty. The in-app wizard screen was not run (Gemini credits).
+
 ### Fixed
 
 - Concept: Generate All Angles now says when a character's angles failed. A message names the character and the reason, and tells how many of the four angles failed when only some did. Characters that failed for the same reason are named together, so the message fits the page's error banner. Before, the failure went only to the browser console and the character just had no angles (APP-934). Unit-tested only; not yet seen with a real failure.

@@ -9,7 +9,7 @@ import { checkProject } from './checker/index.ts';
 import { FIELD_GUIDES, SHOT_GUIDE, plannedFields } from './fieldGuide.ts';
 import { DIRECTOR_PERSONA_IDS } from './shotIds.ts';
 import { readContinuity, readDna, readFeelId, readPersona, readTransitionSeconds, readVideoResolution, readVoiceSource } from './shotFields.ts';
-import { chapterShots, emptyDraft, mergeAiShots, packageOf, shotPlan, shotsOf, shotsToText, withShots } from './shots.ts';
+import { buildShotsPrompt, chapterShots, emptyDraft, mergeAiShots, packageOf, shotPlan, shotsOf, shotsToText, withShots } from './shots.ts';
 import { ctx, scriptedRun } from './testRun.ts';
 import type { Run, ShotDraft } from './types.ts';
 
@@ -238,4 +238,18 @@ test('an imported shot length reaches the saved shot as clipSeconds (APP-933, GE
   const result = applyProjectPackage({ storyBible: { title: '', logline: '', characters: [], plotBeats: '', script: '', productionGuidelines: '' } as never, references: [], shotPrompts: [], sceneWall: null } as never, parsed, { now: () => 1, fromRun: 'test' });
   const state = result.state as unknown as { shotPrompts: Array<{ shot: number; clipSeconds?: number }> };
   assert.equal(state.shotPrompts.find((shot) => shot.shot === 1)?.clipSeconds, 8);
+});
+
+test('a shot whose spoken line does not fit its planned seconds says so in the prompt; an ordinary shot does not (GEN-051)', () => {
+  const base = scriptedRun();
+  const LONG = 'Kites climb, one after another, over the roofs and the dust and the drying cloth, and the children on every rooftop go quiet and tip their heads back and watch the strings pull, and for a long slow moment the whole town seems to hold its breath together.';
+  const run = JSON.parse(JSON.stringify(base).split('Kites climb.').join(LONG).split('The Sun turns north. The wind rises.').join('Look.')) as Run;
+  const chapter = [0, 1, 2, 3, 4, 5].find((c) => chapterShots(run, c).length >= 2) as number;
+  const prompt = buildShotsPrompt(run, chapter, { music: undefined } as never);
+  const line = prompt.split(String.fromCharCode(10)).find((l) => /^- key 1\.1 /.test(l.trim())) || '';
+  assert.match(line, /its spoken line needs about \d+(\.5)? s\)/);
+  const ordinary = buildShotsPrompt(base, chapter, { music: undefined } as never).split(String.fromCharCode(10)).filter((l) => /^- key /.test(l.trim()));
+  assert.ok(ordinary.length >= 2);
+  for (const l of ordinary) assert.equal(/spoken line needs/.test(l), false, 'a line that fits adds nothing');
+  assert.match(prompt, /Set it when a shot line above says its spoken line needs more seconds than planned/);
 });
