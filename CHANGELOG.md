@@ -4,6 +4,12 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [3.2.274] - 2026-12-16
+
+### Changed
+
+- Character Sheet, Look tab: the two three-quarter turnaround views now ask for a real three-quarter angle (body turned about 45 degrees, face toward the camera, both eyes visible), and the side views ask for a true profile with one eye visible. Every view tells the model not to copy the camera angle of the base picture. In 3.2.273 both three-quarter views came out as profiles (APP-932). Unit-tested only; to be checked in this build.
+
 ## [3.2.273] - 2026-12-16
 
 ### Changed
