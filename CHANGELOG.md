@@ -4,6 +4,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [3.2.272] - 2026-12-16
+
 ### Changed
 
 - Storyboard: the batch bar now makes three frames at a time with an API model, not two (APP-926). A provider rate limit (429) is retried as before. Unit-tested only; the time saved is not measured yet.
