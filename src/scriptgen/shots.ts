@@ -292,7 +292,7 @@ export const shotsToText = (run: Run, aliases?: Record<string, string>): string 
         ['focusStyle', draft.focus ?? ''], ['cameraStability', draft.stability ?? ''], ['cameraPace', draft.pace ?? ''],
         ['Continuity context', continuityText(draft.continuity)], ['voiceSource', s.text ? draft.voiceSource ?? '' : ''], ['outfitSelections', draft.outfits ?? ''],
         ['compositionPresetId', draft.composition ?? ''], ['weatherPresetId', draft.weather ?? ''], ['eyelinePresetId', draft.eyeline ?? ''], ['screenSideId', draft.screenSide ?? ''],
-        ['focalLengthMm', draft.focalLength ?? ''], ['apertureStop', draft.aperture ?? ''], ['focusDistanceM', draft.focusDistance ?? ''], ['audioPolicy', draft.audioPolicy ?? ''], ['videoResolution', draft.videoResolution ?? ''],
+        ['focalLengthMm', draft.focalLength ?? ''], ['apertureStop', draft.aperture ?? ''], ['focusDistanceM', draft.focusDistance ?? ''], ['audioPolicy', draft.audioPolicy ?? ''], ['videoResolution', draft.videoResolution ?? ''], ['clipSeconds', draft.clipSeconds ?? ''],
       ].filter(([, value]) => value.trim()).map(([key, value]) => field(key, value))),
       field('voiceoverText', s.text), field('voiceCharacterName', s.text ? voiceNameOf(run, voice.id) : ''), field('speakerType', s.text ? voice.type : ''),
       field('voiceoverDurationSeconds', s.text ? spokenSeconds.toFixed(1) : ''), 'voiceChangerEnabled: false', '',
@@ -493,7 +493,7 @@ export const shotsJsonSchema = (): Record<string, unknown> => obj({
     key: str, action: str, prompt: str, keyMessage: str, cameraAngle: str, shotType: str, lighting: str, camera: str, lens: str, yaw: { type: 'NUMBER' }, pitch: { type: 'NUMBER' },
     motionPrompt: str, movement: str, music: str, sfx: str, transition: str,
     outfits: str, movement2: str, focus: str, stability: str, pace: str, continuity: str, persona: str, dna: str, triggers: str, transitionSeconds: str,
-    composition: str, weather: str, eyeline: str, screenSide: str, focalLength: str, aperture: str, focusDistance: str, audioPolicy: str, videoResolution: str,
+    composition: str, weather: str, eyeline: str, screenSide: str, focalLength: str, aperture: str, focusDistance: str, audioPolicy: str, videoResolution: str, clipSeconds: str,
   }, ['key', 'prompt'])),
 }, ['shots']);
 
@@ -593,7 +593,7 @@ export const mergeAiShots = (run: Run, chapterIndex: number, answer: unknown): S
       videoResolution: resolution ?? '',
       composition: knowledge('composition', raw?.composition, 'composition'), weather: knowledge('weather', raw?.weather, 'weather'),
       eyeline: knowledge('eyeline', raw?.eyeline, 'eyeline'), screenSide: knowledge('screenSide', raw?.screenSide, 'screen side'),
-      focalLength: ranged(raw?.focalLength, 8, 800, 'focal length'), aperture: ranged(raw?.aperture, 0.95, 32, 'aperture'), focusDistance: ranged(raw?.focusDistance, 0.1, 1000, 'focus distance'),
+      focalLength: ranged(raw?.focalLength, 8, 800, 'focal length'), aperture: ranged(raw?.aperture, 0.95, 32, 'aperture'), focusDistance: ranged(raw?.focusDistance, 0.1, 1000, 'focus distance'), clipSeconds: ranged(raw?.clipSeconds, 1, 60, 'clip length'),
       audioPolicy: policy ?? '',
       outfits: wearing.text, movement2, focus: feel(FOCUS_IDS, raw?.focus, 'focus'), stability: feel(STABILITY_IDS, raw?.stability, 'stability'), pace: feel(PACE_IDS, raw?.pace, 'pace'),
       continuity: continuity ?? '', persona: persona ?? '', dna: dna.text, triggers: text(raw?.triggers, 200), transitionSeconds: TRANSITION_IDS.includes(transitionRaw) ? seconds ?? '' : '',
