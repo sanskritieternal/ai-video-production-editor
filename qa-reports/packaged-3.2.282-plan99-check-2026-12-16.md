@@ -37,3 +37,11 @@ Same package (3.2.282, asar sha256 starts `85beb1630f78ee43`) started from a scr
 - One job per shot: two jobs in all, no second job after Stop.
 - The job of shot 2 was still running when the scratch app was closed; it was cancelled through the connector. The scratch profile and package copies were deleted.
 - Not seen: two shots running at once with one stopped, light mode at 1024 px.
+
+## Addendum 2 2026-12-17: two shots at once, light 1024 px
+
+Same package, isolated profile, in-page Replicate stand-in. 11 of 11:
+
+- Two shots started together (the way the Film Shot buttons start them): two provider jobs ran at once.
+- Stop on shot 1's card while shot 2 ran: shot 1 stopped at once; no provider cancel was sent (by design, with two shots running the job is only called off when one shot runs); shot 2's job kept being polled and shot 2 finished with its clip; shot 1's late result was dropped (no clip saved on it); no alert.
+- Light mode at 1024 px (scene rows, the shot's Waiting / Hold / Remove buttons): rows 27 px high, right edge at 993 of 1024, no sideways overflow, buttons readable.
