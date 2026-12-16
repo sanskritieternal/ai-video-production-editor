@@ -4,10 +4,18 @@ What changed in the app source since the previous sync. The time and commit of e
 
 | Change | Count |
 |---|---|
-| New | 0 |
+| New | 1 |
 | Removed | 0 |
-| Changed | 0 |
+| Changed | 1 |
 
+
+## New
+
+- `enum:TurnaroundViewKey`
+
+## Changed
+
+- `type:ReferenceItem.turnaroundUrls`
 
 ## Counts
 
@@ -15,8 +23,8 @@ What changed in the app source since the previous sync. The time and commit of e
 |---|---|
 | Script-package bible fields | 124 |
 | Record shapes | 154 |
-| Enumerations | 64 |
+| Enumerations | 65 |
 | Catalog entries | 1365 |
 | Agent tools | 59 |
 | Package files | 6 |
-| Snapshot items | 3152 |
+| Snapshot items | 3153 |

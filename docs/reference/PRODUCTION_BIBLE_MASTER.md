@@ -8,7 +8,7 @@
 |---|---|
 | Script-package bible fields | 124 |
 | Typed record shapes (src/types.ts) | 154 |
-| Enumerations (src/types.ts) | 64 |
+| Enumerations (src/types.ts) | 65 |
 | Catalogs (presets and libraries) | 1365 |
 | Agent tools | 59 |
 | Package files | 6 |
@@ -1357,7 +1357,7 @@ What the media health scan reports about a project folder (electron/project-medi
 | `characterArc?` | string |  | field |
 | `relationships?` | import('./services/characterRelationships').CharacterRelationship[] | Who this character is to the other characters: the kind of relationship and a short note. Read when two related characters share a shot. | field |
 | `designNotes?` | string |  | field |
-| `turnaroundUrls?` | { front?: string; side?: string; back?: string } |  | field |
+| `turnaroundUrls?` | Partial<Record<TurnaroundViewKey, string>> | Look tab turnaround pictures by view. `side` is the left-facing profile (the original single side view). | field |
 | `characterSheetUrl?` | string | One picture with a front (face hidden), back and close-up view; storyboard frames use it as this character's reference. | field |
 | `characterSheetVersions?` | string[] |  | field |
 | `isGeneratingSheet?` | boolean | Running state of the sheet render; not kept. | internal state |
@@ -2442,6 +2442,7 @@ A cost ESTIMATE made before a batch started (plan 98 follow-up, APP-822). It is 
 | SubscriptionPlan | `free`, `pro` |  |
 | Theme | `dark`, `light`, `fantasy`, `cyberpunk`, `studio`, `cinematic` |  |
 | TitleMotionPreset | `slide-in`, `soft-fade`, `blur-settle`, `clear` |  |
+| TurnaroundViewKey | `front`, `frontLeft`, `side`, `back`, `frontRight`, `sideRight` | The views of a character turnaround (Look tab). Order is the order shown on the sheet. |
 | UsageKind | `image`, `video`, `audio`, `edit`, `analysis`, `3d-world`, `other` |  |
 | UsageProvider | `gemini`, `replicate`, `fal`, `higgsfield`, `ltx`, `elevenlabs`, `worldlabs`, `xai`, `sonauto`, `sonilo`, `local`, `runway`, `machgen`, `deepgram`, `custom`, `unknown` | "unknown" is only for a failed or cancelled attempt on an Auto choice whose engine could not be told: it is never priced. |
 | UsageUnit | `image`, `second`, `minute`, `request`, `clip`, `stem`, `1k tokens` |  |

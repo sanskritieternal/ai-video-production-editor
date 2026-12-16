@@ -1959,7 +1959,7 @@ A look the user defined themselves; its id starts with "custom:" and can sit in 
 | `characterArc?` | string |  |
 | `relationships?` | import('./services/characterRelationships').CharacterRelationship[] | Who this character is to the other characters: the kind of relationship and a short note. Read when two related characters share a shot. |
 | `designNotes?` | string |  |
-| `turnaroundUrls?` | { front?: string; side?: string; back?: string } |  |
+| `turnaroundUrls?` | Partial<Record<TurnaroundViewKey, string>> | Look tab turnaround pictures by view. `side` is the left-facing profile (the original single side view). |
 | `characterSheetUrl?` | string | One picture with a front (face hidden), back and close-up view; storyboard frames use it as this character's reference. |
 | `characterSheetVersions?` | string[] |  |
 | `creature?` | CreatureWorkshop | Creature workshop: clay, face, materials and the combined photo. |
@@ -2585,6 +2585,7 @@ Source: `src/data/productionLibraries.ts`
 | SubscriptionPlan | `free`, `pro` |  |
 | Theme | `dark`, `light`, `fantasy`, `cyberpunk`, `studio`, `cinematic` |  |
 | TitleMotionPreset | `slide-in`, `soft-fade`, `blur-settle`, `clear` |  |
+| TurnaroundViewKey | `front`, `frontLeft`, `side`, `back`, `frontRight`, `sideRight` | The views of a character turnaround (Look tab). Order is the order shown on the sheet. |
 | UsageKind | `image`, `video`, `audio`, `edit`, `analysis`, `3d-world`, `other` |  |
 | UsageProvider | `gemini`, `replicate`, `fal`, `higgsfield`, `ltx`, `elevenlabs`, `worldlabs`, `xai`, `sonauto`, `sonilo`, `local`, `runway`, `machgen`, `deepgram`, `custom`, `unknown` | "unknown" is only for a failed or cancelled attempt on an Auto choice whose engine could not be told: it is never priced. |
 | UsageUnit | `image`, `second`, `minute`, `request`, `clip`, `stem`, `1k tokens` |  |

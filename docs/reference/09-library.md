@@ -99,7 +99,7 @@ Record types from `src/types.ts` and the service files that this area names. Int
 | `characterArc?` | string |  |
 | `relationships?` | import('./services/characterRelationships').CharacterRelationship[] | Who this character is to the other characters: the kind of relationship and a short note. Read when two related characters share a shot. |
 | `designNotes?` | string |  |
-| `turnaroundUrls?` | { front?: string; side?: string; back?: string } |  |
+| `turnaroundUrls?` | Partial<Record<TurnaroundViewKey, string>> | Look tab turnaround pictures by view. `side` is the left-facing profile (the original single side view). |
 | `characterSheetUrl?` | string | One picture with a front (face hidden), back and close-up view; storyboard frames use it as this character's reference. |
 | `characterSheetVersions?` | string[] |  |
 | `creature?` | CreatureWorkshop | Creature workshop: clay, face, materials and the combined photo. |
