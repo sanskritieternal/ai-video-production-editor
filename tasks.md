@@ -23,9 +23,9 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 37 |
-| Owner list (O-, L-) | 114 |
+| Owner list (O-, L-) | 113 |
 | Plans in future-improvements/ | 11 of 82 |
-| Completed or closed tracker rows | 750 (listed at the end) |
+| Completed or closed tracker rows | 751 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -282,7 +282,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>750 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>751 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -988,6 +988,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-941 | Completed | A character written as an animal or insect got the line "The person looks about N years old, not older", so Wick (a moth, base age 2) was d… |
 | APP-942 | Completed | Stop on a shot started a second provider job: several Replicate functions sent the request again with a simpler payload after ANY error, in… |
 | APP-943 | Completed | A character card had no Start over from the text, so a wrong base picture (Wick the moth drawn as a toddler) kept coming back through Gener… |
+| APP-944 | Completed | Stop on a shot could still start a second paid clip or picture: the refine loops, the reverse-angle and card-plate calls, and a bulk row's… |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |
