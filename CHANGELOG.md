@@ -4,6 +4,10 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Changed
+
+- Script Generator: each shot line in the shot prompt now says how long its spoken line needs when that is more than the shot's planned seconds, and the model is asked to set that shot's `clipSeconds` then (GEN-051). Checked with a real model: a 45-word line got `clipSeconds: 20`, ordinary shots stayed empty. The in-app wizard screen was not run (Gemini credits).
+
 ## [3.2.279] - 2026-12-16
 
 ### Fixed
