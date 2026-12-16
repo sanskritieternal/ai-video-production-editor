@@ -64,7 +64,8 @@ const difference = (got: string[], want: string[]): string => {
 };
 
 for (const project of Object.keys(frozen)) {
-  test(`the TypeScript checker gives the frozen Python answer for ${project}`, { skip: !existsSync(FOLDER) }, () => {
+  // The frozen answers come from a real project folder. A computer where that folder was renamed or removed has nothing to check, so the case is skipped instead of failing with 0 shots (APP-935).
+  test(`the TypeScript checker gives the frozen Python answer for ${project}`, { skip: !existsSync(FOLDER) || !existsSync(join(FOLDER, 'Projects', project)) }, () => {
     const result = checkProject(filesOf(project), contextFromFolder());
     const want = frozen[project];
     assert.equal(result.shots, want.shots, 'shots');
