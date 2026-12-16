@@ -4,6 +4,10 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Added
+
+- **Stop, Hold and Pause for one shot or one scene (APP-940).** While a batch runs on Concept, Storyboard or Filming, a shot card has **Stop** (cancels that shot now and keeps everything already made; a provider job already started may still be charged), and a waiting shot has **Hold**, **Release** and **Remove**. Under the scene chips each scene with work has **Pause scene**, **Resume scene** and **Stop scene**. A stopped shot is not a failure and never pauses the batch by itself. Reference cards on Concept have **Stop** too. The Bulk queue rows have **Stop** (running) and **Hold** / **Release** (queued), and the `bulk_queue_control` tool takes `stop_row`, `hold_row` and `release_row`. Fal and Replicate are told to drop the job when the shot was the only one running. Unit-tested only; not yet seen in the running app.
+
 ### Fixed
 
 - The Project Hub no longer stalls for several seconds while storyboard pictures are being made (APP-937). A new picture is held as a data address of 3 to 4 MB, and the page worked out a key for it, shot by shot, on every redraw (about 50 ms each, so 2 seconds for 44 shots, again with every frame that landed). Such an address is now keyed by its length and a few pieces taken along it. Checked with a CPU profile and a timing of real pictures, and unit-tested; not yet seen in a new package (O-291).

@@ -8238,6 +8238,15 @@ body[data-theme="light"] .app-confirm__danger { color: #fff; }
 .analysis-route--blocked { color: #e0b155; }
 body[data-theme="light"] .analysis-route--blocked { color: #8a5a00; }
 
+/* ─── Per-shot and per-scene run controls (plan 99): Stop, Hold, Release on a shot card; Pause, Resume, Stop on a scene ─── */
+.shot-run { display: flex; align-items: center; gap: 0.35rem; flex-wrap: wrap; }
+.shot-run .app-button { white-space: nowrap; }
+.shot-run__state { color: var(--app-muted); font-size: var(--fs-xs); font-weight: 600; }
+.scene-run { display: grid; gap: 0.3rem; padding: 0.1rem 0 0.4rem; }
+.scene-run__row { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; font-size: var(--fs-xs); color: var(--app-text); }
+.scene-run__state { color: var(--app-muted); }
+.scene-run__row .app-button { white-space: nowrap; }
+
 /* ─── Batch controls (Concept, Storyboard, Filming): start, pause, stop, regenerate and the item picker ─── */
 .batch-controls { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; justify-content: flex-end; }
 .batch-controls .app-button { display: inline-flex; align-items: center; gap: 0.35rem; white-space: nowrap; }

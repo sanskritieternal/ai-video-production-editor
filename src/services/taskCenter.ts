@@ -6,6 +6,8 @@
  * subscribes with `subscribeTasks()` / `useTaskCenter()`.
  */
 
+import { getSoleRunKey } from './shotRunKey.ts';
+
 export type TaskKind = 'image' | 'video' | 'audio' | '3d' | 'analysis' | 'upload' | 'export' | 'agent' | 'other';
 export type TaskStatus = 'queued' | 'running' | 'done' | 'failed' | 'cancelled' | 'interrupted';
 
@@ -35,6 +37,8 @@ export type TaskRecord = {
   cancel?: () => void;
   cancelLabel?: string;
   cancelMessage?: string;
+  /** The shot run ("video:3") this job belongs to, set only when it was the single open run (see shotRunKey.ts). */
+  runKey?: string;
   retry?: () => unknown | Promise<unknown>;
   open?: () => void;
 };
@@ -182,6 +186,7 @@ export const startTask = (input: {
     cancel: input.cancel,
     cancelLabel: input.cancelLabel,
     cancelMessage: input.cancelMessage,
+    runKey: getSoleRunKey() ?? undefined,
     retry: input.retry,
     open: input.open,
   });
@@ -208,6 +213,13 @@ export const cancelTask = (id: string) => {
   if (!current || (current.status !== 'running' && current.status !== 'queued')) return;
   current.cancel?.();
   patchTask(id, { status: 'cancelled', message: current.cancelMessage || 'Cancelled', finishedAt: Date.now() });
+};
+
+/** Cancels the running jobs that were started by one shot run ("video:3"), so its provider jobs are told to stop (plan 99). */
+export const cancelTasksForRun = (runKey: string) => {
+  [...tasks.values()]
+    .filter((task) => task.runKey === runKey && (task.status === 'running' || task.status === 'queued'))
+    .forEach((task) => cancelTask(task.id));
 };
 
 /** Wraps a promise-returning job so success/failure is recorded automatically. */

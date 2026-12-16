@@ -9,6 +9,7 @@ import { runLimited } from './scriptFlow.ts';
 import { checkSpend, recordSpend } from './spendGuard.ts';
 import { knownUsageProvider, withUsageTag, type UsageTag } from '../utils/usageTracker.ts';
 import { registerRunSignal } from './providerAbort.ts';
+import { beginShotRun, stopShotRun, ShotStoppedError } from './shotRunControl.ts';
 import { beginBatchGuard } from './batchGuard.ts';
 import { classifyFailure, withProviderRetry, type FailureKind } from './providerFailure.ts';
 
@@ -32,13 +33,42 @@ const listeners = new Set<() => void>();
 let resumeWaiters: Array<() => void> = [];
 let runAbort: AbortController | null = null;
 
-const emit = () => listeners.forEach((listener) => listener());
+/** Rows the user is holding back in the run that is going (plan 99). They stay queued and are skipped until released; the run's end clears them. */
+const heldRows = new Set<string>();
+/** The run is waiting because every queued row left is held. */
+let heldWait = false;
+let version = 0;
+const emit = () => { version += 1; listeners.forEach((listener) => listener()); };
 const setRunState = (next: BulkRunState) => { runState = next; emit(); };
 
 export const getBulkRunState = () => runState;
 /** Read through a function so TypeScript does not narrow it across awaits. */
 const current = (): BulkRunState => runState;
 export const getBulkRunProgress = () => progress;
+/** Changes on every update of the run, for a screen that shows per-row buttons. */
+export const getBulkRunVersion = () => version;
+export const bulkRowRunKey = (rowId: string) => `bulk:${rowId}`;
+
+export const isBulkRowHeld = (rowId: string) => heldRows.has(rowId);
+/** Keeps a queued row out of the run that is going until it is released. Returns false when no run is going. */
+export const holdBulkRow = (rowId: string): boolean => {
+  if (runState !== 'running' && runState !== 'paused') return false;
+  if (heldRows.has(rowId)) return false;
+  const row = getBulkQueue().rows.find((entry) => entry.id === rowId);
+  if (!row || row.status !== 'queued') return false;
+  heldRows.add(rowId);
+  emit();
+  return true;
+};
+export const releaseBulkRow = (rowId: string): boolean => {
+  if (!heldRows.delete(rowId)) return false;
+  if (heldWait && runState === 'paused') { heldWait = false; runState = 'running'; }
+  emit();
+  wake();
+  return true;
+};
+/** Stops one row that is running now: the wait ends at once, its result is dropped, and the row goes back to queued. */
+export const stopBulkRow = (rowId: string): boolean => stopShotRun(bulkRowRunKey(rowId));
 export const subscribeBulkRun = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
 
 const wake = () => { const waiters = resumeWaiters; resumeWaiters = []; waiters.forEach((resolve) => resolve()); };
@@ -97,14 +127,22 @@ export const runBulkQueue = async (hooks: BulkRunHooks, options: { ids?: string[
   let spendStop: string | undefined;
   try {
     for (;;) {
-      const todo = getBulkQueue().rows.filter((row) => row.status === 'queued' && !attempted.has(row.id) && (!options.ids || options.ids.includes(row.id)));
-      if (!todo.length || current() === 'stopping') break;
+      const waiting = getBulkQueue().rows.filter((row) => row.status === 'queued' && !attempted.has(row.id) && (!options.ids || options.ids.includes(row.id)));
+      const todo = waiting.filter((row) => !heldRows.has(row.id));
+      if (current() === 'stopping') break;
+      if (!todo.length) {
+        // Only held rows are left: wait for a release instead of ending the run.
+        if (waiting.length > 0 && heldRows.size > 0) { heldWait = true; setRunState('paused'); await waitWhilePaused(); continue; }
+        break;
+      }
       todo.forEach((row) => attempted.add(row.id));
       await runLimited(todo, getBulkQueue().settings.concurrency, async (queued) => {
         await waitWhilePaused();
         if (current() === 'stopping') return;
         const row = getBulkQueue().rows.find((entry) => entry.id === queued.id);
         if (!row || row.status !== 'queued') return;
+        // Held after this pass was planned: leave it queued for a later pass of this run.
+        if (heldRows.has(row.id)) { attempted.delete(row.id); return; }
         // A spending limit stops the whole run: this row stays queued, nothing is sent for it.
         if (!spendStop) {
           const gate = checkSpend({ runItems: submitted, provider: row.route });
@@ -116,9 +154,11 @@ export const runBulkQueue = async (hooks: BulkRunHooks, options: { ids?: string[
         patchBulkRow(row.id, { status: 'running', error: undefined, attempts: row.attempts + 1 });
         progress = `Row ${row.number}: starting…`;
         emit();
+        // Stop on this row (plan 99): see shotRunControl.ts. The provider job is cancelled only when this is the one open job.
+        const rowRun = beginShotRun(bulkRowRunKey(row.id));
         try {
           const retries = getBulkQueue().settings.retries || 0;
-          const item = await withProviderRetry(async (attempt) => {
+          const item = await Promise.race([withProviderRetry(async (attempt) => {
             // A retry is a new submission: the spending limit holds for it too.
             if (attempt > 1) {
               const retryGate = checkSpend({ runItems: submitted, provider: row.route });
@@ -143,7 +183,8 @@ export const runBulkQueue = async (hooks: BulkRunHooks, options: { ids?: string[
             signal: abortSignal,
             sleep: hooks.sleep,
             onRetry: (failure, failedAttempt, waitMs) => { progress = `Row ${row.number}: ${failure.summary} Trying again in ${Math.round(waitMs / 1000)} s (try ${failedAttempt + 1} of ${retries + 1}).`; emit(); },
-          });
+          }), rowRun.whenStopped.then((): never => { throw new ShotStoppedError(); })]);
+          rowRun.throwIfStopped();
           const fileName = bulkFileName(row.number, row.prompt, resultExtension(item));
           const named: MediaItem = { ...item, name: fileName, prompt: item.prompt || row.prompt };
           hooks.addMedia(named);
@@ -151,9 +192,16 @@ export const runBulkQueue = async (hooks: BulkRunHooks, options: { ids?: string[
           patchBulkRow(row.id, { status: 'done', resultUrl: named.url, mediaId: named.id, mediaType: named.type === 'image' ? 'image' : 'video', fileName, finishedAt: Date.now() });
           done += 1;
         } catch (error) {
+          if (rowRun.isStopped()) {
+            // The user stopped this row: it is neither done nor failed, and can be run again.
+            patchBulkRow(row.id, { status: 'queued', error: 'Stopped. Run it again when you are ready.' });
+            return;
+          }
           failed += 1;
           firstError ??= explainedError(error);
           patchBulkRow(row.id, { status: 'error', error: explainedError(error), finishedAt: Date.now() });
+        } finally {
+          rowRun.end();
         }
       }, () => current() === 'stopping');
     }
@@ -173,10 +221,12 @@ export const runBulkQueue = async (hooks: BulkRunHooks, options: { ids?: string[
     releaseAwake();
     progress = '';
     runAbort = null;
+    heldRows.clear();
+    heldWait = false;
     setRunState('idle');
     wake();
   }
 };
 
 /** Tests only. */
-export const resetBulkRunnerForTests = () => { runAbort = null; runState = 'idle'; progress = ''; resumeWaiters = []; listeners.clear(); };
+export const resetBulkRunnerForTests = () => { runAbort = null; runState = 'idle'; progress = ''; resumeWaiters = []; heldRows.clear(); heldWait = false; listeners.clear(); };

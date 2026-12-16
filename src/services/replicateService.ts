@@ -480,7 +480,7 @@ const runReplicateViaByok = async (model: string, input: any, isCancelled?: () =
     return waitForPredictionViaByok(prediction.urls.get, replicateTaskKind(model) === 'video' ? 600 : 60, isCancelled);
 };
 
-const runReplicateInner = async (model: string, input: any, isCancelled?: () => boolean): Promise<any> => {
+const runReplicateInner = async (model: string, input: any, isCancelled?: () => boolean, onCreated?: (cancel: () => void) => void): Promise<any> => {
     const token = getReplicateKeyOptional();
     if (!token && shouldUseByokProxy('replicate')) {
         return runReplicateViaByok(model, input, isCancelled);
@@ -517,6 +517,9 @@ const runReplicateInner = async (model: string, input: any, isCancelled?: () => 
 
         if (predictionResponse.ok) {
             const prediction = await predictionResponse.json();
+            // Lets Stop on a shot tell Replicate to drop the prediction (plan 99). Plain fetch: the run's own abort signal must not cancel this request.
+            const cancelUrl = prediction?.urls?.cancel || (prediction?.id ? `https://api.replicate.com/v1/predictions/${prediction.id}/cancel` : '');
+            if (cancelUrl) onCreated?.(() => { fetch(proxyUrl(cancelUrl), { method: 'POST', headers: { 'Authorization': `Bearer ${token}` } }).catch(() => undefined); });
             // Video predictions routinely run well past 60s; poll kind-aware callers pass a longer budget.
             return await waitForPredictionDirect(prediction.urls.get, token, replicateTaskKind(model) === 'video' ? 600 : 60, isCancelled);
         }
@@ -550,6 +553,7 @@ const replicateTaskKind = (model: string): TaskKind => {
 const runReplicate = async (model: string, input: any): Promise<any> => {
     const kind = replicateTaskKind(model);
     let cancelled = false;
+    let cancelPrediction: (() => void) | undefined;
     const task = startTask({
         label: describeReplicateModel(model),
         kind,
@@ -559,10 +563,10 @@ const runReplicate = async (model: string, input: any): Promise<any> => {
         message: 'Running…',
         // Without this, cancelling in the Task Center just hid the task while the poll loop
         // kept running (and billing) to completion in the background.
-        cancel: () => { cancelled = true; },
+        cancel: () => { cancelled = true; cancelPrediction?.(); },
     });
     try {
-        const output = await runReplicateInner(model, input, () => cancelled);
+        const output = await runReplicateInner(model, input, () => cancelled, (cancel) => { cancelPrediction = cancel; if (cancelled) cancel(); });
         task.complete();
         return output;
     } catch (error) {
