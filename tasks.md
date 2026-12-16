@@ -187,7 +187,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-284 | Open | Check the three changes from the remaining-3 batch in your editor | (1) Edit page Playback menu: on a project with old proxies, "Remake proxies" makes new ones, Stop works, the old files… |
 | O-285 | Open | Check the Settings and Concept changes in your editor | (1) Settings > AI providers: no "recommended" chip or "Add a key" buttons; the header and Needs attention explain why a… |
 | O-286 | Open | Check the outfit model and shot picture changes in your editor | (1) Outfit part seen working live 2026-12-16 (hosted VEO Studio, no 402); back view (angle) also seen working live; the… |
-| O-287 | Open | Decide how to speed up Storyboard frames | Read the options (a) to (g) in the APP-926 row and say which to take (for example auto-refine off by default, at most 2… |
+| O-287 | Open | Decide how to speed up Storyboard frames | Option (a) auto-refine off by default is built (you chose it). Still open: say whether to also take (b) at most 2 rende… |
 | O-288 | Open | Check 3.2.271 and finish the storyboard speed run | (1) Top up the Gemini prepayment credits (and check the VEO Studio account that the hosted image model uses): both answ… |
 
 ## 3. Plans in future-improvements/
