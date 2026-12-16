@@ -4,6 +4,21 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [3.2.276] - 2026-12-16
+
+### Changed
+
+- Filming: the Seconds setting now starts from the video model and the project, not one shared value (APP-933). It starts from your own default for that model (new "Set as default" button in the Seconds row, kept on this computer), then from the project format's planned shot length snapped to the nearest length the model offers; with no format it uses the model's own default, and a fixed-length model keeps its own length. It resets when you change the video model or the project format; a value you pick in between is kept.
+- Filming: each shot has an optional Length in the shot panel, which filming uses before the Seconds setting (APP-933). Checked in the dev server only; the length actually sent to a provider when filming was not seen, and the cost estimate, the Narrator fit check and the limit notes still read the one Seconds setting.
+
+
+## [3.2.275] - 2026-12-16
+
+### Changed
+
+- No change to the app. This build is packaged again from main after the tracker update for APP-932; the app code is the same as 3.2.274.
+
+
 ## [3.2.274] - 2026-12-16
 
 ### Changed
