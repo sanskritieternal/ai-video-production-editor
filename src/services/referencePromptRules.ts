@@ -19,6 +19,18 @@ const PEOPLE_IN_PLACE_WORDS = /\b(crowd\w*|bustling|busy|people|villagers|townsf
 /** Words that say the prop is meant to be shown with a person (a worn necklace, a held tool), so the rule would fight the brief. */
 const WITH_PERSON_WORDS = /\b(person|people|man|woman|boy|girl|child|children|kid|worn|wearing|wears|held|holding|hands?|hold|carried|carrying|model|crowd|family|worker|player)\b/i;
 
+// A moth, a hedgehog or a robot has no age in years. The line "The person looks about 2 years old" went on every character and made the
+// model draw a toddler in a moth costume for Wick (APP-941). A character written as an animal or a creature, with no word for a person,
+// keeps its age only in its written description. Pip ("hedgehog girl") and Gran ("grandmother hedgehog") name a person word, so they keep the line.
+const NON_HUMAN_WORDS = /\b(moth|butterfl(?:y|ies)|insect|bee|beetle|hedgehog|animal|creature|monster|dragon|robot|android|alien|bird|owl|fish|dog|cat|wolf|fox|bear|rabbit|mouse|horse|spirit|ghost|golem|machine|mascot)\b/i;
+const PERSON_WORDS = /\b(person|people|human|man|woman|boy|girl|child|kid|lady|gentleman|mother|father|grandmother|grandfather|teen(?:ager)?|adult|baby|toddler)\b/i;
+
+/** True for a character written as an animal, an insect or a creature and not as a person. */
+export const isNonHumanCharacter = (reference: Pick<ReferenceItem, 'name' | 'description' | 'prompt' | 'tags'>): boolean => {
+  const text = [reference.name, reference.description, reference.prompt, ...(reference.tags || [])].filter(Boolean).join(' ');
+  return NON_HUMAN_WORDS.test(text) && !PERSON_WORDS.test(text);
+};
+
 /** The sentence that keeps people out of a reference image, or '' when the reference needs none. */
 export const peopleRuleFor = (reference: Pick<ReferenceItem, 'type' | 'prompt' | 'description' | 'name'>): string => {
   if (reference.type === 'character') return ONE_CHARACTER_RULE;
