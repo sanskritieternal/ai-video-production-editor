@@ -1066,7 +1066,7 @@ A look the user defined themselves; its id starts with "custom:" and can sit in 
 | `1_Brief.md` | 5 | `src/scriptgen/checker/core.ts`, `src/scriptgen/folderImport.ts`, `src/scriptgen/package.ts`, `src/workspaces/script-generator/WizardWorkspace.tsx` |
 | `2_Research.md` | 5 | `src/scriptgen/checker/core.ts`, `src/scriptgen/folderImport.ts`, `src/scriptgen/package.ts`, `src/workspaces/script-generator/ResearchStep.tsx` |
 | `3_Production_Bible.md` | 78 | `src/scriptgen/bible.ts`, `src/scriptgen/checker/core.ts`, `src/scriptgen/checker/filmLookCases.ts`, `src/scriptgen/fieldGuide.ts` |
-| `5_Shots.md` | 56 | `src/analysisTools/VideoBreakdownTool.tsx`, `src/scriptgen/checker/core.ts`, `src/scriptgen/checker/filmLookCases.ts`, `src/scriptgen/fieldGuide.ts` |
+| `5_Shots.md` | 57 | `src/analysisTools/VideoBreakdownTool.tsx`, `src/scriptgen/checker/core.ts`, `src/scriptgen/checker/filmLookCases.ts`, `src/scriptgen/fieldGuide.ts` |
 | `Extras/Instagram_caption.md` | 3 | `src/scriptgen/extraIds.ts`, `src/services/extraDocuments.ts` |
 | `Extras/YouTube_Metadata.md` | 5 | `src/scriptgen/checker/youtube.ts`, `src/scriptgen/extras.ts`, `src/scriptgen/fieldGuide.ts`, `src/scriptgen/folderImport.ts` |
 <!-- END GENERATED: package -->
