@@ -4,6 +4,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [3.2.272] - 2026-12-16
+
 ### Changed
 
 - Character Sheet, Look tab: the turnaround now has six views, not three: front, front 3/4 left, left side, back, front 3/4 right and right side (APP-932). The old Side picture is the left side and stays; the new views are empty until you make them. Unit-tested only; not yet seen in the editor.
