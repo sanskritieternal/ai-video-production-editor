@@ -13,6 +13,8 @@ export const DIRECTOR_SNAPSHOT_LIMIT = 60;
 // APP-926 option (b): at most two renders per Storyboard frame (the first, and one rewrite). Filming keeps three.
 export const STORYBOARD_CONTINUITY_AUTO_REFINE_MAX_ATTEMPTS = 2;
 export const FILMING_CONTINUITY_AUTO_REFINE_MAX_ATTEMPTS = 3;
+// APP-926 option (c): the Storyboard batch makes this many frames at a time with an API model (was 2). More lanes can meet more 429 limits; those are retried.
+export const STORYBOARD_BATCH_PARALLEL = 3;
 
 export type ProjectHubUiPrefs = {
     activePhase?: ProductionPhase;
