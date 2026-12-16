@@ -437,6 +437,7 @@ import type { ReviewRenderedContinuityResult } from '../../services/geminiEmbedd
 import type { ShotContextReference } from '../../types';
 import type { FilmingContextVideoSuggestion } from '../../services/geminiEmbeddingService';
 import type { StudioToolContext } from '../../mcp/toolModules';
+import { getModelDefaultSeconds, setModelDefaultSeconds } from '../../services/modelDefaultSeconds';
 
 export type FilmingPhaseProps = {
   activeKlingPanelShotId: number;
@@ -467,6 +468,7 @@ export type FilmingPhaseProps = {
   getContinuityReviewTone: (status?: ShotContinuityReview["status"]) => { pill: string; text: string; accent: string; };
   getShotFrameGuideSourceUrl: (shot?: Pick<ShotPrompt, "imageUrl" | "startFrameUrl" | "sketchUrl"> | null) => string;
   getVideoDurationConfig: (model: FilmingVideoModel) => { supported: boolean; options: number[]; fallback: number; };
+  resolveShotSeconds: (model: FilmingVideoModel, shot?: Pick<ShotPrompt, 'clipSeconds'> | null) => number;
   handleAttachExistingClip: (shotNumber: number, file: File) => Promise<void>;
   handleAutofillKlingMultiFramePanel: (shotNumber: number) => void;
   handleBuildKlingMultiFramePanel: (shotNumber: number) => Promise<void>;
@@ -604,6 +606,7 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
   getContinuityReviewTone,
   getShotFrameGuideSourceUrl,
   getVideoDurationConfig,
+  resolveShotSeconds,
   handleAttachExistingClip,
   handleAutofillKlingMultiFramePanel,
   handleBuildKlingMultiFramePanel,
@@ -723,6 +726,7 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
         }, 60);
         return () => window.clearTimeout(timer);
     }, [setupFocus]);
+    const [, setSecondsDefaultTick] = React.useState(0);
     const resolvedSeconds = resolveVideoDurationSeconds(videoModel, Number(videoDurationSeconds) || 5);
     // What the chosen model will change about the length, said before anything is filmed (APP-877).
     const secondsLimitNote = describeShotLimitNote(videoModel, { durationSec: Number(videoDurationSeconds) || 5 });
@@ -864,6 +868,13 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                             </select>
                                             {!getVideoDurationConfig(videoModel).supported && (
                                                 <span className="text-[10px] text-fg-subtle px-1">fixed</span>
+                                            )}
+                                            {getVideoDurationConfig(videoModel).supported && (
+                                                getModelDefaultSeconds(videoModel) === resolvedSeconds ? (
+                                                    <button type="button" className="text-[10px] text-fg-subtle px-1 underline" title="Forget your default seconds for this model" data-automation-id="filming.setup.seconds.clearDefault" onClick={() => { setModelDefaultSeconds(videoModel, null); setSecondsDefaultTick((n) => n + 1); }}>Default · clear</button>
+                                                ) : (
+                                                    <button type="button" className="text-[10px] text-accent px-1 underline" title="Start every project with this many seconds for this model" data-automation-id="filming.setup.seconds.setDefault" onClick={() => { setModelDefaultSeconds(videoModel, resolvedSeconds); setSecondsDefaultTick((n) => n + 1); }}>Set as default</button>
+                                                )
                                             )}
                                         </div>
                                         <ShotLimitNote note={secondsLimitNote} id="setup-seconds" className="mr-2 mt-1" />
@@ -1378,6 +1389,24 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                                                                 <option key={persona.id} value={persona.id}>{persona.label}</option>
                                                                             ))}
                                                                         </select>
+                                                                    </div>
+                                                                    <div className="mb-2" data-automation-id={`filming.shot.${shot.shot}.seconds`}>
+                                                                        <label className="text-[10px] uppercase tracking-wider text-fg-subtle">Length</label>
+                                                                        <select
+                                                                            aria-label={`Seconds for shot ${formatShotLabel(shot)}`}
+                                                                            value={shot.clipSeconds && getVideoDurationConfig(videoModel).supported ? String(resolveShotSeconds(videoModel, shot)) : ''}
+                                                                            disabled={!getVideoDurationConfig(videoModel).supported}
+                                                                            onChange={(e) => patchFilmingShot(setShotPrompts, shot.shot, { clipSeconds: e.target.value ? Number(e.target.value) : undefined })}
+                                                                            className="mt-1 w-full bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent disabled:opacity-60"
+                                                                        >
+                                                                            <option value="">Film setting ({resolvedSeconds}s)</option>
+                                                                            {getVideoDurationConfig(videoModel).options.map((seconds) => (
+                                                                                <option key={seconds} value={seconds}>{seconds}s</option>
+                                                                            ))}
+                                                                        </select>
+                                                                        {shot.clipSeconds && getVideoDurationConfig(videoModel).supported && resolveShotSeconds(videoModel, shot) !== shot.clipSeconds && (
+                                                                            <p className="mt-1 text-[10px] text-warn">Planned {shot.clipSeconds}s; {modelLabel} gives {resolveShotSeconds(videoModel, shot)}s.</p>
+                                                                        )}
                                                                     </div>
                                                                     <p className="text-fg-muted text-xs line-clamp-3 mb-3">{shot.description}</p>
                                                                     {geminiFilmingContextNote && (

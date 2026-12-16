@@ -1967,6 +1967,8 @@ export type ShotPrompt = {
   speakerType?: 'narrator' | 'character';
   /** Planned voiceover length before the shot is placed on the Timeline (where clip duration becomes authoritative). */
   voiceoverDurationSeconds?: number;
+  /** Seconds this one shot is filmed for (APP-933). Empty: the Filming step's Seconds setting. The model snaps it to a length it offers. */
+  clipSeconds?: number;
   /** The scene's pedagogical/thematic point — for planning only, not rendered into any generation prompt. */
   keyMessage?: string;
   /** Result of the last frame and clip checks: what needs a look, and why. */

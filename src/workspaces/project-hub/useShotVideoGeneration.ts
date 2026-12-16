@@ -454,6 +454,10 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
         }
     };
 
+    /** Seconds for one shot: its own clipSeconds when it has one, else the Filming Seconds setting, snapped to what the model offers (APP-933). */
+    const resolveShotSeconds = (model: typeof videoModel, shot?: Pick<ShotPrompt, 'clipSeconds'> | null) =>
+        resolveVideoDurationSeconds(model, shot?.clipSeconds && shot.clipSeconds > 0 ? shot.clipSeconds : Number(videoDurationSeconds) || 5);
+
     const resolveVideoDurationSeconds = (model: typeof videoModel, requested: number) => {
         const config = getVideoDurationConfig(model);
         if (!config.supported) return config.fallback;
@@ -547,7 +551,7 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
             kind: 'video',
             aspectRatio: resolveFilmingDeliveryAspectRatio() || resolveShotEffectiveAspectRatio(shot),
             hasReferences: options.hasReferences,
-            durationSeconds: resolveVideoDurationSeconds(videoModel, Number(videoDurationSeconds) || 5),
+            durationSeconds: resolveShotSeconds(videoModel, shot),
             styleLock,
             looks: styleLock ? filmingLooksLine(shot, references) : undefined,
         });
@@ -718,7 +722,7 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
             const klingBindings = isKlingFalVideoModel
                 ? await buildKlingBindingsForShot(shot)
                 : { referenceImages: undefined, elements: undefined };
-            const normalizedDurationSeconds = resolveVideoDurationSeconds(videoModel, burstPrompt ? 5 : Number(videoDurationSeconds) || 5);
+            const normalizedDurationSeconds = burstPrompt ? resolveVideoDurationSeconds(videoModel, 5) : resolveShotSeconds(videoModel, shot);
             const klingNegative = klingNegativePrompt.trim();
             const normalizedKlingCfg = Number.isFinite(klingCfgScale) ? klingCfgScale : 0.5;
             const veoElementsHint = isVeoModel(videoModel) ? buildVeoElementsHintForShot(shot) : '';
@@ -1521,5 +1525,5 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
         }
     };
 
-    return { normalizeKlingMultiFrameShotNumbers, updateShotKlingMultiFrameSlot, handleOpenKlingMultiFramePanel, handleAutofillKlingMultiFramePanel, handleBuildKlingMultiFramePanel, getVideoDurationConfig, resolveVideoDurationSeconds, buildVeoElementsHintForShot, saveShotBurstFrame, shapeFilmingPrompt, lockFilmingPrompt, filmingVoiceFor, finishFilmingPrompt, filmingAudioFor, handleGenerateShotVideo };
+    return { normalizeKlingMultiFrameShotNumbers, updateShotKlingMultiFrameSlot, handleOpenKlingMultiFramePanel, handleAutofillKlingMultiFramePanel, handleBuildKlingMultiFramePanel, getVideoDurationConfig, resolveVideoDurationSeconds, resolveShotSeconds, buildVeoElementsHintForShot, saveShotBurstFrame, shapeFilmingPrompt, lockFilmingPrompt, filmingVoiceFor, finishFilmingPrompt, filmingAudioFor, handleGenerateShotVideo };
 }

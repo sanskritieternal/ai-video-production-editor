@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 37 |
-| Owner list (O-, L-) | 112 |
+| Tracker rows (APP, GEN) | 38 |
+| Owner list (O-, L-) | 113 |
 | Plans in future-improvements/ | 10 of 81 |
-| Completed or closed tracker rows | 740 (listed at the end) |
+| Completed or closed tracker rows | 741 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -57,6 +57,7 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-915 | App | Issue | Grok video: the app sends grok-imagine-video, the xAI docs name grok-imagine-video-1.5 ("up to 15 s", no list of lengths) | Pending | Needs an xAI key to verify |
 | APP-921 | App | Bug | A Concept batch that cannot reach the local VEO Studio engine shows the raw text "connect ECONNREFUSED 127.0.0.1:38108" on the page | Pending | Needs a fix |
 | APP-925 | App | Bug | "The editor is not responding": diagnostics.log shows one hang episode on 2026-12-15 (five alerts between 09:27 and 09:56): the window process jumped from abou… | Pending | Cause not found yet; probe added |
+| GEN-050 | Script generator | Improvement | The generator does not write a length per shot (`clipSeconds`), and the importer does not read it | Pending | Generator and importer: write `clipSeconds` in 5_Shots.md and read it back in projectPackage.ts |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
 | APP-283 | App | Improvement | Image, video and sound makers that are listed but not wired: Recraft, Luma, SkyReels, Decart, Topaz Labs, Bria AI, VEED, HeyGen, Mirelo AI, MAGI | Blocked (key) | Needs a fal or Replicate key and your say-so to spend credits: each endpoint's exact input fields must be read and one test run made before it is wired |
@@ -189,6 +190,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-286 | Open | Check the outfit model and shot picture changes in your editor | (1) Seen working live 2026-12-16 (hosted VEO Studio, no 402): outfit, back view, Generate All Angles for three characte… |
 | O-287 | Open | Decide how to speed up Storyboard frames | Option (a) auto-refine off by default is built (you chose it). (b) at most 2 renders is built too. (c) 3 lanes is built… |
 | O-288 | Open | Check 3.2.271 and finish the storyboard speed run | (1) Top up the Gemini prepayment credits (and check the VEO Studio account that the hosted image model uses): both answ… |
+| O-289 | Open | Check that Filming sends each shot's own length (APP-933) | With a real key, in the packaged editor: give two shots different Length values (for example 4s and 8s) on a model that… |
 
 ## 3. Plans in future-improvements/
 
@@ -280,7 +282,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>740 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>741 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -977,6 +979,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-930 | Completed | When Gemini answers 402 (credits depleted) each shot still runs its own continuity review and context memory and logs a failure, 7 shots in… |
 | APP-931 | Completed | A Gemini "prepayment credits are depleted" answer (HTTP 402, RESOURCE_EXHAUSTED) was retried like a short rate limit: five tries with 2, 4,… |
 | APP-932 | Completed | The character turnaround had only one side picture (left) and no three-quarter views |
+| APP-933 | Completed | The Filming Seconds dropdown had one shared start value (5) for every model, so a model with 4/6/8s showed 4s whatever the project planned |
 | APP-934 | Completed | Generate All Angles on the Concept page hides a failed character: the error goes only to the browser console |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |

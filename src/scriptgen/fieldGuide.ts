@@ -58,7 +58,7 @@ export const SHOT_GUIDE: Record<keyof ShotPrompt, Entry> = {
   // The size a shot is filmed at, written in 5_Shots.md as an optional line and read back by the importer (plan 54, APP-512).
   videoResolution: W('5_Shots.md'),
   directorPersonaOverride: W('5_Shots.md'), creativeDNAOverride: W('5_Shots.md'), filmLookOverride: W('5_Shots.md'),
-  voiceoverText: W('5_Shots.md'), voiceCharacterId: W('5_Shots.md', 'voiceCharacterName'), speakerType: W('5_Shots.md'), voiceoverDurationSeconds: W('5_Shots.md'),
+  voiceoverText: W('5_Shots.md'), voiceCharacterId: W('5_Shots.md', 'voiceCharacterName'), speakerType: W('5_Shots.md'), voiceoverDurationSeconds: W('5_Shots.md'), clipSeconds: S('set-in-app'),
   voiceChangerEnabled: W('5_Shots.md'), voiceSource: W('5_Shots.md'), dialogueVoice: S('set-in-app'),
   keyMessage: W('5_Shots.md'), textCardMode: W('5_Shots.md "CARD" line'),
   musicCue: W('5_Shots.md "Sound" lines'), sfxCue: W('5_Shots.md "Sound" lines'), plannedTransition: W('5_Shots.md "transitionOut"'),
