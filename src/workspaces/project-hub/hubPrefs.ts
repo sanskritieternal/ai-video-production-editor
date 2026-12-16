@@ -10,7 +10,8 @@ import { type RankingSelection, parseRankingSelection } from '../../services/ran
 
 export const PROJECT_HUB_UI_PREFS_KEY = 'project_hub_ui_prefs_v1';
 export const DIRECTOR_SNAPSHOT_LIMIT = 60;
-export const STORYBOARD_CONTINUITY_AUTO_REFINE_MAX_ATTEMPTS = 3;
+// APP-926 option (b): at most two renders per Storyboard frame (the first, and one rewrite). Filming keeps three.
+export const STORYBOARD_CONTINUITY_AUTO_REFINE_MAX_ATTEMPTS = 2;
 export const FILMING_CONTINUITY_AUTO_REFINE_MAX_ATTEMPTS = 3;
 
 export type ProjectHubUiPrefs = {
