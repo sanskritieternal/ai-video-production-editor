@@ -4,14 +4,10 @@ What changed in the app source since the previous sync. The time and commit of e
 
 | Change | Count |
 |---|---|
-| New | 1 |
+| New | 0 |
 | Removed | 0 |
 | Changed | 0 |
 
-
-## New
-
-- `type:ShotPrompt.clipSeconds`
 
 ## Counts
 
@@ -23,4 +19,4 @@ What changed in the app source since the previous sync. The time and commit of e
 | Catalog entries | 1365 |
 | Agent tools | 59 |
 | Package files | 6 |
-| Snapshot items | 3154 |
+| Snapshot items | 3153 |
