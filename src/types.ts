@@ -2,6 +2,9 @@
 
 import type { StudioToolId } from './workspaces/studioToolsRegistry';
 
+/** The views of a character turnaround (Look tab). Order is the order shown on the sheet. */
+export type TurnaroundViewKey = 'front' | 'frontLeft' | 'side' | 'back' | 'frontRight' | 'sideRight';
+
 export type Workspace =
   | 'DASHBOARD'
   | 'PROJECTS'
@@ -1559,7 +1562,8 @@ export type ReferenceItem = {
   /** Who this character is to the other characters: the kind of relationship and a short note. Read when two related characters share a shot. */
   relationships?: import('./services/characterRelationships').CharacterRelationship[];
   designNotes?: string;
-  turnaroundUrls?: { front?: string; side?: string; back?: string };
+  /** Look tab turnaround pictures by view. `side` is the left-facing profile (the original single side view). */
+  turnaroundUrls?: Partial<Record<TurnaroundViewKey, string>>;
   /** One picture with a front (face hidden), back and close-up view; storyboard frames use it as this character's reference. */
   characterSheetUrl?: string;
   characterSheetVersions?: string[];

@@ -107,11 +107,7 @@ export const CharacterSheetModal: React.FC<{
         const angleUrls = angleMeta.map((meta) => meta.url).filter(Boolean);
         const hasAngles = angleUrls.length > 0;
         const outfits = character.outfits || [];
-        const turnaroundUrls: Record<'front' | 'side' | 'back', string | undefined> = {
-            front: character.turnaroundUrls?.front,
-            side: character.turnaroundUrls?.side,
-            back: character.turnaroundUrls?.back,
-        };
+        const turnaroundUrls: Partial<Record<TurnaroundView, string>> = { ...character.turnaroundUrls };
         const expressionSet = character.expressionSet || [];
         const relationships = character.relationships || [];
         const poseSet = character.poseSet || [];
@@ -205,7 +201,7 @@ export const CharacterSheetModal: React.FC<{
             updateConsistencyLocks(nextLocks);
             setLockInput('');
         };
-        const updateTurnaround = (key: 'front' | 'side' | 'back', url?: string | null) => {
+        const updateTurnaround = (key: TurnaroundView, url?: string | null) => {
             const next = { ...turnaroundUrls };
             if (url) {
                 next[key] = url;
@@ -708,10 +704,10 @@ export const CharacterSheetModal: React.FC<{
                                                     type="button"
                                                     onClick={() => { void makeTurnarounds(TURNAROUND_VIEWS.map((view) => view.key)); }}
                                                     disabled={!hasBasePicture || Boolean(sheetBusy)}
-                                                    title={hasBasePicture ? 'Makes the front, side and back pictures from the base picture (3 pictures)' : 'Make the base picture first'}
+                                                    title={hasBasePicture ? `Makes the ${TURNAROUND_VIEWS.map((view) => view.label.toLowerCase()).join(', ')} pictures from the base picture (${TURNAROUND_VIEWS.length} pictures)` : 'Make the base picture first'}
                                                     className="text-[10px] px-2 py-1 rounded bg-action text-white hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed"
                                                 >
-                                                    {sheetBusy === 'turnaround' ? 'Generating...' : 'Generate turnaround (3 pictures)'}
+                                                    {sheetBusy === 'turnaround' ? 'Generating...' : `Generate turnaround (${TURNAROUND_VIEWS.length} pictures)`}
                                                 </button>
                                             </div>
                                             {!hasBasePicture && (
@@ -719,11 +715,7 @@ export const CharacterSheetModal: React.FC<{
                                             )}
                                             {sheetError && sheetErrorKey === 'turnaround' && <div role="alert" className="text-xs text-danger">{sheetError}</div>}
                                             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                                                {([
-                                                    { key: 'front', label: 'Front' },
-                                                    { key: 'side', label: 'Side' },
-                                                    { key: 'back', label: 'Back' },
-                                                ] as const).map(({ key, label }) => {
+                                                {TURNAROUND_VIEWS.map(({ key, label }) => {
                                                     const url = turnaroundUrls[key];
                                                     return (
                                                         <div key={key} className="bg-panel/70 border border-line rounded-lg p-2 space-y-2">
