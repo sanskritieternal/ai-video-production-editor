@@ -32,11 +32,13 @@ export const ReferenceCard: React.FC<{
     defaultExpanded?: boolean;
     showAngleStrip?: boolean;
     onOpenSheet?: (id: string) => void;
+    /** Stops the picture being made for this card (plan 99). */
+    onStopImage?: (id: string) => void;
     /** Image model the card will generate with; enables the "Prompt for …" preview. */
     previewModelId?: string;
     /** The exact text a picture of this reference is made from (props and products); shown in the preview in place of the card prompt. */
     finalPromptFor?: (reference: ReferenceItem) => string | undefined;
-}> = ({ reference, onUpdate, onGenerateDetails, previewModelId, finalPromptFor, onRegenerateImage, onRegenerateFromText, onUpload, onImportFromLibrary, onRemove, onViewFull, onRelight, extraContent, showCameraControls, detailsContent, detailsLabel, defaultExpanded, showAngleStrip, onOpenSheet ,
+}> = ({ reference, onUpdate, onGenerateDetails, previewModelId, finalPromptFor, onRegenerateImage, onRegenerateFromText, onUpload, onImportFromLibrary, onRemove, onViewFull, onRelight, extraContent, showCameraControls, detailsContent, detailsLabel, defaultExpanded, showAngleStrip, onOpenSheet, onStopImage,
     aspect,
 }) => {
     // Set when this reference failed in the last Concept batch.
@@ -147,6 +149,9 @@ export const ReferenceCard: React.FC<{
                     <div className="ref-card__busy">
                         <span className="pk-spinner" />
                         <span>Generating…</span>
+                        {onStopImage && (
+                            <button type="button" className="app-button app-secondary text-xs" data-automation-id={`ref-stop-${reference.id}`} title="Stop making this picture now. Pictures already made are kept. A job already sent to the provider may still be charged." onClick={(event) => { event.stopPropagation(); onStopImage(reference.id); }}>Stop</button>
+                        )}
                     </div>
                 )}
 

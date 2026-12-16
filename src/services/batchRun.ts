@@ -69,6 +69,10 @@ export type BatchSnapshot = {
   active: string[];
   completed: string[];
   failed: BatchFailure[];
+  /** Items the user stopped one by one (see stopItem). They are neither done nor failed. */
+  stopped: string[];
+  /** Waiting items the user is holding back (see holdItem); the batch skips them until they are released. */
+  held: string[];
   startedAt: number;
   /** Estimated time left for the pending and active items, or null before the first one finishes. */
   etaMs: number | null;
@@ -106,6 +110,8 @@ export type BatchRunOptions = {
   spendCheck?: (startedInRun: number) => { ok: boolean; reason?: string };
   /** Called once for each submission that was allowed to start (the caller counts it). */
   onAttempt?: () => void;
+  /** Called when the user stops an item that is already running, so the page can cancel its provider job. */
+  abortItem?: (id: string) => void;
 };
 
 export type BatchRun = {
@@ -113,7 +119,28 @@ export type BatchRun = {
   pause: () => void;
   resume: () => void;
   stop: () => void;
+  /**
+   * Stops one item. A waiting item leaves the queue; a running one is cancelled (abortItem) and the batch moves on at once,
+   * even when the provider cannot cancel. The item counts as stopped, not failed, so it never triggers the pause after failures.
+   * Returns false when the item is not waiting or running in this batch.
+   */
+  stopItem: (id: string) => boolean;
+  /** Keeps a waiting item out of the queue until it is released. A running item cannot be held. */
+  holdItem: (id: string) => boolean;
+  releaseItem: (id: string) => boolean;
   snapshot: () => BatchSnapshot;
+};
+
+/** Where one item is in a batch (plan 99): 'none' when there is no batch or the item is not in it. */
+export type BatchItemState = 'none' | 'queued' | 'held' | 'running' | 'done' | 'failed' | 'stopped';
+export const batchItemState = (snapshot: BatchSnapshot | null, id: string): BatchItemState => {
+  if (!snapshot) return 'none';
+  if (snapshot.active.includes(id)) return 'running';
+  if (snapshot.pending.includes(id)) return snapshot.held.includes(id) ? 'held' : 'queued';
+  if (snapshot.stopped.includes(id)) return 'stopped';
+  if (snapshot.failed.some((entry) => entry.id === id)) return 'failed';
+  if (snapshot.completed.includes(id)) return 'done';
+  return 'none';
 };
 
 export const DEFAULT_PAUSE_AFTER_FAILURES = 3;
@@ -158,6 +185,14 @@ export const createBatchRun = (options: BatchRunOptions): BatchRun => {
   const active: string[] = [];
   const completed = [...(options.completed || [])];
   const failed = [...(options.failed || [])];
+  const stopped: string[] = [];
+  const held = new Set<string>();
+  /** Running items the user stopped; their result is dropped when it comes back. */
+  const stoppedActive = new Set<string>();
+  const stopWaiters = new Map<string, () => void>();
+  let heldPause = false;
+  /** The status as of now: TypeScript narrows `status` inside a closure after a check, but settle() changes it. */
+  const statusNow = (): BatchStatus => status;
   const durations: number[] = [];
   const total = options.total ?? pending.length + completed.length + failed.length;
   const startedAt = now();
@@ -172,6 +207,7 @@ export const createBatchRun = (options: BatchRunOptions): BatchRun => {
   const snapshot = (): BatchSnapshot => ({
     status, mode: options.mode || 'remaining', total,
     pending: [...pending], active: [...active], completed: [...completed], failed: failed.map((entry) => ({ ...entry })),
+    stopped: [...stopped], held: pending.filter((id) => held.has(id)),
     startedAt, pauseReason,
     etaMs: estimateBatchEtaMs(durations, pending.length + active.length, parallel),
   });
@@ -180,8 +216,14 @@ export const createBatchRun = (options: BatchRunOptions): BatchRun => {
     // A pause or stop takes effect once the items in flight have come back.
     if (active.length > 0) return;
     if (status === 'stopping') status = 'stopped';
-    else if (pending.length === 0 && (status === 'running' || status === 'pausing')) status = 'finished';
+    else if (pending.length === 0 && (status === 'running' || status === 'pausing' || status === 'paused')) status = 'finished';
     else if (status === 'pausing') status = 'paused';
+    else if (status === 'running' && pending.length > 0 && pending.every((id) => held.has(id))) {
+      // Every shot left is held: wait for a release instead of ending the batch.
+      status = 'paused';
+      heldPause = true;
+      pauseReason = pending.length === 1 ? 'The shot left is held.' : `The ${pending.length} items left are held.`;
+    }
   };
 
   const lane = async () => {
@@ -196,8 +238,9 @@ export const createBatchRun = (options: BatchRunOptions): BatchRun => {
           continue;
         }
         if (status !== 'running') return;
-        const id = pending.shift();
-        if (id === undefined) return;
+        const index = pending.findIndex((candidate) => !held.has(candidate));
+        if (index < 0) return; // nothing left that is not held; settle() pauses the batch when no lane is busy
+        const id = pending.splice(index, 1)[0];
         const firstGate = options.spendCheck?.(started);
         if (firstGate && !firstGate.ok) {
           // Nothing was sent for this item: put it back, and hold the whole batch with the reason.
@@ -213,14 +256,22 @@ export const createBatchRun = (options: BatchRunOptions): BatchRun => {
         const began = now();
         let result: BatchItemResult = false;
         for (let attempt = 0; ; attempt += 1) {
+          if (attempt > 0 && stoppedActive.has(id)) break;
           if (attempt > 0) {
             const retryGate = options.spendCheck?.(started);
             if (retryGate && !retryGate.ok) { result = { ok: false, error: retryGate.reason || 'The spending limit was reached.', fatal: true }; break; }
           }
           started += 1;
           options.onAttempt?.();
-          try { result = await options.runItem(id); }
-          catch (error) { result = { ok: false, error: error instanceof Error ? error.message : String(error) }; }
+          // A stop on this item ends the wait at once, even when the provider job cannot be cancelled.
+          const stopSignal = new Promise<'stopped'>((resolve) => { stopWaiters.set(id, () => resolve('stopped')); });
+          const outcome = await Promise.race([
+            options.runItem(id).catch((error: unknown): BatchItemResult => ({ ok: false, error: error instanceof Error ? error.message : String(error) })),
+            stopSignal,
+          ]);
+          stopWaiters.delete(id);
+          if (outcome === 'stopped' || stoppedActive.has(id)) break;
+          result = outcome;
           const failedNow = typeof result === 'boolean' ? !result : !result.ok;
           const detailNow = typeof result === 'boolean' ? undefined : result;
           if (!failedNow || attempt >= retries || detailNow?.fatal || status !== 'running' || !isRetryable(detailNow?.error)) break;
@@ -229,6 +280,14 @@ export const createBatchRun = (options: BatchRunOptions): BatchRun => {
           if (status !== 'running') break; // paused or stopped while waiting: keep the failure
         }
         active.splice(active.indexOf(id), 1);
+        if (stoppedActive.has(id)) {
+          // The user stopped this item: it is neither a result nor a failure.
+          stoppedActive.delete(id);
+          stopped.push(id);
+          settle();
+          emit();
+          continue;
+        }
         const ok = typeof result === 'boolean' ? result : result.ok;
         if (ok) {
           completed.push(id);
@@ -254,6 +313,7 @@ export const createBatchRun = (options: BatchRunOptions): BatchRun => {
       if (lanes === 0) {
         settle();
         if (status === 'finished' || status === 'stopped') { emit(); finish?.(snapshot()); }
+        else if (status === 'paused' && heldPause) emit();
       }
     }
   };
@@ -282,6 +342,7 @@ export const createBatchRun = (options: BatchRunOptions): BatchRun => {
       const wasHeld = status === 'paused';
       status = 'running';
       pauseReason = undefined;
+      heldPause = false;
       failuresInARow = 0;
       emit();
       const release = wake;
@@ -300,6 +361,56 @@ export const createBatchRun = (options: BatchRunOptions): BatchRun => {
       release?.();
       if (lanes === 0) finish?.(snapshot());
     },
+    stopItem: (id) => {
+      if (status === 'finished' || status === 'stopped' || status === 'idle') return false;
+      const queued = pending.indexOf(id);
+      if (queued >= 0) {
+        pending.splice(queued, 1);
+        held.delete(id);
+        stopped.push(id);
+        settle();
+        emit();
+        if (statusNow() === 'finished' || statusNow() === 'stopped') {
+          // A lane waiting for a release (every item left was held) must wake up to close the batch.
+          const release = wake;
+          wake = null;
+          release?.();
+          if (lanes === 0) finish?.(snapshot());
+        }
+        return true;
+      }
+      if (active.includes(id) && !stoppedActive.has(id)) {
+        stoppedActive.add(id);
+        try { options.abortItem?.(id); } catch { /* the page's cancel is a bonus; the stop below still counts */ }
+        stopWaiters.get(id)?.();
+        return true;
+      }
+      return false;
+    },
+    holdItem: (id) => {
+      if (status === 'finished' || status === 'stopped' || status === 'idle') return false;
+      if (!pending.includes(id) || held.has(id)) return false;
+      held.add(id);
+      settle();
+      emit();
+      return true;
+    },
+    releaseItem: (id) => {
+      if (!held.has(id)) return false;
+      held.delete(id);
+      emit();
+      if (status === 'paused' && heldPause) {
+        status = 'running';
+        pauseReason = undefined;
+        heldPause = false;
+        emit();
+        const release = wake;
+        wake = null;
+        release?.();
+        for (let index = lanes; index < Math.min(parallel, pending.length + lanes); index += 1) void lane();
+      }
+      return true;
+    },
   };
 };
 
@@ -317,10 +428,12 @@ export const formatBatchDuration = (ms: number | null | undefined): string => {
 };
 
 export const describeBatchProgress = (snapshot: BatchSnapshot, labelOf: (id: string) => string = (id) => id): string => {
-  const handled = snapshot.completed.length + snapshot.failed.length;
+  const handled = snapshot.completed.length + snapshot.failed.length + snapshot.stopped.length;
   const parts = [`${handled} of ${snapshot.total}`];
   if (snapshot.active.length) parts.push(`now ${snapshot.active.map(labelOf).join(', ')}`);
   if (snapshot.failed.length) parts.push(`${snapshot.failed.length} failed`);
+  if (snapshot.stopped.length) parts.push(`${snapshot.stopped.length} stopped`);
+  if (snapshot.held.length) parts.push(`${snapshot.held.length} held`);
   const left = snapshot.status === 'running' || snapshot.status === 'pausing' ? formatBatchDuration(snapshot.etaMs) : '';
   if (left && snapshot.pending.length + snapshot.active.length > 0) parts.push(`${left} left`);
   return parts.join(' · ');

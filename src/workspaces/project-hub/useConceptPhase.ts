@@ -34,6 +34,7 @@ import { isQwenAngleModel, angleModelLabel, type OutfitImageModel, OUTFIT_MODEL_
 import { getGarmentCategoryLabel } from './referenceOptions';
 import { resolveBaseReferenceMode, composeReferencePrompt, stabilizeReferenceImageUrl, isLikelyChildReference, composeCharacterBaseReferencePrompt } from './referencePrompts';
 import { useMarketingImages } from './useMarketingImages';
+import { beginShotRun, isShotStoppedError, shotRunKey, type ShotRun } from '../../services/shotRunControl';
 
 export type UseConceptPhaseInputs = {
     setReferences: React.Dispatch<React.SetStateAction<ReferenceItem[]>>;
@@ -214,9 +215,10 @@ export function useConceptPhase({ setReferences, references, setError, reference
         }
     };
 
-    const regenerateReferenceImage = async (
+    const regenerateReferenceImageOnce = async (
         referenceId: string,
-        options?: { promptSuffix?: string; includeCamera?: boolean; fromText?: boolean }
+        options: { promptSuffix?: string; includeCamera?: boolean; fromText?: boolean } | undefined,
+        run: ShotRun,
     ) => {
         const target = references.find((ref) => ref.id === referenceId);
         if (target?.type === 'character' && target.voiceOnly) {
@@ -243,7 +245,10 @@ export function useConceptPhase({ setReferences, references, setError, reference
                 // "Start over from the text" leaves the old picture out, so what is wrong in it cannot come back.
                 baseImageForRegeneration(reference.imageUrl, options?.fromText)
             );
+            // Stop was pressed while the picture was being made: it is dropped, not saved.
+            run.throwIfStopped();
             const finalImage = await finalizeReferenceImage(reference, image, angleUrls);
+            run.throwIfStopped();
             setReferences(prev => prev.map(ref => ref.id === referenceId ? {
                 ...ref,
                 ...applyReferenceVersion(ref, finalImage.imageUrl, finalImage.multiAngleUrls, referenceModelLabel, undefined, finalImage.extraVersions),
@@ -252,8 +257,27 @@ export function useConceptPhase({ setReferences, references, setError, reference
             // A picture that came back ends the earlier failure shown in the banner (APP-869).
             setError(null);
         } catch (error) {
+            // A stop is not an error: the wrapper below has already cleared the card.
+            if (run.isStopped() || isShotStoppedError(error)) return;
             setReferences(prev => prev.map(ref => ref.id === referenceId ? { ...ref, isGenerating: false } : ref));
             handleError(error);
+        }
+    };
+
+    // Every start of a reference picture goes through here, so Stop on its card (or in a batch) can end it (plan 99).
+    const regenerateReferenceImage = async (
+        referenceId: string,
+        options?: { promptSuffix?: string; includeCamera?: boolean; fromText?: boolean }
+    ) => {
+        const run = beginShotRun(shotRunKey('image', referenceId));
+        try {
+            const outcome = await Promise.race([regenerateReferenceImageOnce(referenceId, options, run).then(() => 'done' as const), run.whenStopped.then(() => 'stopped' as const)]);
+            if (outcome === 'stopped') {
+                setReferences(prev => prev.map(ref => ref.id === referenceId ? { ...ref, isGenerating: false } : ref));
+                pushUiStatus('Picture stopped. Pictures already made are kept.');
+            }
+        } finally {
+            run.end();
         }
     };
 

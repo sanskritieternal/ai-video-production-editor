@@ -265,6 +265,7 @@ import { continuityAnchorSentence, stripContinuityAnchors } from '../services/fi
 import { clearAudioFlags } from '../services/shotChecks';
 import { useBatchRun } from '../hooks/useBatchRun';
 import { BatchControls } from '../components/BatchControls';
+import { SceneRunControls } from '../components/SceneRunControls';
 import { ConceptAreaHelp } from '../components/ConceptAreaHelp';
 import { ConceptBrandKitPanel } from '../components/ConceptBrandKitPanel';
 import { buildWorldLook, joinStyleParts, MOODBOARD_LOOK_ONLY_CATEGORIES, moodboardLook, resolveStyleLock, styleLockWriterNote } from '../services/styleLock';
@@ -4389,7 +4390,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         page: 'storyboard', projectKey: batchProjectKey, folderPath: projectPath, items: storyboardBatchItems,
         // Midjourney renders several jobs at once (its own setting); API models get STORYBOARD_BATCH_PARALLEL lanes.
         parallel: referenceImageModel === 'midjourney' ? getMidjourneyConcurrency() : STORYBOARD_BATCH_PARALLEL,
-        nouns: { one: 'frame', many: 'frames' }, title: 'Storyboard', kind: 'image', provider: referenceModelLabel,
+        nouns: { one: 'frame', many: 'frames' }, title: 'Storyboard', kind: 'image', shotKind: 'image', provider: referenceModelLabel,
         workspaceId: 'project.storyboard', open: () => setActivePhase('storyboard'),
         runItem: async (id) => { lastErrorRef.current = null; return batchOutcome(await batchLiveRef.current.handleGenerateShotImage(Number(id), { batch: true })); },
         // Frames take their look from the reference images. Without them every frame invents its
@@ -4446,7 +4447,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             const shot = (batchLiveRef.current.shotPrompts as ShotPrompt[]).find((candidate) => candidate.shot === Number(id));
             return shot ? { sceneNumber: shot.sceneNumber, shot: shot.shot } : null;
         },
-        nouns: { one: 'clip', many: 'clips' }, title: 'Filming', kind: 'video', provider: batchVideoModelLabel,
+        nouns: { one: 'clip', many: 'clips' }, title: 'Filming', kind: 'video', shotKind: 'video', provider: batchVideoModelLabel,
         // Each clip is priced at its own length: the shot's Length, else the Seconds setting (APP-933).
         secondsOf: (id: string) => { const live = batchLiveRef.current; return live.resolveShotSeconds(live.videoModel, (live.shotPrompts as ShotPrompt[]).find((candidate) => candidate.shot === Number(id))); },
         // A new project may have asked to be asked who speaks the narration; the first filming batch asks.
@@ -4473,7 +4474,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     });
     const conceptBatch = useBatchRun({
         page: 'concept', projectKey: batchProjectKey, folderPath: projectPath, items: conceptBatchItems, parallel: 1,
-        nouns: { one: 'reference', many: 'references' }, title: 'Concept', kind: 'image', provider: referenceModelLabel,
+        nouns: { one: 'reference', many: 'references' }, title: 'Concept', kind: 'image', shotKind: 'image', provider: referenceModelLabel,
         workspaceId: 'project.concept', open: () => setActivePhase('concept'),
         runItem: async (id) => {
             const imageBefore = batchLiveRef.current.references.find((reference) => reference.id === id)?.imageUrl;
@@ -5090,7 +5091,10 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     const renderSceneStrip = (mode: 'storyboard' | 'filming') => {
         if (!sceneNavigationAvailable) return null;
         const all = effectiveSceneNumber === null;
+        const sceneBatch = mode === 'storyboard' ? storyboardBatch : filmingBatch;
+        const runScenes = projectScenes.map((scene) => ({ sceneNumber: scene.sceneNumber, shotIds: shotPrompts.filter((entry) => entry.sceneNumber === scene.sceneNumber).map((entry) => String(entry.shot)) }));
         return (
+            <>
             <nav className="scene-strip" aria-label="Scenes">
                 <button type="button" className={`scene-strip__chip ${all ? 'scene-strip__chip--active' : ''}`} onClick={() => selectScene(null)}>
                     <span>All</span>
@@ -5130,6 +5134,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     );
                 })()}
             </nav>
+            <SceneRunControls batch={sceneBatch} scenes={runScenes} noun={mode === 'storyboard' ? 'frame' : 'clip'} />
+            </>
         );
     };
 

@@ -44,6 +44,7 @@ import { STORYBOARD_CONTINUITY_AUTO_REFINE_MAX_ATTEMPTS } from './hubPrefs';
 import { createGeminiCreditsLatch, createStoryboardTimings, formatStoryboardTiming, GEMINI_CREDITS_DEPLETED_NOTICE, isGeminiCreditsDepletedError, storyboardBatchCreditsLatch, timeStep } from './storyboardBatchGuards';
 import { isLocalImageModel, STORYBOARD_FIRST_IMAGE_IS_BASE, REFERENCE_MODEL_OPTIONS, STORYBOARD_TEXT_ONLY_MODELS, ADDED_IMAGE_MODELS, ADDED_IMAGE_MODELS_WITH_REFERENCES, type ReferenceImageModel, type FilmingVideoModel } from './modelCatalogs';
 import { type ProductionPhase } from './phases';
+import { beginShotRun, isShotStoppedError, shotRunKey, type ShotRun } from '../../services/shotRunControl';
 import { resolveLightingPresetId, resolveShotTypePresetId } from './shotPresetAliases';
 
 export type UseShotImageGenerationInputs = {
@@ -109,7 +110,7 @@ export type UseShotImageGenerationInputs = {
 export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible, useGeminiContextMemory, handleSuggestGeminiContextForShot, mergeShotContextReferences, references, resolveOutfitSelectionsForShot, resolveShotReferenceImages, shotLookWords, styleLock, referenceAspectRatio, referenceImageModel, styleFrameUrl, loadStyleFrame, referenceLoraUrl, referenceLoraScale, getOutfitLabelsForShot, useStoryboardContinuityAutoRefine, stylePromptForShot, worldLook, midjourneyStyleRefs, projectPath, imageSize, styleReferences, isMultiAngleModel, editMultiAngleImages, useFalMultiAngle, renderQwenImage21, renderMachgenImage, generateWithLocalImageModel, seedreamSize, renderAddedImageModel, handleRunGeminiContinuityReview, generateReferenceAngleForYaw, pendingReverseRendersRef, projectStyle, pushUiStatus, formatShotLabel, generateReferenceImage, buildVersionList, upsertGeminiContinuityReviewNote, referenceModelLabel, upsertContinuityAutoRefineNote, handleError, setError, applyShotVersion, setActivePhase, cameraPresetId, lensPresetId, setIsLoading, getCameraMovementPreset, buildShotMotionPromptContext, videoModel, buildShotStylePrompt, buildFilmingAspectRatioGuidance, applyFilmingAspectRatioToPrompt }: UseShotImageGenerationInputs) {
     // A batch (the Storyboard batch bar, Generate all) passes `{ batch: true }` and shares one credits latch between its lanes; a single
     // click gets a latch of its own, so a refill of the credits is picked up on the next click (APP-930).
-    const handleGenerateShotImage = async (shotNumber: number, runOptions?: { batch?: boolean }) => {
+    const generateShotImageOnce = async (shotNumber: number, runOptions: { batch?: boolean } | undefined, run: ShotRun) => {
         const shot = shotPrompts.find(s => s.shot === shotNumber);
         if (!shot) return false;
 
@@ -731,6 +732,8 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                         return { provider, model: provider === 'unknown' ? undefined : engine, kind: 'image', unitLabel: 'image', note: provider === 'unknown' ? 'Failed attempt on the Auto engine: which engine ran is not known, so the cost is not known' : undefined };
                     },
                 ));
+                // Stop was pressed while the picture was being made: it is dropped, not saved or reviewed.
+                run.throwIfStopped();
                 const review = await timeStep(timings, 'review', () => reviewStoryboardAttempt(rendered.image.url, rendered.promptText));
                 attemptResults.push({ ...rendered, review });
 
@@ -875,6 +878,8 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
             }
             return true;
         } catch (e) {
+            // A stop is not an error: the wrapper below has already cleared the shot and says it was stopped.
+            if (run.isStopped() || isShotStoppedError(e)) return false;
             console.error(e);
             setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, isGenerating: false } : s));
             const msg = e instanceof Error ? e.message : String(e);
@@ -888,6 +893,22 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
             return false;
         } finally {
             console.warn(formatStoryboardTiming(formatShotLabel(shot), timings, Date.now() - frameStartedAt, timingNote || undefined));
+        }
+    };
+
+    // Every start of a shot's picture goes through here, so Stop on the shot (card or batch) can end it (plan 99).
+    const handleGenerateShotImage = async (shotNumber: number, runOptions?: { batch?: boolean }): Promise<boolean> => {
+        const run = beginShotRun(shotRunKey('image', shotNumber));
+        try {
+            const outcome = await Promise.race([generateShotImageOnce(shotNumber, runOptions, run), run.whenStopped.then(() => 'stopped' as const)]);
+            if (outcome === 'stopped') {
+                setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, isGenerating: false } : s));
+                pushUiStatus(`Shot ${shotNumber} stopped. Pictures already made are kept.`);
+                return false;
+            }
+            return outcome;
+        } finally {
+            run.end();
         }
     };
 

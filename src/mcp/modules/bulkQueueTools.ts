@@ -12,7 +12,7 @@ import {
   type BulkKind, type BulkRow, type BulkSettings, type ImportFormat, type ImportedPrompt,
 } from '../../services/bulkQueue.ts';
 import { allBulkRoutes, getBulkRoute, normalizeImportedRoutes, resolveBulkRouteId } from '../../services/bulkQueueRoutes.ts';
-import { getBulkRunProgress, getBulkRunState, pauseBulkQueue, resumeBulkQueue, runBulkQueue, stopBulkQueue } from '../../services/bulkQueueRunner.ts';
+import { getBulkRunProgress, getBulkRunState, holdBulkRow, pauseBulkQueue, releaseBulkRow, resumeBulkQueue, runBulkQueue, stopBulkQueue, stopBulkRow } from '../../services/bulkQueueRunner.ts';
 
 const KINDS: BulkKind[] = ['video', 'image'];
 const kindOf = (value: unknown): BulkKind | undefined => (KINDS.includes(value as BulkKind) ? value as BulkKind : undefined);
@@ -225,11 +225,14 @@ const tools: StudioTool[] = [
   },
   {
     name: 'bulk_queue_control',
-    description: 'Pauses, resumes or stops a running Bulk queue. Pause and stop let rows already running finish; stop leaves the rest queued for a later run.',
+    description: 'Pauses, resumes or stops a running Bulk queue. Pause and stop let rows already running finish; stop leaves the rest queued for a later run. One row: stop_row cancels a running row now (the provider may still charge a job it already started; the row goes back to queued), hold_row skips a queued row until release_row; pass the row number.',
     writes: true,
     parameters: {
       type: 'object',
-      properties: { action: { type: 'string', enum: ['pause', 'resume', 'stop'] } },
+      properties: {
+        action: { type: 'string', enum: ['pause', 'resume', 'stop', 'stop_row', 'hold_row', 'release_row'] },
+        number: { type: 'number', description: 'Row number, for stop_row, hold_row and release_row.' },
+      },
       required: ['action'],
     },
     handler: async (args) => {
@@ -237,7 +240,14 @@ const tools: StudioTool[] = [
       if (action === 'pause') pauseBulkQueue();
       else if (action === 'resume') resumeBulkQueue();
       else if (action === 'stop') stopBulkQueue();
-      else throw new Error('action must be pause, resume or stop.');
+      else if (action === 'stop_row' || action === 'hold_row' || action === 'release_row') {
+        const number = Number((args as { number?: unknown }).number);
+        const row = getBulkQueue().rows.find((entry) => entry.number === number);
+        if (!row) throw new Error(`There is no row ${Number.isFinite(number) ? number : '(missing)'}. Pass the row number.`);
+        const changed = action === 'stop_row' ? stopBulkRow(row.id) : action === 'hold_row' ? holdBulkRow(row.id) : releaseBulkRow(row.id);
+        return { changed, ...overview() };
+      }
+      else throw new Error('action must be pause, resume, stop, stop_row, hold_row or release_row.');
       return overview();
     },
   },

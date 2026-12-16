@@ -35,6 +35,7 @@ import { applyMusicSourceToEffects, resolveMusicSource, getProjectMusicSources }
 import { effectiveAudioPolicy } from '../../services/narrationClipSound';
 import { adaptPromptForModel, lockVideoPrompt, promptStyleGuide } from '../../services/promptStyle';
 import { resolveRanking, type RankingSelection } from '../../services/rankingChoice';
+import { beginShotRun, isShotStoppedError, shotRunKey, type ShotRun } from '../../services/shotRunControl';
 import { type TextProviderId } from '../../services/referenceRankingProviders';
 import { FACT_COVERED_DURATION_OPTIONS } from '../../data/videoDurationOptions';
 import { generateVideoWithLtxAudioToVideo, generateVideoWithSeedance, generateVideoWithWanI2V, generateVideoWithLtx23Fast, generateVideoWithLtx23Pro, generateVideoWithPVideo, generateVideoWithKlingMotionControl, generateVideoWithKling, generateVideoWithKling26, generateVideoWithLtx } from '../../services/replicateService';
@@ -653,7 +654,7 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
         return { patch: unchainedPatch(current), note };
     };
 
-    const handleGenerateShotVideo = async (shotNumber: number) => {
+    const generateShotVideoOnce = async (shotNumber: number, run: ShotRun) => {
         const shot = shotPrompts.find(s => s.shot === shotNumber);
         const burstReferences = shot?.burstFrame?.prompt?.trim() ? (shot.burstFrame.references || []).filter((ref) => ref.imageUrl) : [];
         // A references-only burst has no start frame: the reference images carry the scene.
@@ -1379,6 +1380,8 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
                         return { provider, model: provider === 'unknown' ? undefined : engine, kind: 'video', unitLabel: 'clip', note: provider === 'unknown' ? 'Failed attempt on the Auto engine: which engine ran is not known, so the cost is not known' : undefined };
                     },
                 );
+                // Stop was pressed while the clip was being made: the clip is dropped, not saved or reviewed.
+                run.throwIfStopped();
                 const review = await reviewVideoAttempt(renderedVideo.url, ratioAwarePrompt);
                 attemptResults.push({
                     promptText: ratioAwarePrompt,
@@ -1513,6 +1516,8 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
             }
             return true;
         } catch (e) {
+            // A stop is not an error: the wrapper below has already cleared the shot and says it was stopped.
+            if (run.isStopped() || isShotStoppedError(e)) return false;
             console.error(e);
             setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, isFilming: false } : s));
             const msg = e instanceof Error ? e.message : String(e);
@@ -1522,6 +1527,22 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
                 setError(`Failed to film Shot ${shotNumber}: ${msg}`);
             }
             return false;
+        }
+    };
+
+    // Every start of a shot's clip goes through here, so Stop on the shot (card or batch) can end it (plan 99).
+    const handleGenerateShotVideo = async (shotNumber: number): Promise<boolean> => {
+        const run = beginShotRun(shotRunKey('video', shotNumber));
+        try {
+            const outcome = await Promise.race([generateShotVideoOnce(shotNumber, run), run.whenStopped.then(() => 'stopped' as const)]);
+            if (outcome === 'stopped') {
+                setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, isFilming: false } : s));
+                pushUiStatus(`Shot ${shotNumber} stopped. Clips already made are kept.`);
+                return false;
+            }
+            return outcome;
+        } finally {
+            run.end();
         }
     };
 

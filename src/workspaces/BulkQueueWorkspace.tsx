@@ -10,7 +10,7 @@ import {
 import { getBulkRoute, normalizeImportedRoutes, routesFor } from '../services/bulkQueueRoutes';
 import { listedBatchCost } from '../services/batchEstimate';
 import {
-  getBulkRunProgress, getBulkRunState, pauseBulkQueue, resumeBulkQueue, runBulkQueue, stopBulkQueue, cancelRunningBulkRows, subscribeBulkRun,
+  getBulkRunProgress, getBulkRunState, getBulkRunVersion, holdBulkRow, isBulkRowHeld, releaseBulkRow, stopBulkRow, pauseBulkQueue, resumeBulkQueue, runBulkQueue, stopBulkQueue, cancelRunningBulkRows, subscribeBulkRun,
 } from '../services/bulkQueueRunner';
 import { getSpendSettings, setSpendSettings } from '../services/spendGuard';
 import './generatorsCalm.css';
@@ -44,6 +44,8 @@ const BulkQueueWorkspace: React.FC<Props> = ({ onAddGeneratedMedia, studioContex
   const queue = useSyncExternalStore(subscribeBulkQueue, getBulkQueue);
   const runState = useSyncExternalStore(subscribeBulkRun, getBulkRunState);
   const progress = useSyncExternalStore(subscribeBulkRun, getBulkRunProgress);
+  // Per-row Hold and Stop read the runner's own state; this re-renders the rows when it changes.
+  useSyncExternalStore(subscribeBulkRun, getBulkRunVersion);
   const { rows, settings } = queue;
   const [spendLimits, setSpendLimits] = useState(() => getSpendSettings());
   const [paste, setPaste] = useState('');
@@ -334,6 +336,15 @@ const BulkQueueWorkspace: React.FC<Props> = ({ onAddGeneratedMedia, studioContex
                                 onClick={() => { setRows((previous) => requeueRows(previous, [row.id])); void run([row.id]); }}>Retry</button>
                             )}
                             {row.status === 'queued' && <button type="button" className="app-button app-secondary text-[11px]" disabled={running} onClick={() => void run([row.id])}>Run</button>}
+                            {row.status === 'running' && runState !== 'idle' && (
+                              <button type="button" className="app-button app-secondary text-[11px]" data-automation-id={`bulk-row-stop-${row.number}`} title="Stop this row now. The others keep going. A job already sent to the provider may still be charged." onClick={() => stopBulkRow(row.id)}>Stop</button>
+                            )}
+                            {row.status === 'queued' && runState !== 'idle' && !isBulkRowHeld(row.id) && (
+                              <button type="button" className="app-button app-secondary text-[11px]" data-automation-id={`bulk-row-hold-${row.number}`} title="Skip this row in the run that is going until you release it." onClick={() => holdBulkRow(row.id)}>Hold</button>
+                            )}
+                            {row.status === 'queued' && runState !== 'idle' && isBulkRowHeld(row.id) && (
+                              <button type="button" className="app-button app-primary text-[11px]" data-automation-id={`bulk-row-release-${row.number}`} title="Put this row back in the run." onClick={() => releaseBulkRow(row.id)}>Release</button>
+                            )}
                             {row.mediaId && <button type="button" className="app-button app-secondary text-[11px]" onClick={() => void openInMedia(row)}><FolderIcon className="h-3 w-3" /> Media</button>}
                             <button type="button" className="app-button text-[11px] text-danger" disabled={locked} title="Remove row" aria-label={`Remove row ${row.number}`}
                               onClick={() => setRows((previous) => previous.filter((entry) => entry.id !== row.id))}>✕</button>
