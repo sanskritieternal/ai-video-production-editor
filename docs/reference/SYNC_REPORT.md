@@ -6,16 +6,12 @@ What changed in the app source since the previous sync. The time and commit of e
 |---|---|
 | New | 1 |
 | Removed | 0 |
-| Changed | 1 |
+| Changed | 0 |
 
 
 ## New
 
-- `enum:TurnaroundViewKey`
-
-## Changed
-
-- `type:ReferenceItem.turnaroundUrls`
+- `type:ShotPrompt.clipSeconds`
 
 ## Counts
 
@@ -27,4 +23,4 @@ What changed in the app source since the previous sync. The time and commit of e
 | Catalog entries | 1365 |
 | Agent tools | 59 |
 | Package files | 6 |
-| Snapshot items | 3153 |
+| Snapshot items | 3154 |
