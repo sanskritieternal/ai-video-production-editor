@@ -2732,6 +2732,7 @@
   "type:ShotPrompt.characterIds": "6ba8bb404ef2",
   "type:ShotPrompt.characters": "c4421469f968",
   "type:ShotPrompt.cinematographyCritique": "f108238703f2",
+  "type:ShotPrompt.clipSeconds": "8d90afaf05de",
   "type:ShotPrompt.compositionPresetId": "549cf0a61c31",
   "type:ShotPrompt.contextReferences": "a9eb06411c79",
   "type:ShotPrompt.continuityRefinedPrompt": "8b46e299cdfd",
