@@ -23,7 +23,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 37 |
-| Owner list (O-, L-) | 114 |
+| Owner list (O-, L-) | 113 |
 | Plans in future-improvements/ | 10 of 81 |
 | Completed or closed tracker rows | 746 (listed at the end) |
 
@@ -190,7 +190,6 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-287 | Open | Decide how to speed up Storyboard frames | Option (a) auto-refine off by default is built (you chose it). (b) at most 2 renders is built too. (c) 3 lanes is built… |
 | O-288 | Open | Check 3.2.271 and finish the storyboard speed run | (1) Top up the Gemini prepayment credits: Gemini still answered "credits depleted" on 2026-12-16. The hosted VEO Studio… |
 | O-290 | Open | Re-check filming with Context memory on while Gemini has no credit (APP-936) | The QA copy now holds 3.2.280, so: in the QA editor switch Context memory on again (Filming, Setup and tools, Model & f… |
-| O-291 | Open | Check the freeze fix (APP-937) in a new package | After a package that includes APP-937: open the cartoon project (F:app926-cartoon), make the frames again from the batc… |
 
 ## 3. Plans in future-improvements/
 
