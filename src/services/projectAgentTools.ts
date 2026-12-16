@@ -329,6 +329,8 @@ export const upsertShots = (shots: ShotPrompt[], inputs: Array<Record<string, un
     if (cameraPitch !== undefined) next.cameraPitch = Math.max(-60, Math.min(60, cameraPitch));
     const voiceoverDurationSeconds = asNumber(input.voiceoverDurationSeconds);
     if (voiceoverDurationSeconds !== undefined) next.voiceoverDurationSeconds = Math.max(0, voiceoverDurationSeconds);
+    const clipSeconds = asNumber(input.clipSeconds);
+    if (clipSeconds !== undefined) next.clipSeconds = Math.max(1, Math.min(60, clipSeconds));
     for (const noteField of ['musicCue', 'sfxCue', 'plannedTransition'] as const) {
       const note = asString(input[noteField]);
       if (note !== undefined) next[noteField] = note;
@@ -606,6 +608,7 @@ export const summarizeShot = (shot: ShotPrompt, full = false) => clean({
   cameraPitch: full ? shot.cameraPitch : shot.cameraPitch || undefined,
   speakerType: shot.speakerType,
   voiceoverDurationSeconds: shot.voiceoverDurationSeconds,
+  clipSeconds: shot.clipSeconds,
   leaveOut: shot.leaveOut || undefined,
   musicCue: full ? shot.musicCue : undefined,
   sfxCue: full ? shot.sfxCue : undefined,
@@ -734,6 +737,7 @@ const SHOT_SCHEMA = {
     cameraPitch: num('Camera pitch in degrees (-60..60).'),
     speakerType: str('Who speaks the voiceover: "narrator" (no on-screen presence) or "character" (an on-screen character).'),
     voiceoverDurationSeconds: num('Planned voiceover length in seconds, before the shot is placed on the Timeline (where clip duration becomes authoritative).'),
+    clipSeconds: num('Seconds this one shot is filmed for (1 to 60). Empty: the Seconds setting of the Filming step. The video model snaps it to a length it offers.'),
     leaveOut: str('Things the picture of this shot must not show, written as things ("text, a logo"). Added to the picture prompt as "Do not include: ...".'),
     musicCue: str('Planned music for the shot. A note for the edit; not sent to any generator.'),
     sfxCue: str('Planned sound effects and ambience for the shot. A note for the edit; not sent to any generator.'),

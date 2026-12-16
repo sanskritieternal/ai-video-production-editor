@@ -26,7 +26,7 @@ const fill = (run: Run, extra: Partial<ShotDraft> = {}): Run => {
 const ALL: Partial<ShotDraft> = {
   movement2: 'tilt-down', focus: 'shallow', stability: 'gimbal', pace: 'slow', continuity: 'on', persona: 'warm-adventure', dna: 'pacingMode: urgent, cameraBehavior: handheld',
   triggers: 'red scarf, kite string', voiceSource: 'model', transitionSeconds: '2.5',
-  composition: 'rule_of_thirds', weather: 'fog', eyeline: 'direct', screenSide: 'left', focalLength: '35', aperture: '2.8', focusDistance: '2', audioPolicy: 'no-music', videoResolution: '1080p',
+  composition: 'rule_of_thirds', weather: 'fog', eyeline: 'direct', screenSide: 'left', focalLength: '35', aperture: '2.8', focusDistance: '2', audioPolicy: 'no-music', videoResolution: '1080p', clipSeconds: '6',
 };
 
 test('a shot that leaves the new choices out is written exactly as before: no new lines', () => {
@@ -205,4 +205,37 @@ test('applying a package puts the project size on the story and each shot size o
   const state = result.state as unknown as { storyBible: { videoResolution?: string }; shotPrompts: Array<{ shot: number; videoResolution?: string }> };
   assert.equal(state.storyBible.videoResolution, '1080p', 'the project size reaches the story');
   assert.equal(state.shotPrompts.find((shot) => shot.shot === 1)?.videoResolution, '720p', 'a shot size reaches its shot');
+});
+
+test('a shot length goes into 5_Shots.md, is read back as a number, and a bad one is an error that names it (APP-933, GEN-050)', () => {
+  const run = fill(scriptedRun(), { clipSeconds: '6' });
+  const text = shotsToText(run);
+  assert.match(text, /clipSeconds: 6\n/);
+  const parsed = parseProjectPackage([{ name: '5_Shots.md', text }]);
+  assert.equal((parsed.shots.find((shot) => shot.shot === 1) as Record<string, unknown>).clipSeconds, 6);
+  assert.equal(checkProject(packageOf(run), ctx).errors.some((e) => /clipSeconds/.test(e)), false);
+  assert.ok(checkProject(packageOf(fill(scriptedRun(), { clipSeconds: '99' })), ctx).errors.some((e) => e.includes("clipSeconds '99'")));
+  assert.ok(checkProject(packageOf(fill(scriptedRun(), { clipSeconds: 'long' })), ctx).errors.some((e) => e.includes("clipSeconds 'long'")));
+  assert.equal(/clipSeconds/.test(shotsToText(fill(scriptedRun())).replace(/^.*optional.*$/gm, '')), false, 'a shot with no length writes no line');
+});
+
+test("the model's answer for a shot length: a number from 1 to 60 is kept, anything else is left out and said", () => {
+  const run = scriptedRun();
+  const key = chapterShots(run, 0)[0].key;
+  assert.equal(mergeAiShots(run, 0, { shots: [{ key, prompt: 'p', clipSeconds: 8 }] }).shots.drafts[key].clipSeconds, '8');
+  assert.equal(mergeAiShots(run, 0, { shots: [{ key, prompt: 'p', clipSeconds: '' }] }).shots.drafts[key].clipSeconds, '');
+  const bad = mergeAiShots(run, 0, { shots: [{ key, prompt: 'p', clipSeconds: 200 }] });
+  assert.equal(bad.shots.drafts[key].clipSeconds, '');
+  assert.ok(bad.ignored.some((line) => line.includes('clip length')));
+});
+
+test('an imported shot length reaches the saved shot as clipSeconds (APP-933, GEN-050)', () => {
+  const files = packageOf(fill(scriptedRun(), { clipSeconds: '8' }));
+  const parsed = parseProjectPackage([
+    { name: '1_Brief.md', text: files.brief }, { name: '2_Research.md', text: files.research }, { name: '3_Production_Bible.md', text: files.bible },
+    { name: '4_Script.txt', text: files.script }, { name: '5_Shots.md', text: files.shots },
+  ]);
+  const result = applyProjectPackage({ storyBible: { title: '', logline: '', characters: [], plotBeats: '', script: '', productionGuidelines: '' } as never, references: [], shotPrompts: [], sceneWall: null } as never, parsed, { now: () => 1, fromRun: 'test' });
+  const state = result.state as unknown as { shotPrompts: Array<{ shot: number; clipSeconds?: number }> };
+  assert.equal(state.shotPrompts.find((shot) => shot.shot === 1)?.clipSeconds, 8);
 });

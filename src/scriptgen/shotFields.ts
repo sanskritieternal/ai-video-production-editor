@@ -116,5 +116,6 @@ export const SHOT_FIELDS_PROMPT = [
   `- composition, one of: ${knowledgeIds('composition').join(', ')}. weather, one of: ${knowledgeIds('weather').join(', ')}. eyeline (where the subject looks), one of: ${knowledgeIds('eyeline').join(', ')}. screenSide (which side of the frame the subject is on), one of: ${knowledgeIds('screenSide').join(', ')}. Usually empty.`,
   '- focalLength in mm (8 to 800), aperture as an f-stop number (0.95 to 32), focusDistance in metres (0.1 to 1000): only when the shot needs a specific one; usually empty.',
   `- audioPolicy, one of: ${AUDIO_POLICY_IDS.join(', ')}: only when this shot must differ from the rest of the film in what sound it may have; usually empty.`,
+  '- clipSeconds, a number of seconds from 1 to 60: only when this one shot should be filmed longer or shorter than the rest of the film (a held dialogue shot, a quick insert); the editor moves it to a length the video model offers; usually empty.',
   `- videoResolution, one of: ${VIDEO_RESOLUTION_IDS.join(', ')}: only when this shot must be filmed at a different size from the rest of the film; almost always empty.`,
 ].join('\n');
