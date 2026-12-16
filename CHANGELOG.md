@@ -6,6 +6,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Changed
 
+- Storyboard: the batch bar now makes three frames at a time with an API model, not two (APP-926). A provider rate limit (429) is retried as before. Unit-tested only; the time saved is not measured yet.
 - Storyboard: when self-refine is on, a frame is now rendered at most twice (the first render and one rewrite), not three times (APP-926). Filming still allows three. Unit-tested only; the time saved is not measured yet.
 - Storyboard: "Self-refine storyboard continuity" now starts switched off for a new profile, so a frame is one render instead of up to three renders with reviews (APP-926). A choice you already saved is kept; Filming is unchanged. Unit-tested only; the time saved is not measured yet.
 

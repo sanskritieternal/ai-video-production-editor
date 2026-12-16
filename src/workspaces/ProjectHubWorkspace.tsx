@@ -432,6 +432,7 @@ import {
     DIRECTOR_SNAPSHOT_LIMIT,
     STORYBOARD_CONTINUITY_AUTO_REFINE_MAX_ATTEMPTS,
     FILMING_CONTINUITY_AUTO_REFINE_MAX_ATTEMPTS,
+    STORYBOARD_BATCH_PARALLEL,
     isReferenceImageModel,
     readProjectHubUiPrefs,
     writeProjectHubUiPrefs,
@@ -4380,8 +4381,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     }, [references, referenceImageModel, referenceModelLabel, isReferenceModelBaseImageOnly]);
     const storyboardBatch = useBatchRun({
         page: 'storyboard', projectKey: batchProjectKey, folderPath: projectPath, items: storyboardBatchItems,
-        // Same lanes as before: Midjourney renders several jobs at once, API models get two.
-        parallel: referenceImageModel === 'midjourney' ? getMidjourneyConcurrency() : 2,
+        // Midjourney renders several jobs at once (its own setting); API models get STORYBOARD_BATCH_PARALLEL lanes.
+        parallel: referenceImageModel === 'midjourney' ? getMidjourneyConcurrency() : STORYBOARD_BATCH_PARALLEL,
         nouns: { one: 'frame', many: 'frames' }, title: 'Storyboard', kind: 'image', provider: referenceModelLabel,
         workspaceId: 'project.storyboard', open: () => setActivePhase('storyboard'),
         runItem: async (id) => { lastErrorRef.current = null; return batchOutcome(await batchLiveRef.current.handleGenerateShotImage(Number(id), { batch: true })); },
