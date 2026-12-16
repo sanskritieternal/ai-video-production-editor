@@ -28,3 +28,12 @@ The first build of 3.2.282 created a second prediction 0.3 s after the cancel (3
 - The look in light mode and in a 1024 px window.
 - Two shots running at once with one stopped (by design the provider job is then not called off).
 - Gemini, custom endpoints and other providers' fallbacks (only Replicate, fal, Higgsfield, MachGen, xAI and Runway services were searched for catch-and-resubmit).
+
+## Addendum 2026-12-17: real provider
+
+Same package (3.2.282, asar sha256 starts `85beb1630f78ee43`) started from a scratch folder with a copy of the owner's settings (Local Storage, Local State, Preferences, secrets.json; no projects) so the saved hosted VEO Studio endpoint worked; recovery markers were removed before the app's code ran, so no project was opened. Two shots (4 s each, Veo 3.1 Lite image to video) were filmed as a batch.
+
+- Stop on the running shot 1 card: the bar read "1 of 2 · now 1.2 · 1 stopped" four seconds later, and the hosted job of shot 1 showed `canceled` at VEO Studio.
+- One job per shot: two jobs in all, no second job after Stop.
+- The job of shot 2 was still running when the scratch app was closed; it was cancelled through the connector. The scratch profile and package copies were deleted.
+- Not seen: two shots running at once with one stopped, light mode at 1024 px.
