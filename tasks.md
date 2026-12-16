@@ -190,7 +190,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-285 | Open | Check the Settings and Concept changes in your editor | (1) Settings > AI providers: no "recommended" chip or "Add a key" buttons; the header and Needs attention explain why a… |
 | O-287 | Open | Decide how to speed up Storyboard frames | Option (a) auto-refine off by default is built (you chose it). (b) at most 2 renders is built too. (c) 3 lanes is built… |
 | O-288 | Open | Check 3.2.271 and finish the storyboard speed run | (1) Top up the Gemini prepayment credits: Gemini still answered "credits depleted" on 2026-12-16. The hosted VEO Studio… |
-| O-290 | Open | Re-check filming with Context memory on while Gemini has no credit (APP-936) | After the next package is in the QA copy: in the QA editor switch Context memory on again (Filming, Setup and tools, Mo… |
+| O-290 | Open | Re-check filming with Context memory on while Gemini has no credit (APP-936) | The QA copy now holds 3.2.280, so: in the QA editor switch Context memory on again (Filming, Setup and tools, Model & f… |
 
 ## 3. Plans in future-improvements/
 
