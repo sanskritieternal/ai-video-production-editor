@@ -188,7 +188,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-285 | Open | Check the Settings and Concept changes in your editor | (1) Settings > AI providers: no "recommended" chip or "Add a key" buttons; the header and Needs attention explain why a… |
 | O-286 | Open | Check the outfit model and shot picture changes in your editor | (1) Seen working live 2026-12-16 (hosted VEO Studio, no 402): outfit, back view, Generate All Angles for three characte… |
 | O-287 | Open | Decide how to speed up Storyboard frames | Option (a) auto-refine off by default is built (you chose it). (b) at most 2 renders is built too. (c) 3 lanes is built… |
-| O-288 | Open | Check 3.2.271 and finish the storyboard speed run | (1) Top up the Gemini prepayment credits (and check the VEO Studio account that the hosted image model uses): both answ… |
+| O-288 | Open | Check 3.2.271 and finish the storyboard speed run | (1) Top up the Gemini prepayment credits: Gemini still answered "credits depleted" on 2026-12-16. The hosted VEO Studio… |
 | O-289 | Open | Finish the live checks for APP-933 / GEN-050 | DONE 2026-12-16: filming sends each shot's own Length (4s and 6s clips measured 4.01 s and 6.02 s on VEO Studio hosted… |
 
 ## 3. Plans in future-improvements/
