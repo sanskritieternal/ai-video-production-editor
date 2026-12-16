@@ -1,4 +1,6 @@
 // Extracted from ProjectHubWorkspace.tsx (audit A-007, L-19): the FilmingPhase block of the render. Everything it reads comes in as props.
+import type { BatchRunController } from '../../hooks/useBatchRun';
+import { ShotRunControls } from '../../components/ShotRunControls';
 import RankingWeightsPanel from './RankingWeightsPanel';
 import { focusSetupTarget, setupTargetForChip, type SetupTab } from './setupReveal';
 import './pipelineF.css';
@@ -448,7 +450,7 @@ export type FilmingPhaseProps = {
   continuityPriorityRankMap: Map<number, number>;
   directorPersonaMeta: DirectorPersona;
   directorPersonas: DirectorPersona[];
-  filmingBatch: { snapshot: BatchSnapshot; active: boolean; lastFailed: BatchFailure[]; failures: { id: string; label: string; error: string; }[]; checkpoint: BatchCheckpoint; checkpointLeft: number; progressText: string; provider: string; estimateFor: (count: number) => string; price: number; setPrice: (value: number | null) => void; noun: (count: number) => string; start: (mode: BatchPlanMode, planOptions?: BatchPlanOptions) => Promise<boolean>; pause: () => void; resume: () => void; stop: () => void; resumeCheckpoint: () => void; discardCheckpoint: () => void; };
+  filmingBatch: BatchRunController;
   filmingBatchItems: BatchItem[];
   filmingChain: Map<number, ChainStatus>;
   filmingVisibleShots: ShotPrompt[];
@@ -1964,6 +1966,7 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                                                     </div>
                                                                 </div>
                                                                 <div className="mt-4">
+                                                                    <ShotRunControls kind="video" shot={shot.shot} running={Boolean(shot.isFilming)} batch={filmingBatch} className="mb-2" />
                                                                     {shot.isFilming ? (
                                                                         <div className="flex items-center gap-2 text-warn text-xs font-bold animate-pulse">
                                                                             <div className="w-2 h-2 bg-yellow-400 rounded-full"></div>

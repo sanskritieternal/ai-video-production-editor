@@ -1,4 +1,6 @@
 // Extracted from ProjectHubWorkspace.tsx (audit A-007, L-19): the StoryboardPhase block of the render. Everything it reads comes in as props.
+import type { BatchRunController } from '../../hooks/useBatchRun';
+import { ShotRunControls } from '../../components/ShotRunControls';
 import { generateVeoStudioImage, getVeoStudioJobSummary } from '../../services/veoStudioImage';
 import { useModelPrefs } from '../../components/ModelPicker';
 import { isModelOptionVisible } from '../../services/modelPrefs';
@@ -536,7 +538,7 @@ export type StoryboardPhaseProps = {
   shotPersonaFilter: string;
   shotPrompts: ShotPrompt[];
   storyBible: StoryBible;
-  storyboardBatch: { snapshot: BatchSnapshot; active: boolean; lastFailed: BatchFailure[]; failures: { id: string; label: string; error: string; }[]; checkpoint: BatchCheckpoint; checkpointLeft: number; progressText: string; provider: string; estimateFor: (count: number) => string; price: number; setPrice: (value: number | null) => void; noun: (count: number) => string; start: (mode: BatchPlanMode, planOptions?: BatchPlanOptions) => Promise<boolean>; pause: () => void; resume: () => void; stop: () => void; resumeCheckpoint: () => void; discardCheckpoint: () => void; };
+  storyboardBatch: BatchRunController;
   storyboardBatchItems: BatchItem[];
   storyboardSceneHasNoLinkedShots: boolean;
   storyboardVisibleShots: ShotPrompt[];
@@ -1253,6 +1255,7 @@ const StoryboardPhase: React.FC<StoryboardPhaseProps> = ({
                                                                         </div>
                                                                     )}
 
+                                                                    <ShotRunControls kind="image" shot={shot.shot} running={Boolean(shot.isGenerating)} batch={storyboardBatch} className="absolute bottom-3 left-3 z-20" />
                                                                     <div className="absolute top-3 left-3 flex flex-col items-start gap-2">
                                                                         <div className="bg-black/60 backdrop-blur-md text-white text-xs font-black px-2.5 py-1 rounded-md border border-fg/10">
                                                                             SHOT {formatShotLabel(shot)}

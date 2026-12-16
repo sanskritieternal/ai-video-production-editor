@@ -1,4 +1,6 @@
 // Extracted from ProjectHubWorkspace.tsx (audit A-007, L-19): the ConceptPhase block of the render. Everything it reads comes in as props.
+import type { BatchRunController } from '../../hooks/useBatchRun';
+import { shotRunKey, stopShotRun } from '../../services/shotRunControl';
 import { generateVeoStudioImage, getVeoStudioJobSummary } from '../../services/veoStudioImage';
 import { useModelPrefs } from '../../components/ModelPicker';
 import { isModelOptionVisible } from '../../services/modelPrefs';
@@ -442,7 +444,7 @@ export type ConceptPhaseProps = {
   canGenerateStoryboard: boolean;
   charactersMissingBase: ReferenceItem[];
   charactersMissingOutfits: ReferenceItem[];
-  conceptBatch: { snapshot: BatchSnapshot; active: boolean; lastFailed: BatchFailure[]; failures: { id: string; label: string; error: string; }[]; checkpoint: BatchCheckpoint; checkpointLeft: number; progressText: string; provider: string; estimateFor: (count: number) => string; price: number; setPrice: (value: number | null) => void; noun: (count: number) => string; start: (mode: BatchPlanMode, planOptions?: BatchPlanOptions) => Promise<boolean>; pause: () => void; resume: () => void; stop: () => void; resumeCheckpoint: () => void; discardCheckpoint: () => void; };
+  conceptBatch: BatchRunController;
   conceptBatchItems: BatchItem[];
   conceptBrandingSubtab: ConceptBrandingSubtab;
   conceptCharacterSubtab: ConceptCharacterSubtab;
@@ -651,6 +653,8 @@ const ConceptPhase: React.FC<ConceptPhaseProps> = ({
   upsertOutfitGarmentPiece,
   veoJobStatus,
 }) => {
+    // Stop on a reference card: inside a batch it leaves the batch, otherwise it ends the picture directly (plan 99).
+    const stopReferenceImage = (id: string) => { if (!conceptBatch.stopItem(id)) stopShotRun(shotRunKey('image', id)); };
     const [setupOpen, setSetupOpen] = useState(false);
     const [setupFocus, setSetupFocus] = useState<{ id: string; stamp: number } | null>(null);
     const setupDrawerRef = useRef<HTMLDetailsElement | null>(null);
@@ -981,7 +985,7 @@ const ConceptPhase: React.FC<ConceptPhaseProps> = ({
                                                 </button>
                                                 )}
                                                 renderCard={(ref) => (
-                                                    <ReferenceCard previewModelId={referenceImageModel} finalPromptFor={finalReferencePrompt}
+                                                    <ReferenceCard onStopImage={stopReferenceImage} previewModelId={referenceImageModel} finalPromptFor={finalReferencePrompt}
                                                         aspect={isPortraitAspect(referenceAspectRatio) ? '3 / 4' : aspectRatioToCss(referenceAspectRatio)}
                                                         key={ref.id}
                                                         reference={ref}
@@ -1163,7 +1167,7 @@ const ConceptPhase: React.FC<ConceptPhaseProps> = ({
                                             </button>
                                             )}
                                             renderCard={(ref) => (
-                                                <ReferenceCard previewModelId={referenceImageModel} finalPromptFor={finalReferencePrompt}
+                                                <ReferenceCard onStopImage={stopReferenceImage} previewModelId={referenceImageModel} finalPromptFor={finalReferencePrompt}
                                                     aspect="3 / 4"
                                                     key={ref.id}
                                                     reference={ref}
@@ -1830,7 +1834,7 @@ const ConceptPhase: React.FC<ConceptPhaseProps> = ({
                                             </button>
                                             )}
                                             renderCard={(ref) => (
-                                                <ReferenceCard previewModelId={referenceImageModel} finalPromptFor={finalReferencePrompt}
+                                                <ReferenceCard onStopImage={stopReferenceImage} previewModelId={referenceImageModel} finalPromptFor={finalReferencePrompt}
                                                     aspect={isPortraitAspect(referenceAspectRatio) ? '3 / 4' : aspectRatioToCss(referenceAspectRatio)}
                                                     key={ref.id}
                                                     reference={ref}
@@ -2116,7 +2120,7 @@ const ConceptPhase: React.FC<ConceptPhaseProps> = ({
                                             </button>
                                             )}
                                             renderCard={(ref) => (
-                                                <ReferenceCard previewModelId={referenceImageModel} finalPromptFor={finalReferencePrompt}
+                                                <ReferenceCard onStopImage={stopReferenceImage} previewModelId={referenceImageModel} finalPromptFor={finalReferencePrompt}
                                                     aspect={isPortraitAspect(referenceAspectRatio) ? '3 / 4' : aspectRatioToCss(referenceAspectRatio)}
                                                     key={ref.id}
                                                     reference={ref}

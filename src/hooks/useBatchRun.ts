@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CHECKPOINTS_LOADED_EVENT } from '../services/projectQueueFiles';
 import { checkSpend, recordSpend, isPaidKind } from '../services/spendGuard';
+import { shotRunKey, stopShotRun, type ShotRunKind } from '../services/shotRunControl';
 import {
   createBatchRun, createStartGate, planBatchQueue, describeBatchProgress, checkpointFromSnapshot, unresolvedFailures, isBatchSettled, saveBatchCheckpoint, loadBatchCheckpoint, pendingFromCheckpoint, resumeFromCheckpoint, suggestNextStep,
-  type StartGate, type BatchCheckpoint, type BatchFailure, type BatchItem, type BatchItemResult, type BatchPlanMode, type BatchPlanOptions, type BatchRun, type BatchSnapshot,
+  batchItemState, type BatchItemState, type StartGate, type BatchCheckpoint, type BatchFailure, type BatchItem, type BatchItemResult, type BatchPlanMode, type BatchPlanOptions, type BatchRun, type BatchSnapshot,
 } from '../services/batchRun';
 import { dismissFailedTasksForBatch, startTask, type TaskHandle, type TaskKind } from '../services/taskCenter';
 import { confirmAction, dismissNoticesByKey, notify } from '../services/appDialogs';
@@ -74,6 +75,8 @@ export type UseBatchRunOptions = {
    * or null to skip it. Only an estimate from the app's price list is saved (a price the user typed has no known currency).
    */
   estimateTarget?: (id: string) => { sceneNumber?: number; shot: number } | null;
+  /** When the items are shots: what each one makes, so stopping a running item also stops its provider job (plan 99). */
+  shotKind?: ShotRunKind;
   /** Called when the whole batch ran to its end (not stopped); what the page does next, such as building the soundtrack after filming. */
   onFinished?: (end: { completed: string[]; failed: BatchFailure[] }) => void;
 };
@@ -171,6 +174,7 @@ export const useBatchRun = (options: UseBatchRunOptions) => {
         target.task?.update({ message: `Retrying ${target.labelOf(id)} (try ${attempt + 1} of ${total + 1})${error ? ` · ${error}` : ''}` });
       },
       completed: carried?.completed, failed: carried?.failed,
+      abortItem: (id) => { if (current.shotKind) stopShotRun(shotRunKey(current.shotKind, id)); },
       runItem: async (id) => {
         const began = Date.now();
         const result = await target.runItem(id);
@@ -182,7 +186,7 @@ export const useBatchRun = (options: UseBatchRunOptions) => {
         target.snapshot = next;
         setBatchFailures(current.page, next.failed);
         saveBatchCheckpoint(checkpointFromSnapshot(next, current.page, current.projectKey), current.page, current.projectKey);
-        const handled = next.completed.length + next.failed.length;
+        const handled = next.completed.length + next.failed.length + next.stopped.length;
         const words = describeBatchProgress(next, target.labelOf);
         target.task?.update({
           progress: next.total ? handled / next.total : 0,
@@ -226,6 +230,7 @@ export const useBatchRun = (options: UseBatchRunOptions) => {
       const made = end.completed.length;
       const summary = `${made} ${made === 1 ? current.nouns.one : current.nouns.many} done`
         + (end.failed.length ? `, ${end.failed.length} failed` : '')
+        + (end.stopped.length ? `, ${end.stopped.length} stopped` : '')
         + (end.status === 'stopped' && end.pending.length ? `, ${end.pending.length} not started` : '');
       if (end.status === 'stopped' && target.settled) target.task?.complete(summary);
       else if (end.status === 'stopped') target.task?.cancel();
@@ -334,6 +339,17 @@ export const useBatchRun = (options: UseBatchRunOptions) => {
     pause: () => entry.run?.pause(),
     resume: () => entry.run?.resume(),
     stop: () => entry.run?.stop(),
+    /** Stops one item (plan 99): a waiting one leaves the queue, a running one is cancelled. Returns false when it is not in the batch. */
+    stopItem: (id: string) => entry.run?.stopItem(id) ?? false,
+    /** Keeps a waiting item out of the queue until it is released. */
+    holdItem: (id: string) => entry.run?.holdItem(id) ?? false,
+    releaseItem: (id: string) => entry.run?.releaseItem(id) ?? false,
+    /** The same for a set of items, such as the shots of one scene. Returns how many changed. */
+    stopItems: (ids: string[]) => ids.filter((id) => entry.run?.stopItem(id)).length,
+    holdItems: (ids: string[]) => ids.filter((id) => entry.run?.holdItem(id)).length,
+    releaseItems: (ids: string[]) => ids.filter((id) => entry.run?.releaseItem(id)).length,
+    /** Where an item is in the running batch, for the buttons on its card. */
+    itemState: (id: string): BatchItemState => batchItemState(active ? snapshot : null, id),
     resumeCheckpoint,
     discardCheckpoint,
   };
