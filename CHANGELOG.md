@@ -4,6 +4,10 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Fixed
+
+- Concept: a character written as an animal, an insect or a creature (a moth, a robot) no longer gets the line "The person looks about N years old, not older" in its base picture prompt. It made the model draw a toddler in a moth costume for a moth with a base age of 2 (APP-941). A hedgehog girl or a grandmother hedgehog keeps the line. Unit-tested only; an existing picture changes only when it is made again.
+
 ## [3.2.280] - 2026-12-16
 
 ### Changed
