@@ -1,6 +1,7 @@
 // "Generate All Angles" runs one character after another and used to log a failure to the console only, so a character
 // with no angles looked like a character the button had skipped (APP-934). This turns the per-character results into one
-// plain message for the page.
+// plain message for the page. The page's error banner shortens any text to about 200 characters, so characters that
+// failed for the same reason are named together and the reason is said once.
 
 export type AngleRunReport = {
   /** The character's name. */
@@ -13,24 +14,32 @@ export type AngleRunReport = {
   error?: string;
 };
 
-const clip = (text: string, limit = 140) => {
+const clip = (text: string, limit = 100) => {
   const clean = String(text || '').replace(/\s+/g, ' ').trim();
   return clean.length > limit ? `${clean.slice(0, limit - 1)}…` : clean;
 };
 
-/** One sentence per character that had a problem, or an empty string when every angle was made. */
+// generateAnglesForCharacter wraps the first reason in this prefix; the message already says no angles were made.
+const plainReason = (text: string) => clip(String(text || '').replace(/^No angles were generated:?\s*/i, ''));
+const endSentence = (text: string) => (/[.!?…]$/.test(text) ? text : `${text}.`);
+
+/** Names for one group; a long list is cut after four so the message stays short. */
+const nameList = (names: string[]) => (names.length > 4 ? `${names.slice(0, 4).join(', ')} and ${names.length - 4} more` : names.join(', '));
+
+/**
+ * One short message for the page, or an empty string when every angle was made. A character that lost every angle is
+ * named plainly; one that lost only some is named with the count and the angles ("Pip (1 of 4: Back)").
+ */
 export const describeAngleFailures = (reports: ReadonlyArray<AngleRunReport>): string => {
-  const lines: string[] = [];
+  const groups = new Map<string, string[]>();
   for (const report of reports) {
     const failedAll = Boolean(report.error) || (report.asked > 0 && report.failed.length >= report.asked);
-    if (failedAll) {
-      const reason = report.error || report.failed[0]?.message || '';
-      lines.push(`${report.name}: no angles were made${reason ? ` (${clip(reason)})` : ''}.`);
-    } else if (report.failed.length > 0) {
-      const labels = report.failed.map((item) => item.label).join(', ');
-      const reason = report.failed[0]?.message;
-      lines.push(`${report.name}: ${report.failed.length} of ${report.asked} angles failed (${labels})${reason ? `: ${clip(reason)}` : ''}.`);
-    }
+    if (!failedAll && report.failed.length === 0) continue;
+    const reason = plainReason(report.error || report.failed[0]?.message || '');
+    const label = failedAll ? report.name : `${report.name} (${report.failed.length} of ${report.asked}: ${report.failed.map((item) => item.label).join(', ')})`;
+    groups.set(reason, [...(groups.get(reason) || []), label]);
   }
-  return lines.length > 0 ? `Some angles could not be made. ${lines.join(' ')}` : '';
+  if (groups.size === 0) return '';
+  const parts = [...groups.entries()].map(([reason, names]) => (reason ? `${nameList(names)}: ${endSentence(reason)}` : endSentence(nameList(names))));
+  return `Some angles could not be made. ${parts.join(' ')}`;
 };
