@@ -4,6 +4,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [3.2.280] - 2026-12-16
+
 ### Changed
 
 - Filming: the cost line before a batch and the cost estimates saved with the project now price each clip at its own length (a shot's Length, else the Seconds setting). Before, every clip was priced as a 5 s clip. The line before filming uses the average length of the clips. Seen in the dev server; the packaged app is not checked.
