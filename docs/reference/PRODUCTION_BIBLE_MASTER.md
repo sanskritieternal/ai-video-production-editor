@@ -1681,6 +1681,7 @@ Several takes of one shot watched side by side; the reviewer picks the one to cu
 | `voiceoverIsGenerating?` | boolean |  | field |
 | `speakerType?` | 'narrator' \| 'character' | Who is speaking the voiceover: a narrator with no on-screen presence, or an on-screen character. | field |
 | `voiceoverDurationSeconds?` | number | Planned voiceover length before the shot is placed on the Timeline (where clip duration becomes authoritative). | field |
+| `clipSeconds?` | number | Seconds this one shot is filmed for (APP-933). Empty: the Filming step's Seconds setting. The model snaps it to a length it offers. | field |
 | `keyMessage?` | string | The scene's pedagogical/thematic point — for planning only, not rendered into any generation prompt. | field |
 | `qa?` | import('./services/shotChecks').ShotQa | Result of the last frame and clip checks: what needs a look, and why. | field |
 | `textCardMode?` | 'app' \| 'model' | Title and chapter cards: 'app' (default) paints only the background and draws the words as a text clip; 'model' lets the image model write them. | field |
