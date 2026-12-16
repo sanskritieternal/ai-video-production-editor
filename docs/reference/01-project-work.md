@@ -38,6 +38,7 @@
 - `src/workspaces/project-hub/StyleReferencePicker.tsx`
 - `src/workspaces/project-hub/TeamPhase.tsx`
 - `src/workspaces/project-hub/WorldbuildingPhase.tsx`
+- `src/workspaces/project-hub/angleFailureNotice.ts`
 - `src/workspaces/project-hub/anglePresets.ts`
 - `src/workspaces/project-hub/aspectRatio.ts`
 - `src/workspaces/project-hub/cameraPresets.ts`

@@ -4,13 +4,22 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Fixed
+
+- Concept: Generate All Angles now says when a character's angles failed. A message names the character and the reason, and tells how many of the four angles failed when only some did. Before, the failure went only to the browser console and the character just had no angles (APP-934). Unit-tested only; not yet seen with a real failure.
+
 ## [3.2.277] - 2026-12-16
 
 ### Changed
 
-- Filming: the Seconds setting no longer starts at 5 for every video model (APP-933). It starts from your own default for that model if you set one (new **Set as default** button next to Seconds; **Default · clear** removes it), else from the shot length your project format plans, moved to the nearest length the model offers, else from the model's own default. A model with one fixed length keeps it. You can still pick any length afterwards. Seen working in the dev server in the browser; the packaged app is not checked.
-- Filming: each shot has its own **Length** box in the shot panel (new optional `clipSeconds`). Filming uses it before the Seconds setting and shows a note when the model cannot give the planned length exactly, for example "Planned 5s; Veo 3.1 Fast (Replicate) gives 4s". The note and the box were seen in the dev server; the length sent to the video model when filming was not seen. The cost estimate, the Narrator fit check and the limit notes still use the single Seconds setting.
-- Script Generator: a shot can carry `clipSeconds: N` (1 to 60) in `5_Shots.md`; the model's answer can set it, the checker reports a value outside 1 to 60, and the importer and the project tools (`project_upsert_shots`) keep it (GEN-050). Unit-tested only; not run with a real model.
+- The Seconds default per model and project and the Length per shot shipped in 3.2.276 (APP-933). This build adds the Script Generator side of the shot length (GEN-050): a shot can carry `clipSeconds: N` (1 to 60) in `5_Shots.md`; the model's answer can set it, the checker reports a value outside 1 to 60, and the importer and the project tools (`project_upsert_shots`) keep it (GEN-050). Unit-tested only; not run with a real model.
+
+## [3.2.276] - 2026-12-16
+
+### Changed
+
+- Filming: the Seconds setting now starts from the video model and the project, not one shared value (APP-933). It starts from your own default for that model (new "Set as default" button in the Seconds row, kept on this computer), then from the project format's planned shot length snapped to the nearest length the model offers; with no format it uses the model's own default, and a fixed-length model keeps its own length. It resets when you change the video model or the project format; a value you pick in between is kept.
+- Filming: each shot has an optional Length in the shot panel, which filming uses before the Seconds setting (APP-933). Checked in the dev server only; the length actually sent to a provider when filming was not seen, and the cost estimate, the Narrator fit check and the limit notes still read the one Seconds setting.
 
 ## [3.2.275] - 2026-12-16
 
