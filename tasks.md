@@ -25,7 +25,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Tracker rows (APP, GEN) | 37 |
 | Owner list (O-, L-) | 115 |
 | Plans in future-improvements/ | 11 of 82 |
-| Completed or closed tracker rows | 748 (listed at the end) |
+| Completed or closed tracker rows | 749 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -104,7 +104,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-56 | Open | Script Generator audit batch C-016, C-035, C-036: try it in the app and decide the open points | (1) Wizard, Research: write an edition and a page on a source with no link (the line under its "I opened it" box) and p… |
 | O-52 | Open | Export interchange files into the project (APP-525..527): check on your own machine | (1) In the desktop app open a saved project with clips, Export, pick FCPXML, EDL and OpenTimelineIO and run each; confi… |
 | O-53 | Open | Agent permissions, approved folders and activity log (APP-528, APP-529): check in the desktop app | Start Claude Code or Codex from the Assistant. Under Settings, Agents, Permissions and folders confirm the session show… |
-| O-291 | Open | Plan 99 (per-shot and per-scene Pause, Resume, Stop): the live check in the packaged app | Film 3 shots in the packaged app with a real provider (hosted VEO Studio, credit use allowed), stop the second while it… |
+| O-292 | Open | Plan 99 (per-shot and per-scene Pause, Resume, Stop): the live check in the packaged app | DONE in the packaged 3.2.282 (isolated profile, network stand-in for Replicate, 11 of 11): Stop on the running shot car… |
 | L-04 | Later | AAF and Premiere XML export; FCPXML for several tracks | Premiere XML (xmeml) is built (O-12 asks you to open it in Premiere). FCPXML for several tracks is built, unit-tested o… |
 | L-13 | Later | Upstream features not ported: render cache, proxy toggle, dropped-frame meter, Fusion 3D and depth, Photo editor tools, SAM audio, 3D Previs, other provider rows | Done: dropped-frame meter (APP-351), video-prompt tools UP-007 (APP-359), SAM Audio and Mirelo SFX service and tools UP… |
 | L-14 | Later | Windows code signing, auto-update, macOS microphone entitlement; split the 22,000-line `ProjectHubWorkspace`; remove the unreachable root-level legacy folders; strict TypeScript | Platform and maintainability debt. 2026-12-05: macOS microphone permission added (APP-382). Left: code signing (needs y… |
@@ -284,7 +284,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>748 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>749 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -988,6 +988,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-937 | Completed | The Project Hub page stalls for several seconds while storyboard pictures are being made (the page was busy up to 15.5 s on 2026-12-16 duri… |
 | APP-940 | Completed | Pause, Resume and Stop exist only for a whole batch; no control per shot or per scene, and Stop does not cancel a job already sent to the p… |
 | APP-941 | Completed | A character written as an animal or insect got the line "The person looks about N years old, not older", so Wick (a moth, base age 2) was d… |
+| APP-942 | Completed | Stop on a shot started a second provider job: several Replicate functions sent the request again with a simpler payload after ANY error, in… |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |

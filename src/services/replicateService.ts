@@ -1,7 +1,7 @@
 
 import { BRIA_VIDEO_MODEL, briaScaleFactor } from '../data/briaVideo.ts';
 import { unfinishedJob } from './providerJobLedger.ts';
-import { providerFetch } from './providerAbort.ts';
+import { isProviderCancel, providerFetch } from './providerAbort.ts';
 import { directProviderUrl } from './browserDirectCall.ts';
 import { type MediaItem } from '../types.ts';
 import { providerKeyHint } from './providerKeyHint.ts';
@@ -685,6 +685,7 @@ export const generateTextWithGpt5NanoReplicate = async (
             const text = coerceTextOutput(output);
             if (text) return text;
         } catch (error) {
+            if (isProviderCancel(error)) throw error;
             lastError = error;
         }
     }
@@ -1248,7 +1249,8 @@ export const generateImageWithFluxKlein = async (
     let output: any;
     try {
         output = await runReplicate(MODELS.FLUX_2_KLEIN_9B_BASE, initialPayload);
-    } catch {
+    } catch (cancelCheck) {
+        if (isProviderCancel(cancelCheck)) throw cancelCheck;
         const { width, height } = aspectRatioToSize(aspectRatio, 1024);
         const fallbackPayload: Record<string, any> = {
             prompt,
@@ -1317,7 +1319,8 @@ export const generateImageWithFlux2Turbo = async (
     let output: any;
     try {
         output = await runReplicate(MODELS.FLUX_2_TURBO, initialPayload);
-    } catch {
+    } catch (cancelCheck) {
+        if (isProviderCancel(cancelCheck)) throw cancelCheck;
         const { width, height } = aspectRatioToSize(aspectRatio, 1024);
         const fallbackPayload: Record<string, any> = {
             prompt,
@@ -1382,7 +1385,8 @@ export const generateImageWithZTurbo = async (
     let output: any;
     try {
         output = await runReplicate(modelId, { ...basePayload, width, height });
-    } catch {
+    } catch (cancelCheck) {
+        if (isProviderCancel(cancelCheck)) throw cancelCheck;
         output = await runReplicate(modelId, basePayload);
     }
 
@@ -1429,7 +1433,8 @@ export const generateImageWithZImage = async (
     let output: any;
     try {
         output = await runReplicate(modelId, { ...basePayload, width, height });
-    } catch {
+    } catch (cancelCheck) {
+        if (isProviderCancel(cancelCheck)) throw cancelCheck;
         try {
             output = await runReplicate(modelId, basePayload);
         } catch (error) {
@@ -1493,7 +1498,8 @@ export const generateImageWithZTurboImg2Img = async (
     let output: any;
     try {
         output = await runReplicate(MODELS.Z_IMAGE_TURBO_IMG2IMG, { ...basePayload, width, height });
-    } catch {
+    } catch (cancelCheck) {
+        if (isProviderCancel(cancelCheck)) throw cancelCheck;
         output = await runReplicate(MODELS.Z_IMAGE_TURBO_IMG2IMG, basePayload);
     }
 
@@ -1539,7 +1545,8 @@ export const generateImageWithGptImage15 = async (
             payload.image_input = imageInput;
         }
         output = await runReplicate(MODELS.GPT_IMAGE_1_5, payload);
-    } catch {
+    } catch (cancelCheck) {
+        if (isProviderCancel(cancelCheck)) throw cancelCheck;
         try {
             const payload: Record<string, any> = {
                 prompt,
@@ -1550,7 +1557,8 @@ export const generateImageWithGptImage15 = async (
                 payload.image = imageInput[0];
             }
             output = await runReplicate(MODELS.GPT_IMAGE_1_5, payload);
-        } catch {
+        } catch (cancelCheck) {
+            if (isProviderCancel(cancelCheck)) throw cancelCheck;
             const size = `${width}x${height}`;
             try {
                 const payload: Record<string, any> = {
@@ -1561,7 +1569,8 @@ export const generateImageWithGptImage15 = async (
                     payload.image_input = imageInput;
                 }
                 output = await runReplicate(MODELS.GPT_IMAGE_1_5, payload);
-            } catch {
+            } catch (cancelCheck) {
+                if (isProviderCancel(cancelCheck)) throw cancelCheck;
                 const payload: Record<string, any> = {
                     prompt,
                     size,
@@ -2753,7 +2762,8 @@ export const generateVideoWithVeoReplicate = async (
     onProgress?.('Starting Veo on Replicate...');
     try {
         output = await runReplicate(modelId, basePayload);
-    } catch {
+    } catch (cancelCheck) {
+        if (isProviderCancel(cancelCheck)) throw cancelCheck;
         const fallbackPayload: Record<string, any> = { prompt };
         if (imageUri) {
             fallbackPayload.image = imageUri;

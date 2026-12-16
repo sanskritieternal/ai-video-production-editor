@@ -33,3 +33,14 @@ test('cancelling a registered run aborts the requests it has open, and a finishe
     stop2();
   } finally { globalThis.fetch = original; }
 });
+
+test('isProviderCancel tells a cancel from a provider failure, so a fallback does not send the request again after Stop', async () => {
+  const { isProviderCancel } = await import('./providerAbort.ts');
+  assert.equal(isProviderCancel(new DOMException('The operation was aborted.', 'AbortError')), true);
+  assert.equal(isProviderCancel(new Error('Cancelled.')), true);
+  const stopped = new Error('Stopped.'); stopped.name = 'ShotStoppedError';
+  assert.equal(isProviderCancel(stopped), true);
+  assert.equal(isProviderCancel(new Error('Replicate API Error (500): boom')), false);
+  assert.equal(isProviderCancel(new Error('Replicate Polling Error: Unauthorized')), false);
+  assert.equal(isProviderCancel(null), false);
+});
