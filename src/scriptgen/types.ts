@@ -433,6 +433,8 @@ export type ShotDraft = {
   audioPolicy?: string;
   /** The size this shot is filmed at (480p, 720p, 1080p, 1440p or 2160p); empty = the project's, then the engine's own. */
   videoResolution?: string;
+  /** Seconds this shot is filmed for, as text (1 to 60); empty = the Filming step's Seconds setting. The editor snaps it to a length the video model offers (APP-933, GEN-050). */
+  clipSeconds?: string;
 };
 
 /** Step 4, second part: the shots, written as 5_Shots.md. The shot list itself comes from the script; this keeps what is written for each shot. */

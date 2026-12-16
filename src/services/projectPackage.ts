@@ -527,7 +527,7 @@ const parseShots = (body: string, pkg: ParsedProjectPackage, registry: Registry)
       sceneNumber: number(fields.sceneNumber), sceneShotNumber: number(fields.sceneShotNumber),
       cameraYaw: number(fields.cameraYaw), cameraPitch: number(fields.cameraPitch),
       focalLengthMm: number(fields.focalLengthMm), apertureStop: number(fields.apertureStop), focusDistanceM: number(fields.focusDistanceM),
-      voiceoverDurationSeconds: number(fields.voiceoverDurationSeconds),
+      voiceoverDurationSeconds: number(fields.voiceoverDurationSeconds), clipSeconds: number(fields.clipSeconds),
       musicCue: text(fields['Sound — Music cue']), sfxCue: text(fields['Sound — SFX / ambience']),
       plannedTransition: plannedTransition(fields),
       speakerType: text(fields.speakerType)?.toLowerCase(),

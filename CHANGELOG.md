@@ -8,6 +8,12 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Concept: Generate All Angles now says when a character's angles failed. A message names the character and the reason, and tells how many of the four angles failed when only some did. Characters that failed for the same reason are named together, so the message fits the page's error banner. Before, the failure went only to the browser console and the character just had no angles (APP-934). Unit-tested only; not yet seen with a real failure.
 
+## [3.2.277] - 2026-12-16
+
+### Changed
+
+- The Seconds default per model and project and the Length per shot shipped in 3.2.276 (APP-933). This build adds the Script Generator side of the shot length (GEN-050): a shot can carry `clipSeconds: N` (1 to 60) in `5_Shots.md`; the model's answer can set it, the checker reports a value outside 1 to 60, and the importer and the project tools (`project_upsert_shots`) keep it (GEN-050). Unit-tested only; not run with a real model.
+
 ## [3.2.276] - 2026-12-16
 
 ### Changed

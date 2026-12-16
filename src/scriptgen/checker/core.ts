@@ -66,7 +66,7 @@ const SHOT_FIELDS = ['shot', 'sceneNumber', 'sceneShotNumber', 'shotLabel', 'sce
 const OPTIONAL_FIELDS = ['start / end / duration', 'transitionOut.type', 'transitionOut.duration', 'Scene Map (blocking)', 'Set Design (3D previs)',
   'Sound — Music cue', 'Sound — SFX / ambience', 'Avatar (on-camera presenter)', 'Frame guides', 'OpenPose composition', 'Continuity context', 'filmLookOverride',
   'cameraMovementPreset2', 'focusStyle', 'cameraStability', 'cameraPace', 'voiceSource', 'outfitSelections', 'leaveOut',
-  'compositionPresetId', 'weatherPresetId', 'eyelinePresetId', 'screenSideId', 'focalLengthMm', 'apertureStop', 'focusDistanceM', 'audioPolicy', 'videoResolution'];
+  'compositionPresetId', 'weatherPresetId', 'eyelinePresetId', 'screenSideId', 'focalLengthMm', 'apertureStop', 'focusDistanceM', 'audioPolicy', 'videoResolution', 'clipSeconds'];
 const KNOWN = new Set([...SHOT_FIELDS, ...OPTIONAL_FIELDS]);
 const CHAR_FIELDS = ['name', 'description', 'prompt'];
 export const SHEET_FIELDS = ['backstory', 'characterGoals', 'characterArc', 'personalityNotes', 'voiceNotes', 'speechStyle', 'gestureNotes',
@@ -330,7 +330,7 @@ export const checkProject = (files: ProjectFiles, ctx: CheckContext): CheckResul
       const value = get(f, name);
       if (value && !ids.includes(value)) err(s, `${name} '${value}' is not one of the app's ids (${ids.join(', ')})`);
     }
-    for (const [name, min, max] of [['focalLengthMm', 8, 800], ['apertureStop', 0.95, 32], ['focusDistanceM', 0.1, 1000]] as const) {
+    for (const [name, min, max] of [['focalLengthMm', 8, 800], ['apertureStop', 0.95, 32], ['focusDistanceM', 0.1, 1000], ['clipSeconds', 1, 60]] as const) {
       const value = get(f, name);
       if (value && !(Number.isFinite(Number(value)) && Number(value) >= min && Number(value) <= max)) err(s, `${name} '${value}' must be a number from ${min} to ${max}`);
     }
