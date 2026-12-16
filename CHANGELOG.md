@@ -4,18 +4,19 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
-### Changed
-
-- Storyboard: the batch bar now makes three frames at a time with an API model, not two (APP-926). A provider rate limit (429) is retried as before. Unit-tested only; the time saved is not measured yet.
-- Storyboard: when self-refine is on, a frame is now rendered at most twice (the first render and one rewrite), not three times (APP-926). Filming still allows three. Unit-tested only; the time saved is not measured yet.
-- Storyboard: "Self-refine storyboard continuity" now starts switched off for a new profile, so a frame is one render instead of up to three renders with reviews (APP-926). A choice you already saved is kept; Filming is unchanged. Unit-tested only; the time saved is not measured yet.
-
-
 ## [3.2.273] - 2026-12-16
 
 ### Changed
 
 - Character Sheet, Look tab: the turnaround now has six views, not three: front, front 3/4 left, left side, back, front 3/4 right and right side (APP-932). The old Side picture is the left side and stays; the new views are empty until you make them. Unit-tested only; not yet seen in the editor.
+
+## [3.2.272] - 2026-12-16
+
+### Changed
+
+- Storyboard: the batch bar now makes three frames at a time with an API model, not two (APP-926). A provider rate limit (429) is retried as before. Unit-tested only; the time saved is not measured yet.
+- Storyboard: when self-refine is on, a frame is now rendered at most twice (the first render and one rewrite), not three times (APP-926). Filming still allows three. Unit-tested only; the time saved is not measured yet.
+- Storyboard: "Self-refine storyboard continuity" now starts switched off for a new profile, so a frame is one render instead of up to three renders with reviews (APP-926). A choice you already saved is kept; Filming is unchanged. Unit-tested only; the time saved is not measured yet.
 
 ## [3.2.271] - 2026-12-16
 

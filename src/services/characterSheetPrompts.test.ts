@@ -39,6 +39,13 @@ test('each turnaround view names its own direction and keeps identity from the b
   assert.match(byKey('sideRight'), /profile, facing right/);
   assert.match(byKey('frontLeft'), /three-quarter.*left side of the picture/);
   assert.match(byKey('frontRight'), /three-quarter.*right side of the picture/);
+  // The first live run (3.2.273) drew both 3/4 views as profiles: the model copied the pose of the base picture. Say what a 3/4 view shows and what it is not.
+  for (const key of ['frontLeft', 'frontRight']) {
+    assert.match(byKey(key), /both eyes visible/);
+    assert.match(byKey(key), /not a profile and not a straight front view/);
+  }
+  for (const key of ['side', 'sideRight']) assert.match(byKey(key), /only one eye visible/);
+  for (const prompt of prompts) assert.match(prompt, /not its camera angle/, 'every view says the angle of the input picture is not to be copied');
   assert.match(byKey('back'), /from directly behind/);
   for (const prompt of prompts) {
     assert.ok(prompt.startsWith('soft watercolour'));

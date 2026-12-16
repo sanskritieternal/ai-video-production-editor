@@ -8,11 +8,11 @@ export type TurnaroundView = TurnaroundViewKey;
 // `side` keeps its old key and its old meaning (profile facing left) so pictures saved before the right side and the three-quarter views existed still show in the same slot.
 export const TURNAROUND_VIEWS: ReadonlyArray<{ key: TurnaroundView; label: string; hint: string }> = [
   { key: 'front', label: 'Front', hint: 'seen straight from the front, facing the camera' },
-  { key: 'frontLeft', label: 'Front 3/4 left', hint: 'seen in a three-quarter view from the front, the whole body and head turned about 45 degrees toward the left side of the picture' },
-  { key: 'side', label: 'Left side', hint: 'seen from the exact side, in profile, facing left' },
+  { key: 'frontLeft', label: 'Front 3/4 left', hint: 'seen in a three-quarter view from the front: the whole body turned about 45 degrees toward the left side of the picture while the face still looks toward the camera, both eyes visible, the chest and belly partly facing the camera, the far shoulder partly hidden, clearly not a profile and not a straight front view' },
+  { key: 'side', label: 'Left side', hint: 'seen from the exact side, in profile, facing left, the nose pointing toward the left edge of the picture, only one eye visible' },
   { key: 'back', label: 'Back', hint: 'seen from directly behind, facing away from the camera' },
-  { key: 'frontRight', label: 'Front 3/4 right', hint: 'seen in a three-quarter view from the front, the whole body and head turned about 45 degrees toward the right side of the picture' },
-  { key: 'sideRight', label: 'Right side', hint: 'seen from the exact side, in profile, facing right' },
+  { key: 'frontRight', label: 'Front 3/4 right', hint: 'seen in a three-quarter view from the front: the whole body turned about 45 degrees toward the right side of the picture while the face still looks toward the camera, both eyes visible, the chest and belly partly facing the camera, the far shoulder partly hidden, clearly not a profile and not a straight front view' },
+  { key: 'sideRight', label: 'Right side', hint: 'seen from the exact side, in profile, facing right, the nose pointing toward the right edge of the picture, only one eye visible' },
 ];
 
 /** The saved keys of the turnaround pictures, for code that writes or reads them. */
@@ -100,6 +100,7 @@ export const buildTurnaroundPrompt = (input: { name: string; description?: strin
     'One single picture of exactly one figure on a plain light background, no other views, no model sheet, no story action or other subjects',
     'use the base reference image as strict identity anchor',
     `full body ${view.hint}, standing in a relaxed neutral pose, whole silhouette visible`,
+    'take the identity, outfit, colours, proportions and materials from the input image, but not its camera angle or the direction it faces: draw the figure from the viewing angle asked for here, even when the input image is seen from a different side',
     'keep face, hair, outfit, colours, proportions and materials exactly as in the input image, same lighting',
     'single still image, no text, no lettering, no caption, no title, no name label, no border or frame',
   ]);
