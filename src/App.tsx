@@ -208,6 +208,7 @@ import {
 import { registerMediaFile } from './services/mediaSourceService';
 import { inferImportedMediaType, prepareDesktopVideoForEditing, prepareLocalVideoUrlForEditing, shouldCreateDesktopVideoProxy } from './services/videoIngestService';
 import { bakeFxForExport, clipsNeedingBake } from './fx/bake';
+import { bindSessionMediaForExport } from './services/exportSessionMedia';
 import { getVideoDuration, generateWaveformData, fileToBase64, getBase64FromUrl, revokeMediaItemObjectUrls } from './utils/helpers';
 import { normalizeFilters } from './utils/colorGrading';
 import { normalizeDesignState } from './utils/designCanvas';
@@ -6272,7 +6273,7 @@ It may have been moved or deleted.`);
             try {
                 const filename = `agent-review-${Date.now()}.mp4`;
                 // The review hears and sees what an export would: effects baked in, sound mixed (E-004).
-                let draftProject = { timelineClips, timelineTracks, mediaItems };
+                let draftProject = await bindSessionMediaForExport(projectPath, { timelineClips, timelineTracks, mediaItems }, collectMediaIntoProject);
                 if (clipsNeedingBake(draftProject).length > 0) draftProject = await bakeFxForExport(draftProject, { folderPath: projectPath, fps: 24 });
                 const renderResult = await window.electron.project.exportVideo({
                     folderPath: projectPath,

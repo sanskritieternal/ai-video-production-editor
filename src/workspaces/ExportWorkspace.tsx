@@ -12,6 +12,8 @@ import { canPlayVideo, mediaForRecording, previewOnlyWarning, type RecordingMedi
 import { exportBakeKey } from '../fx/bakeKey';
 import { startTask, type TaskHandle } from '../services/taskCenter';
 import { toExportBrand } from '../services/brandKits';
+import { bindSessionMediaForExport } from '../services/exportSessionMedia';
+import { collectMediaIntoProject } from '../services/projectService';
 import { useActiveBrandKit } from '../services/brandKitStore';
 import { MediaItem, TimelineClip, TimelineTrack } from '../types';
 import type { PreviewPlayerHandle } from '../components/PreviewPlayer';
@@ -398,7 +400,8 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
         const setProgress = (percent: number) => onProgress(percent, '');
         const setRenderDetail = (detail: string) => onProgress(-1, detail);
 
-        let exportProject = { timelineClips: clips, timelineTracks: tracks, mediaItems: media };
+        // A sound made in this session (voice_speak, the Voice page) is a blob: address the render cannot open: give it its file in the project (APP-950).
+        let exportProject = await bindSessionMediaForExport(folder, { timelineClips: clips, timelineTracks: tracks, mediaItems: media }, collectMediaIntoProject);
         if (job.kind !== 'audio') {
             const bakeKey = exportBakeKey(normalizedSettings.fps, exportProject, job.range);
             if (bakeCacheRef.current?.key === bakeKey) {
