@@ -4,6 +4,12 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [3.2.285] - 2026-12-17
+
+### Fixed
+
+- The clip strip under the editor pages (Edit, Trim, Post, Compositing) no longer decodes a full frame for every clip (APP-951). Each clip drew a 69 x 40 px thumbnail from its whole 1280 x 720 video, so a project of 44 clips held about 160 MB of frames just for the strip, and the Compositing page added about 180 MB when opened. A thumbnail is now drawn only while it is near the view.
+
 ## [3.2.284] - 2026-12-17
 
 ### Fixed
