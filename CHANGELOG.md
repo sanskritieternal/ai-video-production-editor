@@ -4,6 +4,17 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [3.2.287] - 2026-12-17
+
+### Added
+
+- Export: an optional "Hide corner mark" setting in the Effects section (APP-949), off by default. "Blur" covers a box of 14% by 9% at the bottom-right corner (ffmpeg delogo), "Crop" takes 5% off every edge and scales back. It is also in the export settings tools (`export_settings_set`, `export_ai_options`) and each queued job keeps its own copy.
+- Test tools, not part of the app: `scripts/fake-gemini-server.mjs` (a local stand-in for the Gemini API that counts renders, reviews and refines per frame and can answer 402 or 429) and `scripts/stress-hunt.mjs` (drives a running editor through fast page tours, export, resize and scrolling and writes a report if the window stops answering). The Gemini address can be pointed at 127.0.0.1 only, through a page storage key, for the stand-in (APP-926, APP-925).
+
+### Fixed
+
+- Export no longer refuses voice lines made with `voice_speak` or on the Voice page ("source file is missing or offline") until the project is reopened (APP-950). Sounds made in a session stay at an in-page address that the export process cannot open; before an export or review render the editor now writes each such sound used by an enabled clip into the project folder once and hands the export its file address.
+
 ## [3.2.286] - 2026-12-17
 
 ### Fixed
