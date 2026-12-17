@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { MediaItem, TimelineClip, TimelineTrack, WaveformCache } from '../types';
 import type { LibraryAsset } from '../hooks/useLibraryAssets';
 import PreviewPlayer from './PreviewPlayer';
+import { NearViewport } from './NearViewport';
 import Timeline from './Timeline';
 import EditTransportBar from './EditTransportBar';
 import { ChevronLeftIcon, ChevronRightIcon, EditIcon, MaximizeIcon } from './icons';
@@ -117,8 +118,9 @@ export const ClipStrip: React.FC<{
                         title={`${media?.name || 'Clip'} · ${formatTimecode(clip.start)} → ${formatTimecode(clip.end)}`}
                     >
                         <span className="clipstrip__thumb">
-                            {media?.type === 'image' && <img src={media.url} alt="" draggable={false} />}
-                            {media?.type === 'video' && <video src={media.url} muted preload="metadata" />}
+                            {/* Only the thumbnails near the view are in the page: each clip of a long project used to decode a full frame for a 69 x 40 px box (APP-951). */}
+                            {media?.type === 'image' && <NearViewport><img src={media.url} alt="" draggable={false} decoding="async" /></NearViewport>}
+                            {media?.type === 'video' && <NearViewport><video src={media.url} muted preload="metadata" /></NearViewport>}
                             {clip.textConfig && <span className="clipstrip__title">T</span>}
                         </span>
                         <span className="clipstrip__index">{index + 1}</span>

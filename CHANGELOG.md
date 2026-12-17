@@ -4,6 +4,18 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [3.2.286] - 2026-12-17
+
+### Fixed
+
+- The Edit page media tiles, the Post page clip strip and the Edit page list thumbnails now draw a picture or clip only while it is near the view (APP-951), as the Library lists and the strip under the editor pages already did. With a 44-clip project the Edit page held 54 clips with about 190 MB of decoded frames, and the Post page 44 clips with about 155 MB, for boxes of 60 to 110 px.
+
+## [3.2.285] - 2026-12-17
+
+### Fixed
+
+- The clip strip under the editor pages (Edit, Trim, Post, Compositing) no longer decodes a full frame for every clip (APP-951). Each clip drew a 69 x 40 px thumbnail from its whole 1280 x 720 video, so a project of 44 clips held about 160 MB of frames just for the strip, and the Compositing page added about 180 MB when opened. A thumbnail is now drawn only while it is near the view.
+
 ## [3.2.284] - 2026-12-17
 
 ### Fixed

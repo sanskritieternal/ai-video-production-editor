@@ -35,7 +35,7 @@ test('every project library list wraps its pictures and clips, so only the ones 
     ['../workspaces/ImageGenerationWorkspace.tsx', 1],
     ['../workspaces/VideoGenerationWorkspace.tsx', 2],
     ['../workspaces/NodeWorkspace.tsx', 2],
-    ['./MediaBin.tsx', 2],
+    ['./MediaBin.tsx', 5],
   ];
   for (const [file, wrapped] of expected) {
     const source = read(file);
@@ -54,4 +54,19 @@ test('a wrapped list picture decodes off the main thread and a wrapped clip load
     const wrappedClips = [...source.matchAll(/<NearViewport>[\s\S]{0,120}?<video[\s\S]{0,420}?preload="metadata"/g)];
     assert.equal(wrappedClips.length, count(source, '<video') > 0 ? wrappedClips.length : 0);
   }
+});
+
+test('the clip strip of the editor pages draws a thumbnail only while it is near the view (APP-951)', () => {
+  const source = read('./EditorPageShell.tsx');
+  assert.match(source, /import \{ NearViewport \} from '\.\/NearViewport';/);
+  assert.match(source, /<NearViewport><img src=\{media\.url\} alt="" draggable=\{false\} decoding="async" \/><\/NearViewport>/);
+  assert.match(source, /<NearViewport><video src=\{media\.url\} muted preload="metadata" \/><\/NearViewport>/);
+  assert.doesNotMatch(source, /[^>]<video src=\{media\.url\} muted preload="metadata" \/>/, 'no bare clip left in the strip');
+});
+
+test('the Post page clip strip draws a thumbnail only while it is near the view (APP-951)', () => {
+  const source = read('../workspaces/color-pro/ClipStripPro.tsx');
+  assert.match(source, /import \{ NearViewport \} from '\.\.\/\.\.\/components\/NearViewport';/);
+  assert.equal(count(source, '<NearViewport>'), 2, 'the strip picture and the strip clip');
+  assert.doesNotMatch(source, /[^>]<video src=/, 'no bare clip left in the strip');
 });

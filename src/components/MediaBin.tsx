@@ -674,7 +674,7 @@ const MediaBin: React.FC<MediaBinProps> = ({
                     >
                       <span className="media-bin-list__name">
                         <span className="media-bin-list__thumb">
-                          {item.type === 'image' && isLikelyImageUrl(item.url) ? <img src={item.url} alt="" /> :
+                          {item.type === 'image' && isLikelyImageUrl(item.url) ? <NearViewport><img src={item.url} alt="" decoding="async" /></NearViewport> :
                            item.type === 'video' && !isArchive ? <VideoIcon className="w-3.5 h-3.5" /> :
                            item.type === 'audio' ? <AudioIcon className="w-3.5 h-3.5" /> : <BoxIcon className="w-3.5 h-3.5" />}
                         </span>
@@ -733,14 +733,14 @@ const MediaBin: React.FC<MediaBinProps> = ({
                       </div>
                       {item.type === 'image' ? (
                         isLikelyImageUrl(item.url) ? (
-                          <img src={item.url} alt={item.name} className="w-full h-full object-cover" />
+                          <NearViewport><img src={item.url} alt={item.name} decoding="async" className="w-full h-full object-cover" /></NearViewport>
                         ) : (
                           <div className="w-full h-full bg-card flex items-center justify-center">
                             <BoxIcon className="w-12 h-12 text-fg-subtle" />
                           </div>
                         )
                       ) : item.type === 'video' && !isArchive ? (
-                        <video src={item.url} className="w-full h-full object-cover" muted playsInline />
+                        <NearViewport><video src={item.url} className="w-full h-full object-cover" muted playsInline preload="metadata" /></NearViewport>
                       ) : isArchive ? (
                         <div className="w-full h-full bg-card flex flex-col items-center justify-center gap-2 text-fg-subtle">
                           <BoxIcon className="w-12 h-12" />

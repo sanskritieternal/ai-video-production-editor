@@ -25,7 +25,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Tracker rows (APP, GEN) | 40 |
 | Owner list (O-, L-) | 112 |
 | Plans in future-improvements/ | 11 of 82 |
-| Completed or closed tracker rows | 754 (listed at the end) |
+| Completed or closed tracker rows | 755 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -284,7 +284,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>754 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>755 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -994,6 +994,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-946 | Completed | The Autonomous run on the Projects table could only be paused or stopped as a whole: no control for one project |
 | APP-947 | Completed | Pages that list the project's pictures and clips held 0.5 to 0.7 GB of decoded full-size pictures each, and going from page to page took th… |
 | APP-948 | Completed | The Library page built a card for every asset (473 for 16 on screen), so opening it added +470 to +580 MB and scrolling it took it to +850… |
+| APP-951 | Completed | The Compositing page costs about 150 to 175 MB of page memory while it is open; its clip strip drew a full frame for every clip |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |
