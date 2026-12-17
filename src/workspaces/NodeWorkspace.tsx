@@ -1,5 +1,6 @@
 import React, { useSyncExternalStore, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useModelPrefs } from '../components/ModelPicker';
+import { NearViewport } from '../components/NearViewport';
 import { isModelOptionVisible } from '../services/modelPrefs';
 import ReactFlow, {
   addEdge,
@@ -4265,9 +4266,9 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
                     <div className="flex items-center gap-3">
                       <div className="flex h-10 w-16 shrink-0 items-center justify-center overflow-hidden rounded-md bg-black/60 text-[10px] text-fg-muted">
                         {asset.kind === 'video' && asset.url ? (
-                          <video src={asset.url} className="h-full w-full object-cover" />
+                          <NearViewport><video src={asset.url} preload="metadata" className="h-full w-full object-cover" /></NearViewport>
                         ) : asset.url && isLikelyImageUrl(asset.url) ? (
-                          <img src={asset.url} alt={asset.name} className="h-full w-full object-cover" />
+                          <NearViewport><img src={asset.url} alt={asset.name} decoding="async" className="h-full w-full object-cover" /></NearViewport>
                         ) : (
                           <span>{asset.kind}</span>
                         )}

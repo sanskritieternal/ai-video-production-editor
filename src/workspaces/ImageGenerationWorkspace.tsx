@@ -1,6 +1,7 @@
 import { PICTURE_HISTORY_PREFIX, enforceHistoryBudget, fitPictureHistory } from '../services/storageGuard';
 import { upscaleOfferFor } from '../config/upscaleHandoff';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { NearViewport } from '../components/NearViewport';
 import { useModelPrefs } from '../components/ModelPicker';
 import { findEndpointChoice, isEndpointModelId, listEndpointChoices } from '../services/customEndpoints';
 import { endpointPictureSupport } from '../services/endpointRunner';
@@ -5597,12 +5598,15 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                             )}
                             {asset.url && (asset.kind === 'image' || asset.kind === 'reference') ? (
                               <div className="aspect-video bg-black/60 rounded-lg overflow-hidden">
-                                <img
-                                  src={asset.url}
-                                  alt={asset.name}
-                                  className="w-full h-full object-cover cursor-zoom-in"
-                                  onDoubleClick={() => setAssetPreview({ url: asset.url || '', kind: 'image', title: asset.name })}
-                                />
+                                <NearViewport>
+                                  <img
+                                    src={asset.url}
+                                    alt={asset.name}
+                                    decoding="async"
+                                    className="w-full h-full object-cover cursor-zoom-in"
+                                    onDoubleClick={() => setAssetPreview({ url: asset.url || '', kind: 'image', title: asset.name })}
+                                  />
+                                </NearViewport>
                               </div>
                             ) : (
                               <div className="aspect-video bg-panel/50 rounded-lg flex items-center justify-center text-[10px] text-fg-subtle">

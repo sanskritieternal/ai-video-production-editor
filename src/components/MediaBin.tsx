@@ -1,4 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
+import { NearViewport } from './NearViewport';
 import { MediaItem, RecentProject, ReferenceItem, ShotPrompt, TimelineClip, TimelineTrack } from '../types';
 import { useLibraryAssets, LibraryAsset, LibraryAssetKind } from '../hooks/useLibraryAssets';
 import { UploadIcon, VideoIcon, ImageIcon, AudioIcon, DownloadIcon, BoxIcon, SearchIcon, FolderIcon } from './icons';
@@ -874,13 +875,14 @@ const MediaBin: React.FC<MediaBinProps> = ({
                     >
                       {(asset.kind === 'image' || asset.kind === 'reference') && asset.url ? (
                         isLikelyImageUrl(asset.url) ? (
-                          <img src={asset.url} alt={asset.name} className="w-full h-full object-cover" />
+                          <NearViewport><img src={asset.url} alt={asset.name} decoding="async" className="w-full h-full object-cover" /></NearViewport>
                         ) : (
                           <div className="w-full h-full bg-card flex items-center justify-center">
                             <BoxIcon className="w-12 h-12 text-fg-subtle" />
                           </div>
                         )
                       ) : asset.kind === 'video' && asset.url && !isArchive ? (
+                        <NearViewport>
                         <video
                           src={asset.url}
                           className="w-full h-full object-cover"
@@ -907,6 +909,7 @@ const MediaBin: React.FC<MediaBinProps> = ({
                             event.currentTarget.currentTime = start + (end - start) * ratio;
                           }}
                         />
+                        </NearViewport>
                       ) : isArchive ? (
                         <div className="w-full h-full bg-card flex flex-col items-center justify-center gap-2 text-fg-subtle">
                           <BoxIcon className="w-12 h-12" />
