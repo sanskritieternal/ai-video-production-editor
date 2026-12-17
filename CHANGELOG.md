@@ -4,6 +4,13 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [3.2.288] - 2026-12-17
+
+### Fixed
+
+- The editor pages (Edit, Trim, Post, Compositing, Export, Sound) no longer keep a hidden video, picture or sound element for every file of the project (APP-953). The player made one for each of the 212 clips, 160 pictures and 47 sounds of a large project each time such a page opened, and kept them until the browser next collected garbage, so going quickly through a few pages took the page to 1.5 GB and more. The player now makes elements only for media that a clip of the timeline uses and lets go of them when they are no longer used or the page is left.
+- Asking for the Midjourney status (the Settings keys view) no longer opens a hidden Midjourney browser window, with two extra processes of about 500 MB each, for someone who never signed in to Midjourney (APP-952).
+
 ## [3.2.287] - 2026-12-17
 
 ### Added
