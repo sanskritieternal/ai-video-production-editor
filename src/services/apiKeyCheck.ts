@@ -4,6 +4,7 @@
  * own address, the answer is never stored, and the result never contains the key: only its last four
  * characters, so a wrong or old key can be told apart from the right one.
  */
+import { geminiApiUrl } from './geminiBaseUrl.ts';
 
 export type KeyCheckProvider = 'gemini' | 'replicate' | 'elevenlabs' | 'xai';
 export type KeyCheckStatus = 'works' | 'rejected' | 'no-credit' | 'unreachable' | 'unsupported' | 'empty';
@@ -69,13 +70,13 @@ const rejectedStatuses = new Set([400, 401, 403]);
 
 async function checkGemini(key: string, fetchFn: FetchLike): Promise<KeyCheckResult> {
   const headers = { 'x-goog-api-key': key, 'content-type': 'application/json' };
-  const list = await callWith(fetchFn, 'https://generativelanguage.googleapis.com/v1beta/models?pageSize=1', { headers });
+  const list = await callWith(fetchFn, geminiApiUrl('/v1beta/models?pageSize=1'), { headers });
   if (rejectedStatuses.has(list.status)) return done('gemini', key, 'rejected', 'Google does not accept this key', providerWords(list.text, key) || `HTTP ${list.status}`);
   if (list.status !== 200) return done('gemini', key, 'unreachable', 'Google answered with an error, so the key was not tested', `HTTP ${list.status}`);
   // A key can be valid and still have no balance: the model list is free, a one-word request is not.
   // listAccepted marks the free call alone, so model evidence never rests on the paid request.
   const withList = (result: KeyCheckResult): KeyCheckResult => ({ ...result, listAccepted: true });
-  const ask = await callWith(fetchFn, 'https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent', {
+  const ask = await callWith(fetchFn, geminiApiUrl('/v1beta/models/gemini-flash-latest:generateContent'), {
     method: 'POST', headers, body: JSON.stringify({ contents: [{ parts: [{ text: 'ok' }] }], generationConfig: { maxOutputTokens: 1 } }),
   });
   if (ask.status === 200) return withList(done('gemini', key, 'works', 'accepted and it has credit'));
