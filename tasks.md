@@ -22,7 +22,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 40 |
+| Tracker rows (APP, GEN) | 41 |
 | Owner list (O-, L-) | 113 |
 | Plans in future-improvements/ | 11 of 82 |
 | Completed or closed tracker rows | 754 (listed at the end) |
@@ -60,6 +60,7 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-945 | App | Issue | A shot whose header says 8s but that has no Length of its own is filmed at the model's shorter default (4 s with Veo 3.1 Lite), not at the planned 8 s | Pending | Not started |
 | APP-949 | App | Issue | Clips from the hosted VEO Studio Veo 3.1 Lite carry a visible "Veo" watermark in the bottom-right corner | Pending | Needs you (O-295) |
 | APP-950 | App | Bug | Export refuses voice lines made with the voice_speak tool ("source file is missing or offline" for every voice clip) until the project is closed and opened aga… | Pending | Not fixed |
+| APP-951 | App | Issue | The Compositing page adds about 300 MB to the page each visit, and the graphics process grows across a tour of pages (223 to 777 MB in three rounds) | Pending | Not started |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
 | APP-283 | App | Improvement | Image, video and sound makers that are listed but not wired: Recraft, Luma, SkyReels, Decart, Topaz Labs, Bria AI, VEED, HeyGen, Mirelo AI, MAGI | Blocked (key) | Needs a fal or Replicate key and your say-so to spend credits: each endpoint's exact input fields must be read and one test run made before it is wired |
