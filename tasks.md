@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 40 |
+| Tracker rows (APP, GEN) | 37 |
 | Owner list (O-, L-) | 112 |
 | Plans in future-improvements/ | 11 of 82 |
-| Completed or closed tracker rows | 755 (listed at the end) |
+| Completed or closed tracker rows | 760 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -56,10 +56,7 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-914 | App | Issue | Gemini Omni: the app calls gemini-omni-1.1-flash and sends no length; Google's docs now name gemini-omni-1.2-flash with 3 to 15 s videos, and the Make Video pa… | Pending | Needs a Google key to verify |
 | APP-915 | App | Issue | Grok video: the app sends grok-imagine-video, the xAI docs name grok-imagine-video-1.5 ("up to 15 s", no list of lengths) | Pending | Needs an xAI key to verify |
 | APP-921 | App | Bug | A Concept batch that cannot reach the local VEO Studio engine shows the raw text "connect ECONNREFUSED 127.0.0.1:38108" on the page | Pending | Needs a fix |
-| APP-925 | App | Bug | "The editor is not responding": diagnostics.log shows one hang episode on 2026-12-15 (five alerts between 09:27 and 09:56): the window process jumped from abou… | Pending | Cause not found yet; probe added |
 | APP-945 | App | Issue | A shot whose header says 8s but that has no Length of its own is filmed at the model's shorter default (4 s with Veo 3.1 Lite), not at the planned 8 s | Pending | Not started |
-| APP-949 | App | Issue | Clips from the hosted VEO Studio Veo 3.1 Lite carry a visible "Veo" watermark in the bottom-right corner | Pending | Needs you (O-295) |
-| APP-950 | App | Bug | Export refuses voice lines made with the voice_speak tool ("source file is missing or offline" for every voice clip) until the project is closed and opened aga… | Pending | Not fixed |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
 | APP-283 | App | Improvement | Image, video and sound makers that are listed but not wired: Recraft, Luma, SkyReels, Decart, Topaz Labs, Bria AI, VEED, HeyGen, Mirelo AI, MAGI | Blocked (key) | Needs a fal or Replicate key and your say-so to spend credits: each endpoint's exact input fields must be read and one test run made before it is wired |
@@ -107,8 +104,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-56 | Open | Script Generator audit batch C-016, C-035, C-036: try it in the app and decide the open points | (1) Wizard, Research: write an edition and a page on a source with no link (the line under its "I opened it" box) and p… |
 | O-52 | Open | Export interchange files into the project (APP-525..527): check on your own machine | (1) In the desktop app open a saved project with clips, Export, pick FCPXML, EDL and OpenTimelineIO and run each; confi… |
 | O-53 | Open | Agent permissions, approved folders and activity log (APP-528, APP-529): check in the desktop app | Start Claude Code or Codex from the Assistant. Under Settings, Agents, Permissions and folders confirm the session show… |
-| O-294 | Open | Look at the library lists in 3.2.283 (APP-947, APP-948) | In Node Space, Video, Image and the Edit page media bin, open the Library list and scroll through it: each picture and… |
-| O-295 | Open | The "Veo" watermark on hosted Veo 3.1 Lite clips (APP-949): decide what to do | The 44 clips of the cartoon carry a small "Veo" mark in the bottom-right corner (seen on 2). Options: (1) try Omni 10 (… |
+| O-296 | Open | Look at the corner setting on a clip that shows the "Veo" mark | In 3.2.287 open Export, Effects, "Hide corner mark". When one of your Veo 3.1 Lite clips shows the "Veo" mark in the bo… |
 | L-04 | Later | AAF and Premiere XML export; FCPXML for several tracks | Premiere XML (xmeml) is built (O-12 asks you to open it in Premiere). FCPXML for several tracks is built, unit-tested o… |
 | L-13 | Later | Upstream features not ported: render cache, proxy toggle, dropped-frame meter, Fusion 3D and depth, Photo editor tools, SAM audio, 3D Previs, other provider rows | Done: dropped-frame meter (APP-351), video-prompt tools UP-007 (APP-359), SAM Audio and Mirelo SFX service and tools UP… |
 | L-14 | Later | Windows code signing, auto-update, macOS microphone entitlement; split the 22,000-line `ProjectHubWorkspace`; remove the unreachable root-level legacy folders; strict TypeScript | Platform and maintainability debt. 2026-12-05: macOS microphone permission added (APP-382). Left: code signing (needs y… |
@@ -178,6 +174,8 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-223 | Open | Plan 96 (new look and one sidebar): look at stages 1 to 9 in the desktop app, then decide on stage 10 | Built by agents on 2026-12-13. Seen live in the browser pane (light, 1600 and 1024, no project folder): sidebar, Ctrl K… |
 | O-225 | Open | Photo selection tools and fill plumbing (APP-715, APP-716): look at Select > Tonal Range and Modify > Border / Smooth in the desktop app; send keys if you want the other fill models and SAM 3 connect… | 1) Merge branch worktree-agent-acdaacb5dee37e113 when you want it (not pushed, no PR). 2) Open a photo, try Select > To… |
 | O-226 | Open | APP-713 float nodes: merge the branch, look at the Nuke view, and decide on 3D/depth | 1) Merge worktree-agent-a0d10148e76191fa6 (not pushed, no PR). 2) In the desktop app open Composite, Nuke view, press T… |
+| L-35 | Open | If the editor stops responding again, send the log | Send the last minutes of `%APPDATA%\ai-video-production-editor\diagnostics.log` (it has `[health]` lines, a `hang stack… |
+| O-297 | Open | Check playback in the Edit monitor in 3.2.288 (APP-953) | Open Edit with a project that has several clips and sounds on the timeline, press play and scrub, add a new clip and pl… |
 | O-253 | Open | Look at 3.2.260 in the QA copy | Release 3.2.260 (PR 525) is plan 96 leftovers: a hidden page heading on the editors, Nodes, Set Design, Scene Map, 3D P… |
 | O-254 | Open | Look at Check delivery on the Export page (APP-818, plan 97) | On main (merged 2026-12-14, not released); a follow-up (per-filter skip note, block styling) is on local branch claude/… |
 | O-255 | Open | Look at the cost screen with an unpriced model (APP-819, plan 98 stage 1) | Merged to main (PR 527, c4fcce02); not in a packaged build yet. In the desktop app open the cost (Pricing) window of a… |
@@ -191,7 +189,6 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-283 | Open | Look at 3.2.266 in the QA copy | Release 3.2.266 holds PR 543 (render cache for the Edit page, usage tags in more generators, audit slices, music duckin… |
 | O-284 | Open | Check the three changes from the remaining-3 batch in your editor | (1) Edit page Playback menu: on a project with old proxies, "Remake proxies" makes new ones, Stop works, the old files… |
 | O-285 | Open | Check the Settings and Concept changes in your editor | (1) Settings > AI providers: no "recommended" chip or "Add a key" buttons; the header and Needs attention explain why a… |
-| O-288 | Open | Check 3.2.271 and finish the storyboard speed run | (1) Top up the Gemini prepayment credits: Gemini still answered "credits depleted" on 2026-12-16. The hosted VEO Studio… |
 
 ## 3. Plans in future-improvements/
 
@@ -284,7 +281,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>755 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>760 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -974,6 +971,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-922 | Completed | Settings > AI providers: recommendations for API keys removed. The "recommended" chip, the "Add a key" buttons and the header sentence are… |
 | APP-923 | Completed | Settings > Defaults > Voice lists only ElevenLabs, MiniMax and your endpoint; the Voice page also has Edge, Azure, Windows, local and Gemin… |
 | APP-924 | Completed | Concept tabs ignored clicks while pictures rendered: the page followed the work and snapped back to the tab being rendered after every click |
+| APP-925 | Completed | "The editor is not responding": diagnostics.log shows one hang episode on 2026-12-15 (five alerts between 09:27 and 09:56): the window proc… |
 | APP-926 | Completed | Storyboard frames take much longer than Concept pictures: each frame also runs a previous-shot check, optional Gemini context memory and an… |
 | APP-927 | Completed | Outfits, angles and turnarounds ignored a project image model that is a custom endpoint (the hosted VEO Studio images): "Same as image mode… |
 | APP-928 | Completed | A shot that names a character in its words but lists no cast was drawn without that character's reference picture |
@@ -994,7 +992,11 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-946 | Completed | The Autonomous run on the Projects table could only be paused or stopped as a whole: no control for one project |
 | APP-947 | Completed | Pages that list the project's pictures and clips held 0.5 to 0.7 GB of decoded full-size pictures each, and going from page to page took th… |
 | APP-948 | Completed | The Library page built a card for every asset (473 for 16 on screen), so opening it added +470 to +580 MB and scrolling it took it to +850… |
+| APP-949 | Completed | Clips from the hosted VEO Studio Veo 3.1 Lite carry a visible "Veo" watermark in the bottom-right corner |
+| APP-950 | Completed | Export refuses voice lines made with the voice_speak tool ("source file is missing or offline" for every voice clip) until the project is c… |
 | APP-951 | Completed | The Compositing page costs about 150 to 175 MB of page memory while it is open; its clip strip drew a full frame for every clip |
+| APP-952 | Completed | Asking for the Midjourney status opened a hidden Midjourney browser window (two extra processes of about 500 MB each) for someone who never… |
+| APP-953 | Completed | Every editor page held a hidden video, picture and sound element for every file of the project, so quick page changes took the page past 1.… |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |
