@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 38 |
-| Owner list (O-, L-) | 112 |
+| Tracker rows (APP, GEN) | 41 |
+| Owner list (O-, L-) | 113 |
 | Plans in future-improvements/ | 11 of 82 |
-| Completed or closed tracker rows | 752 (listed at the end) |
+| Completed or closed tracker rows | 753 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -58,6 +58,9 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-921 | App | Bug | A Concept batch that cannot reach the local VEO Studio engine shows the raw text "connect ECONNREFUSED 127.0.0.1:38108" on the page | Pending | Needs a fix |
 | APP-925 | App | Bug | "The editor is not responding": diagnostics.log shows one hang episode on 2026-12-15 (five alerts between 09:27 and 09:56): the window process jumped from abou… | Pending | Cause not found yet; probe added |
 | APP-945 | App | Issue | A shot whose header says 8s but that has no Length of its own is filmed at the model's shorter default (4 s with Veo 3.1 Lite), not at the planned 8 s | Pending | Not started |
+| APP-948 | App | Issue | The Library page still decodes about 35 full-size originals for the cards it shows: +583 MB each time it is opened | Pending | Not started |
+| APP-949 | App | Issue | Clips from the hosted VEO Studio Veo 3.1 Lite carry a visible "Veo" watermark in the bottom-right corner | Pending | Needs you (O-295) |
+| APP-950 | App | Bug | Export refuses voice lines made with the voice_speak tool ("source file is missing or offline" for every voice clip) until the project is closed and opened aga… | Pending | Not fixed |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
 | APP-283 | App | Improvement | Image, video and sound makers that are listed but not wired: Recraft, Luma, SkyReels, Decart, Topaz Labs, Bria AI, VEED, HeyGen, Mirelo AI, MAGI | Blocked (key) | Needs a fal or Replicate key and your say-so to spend credits: each endpoint's exact input fields must be read and one test run made before it is wired |
@@ -106,6 +109,8 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-52 | Open | Export interchange files into the project (APP-525..527): check on your own machine | (1) In the desktop app open a saved project with clips, Export, pick FCPXML, EDL and OpenTimelineIO and run each; confi… |
 | O-53 | Open | Agent permissions, approved folders and activity log (APP-528, APP-529): check in the desktop app | Start Claude Code or Codex from the Assistant. Under Settings, Agents, Permissions and folders confirm the session show… |
 | O-293 | Open | Autonomous list per-project controls (APP-946): check Stop project, Hold, Release and Skip on your machine | Select 3 small projects with linked script folders, press Run autonomous, press Hold on the third, Stop project on the… |
+| O-294 | Open | Look at the library lists in 3.2.283 (APP-947, APP-948) | In Node Space, Video, Image and the Edit page media bin, open the Library list and scroll through it: each picture and… |
+| O-295 | Open | The "Veo" watermark on hosted Veo 3.1 Lite clips (APP-949): decide what to do | The 44 clips of the cartoon carry a small "Veo" mark in the bottom-right corner (seen on 2). Options: (1) try Omni 10 (… |
 | L-04 | Later | AAF and Premiere XML export; FCPXML for several tracks | Premiere XML (xmeml) is built (O-12 asks you to open it in Premiere). FCPXML for several tracks is built, unit-tested o… |
 | L-13 | Later | Upstream features not ported: render cache, proxy toggle, dropped-frame meter, Fusion 3D and depth, Photo editor tools, SAM audio, 3D Previs, other provider rows | Done: dropped-frame meter (APP-351), video-prompt tools UP-007 (APP-359), SAM Audio and Mirelo SFX service and tools UP… |
 | L-14 | Later | Windows code signing, auto-update, macOS microphone entitlement; split the 22,000-line `ProjectHubWorkspace`; remove the unreachable root-level legacy folders; strict TypeScript | Platform and maintainability debt. 2026-12-05: macOS microphone permission added (APP-382). Left: code signing (needs y… |
@@ -188,7 +193,6 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-283 | Open | Look at 3.2.266 in the QA copy | Release 3.2.266 holds PR 543 (render cache for the Edit page, usage tags in more generators, audit slices, music duckin… |
 | O-284 | Open | Check the three changes from the remaining-3 batch in your editor | (1) Edit page Playback menu: on a project with old proxies, "Remake proxies" makes new ones, Stop works, the old files… |
 | O-285 | Open | Check the Settings and Concept changes in your editor | (1) Settings > AI providers: no "recommended" chip or "Add a key" buttons; the header and Needs attention explain why a… |
-| O-287 | Open | Decide how to speed up Storyboard frames | Option (a) auto-refine off by default is built (you chose it). (b) at most 2 renders is built too. (c) 3 lanes is built… |
 | O-288 | Open | Check 3.2.271 and finish the storyboard speed run | (1) Top up the Gemini prepayment credits: Gemini still answered "credits depleted" on 2026-12-16. The hosted VEO Studio… |
 
 ## 3. Plans in future-improvements/
@@ -282,7 +286,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>752 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>753 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -990,6 +994,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-943 | Completed | A character card had no Start over from the text, so a wrong base picture (Wick the moth drawn as a toddler) kept coming back through Gener… |
 | APP-944 | Completed | Stop on a shot could still start a second paid clip or picture: the refine loops, the reverse-angle and card-plate calls, and a bulk row's… |
 | APP-946 | Completed | The Autonomous run on the Projects table could only be paused or stopped as a whole: no control for one project |
+| APP-947 | Completed | Pages that list the project's pictures and clips held 0.5 to 0.7 GB of decoded full-size pictures each, and going from page to page took th… |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |

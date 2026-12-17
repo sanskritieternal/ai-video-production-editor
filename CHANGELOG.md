@@ -4,6 +4,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [3.2.283] - 2026-12-17
+
 ### Added
 
 - **Stop, Hold and Skip for one project in the Autonomous list (APP-946).** The project that is running has **Stop project**: it stops at its next step, the generation it has open is asked to end after the shot it is on, it is parked as "Needs you" with "Stopped by you", and the next project starts. A waiting project has **Hold** (skipped until **Release**) and **Skip**. If only held projects are left, the run waits and says so. The whole-run Pause, Resume and Stop are unchanged. Unit-tested (the queue); not yet seen in the running app.
@@ -11,7 +13,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 ### Fixed
 
 - Stop on a shot no longer lets the shot start another paid clip or picture. Stop pressed while the continuity review or the prompt refinement ran could still start the next refine pass, the reverse-angle picture or the card-plate clean; each of these now checks Stop. In the Bulk queue, Stop on one row also ends that row's retries (APP-944). Unit-tested for the Bulk queue; the shot pages are checked by reading and the typecheck only.
-
+- The pages that list the project's pictures and clips (Image, Video, Node Space and the Edit page's media bin) no longer decode every full-size original at once (APP-947). Each list now draws only the pictures and clips near the view. Before, opening one of these pages on a project with about 200 assets added 0.5 to 0.7 GB of decoded pictures that stayed until the browser's next clean-up, and going from page to page took the whole page to 1.5 to 1.9 GB.
 
 ## [3.2.282] - 2026-12-16
 

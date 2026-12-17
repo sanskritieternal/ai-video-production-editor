@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { NearViewport } from '../components/NearViewport';
 import { useModelPrefs } from '../components/ModelPicker';
 import { apiReadiness, findEndpointChoice, isEndpointModelId, listEndpointChoices, type EndpointChoice } from '../services/customEndpoints';
 import { endpointPictureSupport, endpointTakesImage, endpointVideoShape } from '../services/endpointRunner';
@@ -2885,20 +2886,26 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                     </div>
                     {asset.url && (asset.kind === 'image' || asset.kind === 'reference') ? (
                       <div className="aspect-video bg-black/60 rounded-lg overflow-hidden">
-                        <img
-                          src={asset.url}
-                          alt={asset.name}
-                          className="w-full h-full object-cover cursor-zoom-in"
-                          onDoubleClick={() => setAssetPreview({ url: asset.url || '', kind: 'image', title: asset.name })}
-                        />
+                        <NearViewport>
+                          <img
+                            src={asset.url}
+                            alt={asset.name}
+                            decoding="async"
+                            className="w-full h-full object-cover cursor-zoom-in"
+                            onDoubleClick={() => setAssetPreview({ url: asset.url || '', kind: 'image', title: asset.name })}
+                          />
+                        </NearViewport>
                       </div>
                     ) : asset.url && asset.kind === 'video' ? (
                       <div className="aspect-video bg-black/60 rounded-lg overflow-hidden">
-                        <video
-                          src={asset.url}
-                          className="w-full h-full object-cover cursor-zoom-in"
-                          onDoubleClick={() => setAssetPreview({ url: asset.url || '', kind: 'video', title: asset.name })}
-                        />
+                        <NearViewport>
+                          <video
+                            src={asset.url}
+                            preload="metadata"
+                            className="w-full h-full object-cover cursor-zoom-in"
+                            onDoubleClick={() => setAssetPreview({ url: asset.url || '', kind: 'video', title: asset.name })}
+                          />
+                        </NearViewport>
                       </div>
                     ) : (
                       <div className="aspect-video bg-panel/50 rounded-lg flex items-center justify-center text-[10px] text-fg-subtle">
