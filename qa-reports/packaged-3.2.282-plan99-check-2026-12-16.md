@@ -28,3 +28,20 @@ The first build of 3.2.282 created a second prediction 0.3 s after the cancel (3
 - The look in light mode and in a 1024 px window.
 - Two shots running at once with one stopped (by design the provider job is then not called off).
 - Gemini, custom endpoints and other providers' fallbacks (only Replicate, fal, Higgsfield, MachGen, xAI and Runway services were searched for catch-and-resubmit).
+
+## Addendum 2026-12-17: real provider
+
+Same package (3.2.282, asar sha256 starts `85beb1630f78ee43`) started from a scratch folder with a copy of the owner's settings (Local Storage, Local State, Preferences, secrets.json; no projects) so the saved hosted VEO Studio endpoint worked; recovery markers were removed before the app's code ran, so no project was opened. Two shots (4 s each, Veo 3.1 Lite image to video) were filmed as a batch.
+
+- Stop on the running shot 1 card: the bar read "1 of 2 · now 1.2 · 1 stopped" four seconds later, and the hosted job of shot 1 showed `canceled` at VEO Studio.
+- One job per shot: two jobs in all, no second job after Stop.
+- The job of shot 2 was still running when the scratch app was closed; it was cancelled through the connector. The scratch profile and package copies were deleted.
+- Not seen: two shots running at once with one stopped, light mode at 1024 px.
+
+## Addendum 2 2026-12-17: two shots at once, light 1024 px
+
+Same package, isolated profile, in-page Replicate stand-in. 11 of 11:
+
+- Two shots started together (the way the Film Shot buttons start them): two provider jobs ran at once.
+- Stop on shot 1's card while shot 2 ran: shot 1 stopped at once; no provider cancel was sent (by design, with two shots running the job is only called off when one shot runs); shot 2's job kept being polled and shot 2 finished with its clip; shot 1's late result was dropped (no clip saved on it); no alert.
+- Light mode at 1024 px (scene rows, the shot's Waiting / Hold / Remove buttons): rows 27 px high, right edge at 993 of 1024, no sideways overflow, buttons readable.
