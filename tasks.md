@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 41 |
+| Tracker rows (APP, GEN) | 40 |
 | Owner list (O-, L-) | 113 |
 | Plans in future-improvements/ | 11 of 82 |
-| Completed or closed tracker rows | 754 (listed at the end) |
+| Completed or closed tracker rows | 755 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -60,7 +60,6 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-945 | App | Issue | A shot whose header says 8s but that has no Length of its own is filmed at the model's shorter default (4 s with Veo 3.1 Lite), not at the planned 8 s | Pending | Not started |
 | APP-949 | App | Issue | Clips from the hosted VEO Studio Veo 3.1 Lite carry a visible "Veo" watermark in the bottom-right corner | Pending | Needs you (O-295) |
 | APP-950 | App | Bug | Export refuses voice lines made with the voice_speak tool ("source file is missing or offline" for every voice clip) until the project is closed and opened aga… | Pending | Not fixed |
-| APP-951 | App | Issue | The Compositing page costs about 150 to 175 MB of page memory while it is open; its clip strip drew a full frame for every clip | Pending | 3.2.285 (tag v3.2.285, local): strip part fixed |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
 | APP-283 | App | Improvement | Image, video and sound makers that are listed but not wired: Recraft, Luma, SkyReels, Decart, Topaz Labs, Bria AI, VEED, HeyGen, Mirelo AI, MAGI | Blocked (key) | Needs a fal or Replicate key and your say-so to spend credits: each endpoint's exact input fields must be read and one test run made before it is wired |
@@ -286,7 +285,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>754 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>755 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -996,6 +995,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-946 | Completed | The Autonomous run on the Projects table could only be paused or stopped as a whole: no control for one project |
 | APP-947 | Completed | Pages that list the project's pictures and clips held 0.5 to 0.7 GB of decoded full-size pictures each, and going from page to page took th… |
 | APP-948 | Completed | The Library page built a card for every asset (473 for 16 on screen), so opening it added +470 to +580 MB and scrolling it took it to +850… |
+| APP-951 | Completed | The Compositing page costs about 150 to 175 MB of page memory while it is open; its clip strip drew a full frame for every clip |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |
