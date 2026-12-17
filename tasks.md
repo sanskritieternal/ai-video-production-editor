@@ -23,7 +23,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 40 |
-| Owner list (O-, L-) | 113 |
+| Owner list (O-, L-) | 112 |
 | Plans in future-improvements/ | 11 of 82 |
 | Completed or closed tracker rows | 754 (listed at the end) |
 
@@ -107,7 +107,6 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-56 | Open | Script Generator audit batch C-016, C-035, C-036: try it in the app and decide the open points | (1) Wizard, Research: write an edition and a page on a source with no link (the line under its "I opened it" box) and p… |
 | O-52 | Open | Export interchange files into the project (APP-525..527): check on your own machine | (1) In the desktop app open a saved project with clips, Export, pick FCPXML, EDL and OpenTimelineIO and run each; confi… |
 | O-53 | Open | Agent permissions, approved folders and activity log (APP-528, APP-529): check in the desktop app | Start Claude Code or Codex from the Assistant. Under Settings, Agents, Permissions and folders confirm the session show… |
-| O-293 | Open | Autonomous list per-project controls (APP-946): check Stop project, Hold, Release and Skip on your machine | Select 3 small projects with linked script folders, press Run autonomous, press Hold on the third, Stop project on the… |
 | O-294 | Open | Look at the library lists in 3.2.283 (APP-947, APP-948) | In Node Space, Video, Image and the Edit page media bin, open the Library list and scroll through it: each picture and… |
 | O-295 | Open | The "Veo" watermark on hosted Veo 3.1 Lite clips (APP-949): decide what to do | The 44 clips of the cartoon carry a small "Veo" mark in the bottom-right corner (seen on 2). Options: (1) try Omni 10 (… |
 | L-04 | Later | AAF and Premiere XML export; FCPXML for several tracks | Premiere XML (xmeml) is built (O-12 asks you to open it in Premiere). FCPXML for several tracks is built, unit-tested o… |
