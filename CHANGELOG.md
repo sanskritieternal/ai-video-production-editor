@@ -4,6 +4,12 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [3.2.284] - 2026-12-17
+
+### Fixed
+
+- The Library page no longer builds a card for every asset at once (APP-948). It built all of them (473 for 16 on screen in a 44-clip project: about 41,000 page elements and a decoded first frame for each of the 212 clips), which added about 470 to 580 MB each time the page was opened. A card is now built only while it is near the view, and the others are small placeholders of the same shape, so the scroll length does not change.
+
 ## [3.2.283] - 2026-12-17
 
 ### Added
