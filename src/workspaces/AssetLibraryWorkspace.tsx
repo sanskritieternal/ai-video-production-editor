@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { MediaItem, RecentProject, ReferenceItem, ShotPrompt } from '../types';
 import { loadProjectFromFolder } from '../services/projectService';
 import { triggerDownload } from '../utils/helpers';
+import { NearViewport } from '../components/NearViewport';
 import {
   BUILTIN_ASSET_PACKS,
   buildAssetPackManifest,
@@ -151,6 +152,14 @@ const formatBytes = (value?: number) => {
 
 const formatPackCounts = (pack: AssetPack) =>
   Object.entries(getAssetPackTypeCounts(pack)).map(([type, count]) => `${count} ${ASSET_PACK_TYPE_LABELS[type as AssetPackItemType] || type}`).join(' · ');
+
+/** What a card far from the view is made of: the same shape as a card (so the scroll length does not change) in 5 nodes instead of about 90. */
+const LIB_CARD_PLACEHOLDER = (
+  <>
+    <div className="lib-card__frame" />
+    <div className="lib-card__meta"><span className="lib-card__name">&nbsp;</span><span className="lib-card__sub">&nbsp;</span></div>
+  </>
+);
 
 const AssetLibraryWorkspace: React.FC<AssetLibraryWorkspaceProps> = ({
   currentProjectName,
@@ -574,9 +583,11 @@ const AssetLibraryWorkspace: React.FC<AssetLibraryWorkspaceProps> = ({
                     const Icon = kindIcon(asset.kind);
                     const isSelected = asset.id === selectedId;
                     return (
-                      <div
+                      <NearViewport
                         key={asset.id}
                         className={`lib-card ${isSelected ? 'lib-card--selected' : ''}`}
+                        rootMargin="400px"
+                        placeholder={LIB_CARD_PLACEHOLDER}
                         onClick={() => setSelectedId(asset.id)}
                         onDoubleClick={() => { if (asset.url) setQuickLook({ url: asset.url, name: asset.name, kind: asset.kind }); }}
                       >
@@ -594,7 +605,7 @@ const AssetLibraryWorkspace: React.FC<AssetLibraryWorkspaceProps> = ({
                           <span className="lib-card__name" title={asset.name}>{asset.name}</span>
                           <span className="lib-card__sub">{asset.generatedBy || asset.source || asset.projectName}</span>
                         </div>
-                      </div>
+                      </NearViewport>
                     );
                   })}
                 </div>

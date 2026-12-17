@@ -11,9 +11,23 @@ test('NearViewport draws its children only while the box is near the visible par
   const source = read('./NearViewport.tsx');
   assert.match(source, /new IntersectionObserver/);
   assert.match(source, /setNear\(latest\.isIntersecting\)/, 'it follows the box both ways, so a box scrolled far away lets go of its picture');
-  assert.match(source, /near \? children : null/);
+  assert.match(source, /near \? children : placeholder/, 'far from the view it shows the placeholder, which is nothing unless given');
+  assert.match(source, /placeholder = null/);
+  assert.match(source, /\.\.\.boxProps/, 'the box passes its click and class on, so it can be the card itself');
   assert.match(source, /typeof IntersectionObserver === 'undefined'/, 'without an observer everything shows, as before');
   assert.match(source, /rootMargin = '240px'/);
+});
+
+test('the Library page builds a card only while it is near the view, and a far card is a small placeholder of the same shape (APP-948)', () => {
+  const source = read('../workspaces/AssetLibraryWorkspace.tsx');
+  assert.match(source, /import \{ NearViewport \} from '\.\.\/components\/NearViewport';/);
+  // the card itself is the box: it keeps the grid cell, the selected class, the click and the double click
+  assert.match(source, /<NearViewport\s+key=\{asset\.id\}\s+className=\{`lib-card \$\{isSelected \? 'lib-card--selected' : ''\}`\}\s+rootMargin="400px"\s+placeholder=\{LIB_CARD_PLACEHOLDER\}\s+onClick=\{\(\) => setSelectedId\(asset\.id\)\}/);
+  assert.equal(count(source, '</NearViewport>'), 1, 'one card box, closed once');
+  const placeholder = source.slice(source.indexOf('const LIB_CARD_PLACEHOLDER'), source.indexOf('const AssetLibraryWorkspace'));
+  assert.match(placeholder, /<div className="lib-card__frame" \/>/, 'the frame keeps the 4:3 box');
+  assert.match(placeholder, /lib-card__name">&nbsp;<\/span>[\s\S]*lib-card__sub">&nbsp;</, 'the name and sub lines keep their height');
+  assert.ok((placeholder.match(/<(div|span)/g) || []).length <= 5, 'at most 5 elements per far card');
 });
 
 test('every project library list wraps its pictures and clips, so only the ones near the view are in the page', () => {
