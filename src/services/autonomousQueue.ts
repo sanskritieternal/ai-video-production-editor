@@ -15,6 +15,8 @@ export type AutonomousProjectState = {
   attempts: number;
   /** Why the project is parked, or the last error seen. */
   error?: string;
+  /** A waiting project the user holds back: the queue skips it until it is released (plan 99). */
+  held?: boolean;
 };
 
 export type AutonomousQueueStatus = 'idle' | 'running' | 'pausing' | 'paused' | 'stopped' | 'finished';
@@ -37,6 +39,8 @@ export type AutonomousQueueOptions = {
   retries?: number;
   /** Carried over when a checkpoint is resumed. */
   initial?: AutonomousProjectState[];
+  /** Called when the user stops the project that is running, so the page can cancel its generation jobs. */
+  abortProject?: (path: string) => void;
 };
 
 export type AutonomousQueue = {
@@ -47,6 +51,15 @@ export type AutonomousQueue = {
   /** Put a parked project back in the queue after you fixed what stopped it. */
   retryProject: (path: string) => void;
   addProject: (path: string) => boolean;
+  /**
+   * Stops one project (plan 99): the project that is running is called off (abortProject) and parked as "needs-you" with the reason
+   * "Stopped by you", and the queue moves on to the next one; a waiting project is parked without being started. The queue itself keeps going.
+   * Returns false when the project is not waiting or running.
+   */
+  stopProject: (path: string) => boolean;
+  /** Keeps a waiting project out of the run until it is released. */
+  holdProject: (path: string) => boolean;
+  releaseProject: (path: string) => boolean;
   snapshot: () => AutonomousQueueSnapshot;
 };
 
@@ -61,6 +74,10 @@ export const createAutonomousQueue = (options: AutonomousQueueOptions): Autonomo
     : [...new Set(options.paths)].map((path) => ({ path, status: 'queued' as const, attempts: 0 }));
   let status: AutonomousQueueStatus = 'idle';
   let pauseReason: string | undefined;
+  /** The project the user stopped while it was running; its result is dropped when it comes back. */
+  let stoppedRunning: string | null = null;
+  /** The queue is paused only because every project left is held. */
+  let heldPause = false;
 
   const snapshot = (): AutonomousQueueSnapshot => ({
     status,
@@ -68,7 +85,7 @@ export const createAutonomousQueue = (options: AutonomousQueueOptions): Autonomo
     ...(pauseReason ? { pauseReason } : {}),
   });
   const emit = () => options.onChange?.(snapshot());
-  const nextQueued = () => projects.find((item) => item.status === 'queued');
+  const nextQueued = () => projects.find((item) => item.status === 'queued' && !item.held);
 
   const runOne = async (item: AutonomousProjectState) => {
     item.status = 'running';
@@ -86,15 +103,22 @@ export const createAutonomousQueue = (options: AutonomousQueueOptions): Autonomo
       if (ok) {
         item.status = 'done';
         item.error = undefined;
+        if (stoppedRunning === item.path) stoppedRunning = null; // it finished before the stop took effect
         return;
       }
+      // Stopped by the user while it ran: no retries, and a fatal error it hit on the way out does not hold the queue.
+      if (stoppedRunning === item.path) break;
       last = typeof result === 'boolean' ? {} : { error: result.error, fatal: result.fatal };
       item.error = last.error;
       if (last.fatal) break;
       if (status === 'stopped') break;
     }
     item.status = 'needs-you';
-    if (status === 'stopped') {
+    if (stoppedRunning === item.path) {
+      // The user stopped this project only: park it with the reason and let the queue go on with the next one.
+      stoppedRunning = null;
+      item.error = 'Stopped by you. Press Retry to run it again.';
+    } else if (status === 'stopped') {
       // The user stopped the run; this project did not fail, it just did not finish.
       item.status = 'queued';
       item.error = undefined;
@@ -114,7 +138,17 @@ export const createAutonomousQueue = (options: AutonomousQueueOptions): Autonomo
         return;
       }
       const item = nextQueued();
-      if (!item) break;
+      if (!item) {
+        // Only held projects are left: wait for a release instead of finishing.
+        if (projects.some((entry) => entry.status === 'queued' && entry.held)) {
+          status = 'paused';
+          heldPause = true;
+          pauseReason = 'The projects left are held. Release one to carry on.';
+          emit();
+          return;
+        }
+        break;
+      }
       await runOne(item);
       emit();
       // runOne may change the status (fatal error, stop); TypeScript cannot see that.
@@ -155,6 +189,7 @@ export const createAutonomousQueue = (options: AutonomousQueueOptions): Autonomo
       if (status === 'paused') {
         status = 'running';
         pauseReason = undefined;
+        heldPause = false;
         emit();
         launch();
       } else if (status === 'pausing') {
@@ -175,6 +210,7 @@ export const createAutonomousQueue = (options: AutonomousQueueOptions): Autonomo
       item.status = 'queued';
       item.attempts = 0;
       item.error = undefined;
+      item.held = false;
       if (status === 'finished') {
         status = 'running';
         emit();
@@ -189,6 +225,45 @@ export const createAutonomousQueue = (options: AutonomousQueueOptions): Autonomo
       projects.push({ path, status: 'queued', attempts: 0 });
       if (status === 'finished') {
         status = 'running';
+        emit();
+        launch();
+      } else {
+        emit();
+      }
+      return true;
+    },
+    stopProject: (path) => {
+      const item = projects.find((entry) => entry.path === path);
+      if (!item) return false;
+      if (item.status === 'queued') {
+        item.status = 'needs-you';
+        item.held = false;
+        item.error = 'Stopped by you. Press Retry to put it back in the queue.';
+        emit();
+        return true;
+      }
+      if (item.status === 'running' && stoppedRunning !== path) {
+        stoppedRunning = path;
+        try { options.abortProject?.(path); } catch { /* the page's cancel is a bonus; the project is parked either way */ }
+        return true;
+      }
+      return false;
+    },
+    holdProject: (path) => {
+      const item = projects.find((entry) => entry.path === path);
+      if (!item || item.status !== 'queued' || item.held) return false;
+      item.held = true;
+      emit();
+      return true;
+    },
+    releaseProject: (path) => {
+      const item = projects.find((entry) => entry.path === path);
+      if (!item || !item.held) return false;
+      item.held = false;
+      if (status === 'paused' && heldPause) {
+        status = 'running';
+        pauseReason = undefined;
+        heldPause = false;
         emit();
         launch();
       } else {

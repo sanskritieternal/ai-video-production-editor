@@ -9775,6 +9775,9 @@ Or add the new clips after the last one?`,
                         onResume: autonomousRun.resume,
                         onStop: autonomousRun.stop,
                         onRetry: autonomousRun.retryProject,
+                        onStopProject: autonomousRun.stopProject,
+                        onHoldProject: autonomousRun.holdProject,
+                        onReleaseProject: autonomousRun.releaseProject,
                         onRelink: autonomousRun.relinkScriptFolder,
                     } : undefined}
                 />
