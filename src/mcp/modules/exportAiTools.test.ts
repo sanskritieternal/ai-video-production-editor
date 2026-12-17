@@ -31,6 +31,7 @@ test('export_ai: options, interchange to project, preflight, retry, seek', async
 
     const options = await mcp.call('export_ai_options');
     assert.deepEqual(options.styleTransferPresets, STYLE_TRANSFER_PRESETS);
+    assert.deepEqual(options.hideCornerMark, ['off', 'blur', 'crop']);
 
     const fcp = await mcp.call('export_ai_interchange', { format: 'fcpxml' });
     assert.equal(fcp.path, '/proj/exports/Sequenz.fcpxml');

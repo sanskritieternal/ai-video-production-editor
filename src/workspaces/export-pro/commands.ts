@@ -6,6 +6,7 @@
 import {
     applyPreset,
     constrainVideo,
+    CORNER_MARK_MODES,
     DESTINATION_KINDS,
     type DeliverySettings,
     type DestinationKind,
@@ -82,6 +83,8 @@ const patchSettings = (settings: DeliverySettings, section: SettingsSection, pat
         const isPlain = (v: unknown) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
         merged[key] = isPlain(base) && isPlain(value) ? { ...(base as object), ...(value as object) } : value;
     }
+    // Only a known corner-mark choice is kept; anything else leaves the current one.
+    if (section === 'effects' && 'hideCornerMark' in patch && !CORNER_MARK_MODES.includes(patch.hideCornerMark as never)) merged.hideCornerMark = current.hideCornerMark ?? 'off';
     const next = { ...settings, [section]: merged } as DeliverySettings;
     if (section === 'video') next.video = constrainVideo(next.video);
     // Editing an encoder field detaches from the preset (Premiere shows "Custom").

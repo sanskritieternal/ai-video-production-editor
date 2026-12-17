@@ -529,6 +529,15 @@ export const EffectsFields: React.FC<FieldEnv> = ({ settings, dispatch, hasElect
                     <button type="button" className="xp-btn xp-btn--sm" data-automation-id="export.settings.effects.lut.pick" disabled={!hasElectron || !pickFile} onClick={() => pickFile?.('lut')}>File…</button>
                 </Field>
             ) : null}
+            <Field label="Hide corner mark" hint="For clips that carry a small mark in the bottom-right corner, such as the Veo watermark. Blur softens a box there; Crop cuts 5% off every edge and zooms back in. Off leaves the picture as it is.">
+                <Select
+                    aid="export.settings.effects.hideCornerMark"
+                    value={fx.hideCornerMark ?? 'off'}
+                    disabled={browser}
+                    options={[{ value: 'off', label: 'Off' }, { value: 'blur', label: 'Blur the bottom-right corner' }, { value: 'crop', label: 'Crop the edges' }]}
+                    onChange={(value) => patch(dispatch, 'effects', { hideCornerMark: value })}
+                />
+            </Field>
             <Field
                 label="Captions"
                 stack

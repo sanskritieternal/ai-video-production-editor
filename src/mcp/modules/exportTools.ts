@@ -4,6 +4,7 @@
  * the page being open; rendering runs in the mounted page (live commands export.queue.*).
  */
 import {
+    CORNER_MARK_MODES,
     DELIVERY_PRESETS,
     DESTINATION_KINDS,
     estimateOutputBytes,
@@ -116,7 +117,7 @@ export const EXPORT_TOOL_MODULE: StudioToolModule = {
                     range: { type: 'object', description: '{ mode: full|inout|custom, inPoint?: seconds, outPoint?: seconds }' },
                     video: { type: 'object' },
                     audio: { type: 'object' },
-                    effects: { type: 'object', description: 'imageOverlay, timecode, name, outputLut, styleTransferPreset, styleTransferStrength.' },
+                    effects: { type: 'object', description: 'imageOverlay, timecode, name, outputLut, hideCornerMark (off|blur|crop: hides a small mark such as the Veo watermark in the bottom-right corner; off by default), styleTransferPreset, styleTransferStrength.' },
                     metadata: { type: 'object', description: 'title, author, comment.' },
                     interchange: { type: 'object', description: 'formats [fcpxml, xmeml, otio, edl, srt, vtt, nuke, natron, vfx-manifest, ocio-manifest], vfxHandleFrames, ocioConfigId.' },
                     still: { type: 'object', description: 'format png|exr|tiff|dpx.' },
@@ -125,6 +126,10 @@ export const EXPORT_TOOL_MODULE: StudioToolModule = {
                 },
             },
             handler: (args) => {
+                const effectsPatch = args.effects as Record<string, unknown> | undefined;
+                if (effectsPatch && typeof effectsPatch === 'object' && 'hideCornerMark' in effectsPatch && !CORNER_MARK_MODES.includes(effectsPatch.hideCornerMark as never)) {
+                    throw new Error(`effects.hideCornerMark must be one of ${CORNER_MARK_MODES.join(', ')}.`);
+                }
                 if (typeof args.presetId === 'string') {
                     if (!DELIVERY_PRESETS.some((preset) => preset.id === args.presetId)) throw new Error(`Unknown preset ${args.presetId}.`);
                     dispatchExportCommand('export.preset.apply', { presetId: args.presetId });
