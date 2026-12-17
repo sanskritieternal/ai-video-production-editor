@@ -267,3 +267,54 @@ test('buildExportNotices names the video encoder, a fallback and a duck setting 
   assert.deepEqual(buildExportNotices({}), []);
   assert.deepEqual(buildExportNotices(), []);
 });
+
+test('corner mark: off adds no filter, blur is a delogo box at the bottom-right, crop cuts 5% per edge and scales back', () => {
+    assert.equal(ds.buildCornerMarkFilter('off', 1920, 1080), null);
+    assert.equal(ds.buildCornerMarkFilter(undefined, 1920, 1080), null);
+    assert.equal(ds.buildCornerMarkFilter('wipe', 1920, 1080), null);
+    assert.equal(ds.buildCornerMarkFilter('blur', 1920, 1080), 'delogo=x=1623:y=968:w=268:h=96');
+    assert.equal(ds.buildCornerMarkFilter('blur', 1280, 720), 'delogo=x=1083:y=645:w=178:h=64');
+    assert.equal(ds.buildCornerMarkFilter('blur', 1080, 1920), 'delogo=x=914:y=1719:w=150:h=172');
+    assert.equal(ds.buildCornerMarkFilter('crop', 1920, 1080), 'crop=1728:972:96:54,scale=1920:1080:flags=lanczos,setsar=1');
+    assert.equal(ds.buildCornerMarkFilter('crop', 1280, 720), 'crop=1152:648:64:36,scale=1280:720:flags=lanczos,setsar=1');
+});
+
+test('corner mark: the delogo box stays inside the frame, with even sizes, at any frame size', () => {
+    for (const [w, h] of [[16, 16], [24, 18], [100, 60], [641, 361], [642, 362], [1080, 1920], [1920, 1080], [3840, 2160], [7680, 4320]]) {
+        const m = /^delogo=x=(\d+):y=(\d+):w=(\d+):h=(\d+)$/.exec(ds.buildCornerMarkFilter('blur', w, h));
+        assert.ok(m, `${w}x${h}`);
+        const [x, y, bw, bh] = m.slice(1).map(Number);
+        const fw = Math.max(16, w);
+        const fh = Math.max(16, h);
+        assert.ok(x >= 2 && y >= 2, `${w}x${h} starts inside`);
+        assert.ok(x + bw <= fw - 2 && y + bh <= fh - 2, `${w}x${h} ends inside`);
+        assert.ok(bw % 2 === 0 && bh % 2 === 0 && bw >= 2 && bh >= 2, `${w}x${h} even sizes`);
+        // Bottom-right: the box sits in the right and lower part of the frame.
+        if (w >= 100) assert.ok(x > fw / 2 && y > fh / 2, `${w}x${h} bottom-right`);
+        const c = /^crop=(\d+):(\d+):(\d+):(\d+),scale=(\d+):(\d+):/.exec(ds.buildCornerMarkFilter('crop', w, h));
+        const [cw, ch, cx, cy, sw, sh] = c.slice(1).map(Number);
+        assert.ok(cw % 2 === 0 && ch % 2 === 0 && cx % 2 === 0 && cy % 2 === 0, `${w}x${h} crop even`);
+        assert.ok(cx + cw <= fw && cy + ch <= fh, `${w}x${h} crop inside`);
+        assert.deepEqual([sw, sh], [fw, fh]);
+    }
+});
+
+test('corner mark: normalizeDeliveryOptions defaults to off, keeps blur/crop, rejects anything else and ignores it for audio', () => {
+    assert.equal(ds.normalizeDeliveryOptions({}).hideCornerMark, 'off');
+    assert.equal(ds.normalizeDeliveryOptions({ hideCornerMark: 'blur' }).hideCornerMark, 'blur');
+    assert.equal(ds.normalizeDeliveryOptions({ hideCornerMark: 'crop' }).hideCornerMark, 'crop');
+    assert.equal(ds.normalizeDeliveryOptions({ hideCornerMark: 'sharpen' }).hideCornerMark, 'off');
+    assert.equal(ds.normalizeDeliveryOptions({ hideCornerMark: true }).hideCornerMark, 'off');
+    assert.equal(ds.normalizeDeliveryOptions({ outputKind: 'audio', hideCornerMark: 'blur' }).hideCornerMark, 'off');
+    assert.deepEqual(ds.CORNER_MARK_MODES, ['off', 'blur', 'crop']);
+});
+
+test('corner mark: the filter comes right after the trim and before the LUT, style and burn-ins', () => {
+    const base = { range: { start: 0, end: 2, duration: 2 }, fps: 25, width: 1920, height: 1080, outputLut: { enabled: true, path: '/luts/a.cube' }, styleFilter: 'hue=s=0', overlays: ds.normalizeDeliveryOptions({ overlays: { name: { enabled: true, text: 'A' } } }).overlays, fontFile: null };
+    const off = ds.buildFinalVideoChain({ ...base, hideCornerMark: 'off' });
+    assert.deepEqual(off, ds.buildFinalVideoChain({ ...base }), 'off is the same as not set');
+    assert.ok(!off.some((part) => /delogo|crop=/.test(part)));
+    const on = ds.buildFinalVideoChain({ ...base, hideCornerMark: 'blur' });
+    assert.equal(on.length, off.length + 1);
+    assert.deepEqual(on.slice(0, 4), ['trim=start=0:end=2', 'setpts=PTS-STARTPTS', 'delogo=x=1623:y=968:w=268:h=96', "lut3d=file='/luts/a.cube'"]);
+});

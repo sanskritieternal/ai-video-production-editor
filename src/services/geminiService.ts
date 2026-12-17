@@ -1,5 +1,6 @@
 import { GoogleGenAI, Modality, Type, GenerateContentResponse, Chat, type FunctionDeclaration, GenerateImagesResponse } from "@google/genai";
 import { withModelFallback } from './geminiModelFallback.ts';
+import { geminiClientOptions } from './geminiBaseUrl.ts';
 import { generateContentWithLocalLlm, getLocalLlmConfig, isLocalLlmReady, withLocalLlm } from './localLlmService.ts';
 import { type MediaItem, type ScriptAnalysisResult, type StoryBible, type ChatMessage, type ShotPrompt, type ReviewFeedback, type ScriptLength, type CinematographyCritique, type AudioScoreRequest, type TimelineClip, type ReferenceItem, type AudioCue, type ScriptQualityReport, type ScriptDoctorImprovement, type NeurocinematicsAnalysisResult, type AudioPsychoacousticsResult, type DirectorShot, type DirectorTreatment, type SubtitleWordTiming, type ShotContinuityReview, type ShotVideoReview } from '../types.ts';
 import { getVideoDuration, fileToBase64, decode } from "../utils/helpers.ts";
@@ -120,7 +121,7 @@ const getAiClient = () => {
         throw new Error("API Key is missing. Please enter your Google Gemini API Key in the settings, or choose a local model in Local AI.");
     }
     // Without a key, text requests go to the local model and the rest explain what is missing.
-    return withPipelineText(withLocalLlm(withModelFallback(new GoogleGenAI({ apiKey: apiKey || 'local-llm' })), Boolean(apiKey)));
+    return withPipelineText(withLocalLlm(withModelFallback(new GoogleGenAI({ apiKey: apiKey || 'local-llm', ...geminiClientOptions() })), Boolean(apiKey)));
 };
 
 const shouldUseReplicateForGoogleModels = () => getGoogleModelProvider() === 'replicate';

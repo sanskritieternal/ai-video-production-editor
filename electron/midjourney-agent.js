@@ -10,6 +10,7 @@
 const { BrowserWindow, session, app } = require('electron');
 const path = require('path');
 const fs = require('fs/promises');
+const { looksSignedIn } = require('./midjourney-signin');
 
 const PARTITION = 'persist:midjourney';
 const IMAGINE_URL = 'https://www.midjourney.com/imagine';
@@ -50,6 +51,11 @@ const onEvent = (listener) => {
 // Window lifecycle
 
 const getSession = () => session.fromPartition(PARTITION);
+
+// True when the saved Midjourney session holds a sign-in cookie.
+const hasSavedSignIn = async () => {
+  try { return looksSignedIn(await getSession().cookies.get({ domain: 'midjourney.com' })); } catch { return false; }
+};
 
 const ensureWindow = () => {
   if (win && !win.isDestroyed()) return win;
@@ -396,6 +402,11 @@ const probe = async () => {
 
 const status = async ({ refresh = false } = {}) => {
   if (!refresh && lastStatus.checkedAt && Date.now() - lastStatus.checkedAt < 60000) {
+    return { ...lastStatus, visible, ...activity() };
+  }
+  // No window yet and nothing saved to sign in with: answer "not connected" without opening a hidden browser (APP-952).
+  if (!refresh && (!win || win.isDestroyed()) && !(await hasSavedSignIn())) {
+    lastStatus = { connected: false, checkedAt: Date.now(), error: null };
     return { ...lastStatus, visible, ...activity() };
   }
   try {

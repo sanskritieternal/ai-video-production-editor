@@ -39,6 +39,42 @@ const normalizePosition = (value, fallback) => (OVERLAY_POSITIONS.has(value) ? v
 
 const BRAND_CORNERS = ['top-left', 'top-right', 'bottom-left', 'bottom-right'];
 
+/** Hide a small mark (for example the "Veo" watermark of some hosted clips) in the bottom-right corner. Off unless chosen. */
+const CORNER_MARK_MODES = ['off', 'blur', 'crop'];
+
+/** Largest even whole number that is not above `value`, never below 2. */
+const evenDown = (value) => Math.max(2, Math.floor(value / 2) * 2);
+
+/**
+ * The ffmpeg filter that hides the corner mark, or null when it is off. Sizes are fractions of the
+ * frame, so it works at any export size.
+ *  - blur: `delogo` over a box of 14% of the width by 9% of the height, 1.5% in from the right and
+ *    bottom edges. delogo needs the box fully inside the frame, so it is clamped there.
+ *  - crop: cuts 5% off every edge and scales back up to the full frame (a 1.11x zoom).
+ */
+const buildCornerMarkFilter = (mode, width, height) => {
+    const w = Math.max(16, Math.round(finite(width, 1920)));
+    const h = Math.max(16, Math.round(finite(height, 1080)));
+    if (mode === 'blur') {
+        const boxW = Math.min(evenDown(w * 0.14), evenDown(w - 8));
+        const boxH = Math.min(evenDown(h * 0.09), evenDown(h - 8));
+        const marginX = Math.max(2, Math.round(w * 0.015));
+        const marginY = Math.max(2, Math.round(h * 0.015));
+        // delogo also looks one pixel (its band) around the box, so keep the box 2 px away from every edge.
+        const x = clamp(w - boxW - marginX, 2, Math.max(2, w - boxW - 2));
+        const y = clamp(h - boxH - marginY, 2, Math.max(2, h - boxH - 2));
+        return `delogo=x=${x}:y=${y}:w=${boxW}:h=${boxH}`;
+    }
+    if (mode === 'crop') {
+        const cropW = evenDown(w * 0.9);
+        const cropH = evenDown(h * 0.9);
+        const x = Math.floor((w - cropW) / 4) * 2;
+        const y = Math.floor((h - cropH) / 4) * 2;
+        return `crop=${cropW}:${cropH}:${x}:${y},scale=${w}:${h}:flags=lanczos,setsar=1`;
+    }
+    return null;
+};
+
 /** Brand kit opening and closing clips: video files, and only for a video export. */
 const normalizeBumpers = (value, outputKind) => {
     const input = value && typeof value === 'object' ? value : {};
@@ -96,6 +132,8 @@ const normalizeDeliveryOptions = (raw = {}) => {
         outputKind,
         range,
         scaleMode: SCALE_MODES.has(input.scaleMode) ? input.scaleMode : 'fit',
+        // Only a picture output can carry the corner fix; an audio file has no corner.
+        hideCornerMark: outputKind !== 'audio' && CORNER_MARK_MODES.includes(input.hideCornerMark) ? input.hideCornerMark : 'off',
         bitrateMode: BITRATE_MODES.has(input.bitrateMode) ? input.bitrateMode : 'vbr',
         maxBitrateKbps: input.maxBitrateKbps ? Math.max(500, finite(input.maxBitrateKbps, 0)) : null,
         profile: typeof input.profile === 'string' && /^[a-z0-9]+$/i.test(input.profile) ? input.profile : null,
@@ -233,11 +271,14 @@ const drawtextBase = ({ position, sizePercent, opacity, height, fontFile }) => {
  * Filters applied to the composed program (after all clips): range trim, output LUT,
  * style pass, timecode and name burn-ins. Returns an ordered list of filter bodies.
  */
-const buildFinalVideoChain = ({ range, fps, height, outputLut, overlays, styleFilter, fontFile }) => {
+const buildFinalVideoChain = ({ range, fps, width, height, hideCornerMark, outputLut, overlays, styleFilter, fontFile }) => {
     const chain = [];
     if (range) {
         chain.push(`trim=start=${fmt(range.start)}:end=${fmt(range.end)}`, 'setpts=PTS-STARTPTS');
     }
+    // Before the look, timecode, name, image and logos, so only the film itself is touched, never what is drawn on top.
+    const cornerFilter = buildCornerMarkFilter(hideCornerMark, width, height);
+    if (cornerFilter) chain.push(cornerFilter);
     if (outputLut?.enabled && outputLut.path) {
         chain.push(`lut3d=file='${escapeFilterValue(outputLut.path)}'`);
     }
@@ -572,6 +613,8 @@ module.exports = {
     escapeDrawtext,
     formatTimecode,
     buildFinalVideoChain,
+    buildCornerMarkFilter,
+    CORNER_MARK_MODES,
     buildImageOverlayGraph,
     buildBrandLogoGraph,
     normalizeBrandLogos,

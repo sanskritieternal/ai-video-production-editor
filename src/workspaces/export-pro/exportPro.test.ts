@@ -265,3 +265,32 @@ test('the Premiere / Final Cut 7 XML has the sequence rate, one track per timeli
     assert.match(ntsc, /<string>01:00:00;00<\/string>/);
     assert.throws(() => buildXmeml({ mediaItems: [], timelineClips: [], timelineTracks: [] }), /No exportable clips/);
 });
+
+test('corner mark: off by default, reaches a picture render payload only when chosen, never a sound file, bad values fall back', () => {
+  const range = { start: 0, end: 10, duration: 10 };
+  assert.equal(DEFAULT_DELIVERY_SETTINGS.effects.hideCornerMark, 'off');
+  assert.equal(buildRenderPayload('media', clone(), range, 'c1').delivery.hideCornerMark, 'off');
+  const s = clone();
+  s.effects.hideCornerMark = 'blur';
+  assert.equal(buildRenderPayload('media', s, range, 'c2').delivery.hideCornerMark, 'blur');
+  assert.equal(buildRenderPayload('still', s, range, 'c3').delivery.hideCornerMark, 'blur');
+  assert.equal(buildRenderPayload('sequence', s, range, 'c4').delivery.hideCornerMark, 'blur');
+  assert.equal(buildRenderPayload('audio', s, range, 'c5').delivery.hideCornerMark, 'off');
+  s.effects.hideCornerMark = 'zoom' as never;
+  assert.equal(buildRenderPayload('media', s, range, 'c6').delivery.hideCornerMark, 'off');
+  // Settings saved before this existed have no entry: that counts as off.
+  const old = clone();
+  delete old.effects.hideCornerMark;
+  assert.equal(buildRenderPayload('media', old, range, 'c7').delivery.hideCornerMark, 'off');
+});
+
+test('corner mark: the settings command keeps only a known choice, and saved settings round-trip', () => {
+  let state = createDefaultExportState();
+  state = runExportCommand(state, 'export.settings.patch', { section: 'effects', patch: { hideCornerMark: 'crop' } });
+  assert.equal(state.settings.effects.hideCornerMark, 'crop');
+  state = runExportCommand(state, 'export.settings.patch', { section: 'effects', patch: { hideCornerMark: 'sparkle' } });
+  assert.equal(state.settings.effects.hideCornerMark, 'crop', 'an unknown choice leaves the current one');
+  assert.equal(deserializeExportState(serializeExportState(state)).settings.effects.hideCornerMark, 'crop');
+  const queued = runExportCommand(state, 'export.queue.add', {}, { timelineDuration: 10, stillTime: 0, timelineName: 'T' });
+  assert.equal(queued.queue[0].settings.effects.hideCornerMark, 'crop', 'a queued job carries its own copy');
+});

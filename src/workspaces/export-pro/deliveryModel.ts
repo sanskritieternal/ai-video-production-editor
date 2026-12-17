@@ -74,6 +74,10 @@ export type AudioSettings = {
 /** A caption look from the library, burned in from the project's subtitle clips. `styleId` null keeps the plain text lines. */
 export type CaptionsSettings = { styleId: string | null; overrides: CaptionStyleOverrides };
 
+/** Hides a small mark (for example the "Veo" watermark) in the bottom-right corner: off, blur it out (delogo) or crop 5% off every edge and scale back up. */
+export type CornerMarkMode = 'off' | 'blur' | 'crop';
+export const CORNER_MARK_MODES: CornerMarkMode[] = ['off', 'blur', 'crop'];
+
 export type TextBurnIn = { enabled: boolean; position: OverlayPosition; sizePercent: number; opacity: number };
 
 export type EffectsSettings = {
@@ -83,6 +87,8 @@ export type EffectsSettings = {
     timecode: TextBurnIn;
     name: TextBurnIn & { text: string };
     outputLut: { enabled: boolean; path: string };
+    /** Missing in older saved settings, which counts as off. */
+    hideCornerMark?: CornerMarkMode;
     /** Missing in older saved settings, which counts as no look. */
     captions?: CaptionsSettings;
     styleTransferPreset: string;
@@ -142,6 +148,7 @@ export const DEFAULT_DELIVERY_SETTINGS: DeliverySettings = {
         timecode: { enabled: false, position: 'bottom-center', sizePercent: 4, opacity: 0.6 },
         name: { enabled: false, text: '', position: 'top-left', sizePercent: 3.5, opacity: 0.6 },
         outputLut: { enabled: false, path: '' },
+        hideCornerMark: 'off',
         captions: { styleId: null, overrides: {} },
         styleTransferPreset: 'none',
         styleTransferStrength: 70,
@@ -448,6 +455,8 @@ export const buildRenderPayload = (kind: RenderKind, settings: DeliverySettings,
             jobId,
             range: isStill ? { start: stillTime ?? range.start, end: null } : { start: range.start, end: range.end },
             scaleMode: video.scaleMode,
+            // Only a picture output has a corner to fix; a sound file sends none.
+            hideCornerMark: kind !== 'audio' && CORNER_MARK_MODES.includes(effects.hideCornerMark as CornerMarkMode) ? effects.hideCornerMark : 'off',
             bitrateMode: video.bitrateMode,
             maxBitrateKbps: video.bitrateMode === 'vbr' ? video.maxBitrateKbps : null,
             profile: video.codec === 'prores' ? null : video.profile,
@@ -482,6 +491,7 @@ export const EFFECT_CAPABILITIES: EffectCapability[] = [
     { id: 'timecode', label: 'Timecode burn-in', supported: true },
     { id: 'name', label: 'Name burn-in', supported: true },
     { id: 'outputLut', label: 'Output LUT (.cube)', supported: true },
+    { id: 'hideCornerMark', label: 'Hide corner mark (blur or crop)', supported: true },
     { id: 'hdr', label: 'HDR-to-SDR conversion', supported: false, reason: 'No tonemapping in the render path – set color tags under "Video".' },
     { id: 'loudness', label: 'Loudness target (LUFS)', supported: true },
     { id: 'captions', label: 'Burn in subtitles', supported: false, reason: 'Text clips are not yet rendered in the HQ export.' },

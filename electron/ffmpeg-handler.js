@@ -1745,7 +1745,7 @@ const finishDeliveryCommand = ({ cmd, complexFilter, canvasLabel, inputIndex, wi
     let nextInput = inputIndex;
     let label = 'prog';
     const chain = delivery.buildFinalVideoChain({
-        range, fps, height, outputLut: options.outputLut, overlays: options.overlays, styleFilter, fontFile,
+        range, fps, width, height, hideCornerMark: options.hideCornerMark, outputLut: options.outputLut, overlays: options.overlays, styleFilter, fontFile,
     });
     complexFilter.push(`[${canvasLabel}]${chain.join(',')}[${label}]`);
 

@@ -109,3 +109,21 @@ test('queue add / list / render / cancel / remove over MCP', async () => {
         mcp.dispose();
     }
 });
+
+test('hideCornerMark is set over MCP, rejected when unknown, and listed with the valid values', async () => {
+    resetExportStoreForTests();
+    const { ctx } = createTestContext({ timelineClips: [clip('c1', 60)] });
+    const mcp = await createMcpHarness(ctx);
+    try {
+        assert.equal((getExportState().settings.effects as { hideCornerMark?: string }).hideCornerMark, 'off');
+        assert.match(mcp.list().find((tool) => tool.name === 'export_settings_set')!.description + JSON.stringify(mcp.list().find((tool) => tool.name === 'export_settings_set')), /hideCornerMark/);
+        const set = await mcp.call('export_settings_set', { effects: { hideCornerMark: 'blur' } });
+        assert.equal(set.ok, true);
+        assert.equal((getExportState().settings.effects as { hideCornerMark?: string }).hideCornerMark, 'blur');
+        const bad = await mcp.call('export_settings_set', { effects: { hideCornerMark: 'melt' } });
+        assert.equal(bad.ok, false);
+        assert.equal((getExportState().settings.effects as { hideCornerMark?: string }).hideCornerMark, 'blur', 'a rejected value changes nothing');
+    } finally {
+        mcp.dispose();
+    }
+});

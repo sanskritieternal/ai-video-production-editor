@@ -36,6 +36,21 @@ interface PreviewPlayerProps {
 }
 
 
+/**
+ * Lets go of the media an off-screen element holds. An element that is only dropped from a map keeps its network load and its
+ * decoded frames until the next garbage collection, which can be much later (APP-925: a project of 212 clips, 160 pictures and 47
+ * sounds held 0.4 to 0.6 GB of page memory for every editor page that was visited quickly).
+ */
+const releaseMediaElement = (element: HTMLVideoElement | HTMLImageElement | HTMLAudioElement) => {
+    if (element instanceof HTMLMediaElement) {
+        element.pause();
+        element.removeAttribute('src');
+        element.load();
+    } else {
+        element.removeAttribute('src');
+    }
+};
+
 const PreviewPlayer = forwardRef<PreviewPlayerHandle, PreviewPlayerProps>(({
     timelineClips,
     timelineTracks,
@@ -110,12 +125,26 @@ const PreviewPlayer = forwardRef<PreviewPlayerHandle, PreviewPlayerProps>(({
         getAudioContext: () => audioContextRef.current
     }));
 
+    // The media that a clip of the timeline uses: only these are drawn or played (the compositor reads elements by clip.mediaId).
+    const usedMediaIds = useMemo(() => {
+        const ids = new Set<string>();
+        timelineClips.forEach((clip) => { if (clip.mediaId) ids.add(clip.mediaId); });
+        return ids;
+    }, [timelineClips]);
+
     // Load Media Assets into Elements
     useEffect(() => {
         const map = new Map<string, MediaItem>();
         mediaItems.forEach(item => map.set(item.id, item));
         mediaMapRef.current = map;
+        // Elements of media that no clip uses any more (or that left the project) are released.
+        mediaElementsRef.current.forEach((element, id) => {
+            if (usedMediaIds.has(id) && map.has(id)) return;
+            releaseMediaElement(element);
+            mediaElementsRef.current.delete(id);
+        });
         mediaItems.forEach(item => {
+            if (!usedMediaIds.has(item.id)) return;
             // A media item whose url changed (e.g. a proxy replaced the original ProRes file)
             // needs a fresh element, otherwise the viewer keeps the old, undecodable source.
             const existing = mediaElementsRef.current.get(item.id) as (HTMLElement & { dataset: DOMStringMap }) | undefined;
@@ -155,7 +184,16 @@ const PreviewPlayer = forwardRef<PreviewPlayerHandle, PreviewPlayerProps>(({
                 }
             }
         });
-    }, [mediaItems, requestRedraw]);
+    }, [mediaItems, usedMediaIds, requestRedraw]);
+
+    // Leaving the page lets go of every element at once.
+    useEffect(() => {
+        const elements = mediaElementsRef.current;
+        return () => {
+            elements.forEach((element) => releaseMediaElement(element));
+            elements.clear();
+        };
+    }, []);
 
     useEffect(() => {
         const map = new Map<string, TimelineTrack>();
