@@ -55,3 +55,11 @@ test('a wrapped list picture decodes off the main thread and a wrapped clip load
     assert.equal(wrappedClips.length, count(source, '<video') > 0 ? wrappedClips.length : 0);
   }
 });
+
+test('the clip strip of the editor pages draws a thumbnail only while it is near the view (APP-951)', () => {
+  const source = read('./EditorPageShell.tsx');
+  assert.match(source, /import \{ NearViewport \} from '\.\/NearViewport';/);
+  assert.match(source, /<NearViewport><img src=\{media\.url\} alt="" draggable=\{false\} decoding="async" \/><\/NearViewport>/);
+  assert.match(source, /<NearViewport><video src=\{media\.url\} muted preload="metadata" \/><\/NearViewport>/);
+  assert.doesNotMatch(source, /[^>]<video src=\{media\.url\} muted preload="metadata" \/>/, 'no bare clip left in the strip');
+});
