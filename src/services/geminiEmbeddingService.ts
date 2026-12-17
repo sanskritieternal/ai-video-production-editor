@@ -12,6 +12,7 @@ import { previousInScreenOrder, shotsBeforeInScreenOrder } from '../utils/shotOr
 import { recordUsage } from '../utils/usageTracker';
 import { prepareVideoFileDataForGemini } from './geminiService';
 import { lockPromptLines } from './characterLocks';
+import { geminiClientOptions } from './geminiBaseUrl.ts';
 
 export const GEMINI_EMBEDDING_2_MODEL = 'gemini-embedding-2-preview';
 const GEMINI_EMBEDDING_FALLBACK_MODEL = 'gemini-embedding-001';
@@ -137,7 +138,7 @@ const getApiKey = () => {
   return apiKey;
 };
 
-const getAiClient = () => new GoogleGenAI({ apiKey: getApiKey() });
+const getAiClient = () => new GoogleGenAI({ apiKey: getApiKey(), ...geminiClientOptions() });
 
 export const isGeminiEmbedding2Configured = () =>
   Boolean(process.env.API_KEY || localStorage.getItem('gemini_api_key'));

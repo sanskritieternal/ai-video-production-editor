@@ -5,6 +5,7 @@
  */
 import type { VisionProviderId, VisionReviewRequest } from './visionReview.ts';
 import { getModelProvider } from './modelProviderRegistry.ts';
+import { geminiApiUrl } from './geminiBaseUrl.ts';
 
 /** Hosts that speak the OpenAI chat protocol. Their address comes from the shared provider registry (plan 49). */
 export const OPENAI_COMPATIBLE_HOSTS = ['deepseek', 'moonshot', 'zai', 'dashscope'] as const;
@@ -44,7 +45,7 @@ export const buildVisionRequest = (
   const images = parts(request);
   if (provider === 'gemini') {
     return {
-      url: `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+      url: geminiApiUrl(`/v1beta/models/${encodeURIComponent(model)}:generateContent`),
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
       body: JSON.stringify({
         contents: [{
