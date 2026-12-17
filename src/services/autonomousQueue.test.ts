@@ -141,3 +141,125 @@ test('a project added while the queue is going runs after the ones before it', a
   assert.deepEqual(calls, ['a', 'b', 'c']);
   assert.equal(queue.snapshot().status, 'finished');
 });
+
+// ---------------------------------------------------------------------------
+// Stop, Hold and Release for one project (plan 99)
+
+const tick = () => new Promise<void>((resolve) => setImmediate(resolve));
+/** A runProject whose projects finish only when the test says so. */
+const manualProjects = () => {
+  const waiting = new Map<string, (result: AutonomousProjectResult) => void>();
+  const started: string[] = [];
+  return {
+    started,
+    runProject: (path: string) => new Promise<AutonomousProjectResult>((resolve) => { started.push(path); waiting.set(path, resolve); }),
+    finish: async (path: string, result: AutonomousProjectResult = true) => { waiting.get(path)!(result); waiting.delete(path); await tick(); },
+  };
+};
+
+test('stopping the running project parks it as stopped, calls its abort, does not retry it and the queue goes on', async () => {
+  const work = manualProjects();
+  const aborted: string[] = [];
+  const queue = createAutonomousQueue({ paths: ['a', 'b'], runProject: work.runProject, abortProject: (path) => aborted.push(path) });
+  const done = queue.start();
+  await tick();
+  assert.deepEqual(work.started, ['a']);
+  assert.equal(queue.stopProject('a'), true);
+  assert.deepEqual(aborted, ['a']);
+  // The project winds down and answers with a failure (its checkpoint rejected): not retried.
+  await work.finish('a', { ok: false, error: 'Stopped' });
+  assert.deepEqual(work.started, ['a', 'b'], 'the next project started, a was not tried again');
+  await work.finish('b');
+  const end = await done;
+  assert.equal(end.status, 'finished');
+  assert.deepEqual(statuses(queue), ['a:needs-you', 'b:done']);
+  assert.match(end.projects[0].error || '', /Stopped by you/);
+});
+
+test('a stopped project that had already finished stays done', async () => {
+  const work = manualProjects();
+  const queue = createAutonomousQueue({ paths: ['a'], runProject: work.runProject });
+  const done = queue.start();
+  await tick();
+  queue.stopProject('a');
+  await work.finish('a', true);
+  await done;
+  assert.deepEqual(statuses(queue), ['a:done']);
+  // Running it again later is not treated as stopped.
+  queue.retryProject('a');
+  assert.deepEqual(statuses(queue), ['a:done']);
+});
+
+test('a fatal error from a project the user stopped does not hold the whole queue', async () => {
+  const work = manualProjects();
+  const queue = createAutonomousQueue({ paths: ['a', 'b'], runProject: work.runProject });
+  const done = queue.start();
+  await tick();
+  queue.stopProject('a');
+  await work.finish('a', { ok: false, error: 'insufficient credits', fatal: true });
+  assert.equal(queue.snapshot().status, 'running');
+  await work.finish('b');
+  assert.equal((await done).status, 'finished');
+  assert.deepEqual(statuses(queue), ['a:needs-you', 'b:done']);
+});
+
+test('stopping a waiting project parks it without starting it, and Retry puts it back', async () => {
+  const work = manualProjects();
+  const queue = createAutonomousQueue({ paths: ['a', 'b', 'c'], runProject: work.runProject });
+  const done = queue.start();
+  await tick();
+  assert.equal(queue.stopProject('b'), true);
+  assert.equal(queue.stopProject('zzz'), false);
+  await work.finish('a');
+  assert.deepEqual(work.started, ['a', 'c'], 'b was never started');
+  await work.finish('c');
+  await done;
+  assert.deepEqual(statuses(queue), ['a:done', 'b:needs-you', 'c:done']);
+  queue.retryProject('b');
+  assert.equal(queue.snapshot().status, 'running');
+  await tick();
+  await work.finish('b');
+  await tick();
+  assert.deepEqual(statuses(queue), ['a:done', 'b:done', 'c:done']);
+});
+
+test('a held project is skipped until released; if only held projects are left the queue waits and says so', async () => {
+  const work = manualProjects();
+  const queue = createAutonomousQueue({ paths: ['a', 'b', 'c'], runProject: work.runProject });
+  const done = queue.start();
+  await tick();
+  assert.equal(queue.holdProject('b'), true);
+  assert.equal(queue.holdProject('b'), false);
+  assert.equal(queue.holdProject('a'), false, 'a running project cannot be held');
+  assert.equal(queue.snapshot().projects[1].held, true);
+  await work.finish('a');
+  assert.deepEqual(work.started, ['a', 'c']);
+  await work.finish('c');
+  const waiting = await done;
+  assert.equal(waiting.status, 'paused');
+  assert.match(waiting.pauseReason || '', /held/);
+  assert.equal(queue.releaseProject('b'), true);
+  assert.equal(queue.releaseProject('b'), false);
+  await tick();
+  assert.equal(queue.snapshot().status, 'running');
+  await work.finish('b');
+  assert.equal(queue.snapshot().status, 'finished');
+  assert.deepEqual(statuses(queue), ['a:done', 'b:done', 'c:done']);
+});
+
+test('the whole-queue Pause, Resume and Stop still work next to held projects', async () => {
+  const work = manualProjects();
+  const queue = createAutonomousQueue({ paths: ['a', 'b', 'c'], runProject: work.runProject });
+  const done = queue.start();
+  await tick();
+  queue.holdProject('c');
+  queue.pause();
+  await work.finish('a');
+  assert.equal((await done).status, 'paused');
+  queue.resume();
+  await tick();
+  assert.deepEqual(work.started, ['a', 'b']);
+  queue.stop();
+  await work.finish('b', { ok: false, error: 'Stopped' });
+  assert.equal(queue.snapshot().status, 'stopped');
+});

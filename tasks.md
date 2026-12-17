@@ -23,9 +23,9 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 38 |
-| Owner list (O-, L-) | 111 |
+| Owner list (O-, L-) | 112 |
 | Plans in future-improvements/ | 11 of 82 |
-| Completed or closed tracker rows | 751 (listed at the end) |
+| Completed or closed tracker rows | 752 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -105,6 +105,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-56 | Open | Script Generator audit batch C-016, C-035, C-036: try it in the app and decide the open points | (1) Wizard, Research: write an edition and a page on a source with no link (the line under its "I opened it" box) and p… |
 | O-52 | Open | Export interchange files into the project (APP-525..527): check on your own machine | (1) In the desktop app open a saved project with clips, Export, pick FCPXML, EDL and OpenTimelineIO and run each; confi… |
 | O-53 | Open | Agent permissions, approved folders and activity log (APP-528, APP-529): check in the desktop app | Start Claude Code or Codex from the Assistant. Under Settings, Agents, Permissions and folders confirm the session show… |
+| O-293 | Open | Autonomous list per-project controls (APP-946): check Stop project, Hold, Release and Skip on your machine | Select 3 small projects with linked script folders, press Run autonomous, press Hold on the third, Stop project on the… |
 | L-04 | Later | AAF and Premiere XML export; FCPXML for several tracks | Premiere XML (xmeml) is built (O-12 asks you to open it in Premiere). FCPXML for several tracks is built, unit-tested o… |
 | L-13 | Later | Upstream features not ported: render cache, proxy toggle, dropped-frame meter, Fusion 3D and depth, Photo editor tools, SAM audio, 3D Previs, other provider rows | Done: dropped-frame meter (APP-351), video-prompt tools UP-007 (APP-359), SAM Audio and Mirelo SFX service and tools UP… |
 | L-14 | Later | Windows code signing, auto-update, macOS microphone entitlement; split the 22,000-line `ProjectHubWorkspace`; remove the unreachable root-level legacy folders; strict TypeScript | Platform and maintainability debt. 2026-12-05: macOS microphone permission added (APP-382). Left: code signing (needs y… |
@@ -281,7 +282,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>751 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>752 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -988,6 +989,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-942 | Completed | Stop on a shot started a second provider job: several Replicate functions sent the request again with a simpler payload after ANY error, in… |
 | APP-943 | Completed | A character card had no Start over from the text, so a wrong base picture (Wick the moth drawn as a toddler) kept coming back through Gener… |
 | APP-944 | Completed | Stop on a shot could still start a second paid clip or picture: the refine loops, the reverse-angle and card-plate calls, and a bulk row's… |
+| APP-946 | Completed | The Autonomous run on the Projects table could only be paused or stopped as a whole: no control for one project |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |

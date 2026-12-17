@@ -18,7 +18,7 @@ interface ProjectsTableViewProps {
     /** Runs the selected projects one after another without asking. Hidden when the editor cannot do it. */
     onRunAutonomous?: (paths: string[]) => void;
     /** Live state of an autonomous run, by project path. */
-    autonomousState?: Record<string, { status: 'queued' | 'running' | 'needs-you' | 'done'; error?: string }>;
+    autonomousState?: Record<string, { status: 'queued' | 'running' | 'needs-you' | 'done'; error?: string; held?: boolean }>;
     autonomousControl?: {
         status: 'idle' | 'running' | 'pausing' | 'paused' | 'stopped' | 'finished';
         pauseReason?: string;
@@ -26,6 +26,10 @@ interface ProjectsTableViewProps {
         onResume: () => void;
         onStop: () => void;
         onRetry: (path: string) => void;
+        /** Stop one project (the queue goes on), hold a waiting one, or release it (plan 99). */
+        onStopProject: (path: string) => boolean;
+        onHoldProject: (path: string) => boolean;
+        onReleaseProject: (path: string) => boolean;
         onRelink: (path: string) => void | Promise<void>;
     };
 }
@@ -170,7 +174,7 @@ const ProjectsTableView: React.FC<ProjectsTableViewProps> = ({
 
     const autonomousRows = useMemo(() => Object.entries(autonomousState || {}).map(([path, entry]) => {
         const known = recentProjects.find((project) => project.path === path);
-        return { path, name: known?.name || basename(path), status: entry.status, error: entry.error };
+        return { path, name: known?.name || basename(path), status: entry.status, error: entry.error, held: Boolean(entry.held) };
     }), [autonomousState, recentProjects]);
 
     const visiblePaths = filteredRows.map((row) => row.project.path);
@@ -361,18 +365,29 @@ const ProjectsTableView: React.FC<ProjectsTableViewProps> = ({
                                 </tr>
                             </thead>
                             <tbody>
-                                {autonomousRows.map(({ path, name, status, error }, index) => (
+                                {autonomousRows.map(({ path, name, status, error, held }, index) => (
                                     <tr key={path} className="border-t" style={{ borderColor: 'var(--app-border)' }}>
                                         <td className="pl-4 pr-2 py-3 w-10 tabular-nums" style={mutedStyle}>{index + 1}</td>
                                         <td className="px-4 py-3 font-semibold truncate max-w-[220px]" style={cellStyle} title={path}>{name}</td>
                                         <td className="px-4 py-3">
                                             <span className="text-xs font-semibold" style={{ color: status === 'needs-you' ? 'var(--app-danger)' : status === 'done' ? 'var(--app-success)' : status === 'running' ? 'var(--app-accent)' : 'var(--app-muted)' }}>
-                                                {{ queued: 'Waiting', running: 'Running', done: 'Done', 'needs-you': 'Needs you' }[status]}
+                                                {status === 'queued' && held ? 'Held' : { queued: 'Waiting', running: 'Running', done: 'Done', 'needs-you': 'Needs you' }[status]}
                                             </span>
                                         </td>
                                         <td className="px-4 py-3 text-xs max-w-[420px]" style={mutedStyle} title={error}>{error || (status === 'running' ? 'Working on it now' : status === 'done' ? 'Saved to the Output folder next to the script' : '')}</td>
                                         <td className="px-4 py-3">
                                             <div className="flex items-center justify-end gap-1.5">
+                                                {status === 'running' && autonomousControl && (
+                                                    <button type="button" className="app-button app-secondary text-xs" data-automation-id="autonomous-project-stop" title="Stop this project. It stops at its next step and the generation it has open is asked to end after the shot it is on. The next project starts." onClick={() => autonomousControl.onStopProject(path)}>Stop project</button>
+                                                )}
+                                                {status === 'queued' && autonomousControl && (
+                                                    <>
+                                                        {held
+                                                            ? <button type="button" className="app-button app-primary text-xs" data-automation-id="autonomous-project-release" title="Put this project back in the queue." onClick={() => autonomousControl.onReleaseProject(path)}>Release</button>
+                                                            : <button type="button" className="app-button app-secondary text-xs" data-automation-id="autonomous-project-hold" title="Skip this project while the queue runs, until you release it." onClick={() => autonomousControl.onHoldProject(path)}>Hold</button>}
+                                                        <button type="button" className="app-button app-tertiary text-xs" data-automation-id="autonomous-project-skip" title="Take this project out of this run. Retry puts it back." onClick={() => autonomousControl.onStopProject(path)}>Skip</button>
+                                                    </>
+                                                )}
                                                 {status === 'needs-you' && autonomousControl && (
                                                     <>
                                                         <button type="button" className="app-button app-secondary text-xs" onClick={() => autonomousControl.onRetry(path)}>Retry</button>

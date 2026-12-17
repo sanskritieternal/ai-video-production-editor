@@ -56,11 +56,13 @@ export const useAutonomousRun = (getRefs: () => RunnerRefs) => {
   const queueRef = useRef<AutonomousQueue | null>(null);
   const holdRef = useRef(false);
   const stopRef = useRef(false);
+  /** Projects the user stopped one by one while they ran (plan 99); each one's checkpoint rejects. */
+  const stoppedProjectsRef = useRef(new Set<string>());
   const [busy, setBusy] = useState(false);
 
-  const checkpoint = useCallback(async () => {
-    while (holdRef.current && !stopRef.current) await sleep(400);
-    if (stopRef.current) throw new Error('Stopped');
+  const checkpoint = useCallback(async (path?: string) => {
+    while (holdRef.current && !stopRef.current && !(path && stoppedProjectsRef.current.has(path))) await sleep(400);
+    if (stopRef.current || (path && stoppedProjectsRef.current.has(path))) throw new Error('Stopped');
   }, []);
 
   const run = useCallback(async (paths: string[]) => {
@@ -98,9 +100,17 @@ export const useAutonomousRun = (getRefs: () => RunnerRefs) => {
 
       holdRef.current = false;
       stopRef.current = false;
+      stoppedProjectsRef.current.clear();
       const queue = createAutonomousQueue({
         paths: ready,
         initial,
+        // Stop on one project: it stops at its next step, and the generation job it has open is asked to end after the shot it is on.
+        abortProject: (path) => {
+          stoppedProjectsRef.current.add(path);
+          const { tools } = getRefs();
+          const cancel = (tools as unknown as Record<string, ((args: unknown) => Promise<unknown>) | undefined>).project_cancel_job;
+          void Promise.resolve(cancel?.({})).catch(() => undefined);
+        },
         onChange: (next) => {
           // Locked while a project is being worked on; a paused or finished queue gives the page back.
           setAutonomousLock(next.status === 'running' || next.status === 'pausing');
@@ -112,7 +122,7 @@ export const useAutonomousRun = (getRefs: () => RunnerRefs) => {
             tools,
             getState,
             scriptFolderFor: (projectPath) => readLinks()[projectPath] || null,
-            checkpoint,
+            checkpoint: () => checkpoint(path),
             exportOutput: async ({ projectPath, scriptFolder, shots, references, log }) => {
               const outputDir = outputFolderFor(scriptFolder);
               for (const shot of shots) {
@@ -137,7 +147,10 @@ export const useAutonomousRun = (getRefs: () => RunnerRefs) => {
   const pause = useCallback(() => { holdRef.current = true; queueRef.current?.pause(); }, []);
   const resume = useCallback(() => { holdRef.current = false; queueRef.current?.resume(); }, []);
   const stop = useCallback(() => { stopRef.current = true; holdRef.current = false; queueRef.current?.stop(); }, []);
-  const retryProject = useCallback((path: string) => queueRef.current?.retryProject(path), []);
+  const retryProject = useCallback((path: string) => { stoppedProjectsRef.current.delete(path); queueRef.current?.retryProject(path); }, []);
+  const stopProject = useCallback((path: string) => queueRef.current?.stopProject(path) ?? false, []);
+  const holdProject = useCallback((path: string) => queueRef.current?.holdProject(path) ?? false, []);
+  const releaseProject = useCallback((path: string) => queueRef.current?.releaseProject(path) ?? false, []);
   const relinkScriptFolder = useCallback(async (path: string) => {
     const picked = await selectProjectFolder();
     if (!picked) return;
@@ -145,10 +158,10 @@ export const useAutonomousRun = (getRefs: () => RunnerRefs) => {
   }, []);
 
   const projectStates = useMemo(() => {
-    const entries: Record<string, { status: 'queued' | 'running' | 'needs-you' | 'done'; error?: string }> = {};
-    snapshot?.projects.forEach((item) => { entries[item.path] = { status: item.status, error: item.error }; });
+    const entries: Record<string, { status: 'queued' | 'running' | 'needs-you' | 'done'; error?: string; held?: boolean }> = {};
+    snapshot?.projects.forEach((item) => { entries[item.path] = { status: item.status, error: item.error, ...(item.held ? { held: true } : {}) }; });
     return entries;
   }, [snapshot]);
 
-  return { snapshot, projectStates, busy, run, pause, resume, stop, retryProject, relinkScriptFolder };
+  return { snapshot, projectStates, busy, run, pause, resume, stop, retryProject, stopProject, holdProject, releaseProject, relinkScriptFolder };
 };
