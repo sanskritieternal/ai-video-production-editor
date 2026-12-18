@@ -16,6 +16,7 @@ import { isGeminiEmbedding2Configured, type ReviewRenderedContinuityResult } fro
 import { shouldUsePreviousShotContext, generateImageWithReferences, GEMINI_NANO_BANANA_21_IMAGE_MODEL, refineStoryboardPromptForContinuity, reviewCinematography, generateMotionPromptForShot } from '../../services/geminiService';
 import { isHiggsfieldImageModel, generateImageWithHiggsfield } from '../../services/higgsfieldService';
 import { type MidjourneyReference, generateImagesWithMidjourney, getMidjourneyConcurrency } from '../../services/midjourneyAgentService';
+import { getGenerationLanes } from '../../services/generationLanes';
 import { findModelCapability, isModelTaskSupported } from '../../services/modelCapabilityRegistry';
 import { usageProviderForEngine, withUsageTag, type UsageTag } from '../../utils/usageTracker';
 import { adaptPromptForModel, promptStyleGuide } from '../../services/promptStyle';
@@ -976,8 +977,8 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
         }
 
         // Cards show their own spinners; no hub-wide overlay, so the rest of the app stays usable.
-        // Midjourney renders several jobs at once (Settings → Midjourney → parallel jobs); API models get two lanes.
-        const parallel = referenceImageModel === 'midjourney' ? getMidjourneyConcurrency() : 2;
+        // Midjourney renders several jobs at once (Settings → Midjourney → parallel jobs); API models get the shared "generations at the same time" lanes.
+        const parallel = referenceImageModel === 'midjourney' ? getMidjourneyConcurrency() : getGenerationLanes();
         storyboardBatchCreditsLatch.reset();
         let generatedCount = 0;
         let failedCount = 0;

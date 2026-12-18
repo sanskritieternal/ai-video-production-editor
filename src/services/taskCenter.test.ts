@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cancelTask, clearFinishedTasks, getTasks, setTaskCenterContext, startTask, summarizeTasks } from './taskCenter.ts';
+import { cancelTask, clearFinishedTasks, dismissFailedCallsSince, getTasks, setTaskCenterContext, startTask, summarizeTasks } from './taskCenter.ts';
 
 const cleanup = () => {
   for (const task of getTasks()) {
@@ -139,5 +139,32 @@ test('failed calls not covered by a failed batch still count', () => {
   startTask({ label: 'Other project', kind: 'video', projectId: 'p2', workspaceId: 'project.filming' }).fail('x');
   startTask({ label: 'Sound page', kind: 'video', projectId: 'p1', workspaceId: 'sound' }).fail('x');
   assert.equal(summarizeTasks(getTasks()).failedCount, 4);
+  cleanup();
+});
+
+test('a refused try that the batch repeats is dropped from the failed count (APP-955)', () => {
+  cleanup();
+  const before = Date.now() - 1000;
+  // Three provider calls were refused just now; one older failure and one of another kind and one on another page must stay.
+  for (let i = 0; i < 3; i += 1) startTask({ label: `Clip ${i}`, kind: 'video', projectId: 'p1', workspaceId: 'project.filming' }).fail('HTTP 429: Too many concurrent generations');
+  startTask({ label: 'Picture', kind: 'image', projectId: 'p1', workspaceId: 'project.storyboard' }).fail('x');
+  startTask({ label: 'Sound page clip', kind: 'video', projectId: 'p1', workspaceId: 'sound' }).fail('x');
+  const old = startTask({ label: 'Old clip', kind: 'video', projectId: 'p1', workspaceId: 'project.filming' });
+  old.fail('older failure');
+  const record = getTasks().find((task) => task.label === 'Old clip');
+  if (record) record.finishedAt = before - 60_000;
+  assert.equal(summarizeTasks(getTasks()).failedCount, 6);
+  dismissFailedCallsSince({ kind: 'video', since: before });
+  const left = getTasks().map((task) => task.label).sort();
+  assert.deepEqual(left, ['Old clip', 'Picture', 'Sound page clip']);
+  assert.equal(summarizeTasks(getTasks()).failedCount, 3);
+  cleanup();
+});
+
+test('a batch own record is never dismissed by a retry', () => {
+  cleanup();
+  startTask({ key: 'project:p1:batch:filming', label: 'Filming', kind: 'video', projectId: 'p1', workspaceId: 'project.filming' }).fail('2 failed');
+  dismissFailedCallsSince({ kind: 'video', since: Date.now() - 5000 });
+  assert.equal(getTasks().length, 1);
   cleanup();
 });

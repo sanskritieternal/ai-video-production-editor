@@ -123,6 +123,9 @@ export type UseShotVideoGenerationInputs = {
     applyGeminiContinuityReviewToShots: (shots: ShotPrompt[], reviews: Array<{ shot: number; review: ShotContinuityReview; }>, targetShots?: number[]) => ShotPrompt[];
 };
 
+/** A Filming batch gives each clip its own place for the failure message: several clips run at the same time, so one shared "last error" would mix them up. */
+export type FilmShotOptions = { errorSink?: { message?: string } };
+
 export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMultiFrameSourceShots, setShotPrompts, setActiveKlingPanelShotId, klingAspectRatio, shotPrompts, setError, setBuildingKlingPanelShotIds, klingMultiFrameSourceMap, getShotFrameGuideSourceUrl, formatShotLabel, storyBible, pushUiStatus, handleError, videoModel, klingBindConceptElements, references, veoElementsText, veoBindConceptElements, getCameraMovementPreset, appendPromptClause, applyPersonaToPrompt, applyFilmingAspectRatioToPrompt, resolveFilmingDeliveryAspectRatio, resolveShotEffectiveAspectRatio, videoDurationSeconds, styleLock, klingGenerateAudio, ltxGenerateAudio, resolveShotVoiceCharacter, lensPresetId, LENS_PRESETS, useGeminiContextMemory, isTextOnlyVideoModel, useFilmingContinuityAutoRefine, previousShotMap, buildShotMotionPromptContext, buildShotStylePrompt, buildFilmingAspectRatioGuidance, klingMultiPromptText, klingVoiceIdsText, isKlingFalVideoModel, klingNegativePrompt, klingCfgScale, handleSuggestGeminiFilmingContextForShot, rankingSelection, rankingDefault, rankFilmingReferencesWithModel, referenceAspectRatio, klingShotType, ltxAspectRatio, ltxFps, ltxCameraMotion, pVideoAspectRatio, pVideoFps, pVideoDraftMode, pVideoPromptUpsampling, klingUseReferenceVideoForO3, handleRunGeminiContinuityReview, projectStyle, getOutfitLabelsForShot, upsertFilmingContinuityAutoRefineNote, applyGeminiContinuityReviewToShots }: UseShotVideoGenerationInputs) {
     const normalizeKlingMultiFrameShotNumbers = useCallback((values?: Array<number | null>) => {
         return Array.from({ length: KLING_MULTI_FRAME_SLOT_COUNT }, (_, index) => {
@@ -654,7 +657,7 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
         return { patch: unchainedPatch(current), note };
     };
 
-    const generateShotVideoOnce = async (shotNumber: number, run: ShotRun) => {
+    const generateShotVideoOnce = async (shotNumber: number, run: ShotRun, options?: FilmShotOptions) => {
         const shot = shotPrompts.find(s => s.shot === shotNumber);
         const burstReferences = shot?.burstFrame?.prompt?.trim() ? (shot.burstFrame.references || []).filter((ref) => ref.imageUrl) : [];
         // A references-only burst has no start frame: the reference images carry the scene.
@@ -1524,9 +1527,11 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
             console.error(e);
             setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, isFilming: false } : s));
             const msg = e instanceof Error ? e.message : String(e);
+            // A batch passes a sink and keeps the message with the clip: it may try the clip again (a rate limit, a timeout), and the page shows no error for a try that is retried.
+            if (options?.errorSink) options.errorSink.message = `Failed to film Shot ${shotNumber}: ${msg}`;
             if (msg.includes('403') || msg.includes('PERMISSION_DENIED')) {
                 handleError(e);
-            } else {
+            } else if (!options?.errorSink) {
                 setError(`Failed to film Shot ${shotNumber}: ${msg}`);
             }
             return false;
@@ -1534,10 +1539,10 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
     };
 
     // Every start of a shot's clip goes through here, so Stop on the shot (card or batch) can end it (plan 99).
-    const handleGenerateShotVideo = async (shotNumber: number): Promise<boolean> => {
+    const handleGenerateShotVideo = async (shotNumber: number, options?: FilmShotOptions): Promise<boolean> => {
         const run = beginShotRun(shotRunKey('video', shotNumber));
         try {
-            const outcome = await Promise.race([generateShotVideoOnce(shotNumber, run), run.whenStopped.then(() => 'stopped' as const)]);
+            const outcome = await Promise.race([generateShotVideoOnce(shotNumber, run, options), run.whenStopped.then(() => 'stopped' as const)]);
             if (outcome === 'stopped') {
                 setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, isFilming: false } : s));
                 pushUiStatus(`Shot ${shotNumber} stopped. Clips already made are kept.`);

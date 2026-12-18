@@ -270,6 +270,22 @@ export const dismissFailedTasksForBatch = (match: { key: string; kind: TaskKind 
   if (changed) emit();
 };
 
+/**
+ * Removes the failed single provider calls of one kind that finished in the last moments, for a batch that is about to try the item again:
+ * a refused try ("too many at once") is not a failure while it is repeated. Records with a key (a batch's own) and older ones stay.
+ */
+export const dismissFailedCallsSince = (match: { kind: TaskKind; since: number }) => {
+  let changed = false;
+  snapshot().forEach((task) => {
+    if (task.status !== 'failed' || task.key || task.kind !== match.kind) return;
+    if (!String(task.workspaceId || '').startsWith('project')) return;
+    if ((task.finishedAt ?? 0) < match.since) return;
+    tasks.delete(task.id);
+    changed = true;
+  });
+  if (changed) emit();
+};
+
 export const clearFinishedTasks = () => {
   snapshot().forEach((task) => {
     if (task.status !== 'running' && task.status !== 'queued') tasks.delete(task.id);

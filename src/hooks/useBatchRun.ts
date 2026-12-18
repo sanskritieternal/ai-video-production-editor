@@ -3,10 +3,10 @@ import { CHECKPOINTS_LOADED_EVENT } from '../services/projectQueueFiles';
 import { checkSpend, recordSpend, isPaidKind } from '../services/spendGuard';
 import { shotRunKey, stopShotRun, type ShotRunKind } from '../services/shotRunControl';
 import {
-  createBatchRun, createStartGate, planBatchQueue, describeBatchProgress, checkpointFromSnapshot, unresolvedFailures, isBatchSettled, saveBatchCheckpoint, loadBatchCheckpoint, pendingFromCheckpoint, resumeFromCheckpoint, suggestNextStep,
+  createBatchRun, createStartGate, isRateLimitFailure, planBatchQueue, describeBatchProgress, checkpointFromSnapshot, unresolvedFailures, isBatchSettled, saveBatchCheckpoint, loadBatchCheckpoint, pendingFromCheckpoint, resumeFromCheckpoint, suggestNextStep,
   batchItemState, type BatchItemState, type StartGate, type BatchCheckpoint, type BatchFailure, type BatchItem, type BatchItemResult, type BatchPlanMode, type BatchPlanOptions, type BatchRun, type BatchSnapshot,
 } from '../services/batchRun';
-import { dismissFailedTasksForBatch, startTask, type TaskHandle, type TaskKind } from '../services/taskCenter';
+import { dismissFailedCallsSince, dismissFailedTasksForBatch, startTask, type TaskHandle, type TaskKind } from '../services/taskCenter';
 import { confirmAction, dismissNoticesByKey, notify } from '../services/appDialogs';
 import { readableProviderError } from '../services/providerErrorText';
 import { AUTONOMOUS_LOCK_REASON, isAutonomousLocked } from '../services/autonomousLock';
@@ -53,6 +53,12 @@ export type UseBatchRunOptions = {
   secondsOf?: (id: string) => number;
   runItem: (id: string) => Promise<BatchItemResult>;
   parallel?: number;
+  /** Called when the batch is about to try an item again after a failure that may pass (a rate limit, a timeout). */
+  onItemRetry?: (id: string, error?: string) => void;
+  /** True when `parallel` comes from the "generations at the same time" setting: the batch bar then shows the control for it. */
+  sharedLanes?: boolean;
+  /** The item (an id from `items`) that has to finish before this one starts, such as the clip before a chained shot. */
+  dependsOn?: (id: string) => string | null | undefined;
   nouns: BatchNouns;
   /** Verb for the task centre and notices, e.g. "Storyboard" or "Filming". */
   title: string;
@@ -163,15 +169,32 @@ export const useBatchRun = (options: UseBatchRunOptions) => {
       cancelMessage: `${current.title} batch stopped. A job already sent to the provider may still finish.`,
       open: current.open,
     });
+    // Several refusals can arrive together: one notice for the number the batch settles on.
+    let laneNoticeTimer: ReturnType<typeof setTimeout> | null = null;
     const run = createBatchRun({
-      queue, mode, total, parallel: current.parallel,
+      queue, mode, total, parallel: current.parallel, dependsOn: current.dependsOn,
+      onLanes: (lanes, reason) => {
+        if (laneNoticeTimer) clearTimeout(laneNoticeTimer);
+        laneNoticeTimer = setTimeout(() => {
+          laneNoticeTimer = null;
+          notify(reason === 'backoff'
+            ? `${current.title}: the provider said too many at once, so it now makes ${lanes} at a time. It goes back up after a few good ones.`
+            : `${current.title}: back to ${lanes} at a time.`, { tone: reason === 'backoff' ? 'warning' : 'info' });
+        }, 1500);
+      },
       // Paid kinds are held to the spending limits (spendGuard); each submission, retries included, counts as one item.
       spendCheck: isPaidKind(current.kind) ? (started) => checkSpend({ runItems: started, provider: current.provider }) : undefined,
       onAttempt: isPaidKind(current.kind) ? () => recordSpend({ provider: current.provider }) : undefined,
       retries: current.retries, pauseAfterFailures: current.pauseAfterFailures,
       onRetry: (id, attempt, error) => {
+        // The refused try is not a failure the person needs to see: drop its record from the failed count, and let the page clear its error.
+        dismissFailedCallsSince({ kind: current.kind, since: Date.now() - 3000 });
+        current.onItemRetry?.(id, error);
         const total = current.retries || 0;
-        target.task?.update({ message: `Retrying ${target.labelOf(id)} (try ${attempt + 1} of ${total + 1})${error ? ` · ${error}` : ''}` });
+        // A refused clip waits for a free place (the plan is full); any other failure is tried again after a short delay.
+        target.task?.update({ message: isRateLimitFailure(error)
+          ? `${target.labelOf(id)} is waiting for a free place at the provider${error ? ` · ${error}` : ''}`
+          : `Retrying ${target.labelOf(id)} (try ${attempt + 1} of ${total + 1})${error ? ` · ${error}` : ''}` });
       },
       completed: carried?.completed, failed: carried?.failed,
       abortItem: (id) => { if (current.shotKind) stopShotRun(shotRunKey(current.shotKind, id)); },
@@ -321,6 +344,8 @@ export const useBatchRun = (options: UseBatchRunOptions) => {
     checkpointLeft: checkpointLeft.length,
     progressText: snapshot ? describeBatchProgress(snapshot, entry.labelOf) : '',
     provider: options.provider,
+    /** True when the batch bar should show the "at once" control (the number of lanes comes from the shared setting). */
+    sharedLanes: Boolean(options.sharedLanes),
     /** Time, disk and cost for a number of items, for a line next to the start button. */
     estimateFor: (count: number) => {
       // The line next to the start button knows how many clips are left, not which: use the average length of all of them.

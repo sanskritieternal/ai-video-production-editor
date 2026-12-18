@@ -112,6 +112,13 @@ export type BatchRunOptions = {
   onAttempt?: () => void;
   /** Called when the user stops an item that is already running, so the page can cancel its provider job. */
   abortItem?: (id: string) => void;
+  /**
+   * The item that must finish before this one may start (a chained shot starts from the end of the clip before it).
+   * Only counts while that item is waiting or running in this batch; a held, failed or stopped one no longer holds anything back.
+   */
+  dependsOn?: (id: string) => string | null | undefined;
+  /** Called when the batch takes a lane away after a rate limit, or gives one back, with the lanes now in use. */
+  onLanes?: (lanes: number, reason: 'backoff' | 'recovered', error?: string) => void;
 };
 
 export type BatchRun = {
@@ -145,6 +152,17 @@ export const batchItemState = (snapshot: BatchSnapshot | null, id: string): Batc
 
 export const DEFAULT_PAUSE_AFTER_FAILURES = 3;
 
+/** The provider said "too many at once" or "slow down" (429, a rate or concurrency limit). The batch then uses one lane fewer for a while. */
+export const isRateLimitFailure = (error?: string): boolean =>
+  /\b429\b|rate.?limit|too many (requests|concurrent|generations)|concurren(t|cy)|at the same time|RESOURCE_EXHAUSTED/i.test(String(error || ''));
+
+/** After this many items in a row finish well, a batch that backed off takes one lane back. */
+export const LANE_RECOVERY_STREAK = 4;
+/** An item refused for "too many at once" waits for a place to free up, and looks again at least this often (another program may use the plan too). */
+export const RATE_WAIT_RECHECK_MS = 20_000;
+/** How many times one item may wait for a place before it counts as failed. A clip takes minutes, so this is a long wait, not a quick retry. */
+export const MAX_RATE_WAITS = 60;
+
 /** A failure that may pass by itself: the server was slow, busy or briefly unreachable. Not a refused key, a missing frame or a bad request. */
 export const isTransientFailure = (error?: string): boolean => {
   const text = String(error || '');
@@ -176,6 +194,11 @@ export const estimateBatchEtaMs = (durationsMs: number[], itemsLeft: number, par
 export const createBatchRun = (options: BatchRunOptions): BatchRun => {
   const now = options.now || (() => Date.now());
   const parallel = Math.max(1, Math.floor(options.parallel || 1));
+  /** The lanes in use now: `parallel`, less one for each rate limit the provider reported (never below 1). */
+  let allowed = parallel;
+  let calmStreak = 0;
+  /** Items whose latest try was refused for "too many at once". The others in flight were accepted, so the provider has room for that many. */
+  const refused = new Set<string>();
   const pauseAfter = options.pauseAfterFailures ?? DEFAULT_PAUSE_AFTER_FAILURES;
   const retries = Math.max(0, Math.floor(options.retries || 0));
   const isRetryable = options.isRetryable || isTransientFailure;
@@ -203,15 +226,29 @@ export const createBatchRun = (options: BatchRunOptions): BatchRun => {
   let wake: (() => void) | null = null;
   let finish: ((snapshot: BatchSnapshot) => void) | null = null;
   let lanes = 0;
+  /** Lanes that have nothing they may start yet (their items wait for a chained clip) sleep here until something changes. */
+  const idleWaiters: Array<() => void> = [];
+  const wakeIdle = () => { idleWaiters.splice(0).forEach((resolve) => resolve()); };
+  /** Items refused for "too many at once" sleep here until another item finishes (a place is free) or the recheck time passes. */
+  const finishWaiters: Array<() => void> = [];
+  const wakeFinish = () => { finishWaiters.splice(0).forEach((resolve) => resolve()); };
+  const waitForFreeSlot = () => Promise.race([new Promise<void>((resolve) => { finishWaiters.push(resolve); }), sleep(RATE_WAIT_RECHECK_MS)]);
+  /** The unfinished item this one waits for, if any. */
+  const dependencyOf = (id: string): string | null => {
+    const source = options.dependsOn?.(id);
+    if (!source || source === id) return null;
+    if (active.includes(source)) return source;
+    return pending.includes(source) && !held.has(source) ? source : null;
+  };
 
   const snapshot = (): BatchSnapshot => ({
     status, mode: options.mode || 'remaining', total,
     pending: [...pending], active: [...active], completed: [...completed], failed: failed.map((entry) => ({ ...entry })),
     stopped: [...stopped], held: pending.filter((id) => held.has(id)),
     startedAt, pauseReason,
-    etaMs: estimateBatchEtaMs(durations, pending.length + active.length, parallel),
+    etaMs: estimateBatchEtaMs(durations, pending.length + active.length, allowed),
   });
-  const emit = () => options.onChange?.(snapshot());
+  const emit = () => { options.onChange?.(snapshot()); wakeIdle(); };
   const settle = () => {
     // A pause or stop takes effect once the items in flight have come back.
     if (active.length > 0) return;
@@ -238,8 +275,15 @@ export const createBatchRun = (options: BatchRunOptions): BatchRun => {
           continue;
         }
         if (status !== 'running') return;
-        const index = pending.findIndex((candidate) => !held.has(candidate));
-        if (index < 0) return; // nothing left that is not held; settle() pauses the batch when no lane is busy
+        // After a rate limit the batch uses fewer lanes: the extra ones stop when they come round to pick a new item.
+        if (lanes > allowed) return;
+        const index = pending.findIndex((candidate) => !held.has(candidate) && !dependencyOf(candidate));
+        if (index < 0) {
+          // Nothing that is free to start. Items waiting for a chained clip: sleep until a clip finishes. Otherwise this lane is done.
+          const waiting = pending.some((candidate) => !held.has(candidate));
+          if (waiting && active.length > 0) { await new Promise<void>((resolve) => { idleWaiters.push(resolve); }); continue; }
+          return; // nothing left that is not held; settle() pauses the batch when no lane is busy
+        }
         const id = pending.splice(index, 1)[0];
         const firstGate = options.spendCheck?.(started);
         if (firstGate && !firstGate.ok) {
@@ -255,13 +299,18 @@ export const createBatchRun = (options: BatchRunOptions): BatchRun => {
         emit();
         const began = now();
         let result: BatchItemResult = false;
+        let rateWaits = 0;
+        /** The try that follows a wait for a free place is checked against the spending limit like a retry, but does not use up a retry. */
+        let afterRateWait = false;
         for (let attempt = 0; ; attempt += 1) {
-          if (attempt > 0 && stoppedActive.has(id)) break;
-          if (attempt > 0) {
+          if ((attempt > 0 || afterRateWait) && stoppedActive.has(id)) break;
+          if (attempt > 0 || afterRateWait) {
+            afterRateWait = false;
             const retryGate = options.spendCheck?.(started);
             if (retryGate && !retryGate.ok) { result = { ok: false, error: retryGate.reason || 'The spending limit was reached.', fatal: true }; break; }
           }
           started += 1;
+          refused.delete(id);
           options.onAttempt?.();
           // A stop on this item ends the wait at once, even when the provider job cannot be cancelled.
           const stopSignal = new Promise<'stopped'>((resolve) => { stopWaiters.set(id, () => resolve('stopped')); });
@@ -274,12 +323,36 @@ export const createBatchRun = (options: BatchRunOptions): BatchRun => {
           result = outcome;
           const failedNow = typeof result === 'boolean' ? !result : !result.ok;
           const detailNow = typeof result === 'boolean' ? undefined : result;
+          if (failedNow && isRateLimitFailure(detailNow?.error)) {
+            refused.add(id);
+            calmStreak = 0;
+            // The provider has room for the items it accepted: use that many lanes, never fewer. A try that is refused while that many are
+            // running is expected (the lanes that were already waiting to try again), so it changes nothing.
+            const accepted = Math.max(1, active.length - refused.size);
+            if (accepted < allowed) {
+              allowed = accepted;
+              options.onLanes?.(allowed, 'backoff', detailNow?.error);
+            }
+          }
+          // Refused because the plan is full: wait for one of the running items to finish, then send it again. This does not use a retry:
+          // a clip takes minutes, so the short retry delays would give up long before a place is free.
+          if (failedNow && !detailNow?.fatal && status === 'running' && isRateLimitFailure(detailNow?.error) && rateWaits < MAX_RATE_WAITS) {
+            rateWaits += 1;
+            options.onRetry?.(id, attempt + 1, detailNow?.error);
+            await waitForFreeSlot();
+            if (status !== 'running' || stoppedActive.has(id)) break;
+            afterRateWait = true;
+            attempt -= 1;
+            continue;
+          }
           if (!failedNow || attempt >= retries || detailNow?.fatal || status !== 'running' || !isRetryable(detailNow?.error)) break;
           options.onRetry?.(id, attempt + 1, detailNow?.error);
           await sleep(retryDelay(attempt + 1));
           if (status !== 'running') break; // paused or stopped while waiting: keep the failure
         }
         active.splice(active.indexOf(id), 1);
+        refused.delete(id);
+        wakeFinish();
         if (stoppedActive.has(id)) {
           // The user stopped this item: it is neither a result nor a failure.
           stoppedActive.delete(id);
@@ -293,6 +366,13 @@ export const createBatchRun = (options: BatchRunOptions): BatchRun => {
           completed.push(id);
           durations.push(now() - began);
           failuresInARow = 0;
+          calmStreak += 1;
+          if (allowed < parallel && calmStreak >= LANE_RECOVERY_STREAK) {
+            allowed += 1;
+            calmStreak = 0;
+            options.onLanes?.(allowed, 'recovered');
+            if (status === 'running') for (let index = lanes; index < Math.min(allowed, pending.length + lanes); index += 1) void lane();
+          }
         } else {
           const detail = typeof result === 'boolean' ? undefined : result;
           failed.push({ id, error: detail?.error });
@@ -318,7 +398,8 @@ export const createBatchRun = (options: BatchRunOptions): BatchRun => {
     }
   };
 
-  const launch = () => { for (let index = 0; index < Math.min(parallel, Math.max(1, pending.length)); index += 1) void lane(); };
+  // The count is fixed before the first lane starts: each lane takes an item at once, so asking pending.length again would start too few.
+  const launch = () => { const count = Math.min(allowed, Math.max(1, pending.length)); for (let index = 0; index < count; index += 1) void lane(); };
 
   return {
     snapshot,
@@ -349,13 +430,14 @@ export const createBatchRun = (options: BatchRunOptions): BatchRun => {
       wake = null;
       release?.();
       // Lanes that left while the pause was settling are started again.
-      if (wasHeld || lanes < parallel) for (let index = lanes; index < Math.min(parallel, pending.length + lanes); index += 1) void lane();
+      if (wasHeld || lanes < allowed) for (let index = lanes; index < Math.min(allowed, pending.length + lanes); index += 1) void lane();
     },
     stop: () => {
       if (status === 'finished' || status === 'stopped' || status === 'idle') return;
       status = 'stopping';
       settle();
       emit();
+      wakeFinish();
       const release = wake;
       wake = null;
       release?.();
@@ -383,6 +465,7 @@ export const createBatchRun = (options: BatchRunOptions): BatchRun => {
         stoppedActive.add(id);
         try { options.abortItem?.(id); } catch { /* the page's cancel is a bonus; the stop below still counts */ }
         stopWaiters.get(id)?.();
+        wakeFinish();
         return true;
       }
       return false;
@@ -407,7 +490,7 @@ export const createBatchRun = (options: BatchRunOptions): BatchRun => {
         const release = wake;
         wake = null;
         release?.();
-        for (let index = lanes; index < Math.min(parallel, pending.length + lanes); index += 1) void lane();
+        for (let index = lanes; index < Math.min(allowed, pending.length + lanes); index += 1) void lane();
       }
       return true;
     },

@@ -196,6 +196,7 @@ import {
     generate3dWithFalTrellis2,
 } from '../services/falAiService';
 import { getMidjourneyConcurrency, generateImagesWithMidjourney, type MidjourneyReference } from '../services/midjourneyAgentService';
+import { useGenerationLanes } from '../hooks/useGenerationLanes';
 import { dropContextOfReference } from '../services/projectAgentTools';
 import { confirmAction, getPendingConfirmations, notify } from '../services/appDialogs';
 import { findNameCollision, renameReferenceInShots } from '../services/referenceRename';
@@ -433,7 +434,6 @@ import {
     DIRECTOR_SNAPSHOT_LIMIT,
     STORYBOARD_CONTINUITY_AUTO_REFINE_MAX_ATTEMPTS,
     FILMING_CONTINUITY_AUTO_REFINE_MAX_ATTEMPTS,
-    STORYBOARD_BATCH_PARALLEL,
     isReferenceImageModel,
     readProjectHubUiPrefs,
     writeProjectHubUiPrefs,
@@ -4386,10 +4386,12 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             blocked: !reference.imageUrl && isReferenceModelBaseImageOnly(referenceImageModel) ? `${referenceModelLabel} needs an uploaded base image` : undefined,
         }));
     }, [references, referenceImageModel, referenceModelLabel, isReferenceModelBaseImageOnly]);
+    // How many pictures or clips a batch makes at the same time (Settings of the provider plan); chained shots still run in order.
+    const [generationLanes] = useGenerationLanes();
     const storyboardBatch = useBatchRun({
         page: 'storyboard', projectKey: batchProjectKey, folderPath: projectPath, items: storyboardBatchItems,
-        // Midjourney renders several jobs at once (its own setting); API models get STORYBOARD_BATCH_PARALLEL lanes.
-        parallel: referenceImageModel === 'midjourney' ? getMidjourneyConcurrency() : STORYBOARD_BATCH_PARALLEL,
+        // Midjourney renders several jobs at once (its own setting); API models get the shared "generations at the same time" lanes.
+        parallel: referenceImageModel === 'midjourney' ? getMidjourneyConcurrency() : generationLanes, sharedLanes: referenceImageModel !== 'midjourney',
         nouns: { one: 'frame', many: 'frames' }, title: 'Storyboard', kind: 'image', shotKind: 'image', provider: referenceModelLabel,
         workspaceId: 'project.storyboard', open: () => setActivePhase('storyboard'),
         runItem: async (id) => { lastErrorRef.current = null; return batchOutcome(await batchLiveRef.current.handleGenerateShotImage(Number(id), { batch: true })); },
@@ -4439,7 +4441,13 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     };
     const filmingBatch = useBatchRun({
         onFinished: () => { void afterFilmingRef.current().catch((error) => notify(`The soundtrack step stopped: ${error instanceof Error ? error.message : String(error)}`, { tone: 'warning' })); },
-        page: 'filming', projectKey: batchProjectKey, folderPath: projectPath, items: filmingBatchItems, parallel: 1,
+        page: 'filming', projectKey: batchProjectKey, folderPath: projectPath, items: filmingBatchItems, parallel: generationLanes, sharedLanes: true,
+        // In Auto-chain a shot starts from the end of the clip before it, so it waits for that clip; every other shot runs at the same time.
+        dependsOn: (id: string) => {
+            const live = batchLiveRef.current;
+            const source = chainSourceOf(live.shotPrompts as ShotPrompt[], Number(id), live.storyBible?.frameMode);
+            return source ? String(source.shot) : null;
+        },
         // A timeout or a busy video server gets 5 more tries per shot; if it still fails the batch pauses at once instead of burning through the shots.
         retries: 5, pauseAfterFailures: 1,
         // The estimate shown before the batch is saved per shot with the project, so the cost screen can set it beside the real cost (APP-822).
@@ -4470,10 +4478,17 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         // The context memory (ranking and review) and self-refine call Gemini, and self-refine can film a clip up to three times: say so before the batch starts.
         beforeStart: (queue: unknown[]) => [filmingGeminiWarning(batchLiveRef.current.contextMemoryOn, batchLiveRef.current.selfRefineOn, queue.length), rankingBatchWarning(batchLiveRef.current.rankingEffectiveForBatch, queue.length), batchLiveRef.current.storyBible?.frameMode === 'auto-chain' && batchLiveRef.current.contextMemoryOn ? 'Auto-chain also asks Gemini to choose each starting frame: one more call for each chained shot.' : ''].filter(Boolean).join('\n\n'),
         workspaceId: 'project.filming', open: () => setActivePhase('filming'),
-        runItem: async (id) => { lastErrorRef.current = null; return batchOutcome(await batchLiveRef.current.handleGenerateShotVideo(Number(id))); },
+        runItem: async (id) => {
+            lastErrorRef.current = null;
+            const sink: { message?: string } = {};
+            const ok = await batchLiveRef.current.handleGenerateShotVideo(Number(id), { errorSink: sink });
+            return ok ? true : { ok: false, error: sink.message || lastErrorRef.current || 'The provider gave no reason.' };
+        },
+        // A try the batch is about to repeat is not shown as an error: the batch list says why a clip finally failed.
+        onItemRetry: () => { setError(null); },
     });
     const conceptBatch = useBatchRun({
-        page: 'concept', projectKey: batchProjectKey, folderPath: projectPath, items: conceptBatchItems, parallel: 1,
+        page: 'concept', projectKey: batchProjectKey, folderPath: projectPath, items: conceptBatchItems, parallel: generationLanes, sharedLanes: true,
         nouns: { one: 'reference', many: 'references' }, title: 'Concept', kind: 'image', shotKind: 'image', provider: referenceModelLabel,
         workspaceId: 'project.concept', open: () => setActivePhase('concept'),
         runItem: async (id) => {
