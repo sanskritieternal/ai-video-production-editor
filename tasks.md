@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 39 |
-| Owner list (O-, L-) | 114 |
+| Tracker rows (APP, GEN) | 37 |
+| Owner list (O-, L-) | 113 |
 | Plans in future-improvements/ | 11 of 82 |
-| Completed or closed tracker rows | 760 (listed at the end) |
+| Completed or closed tracker rows | 762 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -57,8 +57,6 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-915 | App | Issue | Grok video: the app sends grok-imagine-video, the xAI docs name grok-imagine-video-1.5 ("up to 15 s", no list of lengths) | Pending | Needs an xAI key to verify |
 | APP-921 | App | Bug | A Concept batch that cannot reach the local VEO Studio engine shows the raw text "connect ECONNREFUSED 127.0.0.1:38108" on the page | Pending | Needs a fix |
 | APP-945 | App | Issue | A shot whose header says 8s but that has no Length of its own is filmed at the model's shorter default (4 s with Veo 3.1 Lite), not at the planned 8 s | Pending | Not started |
-| APP-954 | App | Issue | Filming and Concept made one clip or picture at a time and Storyboard three, whatever the provider plan allowed (VEO Studio plans run 4, 8, 12, 16 or 20 at onc… | Pending | Built on branch claude/generation-lanes, not released |
-| APP-955 | App | Issue | In a Filming batch every refused try ("429 too many at once") puts a red "Failed to film Shot N" banner on the page and adds to the "failed" count in the heade… | Pending | Built on branch claude/generation-lanes, not released |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
 | APP-283 | App | Improvement | Image, video and sound makers that are listed but not wired: Recraft, Luma, SkyReels, Decart, Topaz Labs, Bria AI, VEED, HeyGen, Mirelo AI, MAGI | Blocked (key) | Needs a fal or Replicate key and your say-so to spend credits: each endpoint's exact input fields must be read and one test run made before it is wired |
@@ -178,7 +176,6 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-226 | Open | APP-713 float nodes: merge the branch, look at the Nuke view, and decide on 3D/depth | 1) Merge worktree-agent-a0d10148e76191fa6 (not pushed, no PR). 2) In the desktop app open Composite, Nuke view, press T… |
 | L-35 | Open | If the editor stops responding again, send the log | Send the last minutes of `%APPDATA%\ai-video-production-editor\diagnostics.log` (it has `[health]` lines, a `hang stack… |
 | O-297 | Open | Check playback in the Edit monitor in 3.2.288 (APP-953) | Open Edit with a project that has several clips and sounds on the timeline, press play and scrub, add a new clip and pl… |
-| O-298 | Open | Check the At the same time setting with real clips (APP-954) | PART DONE 2026-12-17: checked on the real VEO Studio from a source run (no package): 8 clips with 8 asked at once all f… |
 | O-299 | Open | Delete two leftover test folders (my removal was blocked) | In PowerShell run: Remove-Item -Recurse -Force F:\app-lanes-test, F:\tmp-lanes (the first is the scratch project from t… |
 | O-253 | Open | Look at 3.2.260 in the QA copy | Release 3.2.260 (PR 525) is plan 96 leftovers: a hidden page heading on the editors, Nodes, Set Design, Scene Map, 3D P… |
 | O-254 | Open | Look at Check delivery on the Export page (APP-818, plan 97) | On main (merged 2026-12-14, not released); a follow-up (per-filter skip note, block styling) is on local branch claude/… |
@@ -285,7 +282,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>760 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>762 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -1001,6 +998,8 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-951 | Completed | The Compositing page costs about 150 to 175 MB of page memory while it is open; its clip strip drew a full frame for every clip |
 | APP-952 | Completed | Asking for the Midjourney status opened a hidden Midjourney browser window (two extra processes of about 500 MB each) for someone who never… |
 | APP-953 | Completed | Every editor page held a hidden video, picture and sound element for every file of the project, so quick page changes took the page past 1.… |
+| APP-954 | Completed | Filming and Concept made one clip or picture at a time and Storyboard three, whatever the provider plan allowed (VEO Studio plans run 4, 8,… |
+| APP-955 | Completed | In a Filming batch every refused try ("429 too many at once") puts a red "Failed to film Shot N" banner on the page and adds to the "failed… |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |
