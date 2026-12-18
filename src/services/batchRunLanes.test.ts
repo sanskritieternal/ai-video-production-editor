@@ -232,3 +232,88 @@ test('the lanes never drop below one', async () => {
   assert.deepEqual(lanesSeen, [1], 'one lane is always kept, so the batch can finish');
   assert.equal(end.failed.length, 3);
 });
+
+// --- A pool of places shared by several batches (the cap across Concept, Storyboard and Filming) ---
+
+import { createSlotPool } from './generationSlots.ts';
+
+test('two batches that share a pool stay within its size together', async () => {
+  const pool = createSlotPool(() => 3);
+  let running = 0; let peak = 0;
+  const waiting = new Map<string, (ok: boolean) => void>();
+  const started: string[] = [];
+  const runItem = (id: string) => new Promise<boolean>((resolve) => {
+    started.push(id); running += 1; peak = Math.max(peak, running);
+    waiting.set(id, (ok) => { running -= 1; resolve(ok); });
+  });
+  const finish = async (id: string) => { waiting.get(id)!(true); waiting.delete(id); await tick(); };
+  const a = createBatchRun({ queue: ['a1', 'a2', 'a3', 'a4'], parallel: 4, slots: pool, runItem });
+  const b = createBatchRun({ queue: ['b1', 'b2', 'b3', 'b4'], parallel: 4, slots: pool, runItem });
+  const doneA = a.start(); const doneB = b.start();
+  await tick();
+  assert.equal(started.length, 3, 'each wants four, the pool gives three in all');
+  let guard = 0;
+  while ((a.snapshot().status === 'running' || b.snapshot().status === 'running') && guard < 50) {
+    guard += 1;
+    const next = [...waiting.keys()][0];
+    if (!next) break;
+    await finish(next);
+  }
+  assert.equal((await doneA).status, 'finished');
+  assert.equal((await doneB).status, 'finished');
+  assert.equal(peak, 3, 'never more than three at once across both batches');
+  assert.equal(started.length, 8);
+  assert.equal(pool.inUse(), 0, 'every place was given back');
+});
+
+test('a batch that is stopped drops the places it is waiting for', async () => {
+  const pool = createSlotPool(() => 1);
+  const holder = {};
+  const held = await pool.acquire(holder); // another batch holds the only place
+  let sent = 0;
+  const run = createBatchRun({ queue: ['x', 'y'], parallel: 2, slots: pool, runItem: async () => { sent += 1; return true; } });
+  const done = run.start();
+  await tick();
+  assert.equal(pool.waiting(), 2, 'both lanes wait for a place');
+  run.stop();
+  const end = await done;
+  assert.equal(end.status, 'stopped');
+  assert.equal(sent, 0, 'nothing was sent');
+  assert.equal(pool.waiting(), 0);
+  held!();
+  assert.equal(pool.inUse(), 0);
+});
+
+test('a lane with nothing to start does not take a place, so it cannot hold up another batch', async () => {
+  const pool = createSlotPool(() => 2);
+  const waiting = new Map<string, (ok: boolean) => void>();
+  const runItem = (id: string) => new Promise<boolean>((resolve) => { waiting.set(id, resolve); });
+  // one item and four lanes: only one lane has something to start
+  const run = createBatchRun({ queue: ['only'], parallel: 4, slots: pool, runItem });
+  const done = run.start();
+  await tick();
+  assert.equal(pool.inUse(), 1, 'one place for the one item');
+  assert.equal(pool.waiting(), 0);
+  waiting.get('only')!(true);
+  assert.equal((await done).status, 'finished');
+  assert.equal(pool.inUse(), 0);
+});
+
+test('a pause while waiting for a place starts nothing new', async () => {
+  const pool = createSlotPool(() => 1);
+  const held = await pool.acquire({});
+  const started: string[] = [];
+  const run = createBatchRun({ queue: ['p', 'q'], parallel: 1, slots: pool, runItem: async (id) => { started.push(id); return true; } });
+  const done = run.start();
+  await tick();
+  run.pause();
+  held!();
+  await tick();
+  assert.deepEqual(started, [], 'the place came while paused: the item was not started');
+  assert.equal(run.snapshot().status, 'paused');
+  run.resume();
+  const end = await done;
+  assert.equal(end.status, 'finished');
+  assert.deepEqual(started, ['p', 'q']);
+  assert.equal(pool.inUse(), 0);
+});
