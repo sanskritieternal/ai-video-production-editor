@@ -4,6 +4,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [3.2.289] - 2026-12-18
+
 ### Changed
 
 - Concept, Storyboard and Filming now make as many pictures or clips at the same time as a new **At the same time** number says (APP-954). Before, Filming and Concept made one at a time and Storyboard three, even when the provider plan allowed 8 or more (VEO Studio plans allow 4, 8, 12, 16 or 20). The number starts at 4 and is one setting for all three steps; type the number your plan gives you. Shots that start from the end of the clip before them (Auto-chain) still go in order while the others use the free places. When the provider says it is asked for too many at once, the batch takes one place away for a while and says so, and a clip that was refused waits for a free place and is sent again, instead of giving up after a few quick tries (a clip takes minutes).
