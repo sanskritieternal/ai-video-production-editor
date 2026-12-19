@@ -124,12 +124,11 @@ test('isUnset: empty, or still the untouched value', () => {
 
 test('saved prefs are cleaned: unknown values are dropped, a broken import record is rebuilt', () => {
   assert.deepEqual(sanitizeSetupPrefs(null), {});
-  const prefs = sanitizeSetupPrefs({ qualityPreset: 'final', exportTarget: 'nope', runMode: 'autonomous', pauseMode: 'sometimes', limitHitMode: 'stop', lastImport: { at: 1, source: 'x', mode: 'weird', rows: [{ field: 'videoModel', packageValue: 'a', previousValue: '', result: 'filled' }, { field: 'bogus', packageValue: 'a', previousValue: '', result: 'filled' }] } });
+  const prefs = sanitizeSetupPrefs({ qualityPreset: 'final', exportTarget: 'nope', runMode: 'autonomous', pauseMode: 'sometimes', lastImport: { at: 1, source: 'x', mode: 'weird', rows: [{ field: 'videoModel', packageValue: 'a', previousValue: '', result: 'filled' }, { field: 'bogus', packageValue: 'a', previousValue: '', result: 'filled' }] } });
   assert.equal(prefs.qualityPreset, 'final');
   assert.equal(prefs.exportTarget, undefined);
   assert.equal(prefs.runMode, 'autonomous');
   assert.equal(prefs.pauseMode, undefined);
-  assert.equal(prefs.limitHitMode, 'stop');
   assert.equal(prefs.lastImport?.mode, 'fill-empty');
   assert.equal(prefs.lastImport?.rows.length, 1);
 });

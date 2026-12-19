@@ -1,6 +1,6 @@
 # Plan 100: Project Setup page (step 0 of the pipeline)
 
-Status: planned, nothing built. A mockup exists at `future-improvements/mockups/project-setup.html` (v3, owner-reviewed 2026-12-19). Date: 2026-12-19.
+Status: built 2026-12-19 on branch claude/project-setup (see "What was built, and where it differs from this plan" at the end). A mockup exists at `future-improvements/mockups/project-setup.html` (v3, owner-reviewed 2026-12-19). Date: 2026-12-19.
 Owner decisions are marked **Owner**. Each stage ends with a gate: the next stage starts only when its gate passes.
 Tracker: APP-959. Source: owner message 2026-12-19 ("set some project settings from the start, in a new pipeline page, connected with the pages where they sit now").
 
@@ -137,3 +137,17 @@ Gate: a fake-provider test that runs Script to Export, stops at the cap, pauses 
 - **Double sources**: any control left on its old storage breaks the "same value" promise. Mitigation: a test that fails when a setting key is read outside `projectSetup.ts`.
 - **Autonomous run spending money**: the cap is checked before every paid step, with a hard stop and a test; real-provider checks need the owner.
 - **Parallel sessions** edit the same pages (plans 98 and 99 touch the same controls). Run `git status` before each stage, use a worktree for the stages that edit the pipeline pages, and recheck the free plan, APP and O numbers against `origin/main`.
+
+## What was built, and where it differs from this plan (2026-12-19)
+
+The plan above was the design; the build changed some of it after reading the code:
+
+- **No second store, no migration.** Setup is a Project work step (phase `setup`, first in the panel) that receives the same React state and saved fields the pipeline pages use, so the two views are one value by construction. `src/services/projectSetup.ts` holds only what is new (presets, my defaults, export targets, run mode and pause rule, import planning). Stages 1 and 2 shrank to: per-project saving of picture size, seconds and aspect ratio (they used to reset), "my defaults" applied to a project that has saved nothing, and a number per kind for "at the same time".
+- **A hub step, not a sidebar page.** The sidebar-page guide rule therefore does not apply; `docs/pages/PAGE_PROJECT.md` describes the step. A new project (created from the app) opens on Setup; a project opened from the list still lands on Script.
+- **"At the same time"** is two app-wide numbers (pictures, clips) because the number follows the provider plan, not the project.
+- **Spending limit** is the existing spend guard (`spendGuard.ts`, `maxCost`, 0 = no limit), so it is app-wide and counts since the editor was opened.
+- **Not built** (tracker APP-960, APP-961, APP-962): chaining short clips into a longer shot ("Longer: chain N clips"; the page says so and offers models that make the length in one take), Voice, Music and Export steps in the Autonomous run, project language, picture sizes SD/HD/8K (greyed), "when a limit is hit", a cost estimate, music volume and fades on the page.
+- **Model entries (stage 0b):** MAGI-2 (4 to 30 s) was already built in; HappyWan (`alibaba/happy-wan`, 2 to 45 s, 480p to 1080p) was added from fal's own schema, with a request-body test. Prices are fal's listed ones and unverified until a real run (O-301).
+- **Search boxes:** `SearchSelect` on the Setup page (recent choices first), and a search box inside the three model dropdowns of Concept, Storyboard and Filming.
+- **Autonomous pause rule:** `runAutonomousProject` got a `beforeStep` hook; the hook in `useAutonomousRun.ts` pauses the run before a step the saved rule says to wait for, and the Projects page shows Resume.
+

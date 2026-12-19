@@ -88,7 +88,6 @@ export const getExportTarget = (id: unknown): ExportTarget => EXPORT_TARGETS.fin
 
 export type RunMode = 'manual' | 'autonomous';
 export type PauseMode = 'never' | 'step' | 'spend';
-export type LimitHitMode = 'slow' | 'stop';
 
 export const PAUSE_LABELS: Readonly<Record<PauseMode, string>> = { never: 'Never', step: 'Before each step', spend: 'Before spending' };
 
@@ -119,7 +118,6 @@ export type ProjectSetupPrefs = {
   exportTarget?: ExportTargetId;
   runMode?: RunMode;
   pauseMode?: PauseMode;
-  limitHitMode?: LimitHitMode;
   /** "Save and go" was pressed: the Setup step counts as done. */
   confirmed?: boolean;
   lastImport?: ImportRecord;
@@ -137,7 +135,6 @@ export const sanitizeSetupPrefs = (raw: unknown): ProjectSetupPrefs => {
   if (isExportTargetId(input.exportTarget)) out.exportTarget = input.exportTarget;
   if (input.runMode === 'manual' || input.runMode === 'autonomous') out.runMode = input.runMode;
   if (input.pauseMode === 'never' || input.pauseMode === 'step' || input.pauseMode === 'spend') out.pauseMode = input.pauseMode;
-  if (input.limitHitMode === 'slow' || input.limitHitMode === 'stop') out.limitHitMode = input.limitHitMode;
   if (input.confirmed === true) out.confirmed = true;
   const record = input.lastImport as Partial<ImportRecord> | undefined;
   if (record && typeof record === 'object' && Array.isArray(record.rows)) {
@@ -163,7 +160,7 @@ export type SetupFlags = Partial<{ contextMemory: boolean; storyboardAutoRefine:
 export type MyDefaults = {
   values: SetupValues;
   flags: SetupFlags;
-  prefs: Pick<ProjectSetupPrefs, 'qualityPreset' | 'exportTarget' | 'pauseMode' | 'limitHitMode'>;
+  prefs: Pick<ProjectSetupPrefs, 'qualityPreset' | 'exportTarget' | 'pauseMode'>;
 };
 
 const cleanValues = (raw: unknown): SetupValues => {
@@ -190,7 +187,7 @@ export const readMyDefaults = (store: Store | null = defaultStore()): MyDefaults
     if (!raw) return null;
     const data = JSON.parse(raw) as Partial<MyDefaults>;
     const prefs = sanitizeSetupPrefs(data.prefs);
-    return { values: cleanValues(data.values), flags: cleanFlags(data.flags), prefs: { qualityPreset: prefs.qualityPreset, exportTarget: prefs.exportTarget, pauseMode: prefs.pauseMode, limitHitMode: prefs.limitHitMode } };
+    return { values: cleanValues(data.values), flags: cleanFlags(data.flags), prefs: { qualityPreset: prefs.qualityPreset, exportTarget: prefs.exportTarget, pauseMode: prefs.pauseMode } };
   } catch { return null; }
 };
 

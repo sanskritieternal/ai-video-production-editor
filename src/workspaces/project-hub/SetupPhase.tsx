@@ -74,7 +74,7 @@ const Seg: React.FC<{ value: string; options: Array<{ id: string; label: string;
                 disabled={option.disabled}
                 title={option.title}
                 aria-pressed={option.id === value}
-                className={`toolbar-segmented__item ${option.id === value ? 'toolbar-segmented__item--active' : ''} ${option.disabled ? 'opacity-40 cursor-not-allowed line-through' : ''}`}
+                className={`toolbar-segmented__item whitespace-nowrap ${option.id === value ? 'toolbar-segmented__item--active' : ''} ${option.disabled ? 'opacity-40 cursor-not-allowed line-through' : ''}`}
                 onClick={() => { if (!option.disabled) onChange(option.id); }}
             >
                 {option.label}
@@ -84,8 +84,8 @@ const Seg: React.FC<{ value: string; options: Array<{ id: string; label: string;
 );
 
 const Toggle: React.FC<{ on: boolean; onChange: (next: boolean) => void; label: string }> = ({ on, onChange, label }) => (
-    <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)} className={`relative h-5 w-9 shrink-0 rounded-full border border-line transition-colors ${on ? 'bg-success' : 'bg-inset'}`}>
-        <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white transition-all ${on ? 'left-[1.15rem]' : 'left-0.5'}`} />
+    <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)} className={`relative h-6 w-11 shrink-0 rounded-full border border-line transition-colors ${on ? 'bg-success' : 'bg-inset'}`}>
+        <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white transition-all ${on ? 'left-[1.375rem]' : 'left-0.5'}`} />
     </button>
 );
 
@@ -203,7 +203,7 @@ export const SetupPhase: React.FC<SetupPhaseProps> = (props) => {
 
     // ---- my defaults and copy ----
     const saveDefaults = () => {
-        const ok = saveMyDefaults({ values: { ...current(), videoResolution: storyBible.videoResolution }, flags: flags(), prefs: { qualityPreset: setupPrefs.qualityPreset, exportTarget: setupPrefs.exportTarget, pauseMode: setupPrefs.pauseMode, limitHitMode: setupPrefs.limitHitMode } });
+        const ok = saveMyDefaults({ values: { ...current(), videoResolution: storyBible.videoResolution }, flags: flags(), prefs: { qualityPreset: setupPrefs.qualityPreset, exportTarget: setupPrefs.exportTarget, pauseMode: setupPrefs.pauseMode } });
         notify(ok ? 'Saved as your defaults. New projects start from these settings.' : 'Could not save your defaults (the browser store is blocked).', { tone: ok ? 'info' : 'warning' });
     };
     const useDefaults = () => {
@@ -282,10 +282,8 @@ export const SetupPhase: React.FC<SetupPhaseProps> = (props) => {
 
     return (
         <div className="space-y-4 p-4 max-w-6xl mx-auto" data-automation-id="setup.page">
-            <h1 className="sr-only">Project Setup</h1>
             <header className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                    <h2 className="text-lg font-bold text-fg">Project Setup</h2>
                     <p className="text-xs text-fg-muted max-w-2xl">The rules for this project, in one place. Every field marked <Linked where="page" /> is the same value you see on that pipeline page: change it in either place and both follow.</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -344,7 +342,7 @@ export const SetupPhase: React.FC<SetupPhaseProps> = (props) => {
                 </section>
             )}
 
-            <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_300px] gap-4 items-start">
+            <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_300px] gap-4 items-start">
                 <div className="space-y-4 min-w-0">
                     <Card id="setup.quality" title="Quality and target" hint="A preset sets several fields together. You can still change each one after. A preset is what you saved for it, so you decide what Draft, Standard and Final mean.">
                         <Row first label="Quality preset" id="setup.preset">
@@ -527,7 +525,7 @@ export const SetupPhase: React.FC<SetupPhaseProps> = (props) => {
                     </Card>
                 </div>
 
-                <aside className="space-y-4 lg:sticky lg:top-2" data-automation-id="setup.side">
+                <aside className="space-y-4 xl:sticky xl:top-2" data-automation-id="setup.side">
                     <Card id="setup.glance" title="At a glance">
                         <div className="text-xs space-y-1">
                             <div className="flex justify-between gap-2"><span className="text-fg-muted">Pictures</span><b className="text-fg text-right">{pictureOptions.find((o) => o.id === referenceImageModel)?.label || referenceImageModel}, {imageSize}</b></div>
