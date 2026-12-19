@@ -6,6 +6,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Added
 
+- **Only for this project** next to **Pictures at once** and **Clips at once** on Project Setup: a project can have its own number, saved with it; other projects keep your account's number (APP-962).
+- The Autonomous run now **renders the final video** (the Export page's Media job) after the rough cut, waits for it, and treats a failed or cancelled render as a problem that holds the run (APP-961). New agent tool `project_render_final_video`.
 - **Longer: chain N clips** (APP-960). A shot wanted longer than the video model's longest clip can be filmed as chained clips: each clip starts from the last picture of the one before, the clips are joined into one clip (desktop app) and cut to your length. Turn it on from Project Setup when the length is above the model's maximum; it is off by default because it costs several clips.
 - The Autonomous run now records the narration, builds the soundtrack and assembles the rough cut before it saves the output (APP-961), and **any problem pauses it** instead of moving on: a refused clip, a missing key, a credits error or a spending limit holds the run, the Projects page says why, and Resume tries that step again.
 - On Project Setup: the language of the film, the narrator voice picker, music level, dip under speech and fades (used by the rough cut and the soundtrack), **When a limit is hit** (stop and tell me), and a **Cost still to come** figure (APP-962).

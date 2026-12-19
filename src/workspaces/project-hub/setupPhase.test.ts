@@ -82,3 +82,11 @@ test('the Autonomous run has pause-on-problem and the finishing tools, wired thr
   assert.match(read('src/hooks/useAutonomousRun.ts'), /onProblem: async \(problem\)/);
   assert.match(hub, /stopOnRateLimit: setupPrefs\.limitHitMode === 'stop'/);
 });
+
+test('the final render step and per-project numbers are wired', () => {
+  assert.match(read('src/services/projectAgentTools.ts'), /name: 'project_render_final_video'/);
+  assert.match(read('src/services/autonomousProject.ts'), /'project_render_final_video'/);
+  assert.match(hub, /renderFinalVideo: async \(\{ check \}\)/);
+  assert.match(hub, /setProjectLanes\(setupPrefs\.lanes \|\| \{\}, \(next\) => updateSetupPrefs\(\{ lanes: next \}\)\)/);
+  assert.match(setup, /only for this project/);
+});
