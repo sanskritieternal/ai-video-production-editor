@@ -4,6 +4,11 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Fixed
+
+- The Autonomous run skipped Voice, Music and the final render: the three finishing tools were run as background jobs, so the run never got their answers (found in a live run with hosted VEO Studio). A check now answers at once and the run waits for the real call (APP-961).
+- Project Setup: the Autonomous description no longer says Voice, Music and Export are not part of the run, and the chain text no longer reads "chain 2 chained clips".
+
 ### Added
 
 - **Only for this project** next to **Pictures at once** and **Clips at once** on Project Setup: a project can have its own number, saved with it; other projects keep your account's number (APP-962).

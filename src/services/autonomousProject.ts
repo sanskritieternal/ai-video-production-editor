@@ -95,7 +95,8 @@ export const runAutonomousProject = async (projectPath: string, deps: Autonomous
       if (!(probe?.pending && probe.pending > 0)) return null;
       if (!gated) { await gate(id, label, paid); gated = true; }
       say(label);
-      const result = (await call({})) as { problem?: string; detail?: string } | undefined;
+      // wait: true so the editor answers with the result, not with a background job (the long tools run as jobs by default).
+      const result = (await call({ wait: true })) as { problem?: string; detail?: string } | undefined;
       await tools.project_save?.({});
       if (result?.detail) say(`${label}: ${result.detail}`);
       return result?.problem || null;

@@ -2654,7 +2654,7 @@ type AgentJob = {
 const LONG_TOOLS = new Set(['project_render_final_video', 'project_record_narration', 'project_build_soundtrack', 'project_generate_shot_images', 'project_generate_shot_videos', 'project_generate_outfits', 'project_plan_outfits', 'project_generate', 'project_review_continuity', 'project_review_videos']);
 
 const jobSize = (tool: string, args: Record<string, unknown>) => {
-  if (tool === 'project_generate' || tool === 'project_plan_outfits') return 99;
+  if (tool === 'project_generate' || tool === 'project_plan_outfits' || tool === 'project_record_narration' || tool === 'project_build_soundtrack' || tool === 'project_render_final_video') return 99;
   if (Array.isArray(args.shots)) return args.shots.length;
   if (Array.isArray(args.outfits)) return args.outfits.length;
   return args.all === true ? 99 : 3;
@@ -2681,7 +2681,8 @@ export const withBackgroundJobs = (
     const run = tools[name];
     if (!run) continue;
     wrapped[name] = async (args: Record<string, unknown> = {}) => {
-      const background = args.background === true || (args.wait !== true && jobSize(name, args) > 2);
+      // A check (check: true) only reads what is waiting: it answers at once and is never made a job. A caller that must have the result (the Autonomous run) passes wait: true.
+      const background = args.check !== true && (args.background === true || (args.wait !== true && jobSize(name, args) > 2));
       const shots = Array.isArray(args.shots) ? args.shots.filter((value): value is number => typeof value === 'number') : undefined;
       // Running overlapping shots through two batches at once (e.g. several parallel
       // project_generate_shot_images calls) raced the same shot's generation against

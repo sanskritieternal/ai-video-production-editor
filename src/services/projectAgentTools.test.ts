@@ -1201,3 +1201,15 @@ test('project_review_videos reports takes as 1-based versions and the best take 
   assert.deepEqual(shot4.best, { take: 2, reason: 'The crowd moves.', decidedBy: 'comparison', ranking: ['v2: alive', 'v1: frozen'] });
   assert.deepEqual(shot9, { shot: 9, error: 'No shot 9.' });
 });
+
+test('the finishing tools answer a check at once and run as a job only when asked without wait (so the Autonomous run reads real answers)', async () => {
+  const { withBackgroundJobs } = await import('./projectAgentTools.ts');
+  const calls: unknown[] = [];
+  const tools = withBackgroundJobs({
+    project_record_narration: async (args: any) => { calls.push(args); return { pending: args.check ? 2 : 0, detail: 'ok' }; },
+  }, () => []);
+  assert.deepEqual(await tools.project_record_narration({ check: true }), { pending: 2, detail: 'ok' }, 'a check is never a background job');
+  assert.deepEqual(await tools.project_record_narration({ wait: true }), { pending: 0, detail: 'ok' }, 'wait: true returns the result');
+  const background = await tools.project_record_narration({}) as any;
+  assert.equal(background.status, 'running', 'an agent that does not wait gets a job to poll');
+});

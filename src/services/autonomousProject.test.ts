@@ -169,8 +169,9 @@ test('Voice, Music and Export steps: asked what is pending first, gated only whe
   const seen: string[] = [];
   deps.beforeStep = (step) => { seen.push(step.id); };
   let voiceTries = 0;
-  deps.tools.project_record_narration = async (args: { check?: boolean }) => {
+  deps.tools.project_record_narration = async (args: { check?: boolean; wait?: boolean }) => {
     if (args.check) return { pending: 3 };
+    assert.equal(args.wait, true, 'the real call asks the editor to wait for the result');
     voiceTries += 1;
     calls.push(`voice:${voiceTries}`);
     return voiceTries === 1 ? { problem: 'No voice key is saved for the narrator.', detail: '0 of 3 recorded' } : { detail: '3 recorded' };
