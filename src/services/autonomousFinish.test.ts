@@ -21,3 +21,35 @@ test('rough cut: no Timeline is a problem for the person; a filmed shot not on t
   assert.equal(roughCutStatus(base({ shots: [{ shot: 1 }] as FinishDeps['shots'], context: context([]) })).pending, 0);
   assert.equal(roughCutStatus(base({ shots: filmed, context: context([]) })).pending, 1);
 });
+
+test('final render: pending until a finished Media job of this timeline exists; the run adds a job, has the page render it, and reports a failure as a problem', async () => {
+  const { finalRenderStatus, renderFinalForRun } = await import('./autonomousFinish.ts');
+  const { getExportState, setExportState, resetExportStoreForTests } = await import('../workspaces/export-pro/exportStore.ts');
+  const { registerLiveCommand } = await import('../mcp/liveCommands.ts');
+  resetExportStoreForTests();
+  const clips = [{ id: 'c1', end: 12 }];
+  const context = { getState: () => ({ timelineClips: clips, projectPath: 'C:/films/Audit', playheadPosition: 0, mediaItems: [], timelineTracks: [] }), actions: { setActiveWorkspace: () => {} } } as unknown as FinishDeps['context'];
+  const deps = base({ context });
+  assert.equal(finalRenderStatus(deps).pending, 1);
+  assert.equal(finalRenderStatus(base({ context: { ...context!, getState: () => ({ timelineClips: [], projectPath: '', playheadPosition: 0 }) } as unknown as FinishDeps['context'] })).pending, 0, 'an empty Timeline has nothing to render');
+
+  let outcome: 'done' | 'error' = 'done';
+  const off = registerLiveCommand('export.queue.renderJob', (args) => {
+    const jobId = String((args as { jobId: string }).jobId);
+    setExportState((state) => ({ ...state, queue: state.queue.map((job) => (job.id === jobId ? { ...job, status: outcome, detail: outcome === 'error' ? 'disk full' : job.detail, outputPath: 'C:/films/Audit/Audit.mp4' } : job)) }));
+    return { ok: true };
+  });
+  const quick = { wait: async () => {} };
+  const first = await renderFinalForRun(deps, quick);
+  assert.equal(first.problem, undefined);
+  assert.match(first.detail, /Audit\.mp4/);
+  assert.ok(getExportState().queue.some((job) => job.kind === 'media' && job.status === 'done'));
+  assert.equal(finalRenderStatus(deps).pending, 0, 'a finished render of this timeline is not rendered again');
+
+  outcome = 'error';
+  clips.push({ id: 'c2', end: 20 });
+  const failed = await renderFinalForRun(deps, quick);
+  assert.match(String(failed.problem), /disk full/);
+  assert.equal(finalRenderStatus(deps).pending, 1, 'a longer timeline is not covered by the earlier render');
+  off();
+});

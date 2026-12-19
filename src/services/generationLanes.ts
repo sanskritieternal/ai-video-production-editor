@@ -40,8 +40,43 @@ export const getGenerationLanes = (storage: StorageLike | null = defaultStorage(
   return GENERATION_LANES_DEFAULT;
 };
 
-/** The number for one kind: its own, or the shared one when it has none. */
+/**
+ * A number for the project that is open (Project Setup, "Only for this project"): it wins over the account's numbers while that project is
+ * open. The hub sets it when a project opens and clears it when the project closes; `writer` saves a change made from a batch bar.
+ */
+let projectLanes: Partial<Record<GenerationLaneKind, number>> = {};
+let projectLanesWriter: ((next: Partial<Record<GenerationLaneKind, number>>) => void) | null = null;
+
+const cleanProjectLanes = (value: unknown): Partial<Record<GenerationLaneKind, number>> => {
+  const input = (value && typeof value === 'object' ? value : {}) as Record<string, unknown>;
+  const out: Partial<Record<GenerationLaneKind, number>> = {};
+  for (const kind of ['image', 'video'] as const) if (input[kind] !== undefined && input[kind] !== null && Number.isFinite(Number(input[kind]))) out[kind] = clampGenerationLanes(input[kind]);
+  return out;
+};
+
+const notifyLanes = () => { try { if (typeof window !== 'undefined') window.dispatchEvent(new Event(GENERATION_LANES_EVENT)); } catch { /* no window */ } };
+
+export const setProjectLanes = (value: unknown, writer?: ((next: Partial<Record<GenerationLaneKind, number>>) => void) | null): void => {
+  projectLanes = cleanProjectLanes(value);
+  if (writer !== undefined) projectLanesWriter = writer;
+  notifyLanes();
+};
+
+export const hasProjectLanes = (kind: GenerationLaneKind): boolean => projectLanes[kind] !== undefined;
+export const getProjectLanes = (): Partial<Record<GenerationLaneKind, number>> => ({ ...projectLanes });
+
+/** Sets (or, with null, takes away) this project's own number for one kind, and has the hub save it with the project. */
+export const setProjectLane = (kind: GenerationLaneKind, value: number | null): void => {
+  const next = { ...projectLanes };
+  if (value === null) delete next[kind]; else next[kind] = clampGenerationLanes(value);
+  projectLanes = next;
+  projectLanesWriter?.({ ...next });
+  notifyLanes();
+};
+
+/** The number for one kind: this project's own, else the account's own for the kind, else the shared one. */
 export const getGenerationLanesFor = (kind: GenerationLaneKind, storage: StorageLike | null = defaultStorage()): number => {
+  if (projectLanes[kind] !== undefined) return projectLanes[kind] as number;
   try {
     const own = storage?.getItem(GENERATION_LANES_KIND_KEYS[kind]);
     if (own !== null && own !== undefined && own !== '' && Number.isFinite(Number(own))) return clampGenerationLanes(own);

@@ -7,6 +7,8 @@ import type { StudioToolContext } from '../mcp/toolModules';
 import { isNarratorVoice, shotsToRecord, type NarratorVoice } from './narratorVoice.ts';
 import { checkSpend, recordSpend } from './spendGuard.ts';
 import { shotSpans } from './cueTimeline.ts';
+import { dispatchExportCommand, getExportState } from '../workspaces/export-pro/exportStore.ts';
+import { invokeLiveCommand } from '../mcp/liveCommands.ts';
 
 type Setter<T> = (update: (previous: T) => T) => void;
 
@@ -105,3 +107,58 @@ export const assembleRoughCutForRun = async (deps: FinishDeps): Promise<{ detail
   const result = applyRoughCut(context, plan, options, makeTransparentTextMedia);
   return { detail: `${describeResult(result)}${result.warnings.length ? ` (${result.warnings.slice(0, 2).join('; ')})` : ''}` };
 };
+
+// ---------------------------------------------------------------------------------------------------------------------------------
+// The final video: the Export page's own render queue, with the settings and destination the person has set there (the "Media" file
+// destination by default). The page does the rendering, so the run opens it and waits for the job to finish.
+
+export const FINAL_RENDER_POLL_MS = 2000;
+/** A render that has not finished after this long is reported as a problem instead of waited for for ever. */
+export const FINAL_RENDER_TIMEOUT_MS = 60 * 60 * 1000;
+
+const timelineLength = (context: StudioToolContext): number => context.getState().timelineClips.reduce((max, clip) => Math.max(max, Number(clip.end) || 0), 0);
+const timelineLabel = (context: StudioToolContext): string => {
+  const path = context.getState().projectPath;
+  const base = path ? path.replace(/[/\\]+$/, '').split(/[/\\]/).pop() : '';
+  return base || 'Sequence';
+};
+
+/** Pending until a finished Media render of this timeline (same name, same length) is in the queue. */
+export const finalRenderStatus = (deps: FinishDeps): FinishAnswer => {
+  const context = deps.context;
+  if (!context) return { pending: 0, problem: 'The Timeline is not available here, so the final video cannot be rendered.' };
+  const length = timelineLength(context);
+  if (length <= 0) return { pending: 0, detail: 'the Timeline is empty, so there is nothing to render' };
+  const name = timelineLabel(context);
+  const done = getExportState().queue.some((job) => job.kind === 'media' && job.status === 'done' && job.timelineName === name && Math.abs((job.range?.duration ?? -1) - length) < 0.5);
+  return done ? { pending: 0, detail: 'this timeline was already rendered' } : { pending: 1 };
+};
+
+type ExportJob = ReturnType<typeof getExportState>['queue'][number];
+
+/** Adds a Media job to the Export queue, has the Export page render it, and waits for it to finish. A failed or cancelled render is a problem. */
+export const renderFinalForRun = async (
+  deps: FinishDeps,
+  options: { cancelled?: () => boolean; wait?: (ms: number) => Promise<void>; timeoutMs?: number } = {},
+): Promise<{ detail: string; problem?: string }> => {
+  const context = deps.context;
+  if (!context) return { detail: 'not started', problem: 'The Timeline is not available here, so the final video cannot be rendered.' };
+  const wait = options.wait ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+  const before = new Set(getExportState().queue.map((job) => job.id));
+  dispatchExportCommand('export.queue.add', { kinds: ['media'] }, { timelineDuration: timelineLength(context), stillTime: context.getState().playheadPosition, timelineName: timelineLabel(context) });
+  const job = getExportState().queue.find((entry) => !before.has(entry.id));
+  if (!job) return { detail: 'not started', problem: 'The Export page has no file destination switched on. Switch on Media on the Export page, then press Resume.' };
+  await invokeLiveCommand('export.queue.renderJob', { jobId: job.id }, { openWorkspace: () => context.actions.setActiveWorkspace('EXPORT'), workspace: 'EXPORT' });
+  const limit = Date.now() + (options.timeoutMs ?? FINAL_RENDER_TIMEOUT_MS);
+  for (;;) {
+    const now: ExportJob | undefined = getExportState().queue.find((entry) => entry.id === job.id);
+    if (!now) return { detail: 'the render job was removed', problem: 'The render job was removed from the Export queue before it finished.' };
+    if (now.status === 'done') return { detail: `rendered ${now.outputPath || now.fileName}` };
+    if (now.status === 'error') return { detail: 'the render failed', problem: `The final render failed: ${now.detail || 'no reason was given'}. Fix it on the Export page, then press Resume.` };
+    if (now.status === 'cancelled') return { detail: 'the render was cancelled', problem: 'The final render was cancelled. Press Resume to render it again.' };
+    if (options.cancelled?.()) return { detail: 'stopped' };
+    if (Date.now() > limit) return { detail: 'the render is taking too long', problem: 'The final render has not finished after an hour. Check the Export page, then press Resume.' };
+    await wait(FINAL_RENDER_POLL_MS);
+  }
+};
+
