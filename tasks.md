@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 38 |
+| Tracker rows (APP, GEN) | 37 |
 | Owner list (O-, L-) | 113 |
 | Plans in future-improvements/ | 11 of 82 |
-| Completed or closed tracker rows | 762 (listed at the end) |
+| Completed or closed tracker rows | 763 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -57,7 +57,6 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-915 | App | Issue | Grok video: the app sends grok-imagine-video, the xAI docs name grok-imagine-video-1.5 ("up to 15 s", no list of lengths) | Pending | Needs an xAI key to verify |
 | APP-921 | App | Bug | A Concept batch that cannot reach the local VEO Studio engine shows the raw text "connect ECONNREFUSED 127.0.0.1:38108" on the page | Pending | Needs a fix |
 | APP-945 | App | Issue | A shot whose header says 8s but that has no Length of its own is filmed at the model's shorter default (4 s with Veo 3.1 Lite), not at the planned 8 s | Pending | Not started |
-| APP-956 | App | Issue | The At the same time number counted per batch, so a Storyboard and a Filming batch that run together could together send more than the provider plan allows | Pending | Built on branch claude/shared-generation-cap, not released |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
 | APP-283 | App | Improvement | Image, video and sound makers that are listed but not wired: Recraft, Luma, SkyReels, Decart, Topaz Labs, Bria AI, VEED, HeyGen, Mirelo AI, MAGI | Blocked (key) | Needs a fal or Replicate key and your say-so to spend credits: each endpoint's exact input fields must be read and one test run made before it is wired |
@@ -283,7 +282,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>762 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>763 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -1001,6 +1000,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-953 | Completed | Every editor page held a hidden video, picture and sound element for every file of the project, so quick page changes took the page past 1.… |
 | APP-954 | Completed | Filming and Concept made one clip or picture at a time and Storyboard three, whatever the provider plan allowed (VEO Studio plans run 4, 8,… |
 | APP-955 | Completed | In a Filming batch every refused try ("429 too many at once") puts a red "Failed to film Shot N" banner on the page and adds to the "failed… |
+| APP-956 | Completed | The At the same time number counted per batch, so a Storyboard and a Filming batch that run together could together send more than the prov… |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |
