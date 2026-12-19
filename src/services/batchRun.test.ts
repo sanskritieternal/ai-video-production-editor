@@ -286,3 +286,14 @@ test('outOfDate runs only items whose result no longer matches, skips blocked on
   assert.deepEqual(plan.blocked.map((entry) => entry.id), ['c']);
   assert.deepEqual(planBatchQueue(list.map((item) => ({ ...item, stale: false })), 'outOfDate').queue, []);
 });
+
+test('when a limit is hit = stop: the provider saying "too many at once" pauses the batch with the reason instead of using fewer places', async () => {
+  const stop = createBatchRun({ queue: ['a', 'b', 'c'], parallel: 1, retries: 0, stopOnRateLimit: true, runItem: async (id) => (id === 'a' ? { ok: false, error: 'too many at once (429)' } : true) });
+  void stop.start();
+  await tick();
+  await tick();
+  const snap = stop.snapshot();
+  assert.equal(snap.status, 'paused');
+  assert.match(String(snap.pauseReason), /Stop and tell me/);
+  assert.equal(snap.completed.length, 0);
+});
