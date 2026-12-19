@@ -7,6 +7,7 @@
 
 import { getProductionFormat, PRODUCTION_FORMATS } from '../data/productionFormats.ts';
 import { VIDEO_RESOLUTION_LADDER } from '../config/videoResolutionLadder.ts';
+import { isFinalPictureSize, type FinalPictureSize } from './pictureSizing.ts';
 
 // ---------------------------------------------------------------------------
 // Shared values (they live elsewhere; the page reads and writes them in place)
@@ -80,6 +81,16 @@ export const EXPORT_TARGETS: readonly ExportTarget[] = [
   { id: 'cinema', label: 'Cinema widescreen (21:9)', aspectRatio: '21:9', videoResolution: '1080p' },
   { id: 'custom', label: 'Custom' },
 ];
+/** The picture size of each target in pixels, for the Export page's video settings (Autonomous render). Custom has none: the Export page decides. */
+export const EXPORT_TARGET_SIZES: Readonly<Partial<Record<ExportTargetId, { width: number; height: number }>>> = {
+  'youtube-1080': { width: 1920, height: 1080 },
+  'youtube-4k': { width: 3840, height: 2160 },
+  shorts: { width: 1080, height: 1920 },
+  square: { width: 1080, height: 1080 },
+  cinema: { width: 2560, height: 1080 },
+};
+export const exportTargetSize = (id: unknown): { width: number; height: number } | null => EXPORT_TARGET_SIZES[id as ExportTargetId] ?? null;
+
 export const isExportTargetId = (value: unknown): value is ExportTargetId => EXPORT_TARGETS.some((target) => target.id === value);
 export const getExportTarget = (id: unknown): ExportTarget => EXPORT_TARGETS.find((target) => target.id === id) || EXPORT_TARGETS[EXPORT_TARGETS.length - 1];
 
@@ -120,6 +131,8 @@ export type ImportRow = { field: SetupField; packageValue: string; previousValue
 export type ImportRecord = { at: string; source: string; mode: ImportMode; rows: ImportRow[] };
 
 export type ProjectSetupPrefs = {
+  /** The size the pictures end up at (SD and HD shrink them here; 8K sends them to the Upscale page). */
+  finalPictureSize?: FinalPictureSize;
   qualityPreset?: QualityPresetId;
   exportTarget?: ExportTargetId;
   runMode?: RunMode;
@@ -140,6 +153,7 @@ export const sanitizeSetupPrefs = (raw: unknown): ProjectSetupPrefs => {
   if (!raw || typeof raw !== 'object') return {};
   const input = raw as Record<string, unknown>;
   const out: ProjectSetupPrefs = {};
+  if (isFinalPictureSize(input.finalPictureSize) && input.finalPictureSize !== 'asMade') out.finalPictureSize = input.finalPictureSize;
   if (isPresetId(input.qualityPreset)) out.qualityPreset = input.qualityPreset;
   if (isExportTargetId(input.exportTarget)) out.exportTarget = input.exportTarget;
   if (input.runMode === 'manual' || input.runMode === 'autonomous') out.runMode = input.runMode;

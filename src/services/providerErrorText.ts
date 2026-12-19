@@ -37,9 +37,22 @@ const parseJsonError = (text: string): Parsed | null => {
   };
 };
 
+/** A program on this computer that is not running (APP-921): "connect ECONNREFUSED 127.0.0.1:38108" says nothing a person can act on. */
+const refusedLocal = (text: string): ReadableProviderError | null => {
+  const found = /ECONNREFUSED[^0-9]*(?:127\.0\.0\.1|localhost|::1)[:\]]*(\d{2,5})/i.exec(text);
+  if (!found) return null;
+  const port = found[1];
+  const message = port === '38108'
+    ? "VEO Studio's local engine is not running (nothing is listening on port 38108). Switch on the API Engine in VEO Studio, or choose a hosted VEO Studio model instead."
+    : `Nothing is listening on port ${port} of this computer. Start that program, or choose another model.`;
+  return { message, detail: `connection refused · port ${port}` };
+};
+
 export const readableProviderError = (raw: unknown, max: number = READABLE_ERROR_MAX): ReadableProviderError => {
   const text = (raw instanceof Error ? raw.message : String(raw ?? '')).trim();
   if (!text) return { message: '', detail: '' };
+  const refused = refusedLocal(text);
+  if (refused) return refused;
   const parsed = parseJsonError(text);
   if (!parsed) return { message: clip(text, max), detail: '' };
   // A provider sometimes puts the whole JSON body inside the message of another one.

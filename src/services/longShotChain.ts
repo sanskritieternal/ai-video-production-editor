@@ -13,10 +13,18 @@ export type LongShotPlan = {
   total: number;
 };
 
-/** The length the shot is wanted at: its own Length, else the Seconds setting. */
-export const wantedSeconds = (shot: { clipSeconds?: number } | null | undefined, projectSeconds: number): number => {
+/** The seconds a script plans in a shot's header ("001 / S01-01 | 8s | WS"), or undefined (APP-945). */
+export const plannedHeaderSeconds = (description: string | undefined | null): number | undefined => {
+  const found = /\|\s*(\d+(?:\.\d+)?)\s*s(?:ec(?:onds?)?)?\s*(?:\||$)/im.exec(String(description || '').split(/\r?\n/)[0] || '');
+  const value = found ? Number(found[1]) : NaN;
+  return Number.isFinite(value) && value > 0 && value <= 120 ? value : undefined;
+};
+
+/** The length the shot is wanted at: its own Length, else the seconds its script header plans, else the Seconds setting. */
+export const wantedSeconds = (shot: { clipSeconds?: number; description?: string } | null | undefined, projectSeconds: number): number => {
   const own = shot?.clipSeconds;
-  return Math.max(1, Math.round(typeof own === 'number' && own > 0 ? own : Number(projectSeconds) || 5));
+  const planned = typeof own === 'number' && own > 0 ? own : plannedHeaderSeconds(shot?.description);
+  return Math.max(1, Math.round(planned ?? (Number(projectSeconds) || 5)));
 };
 
 /**

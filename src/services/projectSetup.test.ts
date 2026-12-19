@@ -139,3 +139,10 @@ test('copy from another project takes the models and switches, never a voice or 
   assert.deepEqual(copied.flags, { contextMemory: false, filmingAutoRefine: true });
   assert.deepEqual(pickCopyableValues(undefined), { values: {}, flags: {} });
 });
+
+test('the final picture size is kept only when it is SD, HD or 8K', () => {
+  assert.equal(sanitizeSetupPrefs({ finalPictureSize: 'HD' }).finalPictureSize, 'HD');
+  assert.equal(sanitizeSetupPrefs({ finalPictureSize: '8K' }).finalPictureSize, '8K');
+  assert.equal(sanitizeSetupPrefs({ finalPictureSize: 'asMade' }).finalPictureSize, undefined);
+  assert.equal(sanitizeSetupPrefs({ finalPictureSize: '16K' }).finalPictureSize, undefined);
+});

@@ -131,6 +131,8 @@ export interface ProjectHubWorkspaceProps {
     onOpenWorkspace?: (workspace: 'EXPORT' | 'PROJECTS' | 'BRAND_KIT') => void;
     /** Starts the Autonomous run for these project folders (the Setup page's "Save and run"). */
     onRunAutonomous?: (paths: string[]) => void;
+    /** Opens the Upscale page with these pictures queued at the 8K size (nothing runs until the user starts it there). */
+    onSendPicturesToUpscale?: (pictures: Array<{ name: string; url: string }>) => void;
     canUseSceneWall?: boolean;
     sceneWallEnabled?: boolean;
     sceneWallState?: SceneWallState | null;

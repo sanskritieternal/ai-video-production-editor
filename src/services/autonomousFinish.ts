@@ -6,7 +6,8 @@ import type { MediaItem, ReferenceItem, ShotPrompt, StoryBible } from '../types'
 import type { StudioToolContext } from '../mcp/toolModules';
 import { isNarratorVoice, shotsToRecord, type NarratorVoice } from './narratorVoice.ts';
 import { checkSpend, recordSpend } from './spendGuard.ts';
-import { shotSpans } from './cueTimeline.ts';
+import { placeSounds, shotSpans } from './cueTimeline.ts';
+import { exportTargetSize, type ExportTargetId } from './projectSetup.ts';
 import { dispatchExportCommand, getExportState } from '../workspaces/export-pro/exportStore.ts';
 import { invokeLiveCommand } from '../mcp/liveCommands.ts';
 
@@ -22,6 +23,8 @@ export type FinishDeps = {
   context?: StudioToolContext;
   /** The saved file of a clip held as video data (the exporter reads files, not data). */
   clipSourceUrl?: (shot: ShotPrompt) => string | undefined;
+  /** The export target chosen on Project Setup: its picture size is set on the Export page before the final render. */
+  exportTarget?: ExportTargetId;
 };
 
 export type FinishAnswer = { pending: number; detail?: string; problem?: string };
@@ -75,19 +78,43 @@ export const recordNarrationForRun = async (deps: FinishDeps, cancelled: () => b
 };
 
 
-/** The rough cut is "done" once every filmed shot has a clip on the Timeline. */
+/** Shots whose recording is not on the Timeline yet (the recording was made after the rough cut was assembled). */
+const unplacedRecordings = (deps: FinishDeps): ShotPrompt[] => {
+  const context = deps.context;
+  if (!context) return [];
+  const state = context.getState();
+  const placed = new Set(state.timelineClips.map((clip) => state.mediaItems.find((item) => item.id === clip.mediaId)?.url).filter(Boolean));
+  return deps.shots.filter((shot) => shot.voiceoverUrl && !placed.has(shot.voiceoverUrl));
+};
+
+/** The rough cut is "done" once every filmed shot has a clip on the Timeline and every recording is placed. */
 export const roughCutStatus = (deps: FinishDeps): FinishAnswer => {
   if (!deps.context) return { pending: 0, problem: 'The Timeline is not available here, so the rough cut cannot be assembled.' };
   const filmed = deps.shots.filter((shot) => shot.videoUrl);
   if (filmed.length === 0) return { pending: 0, detail: 'no shot has a clip yet' };
   const spans = shotSpans(deps.context.getState(), filmed);
-  return filmed.every((shot) => spans.has(shot.shot)) ? { pending: 0, detail: 'every filmed shot is already on the Timeline' } : { pending: 1 };
+  if (!filmed.every((shot) => spans.has(shot.shot))) return { pending: 1 };
+  return unplacedRecordings(deps).length > 0 ? { pending: 1, detail: 'the recordings are not on the Timeline yet' } : { pending: 0, detail: 'every filmed shot and recording is already on the Timeline' };
 };
 
 /** Filmed shots, their recordings and subtitles, in shot order, after what is on the Timeline (the same as "Assemble rough cut"). */
 export const assembleRoughCutForRun = async (deps: FinishDeps): Promise<{ detail: string; problem?: string }> => {
   const context = deps.context;
   if (!context) return { detail: 'not started', problem: 'The Timeline is not available here, so the rough cut cannot be assembled.' };
+  // The clips are already there (an earlier rough cut), but the narration was recorded afterwards: only the recordings are placed, each at the start of its shot.
+  {
+    const filmed = deps.shots.filter((shot) => shot.videoUrl);
+    const spans = shotSpans(context.getState(), filmed);
+    if (filmed.length > 0 && filmed.every((shot) => spans.has(shot.shot))) {
+      const state = context.getState();
+      const placed = unplacedRecordings(deps)
+        .filter((shot) => spans.has(shot.shot))
+        .map((shot) => ({ media: state.mediaItems.find((item) => item.url === shot.voiceoverUrl), start: spans.get(shot.shot)!.start, kind: 'voice' as const }))
+        .filter((entry): entry is { media: MediaItem; start: number; kind: 'voice' } => Boolean(entry.media));
+      const result = placeSounds(context, placed);
+      return { detail: `${result.placed} narration recording${result.placed === 1 ? '' : 's'} placed on the Timeline, each at the start of its shot` };
+    }
+  }
   const { applyRoughCut, describeResult, makeTransparentTextMedia, musicMixOptions, planRoughCut, shotClipMedia, timelineEnd, withMeasuredDurations } = await import('./roughCut.ts');
   const state = context.getState();
   const byUrl = (url?: string | null) => (url ? state.mediaItems.find((item) => item.url === url) || null : null);
@@ -147,6 +174,9 @@ export const renderFinalForRun = async (
   const context = deps.context;
   if (!context) return { detail: 'not started', problem: 'The Timeline is not available here, so the final video cannot be rendered.' };
   const wait = options.wait ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+  // The target chosen on Project Setup sets the picture size of the render; the other Export settings stay as they are.
+  const size = exportTargetSize(deps.exportTarget);
+  if (size) dispatchExportCommand('export.settings.patch', { section: 'video', patch: { width: size.width, height: size.height } });
   const before = new Set(getExportState().queue.map((job) => job.id));
   dispatchExportCommand('export.queue.add', { kinds: ['media'] }, { timelineDuration: timelineLength(context), stillTime: context.getState().playheadPosition, timelineName: timelineLabel(context) });
   const job = getExportState().queue.find((entry) => !before.has(entry.id));

@@ -533,6 +533,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     onOpenSettings,
     onOpenWorkspace,
     onRunAutonomous,
+    onSendPicturesToUpscale,
     canUseSceneWall = false,
     sceneWallEnabled = false,
     sceneWallState = null,
@@ -4725,6 +4726,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         shots: shotPrompts, storyBible, references,
         setShotPrompts: (update) => setShotPrompts(update), setMediaItems: (update) => setMediaItems(update), setStoryBible: (update) => setStoryBible(update),
         context: studioContext,
+        exportTarget: setupPrefs.exportTarget,
         clipSourceUrl: (shot) => (shot.videoUrl && /^data:/i.test(shot.videoUrl) ? savedClipFileUrl(projectPath, shot.shot, clipVersionsOf(shot)) : undefined),
     };
     /** Run a hub action and turn the error it would only show in the UI into a thrown error. */
@@ -5547,6 +5549,29 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                 setupPrefs={setupPrefs}
                                 updateSetupPrefs={updateSetupPrefs}
                                 onRunAutonomous={onRunAutonomous}
+                                onShrinkPictures={async (target) => {
+                                    const { shrinkPicture } = await import('../services/pictureShrink');
+                                    let changed = 0;
+                                    const cache = new Map<string, string>();
+                                    const shrink = async (url?: string | null) => {
+                                        if (!url) return url;
+                                        if (cache.has(url)) return cache.get(url);
+                                        const next = await shrinkPicture(url, target).catch(() => url);
+                                        if (next !== url) changed += 1;
+                                        cache.set(url, next);
+                                        return next;
+                                    };
+                                    const nextShots = await Promise.all(shotPrompts.map(async (shot) => ({
+                                        ...shot,
+                                        imageUrl: (await shrink(shot.imageUrl)) ?? shot.imageUrl,
+                                        startFrameUrl: (await shrink(shot.startFrameUrl)) ?? shot.startFrameUrl,
+                                        endFrameUrl: (await shrink(shot.endFrameUrl)) ?? shot.endFrameUrl,
+                                    })));
+                                    const nextReferences = await Promise.all(references.map(async (reference) => ({ ...reference, imageUrl: (await shrink(reference.imageUrl)) ?? reference.imageUrl })));
+                                    if (changed > 0) { setShotPrompts(nextShots); setReferences(nextReferences); }
+                                    return changed;
+                                }}
+                                onSendPicturesToUpscale={onSendPicturesToUpscale}
                                 onOpenProjects={onOpenWorkspace ? () => onOpenWorkspace('PROJECTS') : undefined}
                                 autonomousLocked={autonomousLocked}
                             />

@@ -55,3 +55,16 @@ test('final render: pending until a finished Media job of this timeline exists; 
   assert.equal(finalRenderStatus(deps).pending, 1, 'a longer timeline is not covered by the earlier render');
   off();
 });
+
+test('rough cut: clips already on the Timeline but a recording made afterwards is still pending, and the target size reaches the Export page (leftovers of APP-961)', async () => {
+  const context = (clips: unknown[], media: unknown[]) => ({ getState: () => ({ timelineClips: clips, mediaItems: media, timelineTracks: [{ id: 'v1', type: 'video' }] }) }) as unknown as FinishDeps['context'];
+  const shots = [{ shot: 1, videoUrl: 'v1.mp4', voiceoverUrl: 'a.mp3' }] as FinishDeps['shots'];
+  const clips = [{ id: 'c1', mediaId: 'm1', trackId: 'v1', start: 0, end: 4 }];
+  const withoutVoice = context(clips, [{ id: 'm1', type: 'video', url: 'v1.mp4' }]);
+  assert.equal(roughCutStatus(base({ shots, context: withoutVoice })).pending, 1, 'the narration is not on the Timeline');
+  const withVoice = context([...clips, { id: 'c2', mediaId: 'm2', trackId: 'a1', start: 0, end: 3 }], [{ id: 'm1', type: 'video', url: 'v1.mp4' }, { id: 'm2', type: 'audio', url: 'a.mp3' }]);
+  assert.equal(roughCutStatus(base({ shots, context: withVoice })).pending, 0);
+  const { exportTargetSize } = await import('./projectSetup.ts');
+  assert.deepEqual(exportTargetSize('shorts'), { width: 1080, height: 1920 });
+  assert.equal(exportTargetSize('custom'), null);
+});

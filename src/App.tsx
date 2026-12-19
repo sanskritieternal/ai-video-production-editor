@@ -125,7 +125,7 @@ import { setWorkspaceGate } from './mcp/liveCommands';
 // MCP tool modules (src/mcp/modules/*Tools.ts) register themselves on import and are
 // published to the "ai-video-studio" MCP server next to the assistant tools.
 import.meta.glob('./mcp/modules/*Tools.ts', { eager: true });
-import { makeUpscaleSeed, type UpscaleSeed } from './config/upscaleHandoff';
+import { makeUpscaleBatchSeed, makeUpscaleSeed, type UpscaleSeed } from './config/upscaleHandoff';
 import type { PrevisState } from './previs/types.ts';
 
 /** Pages that edit the shared sequence and therefore share the editor shortcuts. */
@@ -1055,6 +1055,12 @@ function App() {
     const [upscaleSeed, setUpscaleSeed] = useState<UpscaleSeed | null>(null);
     const sendToUpscale = (item: MediaItem) => {
         const seed = makeUpscaleSeed(item);
+        if (!seed) return;
+        setUpscaleSeed(seed);
+        setActiveWorkspace('UPSCALE');
+    };
+    const sendPicturesToUpscale = (pictures: Array<{ name: string; url: string }>) => {
+        const seed = makeUpscaleBatchSeed(pictures);
         if (!seed) return;
         setUpscaleSeed(seed);
         setActiveWorkspace('UPSCALE');
@@ -9632,6 +9638,7 @@ It may have been moved or deleted.`);
                         projectPath={projectPath}
                         projectName={projectName}
                         onRunAutonomous={(paths) => { void autonomousRun.run(paths); }}
+                        onSendPicturesToUpscale={sendPicturesToUpscale}
                         projectSync={projectSync}
                         setProjectSync={setProjectSync}
                         projectCollaboration={projectCollaboration}
