@@ -336,6 +336,7 @@ type ProjectSyncStatus = {
 };
 
 type ProjectHubPhase =
+    | 'setup'
     | 'script'
     | 'worldbuilding'
     | 'director'
@@ -349,6 +350,7 @@ type ProjectHubPhase =
     | 'team';
 
 const PROJECT_HUB_PHASES: ProjectHubPhase[] = [
+    'setup',
     'script',
     'worldbuilding',
     'director',
@@ -9628,6 +9630,7 @@ It may have been moved or deleted.`);
                         setStoryBible={setStoryBible}
                         projectPath={projectPath}
                         projectName={projectName}
+                        onRunAutonomous={(paths) => { void autonomousRun.run(paths); }}
                         projectSync={projectSync}
                         setProjectSync={setProjectSync}
                         projectCollaboration={projectCollaboration}

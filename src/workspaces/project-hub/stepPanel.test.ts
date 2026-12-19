@@ -1,4 +1,4 @@
-// Plan 96 stage 4: the Project work step panel has nine steps in a fixed order, the done marks keep their sources, and the
+// Plan 96 stage 4 (plan 100 added Setup as the first step): the Project work step panel has ten steps in a fixed order, the done marks keep their sources, and the
 // controls of the old left column are still there. The hub imports pictures, so node cannot load it: the source is read as text.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -13,25 +13,25 @@ const css = read('index.css');
 /** The ids and labels of the `kind: 'step'` rows of ALL_PHASES, in order. */
 const stepRows = [...phasesSource.matchAll(/\{ id: '([a-z_]+)', label: '([^']+)', icon: \w+, kind: 'step' \}/g)].map((m) => ({ id: m[1], label: m[2] }));
 
-test('phases.ts lists eight steps; Director, Scene Wall and Team are tools', () => {
-    assert.deepEqual(stepRows.map((r) => r.label), ['Script', 'World', 'Concept', 'Storyboard', 'Filming', 'Review', 'Marketing', 'Publishing']);
+test('phases.ts lists nine steps, Setup first; Director, Scene Wall and Team are tools', () => {
+    assert.deepEqual(stepRows.map((r) => r.label), ['Setup', 'Script', 'World', 'Concept', 'Storyboard', 'Filming', 'Review', 'Marketing', 'Publishing']);
     for (const tool of ['director', 'scene_wall', 'team']) {
         assert.match(phasesSource, new RegExp(`id: '${tool}'[^}]*kind: 'tool'`));
     }
 });
 
-test('the panel has nine steps in the plan order, Export last', () => {
+test('the panel has ten steps in the plan order, Setup first and Export last', () => {
     const steps = buildStepPanelSteps({ phases: stepRows, phaseDone: {}, canOpenExport: true });
-    assert.deepEqual(steps.map((s) => s.label), ['Script', 'World', 'Concept', 'Storyboard', 'Filming', 'Review', 'Marketing', 'Publishing', 'Export']);
-    assert.deepEqual(steps.map((s) => s.number), [1, 2, 3, 4, 5, 6, 7, 8, 9]);
-    assert.equal(steps[8].id, EXPORT_STEP_ID);
-    assert.equal(steps[8].kind, 'export');
-    assert.ok(steps.slice(0, 8).every((s) => s.kind === 'phase'));
+    assert.deepEqual(steps.map((s) => s.label), ['Setup', 'Script', 'World', 'Concept', 'Storyboard', 'Filming', 'Review', 'Marketing', 'Publishing', 'Export']);
+    assert.deepEqual(steps.map((s) => s.number), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    assert.equal(steps[9].id, EXPORT_STEP_ID);
+    assert.equal(steps[9].kind, 'export');
+    assert.ok(steps.slice(0, 9).every((s) => s.kind === 'phase'));
 });
 
 test('Export is left out where the hub cannot open another page', () => {
     const steps = buildStepPanelSteps({ phases: stepRows, phaseDone: {}, canOpenExport: false });
-    assert.equal(steps.length, 8);
+    assert.equal(steps.length, 9);
 });
 
 test('done marks: phases from their content, Export from the delivery state of projectProgress', () => {
@@ -39,8 +39,8 @@ test('done marks: phases from their content, Export from the delivery state of p
     const steps = buildStepPanelSteps({ phases: stepRows, phaseDone, deliveryState: 'in-progress', canOpenExport: true });
     assert.deepEqual(steps.filter((s) => s.done).map((s) => s.id), ['script', 'concept']);
     const delivered = buildStepPanelSteps({ phases: stepRows, phaseDone, deliveryState: 'complete', canOpenExport: true });
-    assert.equal(delivered[8].done, true);
-    assert.equal(buildStepPanelSteps({ phases: stepRows, phaseDone, canOpenExport: true })[8].done, false);
+    assert.equal(delivered[9].done, true);
+    assert.equal(buildStepPanelSteps({ phases: stepRows, phaseDone, canOpenExport: true })[9].done, false);
 });
 
 test('the hub feeds the panel from projectProgress and the existing done rules', () => {

@@ -7,6 +7,8 @@ import { type ReferenceImageModel, type MarketingImageModel, type FilmingVideoMo
 import type { DirectorSceneTargetMode } from './directorPersonas';
 import { type VisionReviewSelection, parseVisionReviewSelection } from '../../services/visionReviewChoice';
 import { type RankingSelection, parseRankingSelection } from '../../services/rankingChoice';
+import { type ProjectSetupPrefs, sanitizeSetupPrefs } from '../../services/projectSetup';
+import { ASPECT_RATIO_VALUES } from './aspectRatio';
 
 export const PROJECT_HUB_UI_PREFS_KEY = 'project_hub_ui_prefs_v1';
 export const DIRECTOR_SNAPSHOT_LIMIT = 60;
@@ -37,6 +39,12 @@ export type ProjectHubUiPrefs = {
     /** This project's reference ranking choice (APP-502 phase 2). Absent means it follows the default. */
     rankingSelection?: RankingSelection;
     selectedSceneNumber?: number | null;
+    /** Project Setup page: quality preset, export target, run mode, pause rule and the last import (plan 100). */
+    setup?: ProjectSetupPrefs;
+    /** Picture size, clip seconds and frame shape of this project (the Setup page shows them; they used to reset when the project was reopened). */
+    imageSize?: '1K' | '2K' | '4K';
+    videoSeconds?: number;
+    aspectRatio?: string;
 };
 
 export const isProductionPhase = (value: string): value is ProductionPhase =>
@@ -117,6 +125,11 @@ export const readProjectHubUiPrefs = (scope: string): ProjectHubUiPrefs => {
         if (typeof scoped.directorSceneListInput === 'string') {
             safe.directorSceneListInput = scoped.directorSceneListInput;
         }
+        const setup = sanitizeSetupPrefs(scoped.setup);
+        if (Object.keys(setup).length > 0) safe.setup = setup;
+        if (scoped.imageSize === '1K' || scoped.imageSize === '2K' || scoped.imageSize === '4K') safe.imageSize = scoped.imageSize;
+        if (typeof scoped.videoSeconds === 'number' && Number.isFinite(scoped.videoSeconds) && scoped.videoSeconds > 0) safe.videoSeconds = Math.round(scoped.videoSeconds);
+        if (typeof scoped.aspectRatio === 'string' && (ASPECT_RATIO_VALUES as string[]).includes(scoped.aspectRatio)) safe.aspectRatio = scoped.aspectRatio;
         if (typeof scoped.useGeminiContextMemory === 'boolean') {
             safe.useGeminiContextMemory = scoped.useGeminiContextMemory;
         }
@@ -151,4 +164,23 @@ export const writeProjectHubUiPrefs = (scope: string, patch: ProjectHubUiPrefs) 
     } catch {
         // ignore storage errors
     }
+};
+
+/** The projects that have saved hub choices (scope keys), for "Copy from another project" on the Setup page. */
+export const listProjectHubUiPrefScopes = (): Array<{ scope: string; prefs: Record<string, unknown> }> => {
+    if (typeof window === 'undefined') return [];
+    try {
+        const raw = localStorage.getItem(PROJECT_HUB_UI_PREFS_KEY);
+        if (!raw) return [];
+        const all = JSON.parse(raw) as Record<string, Record<string, unknown>>;
+        return Object.entries(all).filter(([, prefs]) => prefs && typeof prefs === 'object').map(([scope, prefs]) => ({ scope, prefs }));
+    } catch {
+        return [];
+    }
+};
+
+/** Merges a patch into the Setup prefs of one project (the rest of the saved choices stay as they are). */
+export const writeProjectSetupPrefs = (scope: string, patch: ProjectSetupPrefs) => {
+    const current = readProjectHubUiPrefs(scope).setup || {};
+    writeProjectHubUiPrefs(scope, { setup: sanitizeSetupPrefs({ ...current, ...patch }) });
 };

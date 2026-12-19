@@ -1,9 +1,9 @@
 // The production steps shown in the Project Hub navigation.
 
 import type React from 'react';
-import { ScriptIcon, UserCircleIcon, LandscapeIcon, FilmIcon, ListIcon, GridIcon, ClipboardCheckIcon, SparklesIcon, ClapperboardIcon } from '../../components/icons';
+import { ScriptIcon, UserCircleIcon, LandscapeIcon, FilmIcon, ListIcon, GridIcon, ClipboardCheckIcon, SparklesIcon, ClapperboardIcon, SettingsIcon } from '../../components/icons';
 
-export type ProductionPhase = 'script' | 'worldbuilding' | 'director' | 'concept' | 'scene_wall' | 'storyboard' | 'filming' | 'review' | 'marketing' | 'publishing' | 'team';
+export type ProductionPhase = 'setup' | 'script' | 'worldbuilding' | 'director' | 'concept' | 'scene_wall' | 'storyboard' | 'filming' | 'review' | 'marketing' | 'publishing' | 'team';
 
 /**
  * Steps are the production order shown in the navigation. Tools open from a step
@@ -13,6 +13,7 @@ export type ProductionPhase = 'script' | 'worldbuilding' | 'director' | 'concept
 export type PhaseKind = 'step' | 'tool';
 
 export const ALL_PHASES: Array<{ id: ProductionPhase; label: string; icon: React.ComponentType<{ className?: string }>; kind: PhaseKind; parent?: ProductionPhase }> = [
+    { id: 'setup', label: 'Setup', icon: SettingsIcon, kind: 'step' },
     { id: 'script', label: 'Script', icon: ScriptIcon, kind: 'step' },
     { id: 'worldbuilding', label: 'World', icon: LandscapeIcon, kind: 'step' },
     { id: 'concept', label: 'Concept', icon: UserCircleIcon, kind: 'step' },
@@ -29,6 +30,7 @@ export const ALL_PHASES: Array<{ id: ProductionPhase; label: string; icon: React
 export const getPhaseMeta = (phase: ProductionPhase) => ALL_PHASES.find((entry) => entry.id === phase);
 
 export const PHASE_DESCRIPTIONS: Record<ProductionPhase, string> = {
+    setup: 'Models, sizes, voice and music for the whole project',
     script: 'Write the story base',
     worldbuilding: 'World rules and lore · optional',
     director: 'Shot list with cinematic direction',

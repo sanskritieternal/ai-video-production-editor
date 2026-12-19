@@ -435,8 +435,11 @@ import {
     STORYBOARD_CONTINUITY_AUTO_REFINE_MAX_ATTEMPTS,
     FILMING_CONTINUITY_AUTO_REFINE_MAX_ATTEMPTS,
     isReferenceImageModel,
+    isMarketingImageModel,
+    isFilmingVideoModel,
     readProjectHubUiPrefs,
     writeProjectHubUiPrefs,
+    writeProjectSetupPrefs,
 } from './project-hub/hubPrefs';
 import { formatTimestamp, isPathWithinRoot } from './project-hub/formatting';
 import {
@@ -488,6 +491,9 @@ import { useScriptBreakdown } from './project-hub/useScriptBreakdown';
 import { normalizeRefName, matchesRefName, alignShotToConcept, buildContextReferencesFromConcept } from './project-hub/conceptMatching';
 import FilmingPhase from './project-hub/FilmingPhase';
 import ScriptPhase from './project-hub/ScriptPhase';
+import { SetupPhase } from './project-hub/SetupPhase';
+import { readMyDefaults, type ProjectSetupPrefs } from '../services/projectSetup';
+import { isAutonomousLocked, subscribeAutonomousLock } from '../services/autonomousLock';
 import ConceptPhase from './project-hub/ConceptPhase';
 import SceneWallPhase from './project-hub/SceneWallPhase';
 import StoryboardPhase from './project-hub/StoryboardPhase';
@@ -524,6 +530,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     onCreateNewProject,
     onOpenSettings,
     onOpenWorkspace,
+    onRunAutonomous,
     canUseSceneWall = false,
     sceneWallEnabled = false,
     sceneWallState = null,
@@ -618,11 +625,23 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     );
     const storedUiPrefs = useMemo(() => readProjectHubUiPrefs(uiPrefsScope), [uiPrefsScope]);
     const lastSavedPrefsScope = useRef(uiPrefsScope);
+    // Project Setup page: this project's preset, export target, run mode and last import (kept next to the other hub prefs).
+    const [setupPrefs, setSetupPrefs] = useState<ProjectSetupPrefs>(() => storedUiPrefs.setup || {});
+    const updateSetupPrefs = useCallback((patch: ProjectSetupPrefs) => {
+        writeProjectSetupPrefs(uiPrefsScope, patch);
+        setSetupPrefs(readProjectHubUiPrefs(uiPrefsScope).setup || {});
+    }, [uiPrefsScope]);
+    const autonomousLocked = useSyncExternalStore(subscribeAutonomousLock, isAutonomousLocked);
+    // The first run of the "seconds by model" default keeps a length this project saved; see the effect near handleGenerateShotVideo.
+    const keepStoredSecondsRef = useRef(typeof storedUiPrefs.videoSeconds === 'number');
 
     const [activePhase, setActivePhase] = useState<ProductionPhase>(() => {
         if (teamMode) return 'team';
         const preferred = storedUiPrefs.activePhase;
-        return preferred && allowedPhaseIds.includes(preferred) ? preferred : initialPhaseValue;
+        if (preferred && allowedPhaseIds.includes(preferred)) return preferred;
+        // A brand-new project (no script, no shots, nothing chosen yet) opens on Project Setup; an old project keeps opening where it did.
+        if (!initialPhase && !storyBible.script?.trim() && shotPrompts.length === 0 && !storedUiPrefs.setup?.confirmed && allowedPhaseIds.includes('setup')) return 'setup';
+        return initialPhaseValue;
     });
     // The project's AI chat is not a production step: it opens over the current step and closes
     // again as soon as any step is opened, from the list or by an agent.
@@ -703,7 +722,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     const [isFilmingModelDropdownOpen, setIsFilmingModelDropdownOpen] = useState(false);
     const [marketingImageModel, setMarketingImageModel] = useState<MarketingImageModel>(() => storedUiPrefs.marketingImageModel || getDefaultHubImageModel());
     const [videoModel, setVideoModel] = useState<FilmingVideoModel>(() => storedUiPrefs.videoModel || getDefaultHubVideoModel());
-    const [videoDurationSeconds, setVideoDurationSeconds] = useState<number>(() => videoModel === 'custom-video' && getCustomVideoAdapterConfig().protocol === 'veo-studio' ? 8 : 5);
+    const [videoDurationSeconds, setVideoDurationSeconds] = useState<number>(() => typeof storedUiPrefs.videoSeconds === 'number' ? storedUiPrefs.videoSeconds : videoModel === 'custom-video' && getCustomVideoAdapterConfig().protocol === 'veo-studio' ? 8 : 5);
     const [ltxAspectRatio, setLtxAspectRatio] = useState<'16:9' | '9:16'>('16:9');
     const [ltxFps, setLtxFps] = useState<24 | 25 | 48 | 50>(24);
     const [ltxCameraMotion, setLtxCameraMotion] = useState<'none' | 'low' | 'medium' | 'high'>('medium');
@@ -732,14 +751,14 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     const supportsAudioDrivenFilmingModel = videoModel === 'aurora-fal' || videoModel === 'ltx-audio' || videoModel === 'p-video' || videoModel === 'ltx-23-pro' || videoModel === 'wan-v27-t2v-fal' || videoModel === 'wan-v27-i2v-fal' || (videoModel === 'seedance-2-omni-fal' || videoModel === 'seedance-25-ref-fal');
     const requiresShotAudio = videoModel === 'aurora-fal' || videoModel === 'ltx-audio';
     const isSeedanceStoryboardPanelModel = videoModel === 'seedance' || videoModel === 'seedance-2-fal' || videoModel === 'seedance-25-i2v-fal';
-    const [referenceAspectRatio, setReferenceAspectRatio] = useState<AspectRatioOption>('16:9');
+    const [referenceAspectRatio, setReferenceAspectRatio] = useState<AspectRatioOption>(() => (storedUiPrefs.aspectRatio as AspectRatioOption | undefined) || '16:9');
     // A production format brings its frame: Microdrama storyboards in 9:16, a feature in 16:9.
     useEffect(() => {
         if (!storyBible.productionFormat) return;
         const formatAspect = getProductionFormat(storyBible.productionFormat).aspectRatio as AspectRatioOption | undefined;
         if (formatAspect) setReferenceAspectRatio(formatAspect);
     }, [storyBible.productionFormat]);
-    const [imageSize, setImageSize] = useState<'1K' | '2K' | '4K'>('1K');
+    const [imageSize, setImageSize] = useState<'1K' | '2K' | '4K'>(() => storedUiPrefs.imageSize || '1K');
     const seedreamSize = imageSize === '4K' ? '4K' : '2K';
     const [useGeminiContextMemory, setUseGeminiContextMemory] = useState<boolean>(() => storedUiPrefs.useGeminiContextMemory ?? true);
     // Which model does the vision review (APP-502). 'inherit' follows the default saved for all projects.
@@ -837,9 +856,28 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             setConceptBrandingSubtab(prefs.conceptBrandingSubtab);
         }
         const preferredImageModel = getPreferredImageModel();
-        setReferenceImageModel(prefs.referenceImageModel || (preferredImageModel && isReferenceImageModel(preferredImageModel) ? preferredImageModel : getDefaultHubImageModel()));
-        setMarketingImageModel(prefs.marketingImageModel || getDefaultHubImageModel());
-        setVideoModel(prefs.videoModel || getDefaultHubVideoModel());
+        // A project that has saved nothing yet starts from "my defaults" (Project Setup), then from the provider defaults.
+        const mine = readMyDefaults();
+        const isNewScope = Object.keys(prefs).length === 0;
+        const mineImage = mine?.values.referenceImageModel && isReferenceImageModel(mine.values.referenceImageModel) ? mine.values.referenceImageModel : undefined;
+        const mineMarketing = mine?.values.marketingImageModel && isMarketingImageModel(mine.values.marketingImageModel) ? mine.values.marketingImageModel : undefined;
+        const mineVideo = mine?.values.videoModel && isFilmingVideoModel(mine.values.videoModel) ? mine.values.videoModel : undefined;
+        setReferenceImageModel(prefs.referenceImageModel || mineImage || (preferredImageModel && isReferenceImageModel(preferredImageModel) ? preferredImageModel : getDefaultHubImageModel()));
+        setMarketingImageModel(prefs.marketingImageModel || mineMarketing || getDefaultHubImageModel());
+        setVideoModel(prefs.videoModel || mineVideo || getDefaultHubVideoModel());
+        setSetupPrefs(prefs.setup || (isNewScope && mine ? { ...mine.prefs } : {}));
+        if (prefs.imageSize) setImageSize(prefs.imageSize);
+        else if (isNewScope && mine?.values.imageSize) setImageSize(mine.values.imageSize);
+        if (typeof prefs.videoSeconds === 'number') setVideoDurationSeconds(prefs.videoSeconds);
+        else if (isNewScope && typeof mine?.values.videoSeconds === 'number') { keepStoredSecondsRef.current = true; setVideoDurationSeconds(mine.values.videoSeconds); }
+        if (prefs.aspectRatio) setReferenceAspectRatio(prefs.aspectRatio as AspectRatioOption);
+        else if (isNewScope && mine?.values.aspectRatio && (ASPECT_RATIO_VALUES as string[]).includes(mine.values.aspectRatio)) setReferenceAspectRatio(mine.values.aspectRatio as AspectRatioOption);
+        if (isNewScope && mine?.values.videoResolution) setStoryBible((previous) => ({ ...previous, videoResolution: mine.values.videoResolution as StoryBible['videoResolution'] }));
+        if (isNewScope && mine) {
+            if (typeof mine.flags.contextMemory === 'boolean') setUseGeminiContextMemory(mine.flags.contextMemory);
+            if (typeof mine.flags.storyboardAutoRefine === 'boolean') setUseStoryboardContinuityAutoRefine(mine.flags.storyboardAutoRefine);
+            if (typeof mine.flags.filmingAutoRefine === 'boolean') setUseFilmingContinuityAutoRefine(mine.flags.filmingAutoRefine);
+        }
         if (prefs.directorSceneTargetMode) {
             setDirectorSceneTargetMode(prefs.directorSceneTargetMode);
         }
@@ -907,6 +945,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             useFilmingContinuityAutoRefine,
             visionReviewSelection,
             rankingSelection,
+            imageSize,
+            videoSeconds: videoDurationSeconds,
+            aspectRatio: referenceAspectRatio,
             selectedSceneNumber: hubSceneNumber,
         });
     }, [
@@ -930,6 +971,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         useFilmingContinuityAutoRefine,
         visionReviewSelection,
         rankingSelection,
+        imageSize,
+        videoDurationSeconds,
+        referenceAspectRatio,
     ]);
     const [activeRelight, setActiveRelight] = useState<{ target: RelightTarget; imageUrl: string; title: string } | null>(null);
     const [relightModel, setRelightModel] = useState<RelightModel>('gemini');
@@ -4051,6 +4095,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     const { normalizeKlingMultiFrameShotNumbers, updateShotKlingMultiFrameSlot, handleOpenKlingMultiFramePanel, handleAutofillKlingMultiFramePanel, handleBuildKlingMultiFramePanel, getVideoDurationConfig, resolveVideoDurationSeconds, resolveShotSeconds, buildVeoElementsHintForShot, saveShotBurstFrame, shapeFilmingPrompt, lockFilmingPrompt, filmingVoiceFor, finishFilmingPrompt, filmingAudioFor, handleGenerateShotVideo } = useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMultiFrameSourceShots, setShotPrompts, setActiveKlingPanelShotId, klingAspectRatio, shotPrompts, setError, setBuildingKlingPanelShotIds, klingMultiFrameSourceMap, getShotFrameGuideSourceUrl, formatShotLabel, storyBible, pushUiStatus, handleError, videoModel, klingBindConceptElements, references, veoElementsText, veoBindConceptElements, getCameraMovementPreset, appendPromptClause, applyPersonaToPrompt, applyFilmingAspectRatioToPrompt, resolveFilmingDeliveryAspectRatio, resolveShotEffectiveAspectRatio, videoDurationSeconds, styleLock, klingGenerateAudio, ltxGenerateAudio, resolveShotVoiceCharacter, lensPresetId, LENS_PRESETS, useGeminiContextMemory, isTextOnlyVideoModel, useFilmingContinuityAutoRefine, previousShotMap, buildShotMotionPromptContext, buildShotStylePrompt, buildFilmingAspectRatioGuidance, klingMultiPromptText, klingVoiceIdsText, isKlingFalVideoModel, klingNegativePrompt, klingCfgScale, handleSuggestGeminiFilmingContextForShot, rankingSelection, rankingDefault, rankFilmingReferencesWithModel, referenceAspectRatio, klingShotType, ltxAspectRatio, ltxFps, ltxCameraMotion, pVideoAspectRatio, pVideoFps, pVideoDraftMode, pVideoPromptUpsampling, klingUseReferenceVideoForO3, handleRunGeminiContinuityReview, projectStyle, getOutfitLabelsForShot, upsertFilmingContinuityAutoRefineNote, applyGeminiContinuityReviewToShots });
     // Seconds default (APP-933): when the video model or the project format changes, start from the project shot length snapped to the model, else the model default.
     useEffect(() => {
+        // The first run keeps the length this project saved (Project Setup); a later model or format change starts from the default again.
+        if (keepStoredSecondsRef.current) { keepStoredSecondsRef.current = false; return; }
         const modelDefault = videoModel === 'custom-video' && getCustomVideoAdapterConfig().protocol === 'veo-studio' ? 8 : null;
         const projectSeconds = storyBible.productionFormat ? getProductionFormat(storyBible.productionFormat).shotDuration : null;
         setVideoDurationSeconds(defaultShotSeconds(getVideoDurationConfig(videoModel), projectSeconds, modelDefault, getModelDefaultSeconds(videoModel)));
@@ -5008,6 +5054,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     })();
     /** Content-based, not positional: a step is done when it produced something. */
     const phaseDone: Partial<Record<ProductionPhase, boolean>> = {
+        setup: Boolean(setupPrefs.confirmed),
         script: Boolean(storyBible.script?.trim()),
         worldbuilding: hasWorldbuildingContent,
         concept: references.some((ref) => Boolean(ref.imageUrl)),
@@ -5414,6 +5461,37 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
 
                         {activePhase === 'team' && (
                             <TeamPhase {...{ activeChatThreadId, activeProfileName, addCollaborator, addMeetingLink, addStorageLink, canSelectSyncFolder, chatAttachments, chatFileInputRef, chatMessage, chatMessages, collaborators, formatMeetingProvider, formatStorageProvider, handleChatAttachmentUpload, handlePickSyncFolder, handleSelectChatThread, handleSendChatMessage, handleSyncProviderChange, insertMention, isInSyncRoot, isSyncConfigured, meetingLabel, meetingLinks, meetingProvider, meetingUrl, mentionSuggestions, newCollaboratorName, newCollaboratorRole, onPullFromCloud, onPushToCloud, onReloadProject, projectCollaboration, projectPath, projectSync, removeChatAttachment, removeCollaborator, removeMeetingLink, removeStorageLink, renderChatMessageBody, setChatMessage, setMeetingLabel, setMeetingProvider, setMeetingUrl, setNewCollaboratorName, setNewCollaboratorRole, setProjectSync, setStorageLabel, setStorageProvider, setStorageUrl, shotPrompts, storageLabel, storageLinks, storageProvider, storageUrl, syncProviderLabel, syncStatus, updateCollaborator }} />
+                        )}
+
+                        {/* Project Setup (plan 100): the settings that the pipeline pages share */}
+                        {activePhase === 'setup' && (
+                            <SetupPhase
+                                projectPath={projectPath}
+                                storyBible={storyBible}
+                                updateBible={updateBible}
+                                references={references}
+                                hasScript={Boolean(storyBible.script?.trim())}
+                                uiPrefsScope={uiPrefsScope}
+                                setActivePhase={setActivePhase}
+                                referenceImageModel={referenceImageModel} setReferenceImageModel={setReferenceImageModel}
+                                marketingImageModel={marketingImageModel} setMarketingImageModel={setMarketingImageModel}
+                                videoModel={videoModel} setVideoModel={setVideoModel}
+                                imageSize={imageSize} setImageSize={setImageSize}
+                                referenceAspectRatio={referenceAspectRatio} setReferenceAspectRatio={setReferenceAspectRatio}
+                                videoDurationSeconds={videoDurationSeconds} setVideoDurationSeconds={setVideoDurationSeconds}
+                                getVideoDurationConfig={getVideoDurationConfig}
+                                visualStyle={visualStyle} setVisualStyle={setVisualStyle}
+                                useGeminiContextMemory={useGeminiContextMemory} setUseGeminiContextMemory={setUseGeminiContextMemory}
+                                useStoryboardContinuityAutoRefine={useStoryboardContinuityAutoRefine} setUseStoryboardContinuityAutoRefine={setUseStoryboardContinuityAutoRefine}
+                                useFilmingContinuityAutoRefine={useFilmingContinuityAutoRefine} setUseFilmingContinuityAutoRefine={setUseFilmingContinuityAutoRefine}
+                                visionReviewSelection={visionReviewSelection} setVisionReviewSelection={setVisionReviewSelection} visionReviewDefault={visionReviewDefault} setVisionReviewDefault={setVisionReviewDefault}
+                                rankingSelection={rankingSelection} setRankingSelection={setRankingSelection} rankingDefault={rankingDefault} setRankingDefault={setRankingDefault}
+                                builtInValues={{ referenceImageModel: (() => { const preferred = getPreferredImageModel(); return preferred && isReferenceImageModel(preferred) ? preferred : getDefaultHubImageModel(); })(), marketingImageModel: getDefaultHubImageModel(), videoModel: getDefaultHubVideoModel(), imageSize: '1K', aspectRatio: '16:9', visualStyle: '' }}
+                                setupPrefs={setupPrefs}
+                                updateSetupPrefs={updateSetupPrefs}
+                                onRunAutonomous={onRunAutonomous}
+                                autonomousLocked={autonomousLocked}
+                            />
                         )}
 
                         {/* Worldbuilding Phase */}
