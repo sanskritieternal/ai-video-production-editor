@@ -1,5 +1,9 @@
 import React, { useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import type { ReferenceItem, StoryBible } from '../../types';
+import type { ReferenceItem, ShotPrompt, StoryBible } from '../../types';
+import CharacterVoicePicker from '../../components/CharacterVoicePicker';
+import { isNarratorVoice, narratorFromProfile, narratorOwnProfile } from '../../services/narratorVoice';
+import { SCRIPT_LANGUAGES } from '../../services/narratorSuggestion';
+import { listedBatchCost } from '../../services/batchEstimate';
 import { SearchSelect } from '../../components/SearchSelect';
 import type { SearchOption } from '../../components/searchSelectModel';
 import { MusicSourceSelect, confirmMusicSource } from '../../components/MusicSourcePanel';
@@ -21,7 +25,7 @@ import {
     AUTONOMOUS_STEPS, EXPORT_TARGETS, IMAGE_SIZES, PAUSE_LABELS, PRESET_LABELS, SETUP_FIELD_LABELS,
     describeLength, extractSetupFromPackage, getExportTarget, isImageSize, matchPreset, pickCopyableValues, planImport, readMyDefaults, readPresets, resetPreset,
     rowValue, saveMyDefaults, savePreset, summarizeImport, updateImportRow,
-    type EditablePresetId, type ExportTargetId, type ImportMode, type PauseMode, type PresetValues, type ProjectSetupPrefs, type QualityPresetId, type RunMode, type SetupField, type SetupFlags, type SetupValues,
+    type EditablePresetId, type ExportTargetId, type ImportMode, type LimitHitMode, type PauseMode, type PresetValues, type ProjectSetupPrefs, type QualityPresetId, type RunMode, type SetupField, type SetupFlags, type SetupValues,
 } from '../../services/projectSetup';
 import { isFilmingVideoModel, isMarketingImageModel, isReferenceImageModel, listProjectHubUiPrefScopes } from './hubPrefs';
 import { ASPECT_RATIO_VALUES, formatCinemascopeLabel, type AspectRatioOption } from './aspectRatio';
@@ -35,6 +39,7 @@ export type SetupPhaseProps = {
     storyBible: StoryBible;
     updateBible: (patch: Partial<StoryBible>) => void;
     references: ReferenceItem[];
+    shotPrompts: ShotPrompt[];
     hasScript: boolean;
     uiPrefsScope: string;
     setActivePhase: (phase: ProductionPhase) => void;
@@ -123,7 +128,7 @@ const asOptions = (list: Array<{ id: string; label: string; provider: string; go
 
 export const SetupPhase: React.FC<SetupPhaseProps> = (props) => {
     const {
-        projectPath, storyBible, updateBible, references, hasScript, uiPrefsScope, setActivePhase,
+        projectPath, storyBible, updateBible, references, shotPrompts, hasScript, uiPrefsScope, setActivePhase,
         referenceImageModel, setReferenceImageModel, marketingImageModel, setMarketingImageModel, videoModel, setVideoModel,
         imageSize, setImageSize, referenceAspectRatio, setReferenceAspectRatio, videoDurationSeconds, setVideoDurationSeconds, getVideoDurationConfig,
         visualStyle, setVisualStyle, useGeminiContextMemory, setUseGeminiContextMemory, useStoryboardContinuityAutoRefine, setUseStoryboardContinuityAutoRefine,
@@ -276,7 +281,20 @@ export const SetupPhase: React.FC<SetupPhaseProps> = (props) => {
     const voiceSource = storyBible.voiceSource || 'auto';
     const dialogueVoice = storyBible.dialogueVoice || 'auto';
     const characters = references.filter((ref) => ref.type === 'character');
-    const narrator = storyBible.narratorVoice as { engine?: string; voice?: string } | undefined;
+    const narratorValue = isNarratorVoice(storyBible.narratorVoice) ? storyBible.narratorVoice : { provider: 'gemini' as const, voice: 'Kore' };
+    const narratorIsCharacter = Boolean(narratorValue.characterId);
+    const mix = storyBible.musicMix || {};
+    const setMix = (patch: NonNullable<StoryBible['musicMix']>) => updateBible({ musicMix: { ...mix, ...patch } });
+    const musicLevel = Math.round((mix.volume ?? (mix.duck === false ? 0.25 : 0.5)) * 100);
+    const estimate = useMemo(() => {
+        const pictureLabel = pictureOptions.find((option) => option.id === referenceImageModel)?.label || '';
+        const videoLabel = videoOptions.find((option) => option.id === videoModel)?.label || '';
+        const clipSeconds = length.kind === 'above-max' ? length.max : length.seconds;
+        const pictures = references.filter((ref) => !ref.imageUrl).length + shotPrompts.filter((shot) => !shot.imageUrl && !shot.startFrameUrl).length;
+        const clips = shotPrompts.filter((shot) => !shot.videoUrl).length;
+        const rows = [...Array.from({ length: pictures }, () => ({ label: pictureLabel, kind: 'image' as const })), ...Array.from({ length: clips }, () => ({ label: videoLabel, kind: 'video' as const, seconds: clipSeconds }))];
+        return { pictures, clips, ...listedBatchCost(rows) };
+    }, [pictureOptions, videoOptions, referenceImageModel, videoModel, references, shotPrompts, length]);
     const longModels = length.kind === 'above-max' ? filmingModelOptions().filter((option) => { const config = getVideoDurationConfig(option.id); return config.supported && Math.max(...config.options, 0) >= length.seconds; }).slice(0, 4) : [];
     const spendOn = spend.maxCost > 0;
 
@@ -368,6 +386,9 @@ export const SetupPhase: React.FC<SetupPhaseProps> = (props) => {
                         <Row label="Same number for both" sub="sets pictures and clips together">
                             <button type="button" className="app-button app-secondary text-xs" onClick={() => setGenerationLanes(pictureLanes)}>Use the pictures number for clips too</button>
                         </Row>
+                        <Row label="When a limit is hit" sub="the provider says too many at once" id="setup.limit-hit">
+                            <Seg value={setupPrefs.limitHitMode || 'slow'} ariaLabel="When a limit is hit" onChange={(id) => updateSetupPrefs({ limitHitMode: id as LimitHitMode })} options={[{ id: 'slow', label: 'Slow down by itself', title: 'The batch uses fewer places and waits for a free one.' }, { id: 'stop', label: 'Stop and tell me', title: 'The batch pauses with the provider message.' }]} />
+                        </Row>
                         <Row label="Limit spending" sub="off = unlimited" id="setup.spend">
                             <Toggle on={spendOn} label="Limit spending" onChange={(next) => setSpend(setSpendSettings({ maxCost: next ? (spend.maxCost || 25) : 0 }))} />
                             {spendOn ? (
@@ -457,9 +478,20 @@ export const SetupPhase: React.FC<SetupPhaseProps> = (props) => {
                             <Seg value={dialogueVoice} ariaLabel="On-screen speakers" onChange={(id) => updateBible({ dialogueVoice: id as StoryBible['dialogueVoice'] })} options={DIALOGUE_VOICES.map((id) => ({ id, label: DIALOGUE_VOICE_LABELS[id], title: DIALOGUE_VOICE_HINTS[id] }))} />
                             <Linked where="Filming" />
                         </Row>
-                        <Row label="Narrator voice" id="setup.voice.narrator">
-                            <span className="text-xs text-fg">{narrator?.voice ? `${narrator.voice}${narrator.engine ? ` (${narrator.engine})` : ''}` : 'not chosen yet'}</span>
-                            <button type="button" className="app-button app-secondary text-xs" onClick={() => setActivePhase('filming')}>Choose on Filming</button>
+                        <Row label="Language of the film" sub="narrator voice suggestions start here" id="setup.language">
+                            <Seg value={storyBible.projectLanguage || ''} ariaLabel="Language of the film" onChange={(id) => updateBible({ projectLanguage: id || undefined })} options={[{ id: '', label: 'Detect from the script' }, ...SCRIPT_LANGUAGES.map((language) => ({ id: language.code, label: language.label }))]} />
+                            <Linked where="Filming (narrator)" />
+                        </Row>
+                        <Row label="Narrator voice" sub="provider and voice" id="setup.voice.narrator">
+                            {narratorIsCharacter ? (
+                                <>
+                                    <span className="text-xs text-fg">The voice of a character ({(characters.find((ref) => ref.id === narratorValue.characterId)?.name) || 'not found'}).</span>
+                                    <button type="button" className="app-button app-secondary text-xs" onClick={() => setActivePhase('filming')}>Change on Filming</button>
+                                </>
+                            ) : (
+                                <div className="w-full"><CharacterVoicePicker characterName="the narrator" profile={narratorOwnProfile(narratorValue)} showOutputFormat={false} onChange={(profile) => updateBible({ narratorVoice: profile ? narratorFromProfile(profile) : undefined })} onOutputFormat={() => undefined} /></div>
+                            )}
+                            <Linked where="Filming (narrator)" />
                         </Row>
                         <Row label="Character voices" sub="read-only" id="setup.voice.characters">
                             {characters.length === 0 ? <span className="text-[11px] text-fg-muted">No characters yet.</span> : (
@@ -486,7 +518,19 @@ export const SetupPhase: React.FC<SetupPhaseProps> = (props) => {
                             <Toggle on={music.placeClips} label="Put the clips on the Timeline when filming finishes" onChange={(next) => changePlaceClips(next)} />
                             <Linked where="Filming" />
                         </Row>
-                        <Row label="More sound options" sub="volume, mix, effects">
+                        <Row label="Music level" sub="under the narration in the rough cut" id="setup.music.volume">
+                            <input type="range" min={0} max={100} value={musicLevel} aria-label="Music level" onChange={(event) => setMix({ volume: Number(event.target.value) / 100 })} className="w-44" />
+                            <span className="text-[11px] text-fg-muted">{musicLevel}%</span>
+                            <Linked where="Filming (rough cut)" />
+                        </Row>
+                        <Row label="Lower under speech" sub="music dips on each narration line" id="setup.music.duck">
+                            <Toggle on={mix.duck ?? true} label="Lower the music under speech" onChange={(next) => setMix({ duck: next })} />
+                        </Row>
+                        <Row label="Fade in and out" sub="seconds, at the start and end of the cut" id="setup.music.fades">
+                            <input type="number" min={0} max={30} className="app-input text-xs" style={{ width: '5rem' }} aria-label="Fade in seconds" value={mix.fadeInSeconds ?? 0} onChange={(event) => setMix({ fadeInSeconds: Math.max(0, Number(event.target.value) || 0) })} />
+                            <input type="number" min={0} max={30} className="app-input text-xs" style={{ width: '5rem' }} aria-label="Fade out seconds" value={mix.fadeOutSeconds ?? 0} onChange={(event) => setMix({ fadeOutSeconds: Math.max(0, Number(event.target.value) || 0) })} />
+                        </Row>
+                        <Row label="More sound options" sub="effects, sound policy">
                             <button type="button" className="app-button app-secondary text-xs" onClick={() => setActivePhase('filming')}>Open sound tools on Filming</button>
                         </Row>
                     </Card>
@@ -534,6 +578,12 @@ export const SetupPhase: React.FC<SetupPhaseProps> = (props) => {
                             <div className="flex justify-between gap-2"><span className="text-fg-muted">Voice</span><b className="text-fg">{VOICE_SOURCE_LABELS[voiceSource]}</b></div>
                             <div className="flex justify-between gap-2"><span className="text-fg-muted">Music</span><b className="text-fg">{MUSIC_SOURCES.find((entry) => entry.id === music.global)?.label.split(' (')[0]}</b></div>
                             <div className="flex justify-between gap-2"><span className="text-fg-muted">Spending</span><b className="text-fg">{spendOn ? `limit ${spend.maxCost}` : 'unlimited'}</b></div>
+                        </div>
+                        <h4 className="text-xs font-bold text-fg mt-3 mb-1">Cost still to come</h4>
+                        <div className="text-[11px] text-fg-muted" data-automation-id="setup.estimate">
+                            {estimate.pictures + estimate.clips === 0 ? 'Nothing is waiting to be made.' : (
+                                <>About <b className="text-fg">{estimate.priced > 0 ? `$${estimate.total.toFixed(2)}` : 'no price known'}</b> for {estimate.pictures} picture{estimate.pictures === 1 ? '' : 's'} and {estimate.clips} clip{estimate.clips === 1 ? '' : 's'} not made yet, from the editor's own price list{estimate.unpriced > 0 ? ` (${estimate.unpriced} of them on a model with no listed price)` : ''}. Your provider's bill decides.</>
+                            )}
                         </div>
                         <h4 className="text-xs font-bold text-fg mt-3 mb-1">Ready check</h4>
                         <ul className="text-[11px] space-y-0.5">

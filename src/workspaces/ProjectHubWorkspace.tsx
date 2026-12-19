@@ -5513,6 +5513,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                 storyBible={storyBible}
                                 updateBible={updateBible}
                                 references={references}
+                                shotPrompts={shotPrompts}
                                 hasScript={Boolean(storyBible.script?.trim())}
                                 uiPrefsScope={uiPrefsScope}
                                 setActivePhase={setActivePhase}
