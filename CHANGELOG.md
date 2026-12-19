@@ -2,7 +2,19 @@
 
 User-visible changes to AI Video Production Editor are recorded here. Keep the newest release first. This file covers **shipped application changes**; planned work belongs in [future improvements](future-improve/README.md), and page-level before/after evidence belongs with the [live UI improvement plan](docs/live-studio-ui-improvement-plan.md).
 
-## [Unreleased]
+## [3.2.293] - 2026-12-20
+
+### Added
+
+- Project Setup, **Final picture size**: SD and HD shrink every picture of the project on this computer (one button, a picture already small enough is left alone); 8K sends every picture to the Upscale page queued at the 8K size, where the cost is shown before anything runs. The old greyed SD, HD and 8K buttons are gone.
+- The Export target chosen on Project Setup now sets the picture size (width and height) of the Autonomous final render on the Export page; the other Export settings stay as you set them.
+
+### Fixed
+
+- A chained long shot no longer leaves its piece files (`_v1`, `_v2`) in the project's media folder: the pieces stay in memory until they are joined, so a save made while the shot is filming writes none.
+- Autonomous run: a project whose rough cut was assembled before the narration was recorded now gets the narration placed on its Timeline (each recording at the start of its shot) instead of staying silent.
+- A shot with no Length of its own is filmed at the seconds its script header plans ("| 8s |"), not at the model's shorter default (APP-945).
+- A Concept batch that cannot reach VEO Studio's local engine now says so in plain words (switch on the API Engine, or choose a hosted VEO Studio model) instead of the raw "connect ECONNREFUSED 127.0.0.1:38108" (APP-921).
 
 ## [3.2.292] - 2026-12-19
 

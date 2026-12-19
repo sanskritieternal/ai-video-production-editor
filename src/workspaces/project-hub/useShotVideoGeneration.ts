@@ -460,9 +460,9 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
         }
     };
 
-    /** Seconds for one shot: its own clipSeconds when it has one, else the Filming Seconds setting, snapped to what the model offers (APP-933). */
-    const resolveShotSeconds = (model: typeof videoModel, shot?: Pick<ShotPrompt, 'clipSeconds'> | null) =>
-        resolveVideoDurationSeconds(model, shot?.clipSeconds && shot.clipSeconds > 0 ? shot.clipSeconds : Number(videoDurationSeconds) || 5);
+    /** Seconds for one shot: its own clipSeconds when it has one, else the seconds its script header plans, else the Filming Seconds setting, snapped to what the model offers (APP-933). */
+    const resolveShotSeconds = (model: typeof videoModel, shot?: Pick<ShotPrompt, 'clipSeconds' | 'description'> | null) =>
+        resolveVideoDurationSeconds(model, wantedSeconds(shot, Number(videoDurationSeconds) || 5));
 
     const resolveVideoDurationSeconds = (model: typeof videoModel, requested: number) => {
         const config = getVideoDurationConfig(model);
@@ -1580,6 +1580,10 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
                 const made = chainShotsRef.current.find((entry) => entry.shot === shotNumber)?.videoUrl;
                 if (!made) { restore(); throw new Error(`Clip ${index + 1} of the long shot came back empty.`); }
                 pieces.push(made);
+                // A piece is not a take of the shot: it lives in memory until the join, so a save made in the meantime writes no piece file to the project.
+                const hide = (entry: ShotPrompt): ShotPrompt => (entry.shot === shotNumber ? { ...entry, ...keep, isFilming: true } : entry);
+                chainShotsRef.current = chainShotsRef.current.map(hide);
+                setShotPrompts((prev) => prev.map(hide));
                 if (index < plan.segments.length - 1) {
                     const picked = await pickChainFrame(made);
                     if (!picked.frame) { restore(); throw new Error(`The last picture of clip ${index + 1} could not be read, so the next clip could not start from it.`); }

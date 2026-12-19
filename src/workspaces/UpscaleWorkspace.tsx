@@ -358,6 +358,13 @@ const UpscaleWorkspace: React.FC<UpscaleWorkspaceProps> = ({
   const handledSeedRef = useRef<UpscaleSeed | null>(null);
   useEffect(() => {
     if (!seed || handledSeedRef.current === seed) return;
+    if (seed.pictures) {
+      handledSeedRef.current = seed;
+      onConsumeSeed?.();
+      seed.pictures.forEach((picture) => { void addInput({ name: picture.name, kind: 'image', url: picture.url }).catch((error) => setNotice(String(error?.message || error))); });
+      updateSettings((draft) => { draft.output.mode = 'preset'; draft.output.preset = seed.preset; });
+      return;
+    }
     const item = mediaItems.find((entry) => entry.id === seed.mediaId);
     if (!item) return;
     handledSeedRef.current = seed;
@@ -368,7 +375,7 @@ const UpscaleWorkspace: React.FC<UpscaleWorkspaceProps> = ({
       draft.output.preset = seed.preset;
       if (seed.videoModel) draft.enhance.videoModel = seed.videoModel;
     });
-  }, [seed, mediaItems, addMediaItem, updateSettings, onConsumeSeed]);
+  }, [seed, mediaItems, addMediaItem, addInput, updateSettings, onConsumeSeed]);
   const setView = useCallback((patch: Partial<ViewState>) => setViewState((prev) => ({ ...prev, ...patch })), []);
   const setIo = useCallback((range: Range) => {
     if (!activeId) return;

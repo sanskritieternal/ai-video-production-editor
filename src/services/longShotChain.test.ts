@@ -42,3 +42,13 @@ test('the wanted length is the shot\'s own Length, else the Seconds setting, and
   assert.equal(describePlan({ segments: [8, 8, 4], total: 20 }), '3 chained clips (8 + 8 + 4 s) joined into 20 s');
   assert.equal(describePlan({ segments: [8, 4], total: 9 }), '2 chained clips (8 + 4 s) joined and cut to 9 s');
 });
+
+test('a shot with no Length of its own is wanted at the seconds its script header plans (APP-945)', async () => {
+  const { plannedHeaderSeconds, wantedSeconds } = await import('./longShotChain.ts');
+  assert.equal(plannedHeaderSeconds('001 / S01-01 | 8s | WS\nACTION: a boat'), 8);
+  assert.equal(plannedHeaderSeconds('012 / S02-03 | 6.5 s | CU'), 6.5);
+  assert.equal(plannedHeaderSeconds('no header here'), undefined);
+  assert.equal(wantedSeconds({ description: '001 / S01-01 | 8s | WS' }, 4), 8);
+  assert.equal(wantedSeconds({ clipSeconds: 10, description: '001 / S01-01 | 8s | WS' }, 4), 10, 'the shot Length still wins');
+  assert.equal(wantedSeconds({ description: 'plain' }, 4), 4);
+});

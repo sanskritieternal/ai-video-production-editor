@@ -22,6 +22,7 @@ import { RANKING_MODELS, describeRankingSelection, rankingOptionValueToSelection
 import { describeFilmLook } from '../../services/filmLook';
 import { parseProjectPackage, type PackageFile } from '../../services/projectPackage';
 import { notify } from '../../services/appDialogs';
+import { projectPictures, type FinalPictureSize } from '../../services/pictureSizing';
 import {
     AUTONOMOUS_STEPS, EXPORT_TARGETS, IMAGE_SIZES, PAUSE_LABELS, PRESET_LABELS, SETUP_FIELD_LABELS,
     describeLength, extractSetupFromPackage, getExportTarget, isImageSize, matchPreset, pickCopyableValues, planImport, readMyDefaults, readPresets, resetPreset,
@@ -63,6 +64,9 @@ export type SetupPhaseProps = {
     updateSetupPrefs: (patch: ProjectSetupPrefs) => void;
     /** Starts the Autonomous run for this project. Absent where the hub cannot start one. */
     onRunAutonomous?: (paths: string[]) => void;
+    /** Shrinks every picture of the project to SD or HD; resolves with how many pictures changed. */
+    onShrinkPictures?: (target: 'SD' | 'HD') => Promise<number>;
+    onSendPicturesToUpscale?: (pictures: Array<{ name: string; url: string }>) => void;
     autonomousLocked?: boolean;
     /** Opens the Projects page, where an Autonomous run shows its progress and its Pause, Resume and Stop. */
     onOpenProjects?: () => void;
@@ -135,7 +139,7 @@ const asOptions = (list: Array<{ id: string; label: string; provider: string; go
 
 export const SetupPhase: React.FC<SetupPhaseProps> = (props) => {
     const {
-        projectPath, storyBible, updateBible, references, shotPrompts, hasScript, uiPrefsScope, setActivePhase,
+        projectPath, storyBible, updateBible, references, shotPrompts, hasScript, uiPrefsScope, setActivePhase, onShrinkPictures, onSendPicturesToUpscale,
         referenceImageModel, setReferenceImageModel, marketingImageModel, setMarketingImageModel, videoModel, setVideoModel,
         imageSize, setImageSize, referenceAspectRatio, setReferenceAspectRatio, videoDurationSeconds, setVideoDurationSeconds, getVideoDurationConfig,
         visualStyle, setVisualStyle, useGeminiContextMemory, setUseGeminiContextMemory, useStoryboardContinuityAutoRefine, setUseStoryboardContinuityAutoRefine,
@@ -146,6 +150,9 @@ export const SetupPhase: React.FC<SetupPhaseProps> = (props) => {
     const folderInput = useRef<HTMLInputElement | null>(null);
     const filesInput = useRef<HTMLInputElement | null>(null);
     const [importMode, setImportMode] = useState<ImportMode>('fill-empty');
+    const [finalBusy, setFinalBusy] = useState(false);
+    const [finalNote, setFinalNote] = useState('');
+    const allPictures = useMemo(() => projectPictures(references, shotPrompts), [references, shotPrompts]);
     const [dragging, setDragging] = useState(false);
     const [importBusy, setImportBusy] = useState(false);
     const [presets, setPresets] = useState(() => readPresets());
@@ -408,7 +415,7 @@ export const SetupPhase: React.FC<SetupPhaseProps> = (props) => {
                         </Row>
                     </Card>
 
-                    <Card id="setup.pictures" title="Pictures" hint="Greyed sizes are not made by any picture model in this editor yet.">
+                    <Card id="setup.pictures" title="Pictures" hint="Picture models make 1K, 2K and 4K. SD, HD and 8K are set under Final picture size.">
                         <Row first label="Picture model" sub="Concept and Storyboard" id="setup.model.picture">
                             <SearchSelect value={referenceImageModel} onChange={(id) => { if (id === 'seedream' && imageSize === '1K') setImageSize('2K'); setReferenceImageModel(id); }} ariaLabel="Picture model" options={pictureOptions} recentKey="picture-model" automationId="setup.picture-model" className="min-w-[260px]" />
                             <Linked where="Concept, Storyboard" />
@@ -419,12 +426,31 @@ export const SetupPhase: React.FC<SetupPhaseProps> = (props) => {
                         </Row>
                         <Row label="Picture size" id="setup.size">
                             <Seg value={imageSize} ariaLabel="Picture size" onChange={(id) => setImageSize(id as '1K' | '2K' | '4K')} options={[
-                                { id: 'SD', label: 'SD', disabled: true, title: 'No picture model here makes SD pictures; 1K is the smallest.' },
-                                { id: 'HD', label: 'HD', disabled: true, title: 'HD is about 1K here; pick 1K.' },
                                 ...IMAGE_SIZES.map((size) => ({ id: size, label: size })),
-                                { id: '8K', label: '8K', disabled: true, title: 'No picture model here makes 8K. The largest is 4K.' },
                             ]} />
                             <Linked where="Concept, Storyboard" />
+                        </Row>
+                        <Row label="Final picture size" sub="After the pictures are made" id="setup.final-size">
+                            <Seg value={setupPrefs.finalPictureSize || 'asMade'} ariaLabel="Final picture size" onChange={(id) => { updateSetupPrefs({ finalPictureSize: id as FinalPictureSize }); setFinalNote(''); }} options={[
+                                { id: 'SD', label: 'SD', title: 'Shrinks the pictures here: the longest side becomes 854 pixels.' },
+                                { id: 'HD', label: 'HD', title: 'Shrinks the pictures here: the longest side becomes 1280 pixels.' },
+                                { id: 'asMade', label: 'As made' },
+                                { id: '8K', label: '8K', title: 'No picture model makes 8K. The pictures are sent to the Upscale page, which shows the cost before anything runs.' },
+                            ]} />
+                            {(setupPrefs.finalPictureSize === 'SD' || setupPrefs.finalPictureSize === 'HD') && onShrinkPictures && (
+                                <button type="button" className="app-btn-secondary text-xs" disabled={finalBusy} data-automation-id="setup.final-size.apply" onClick={() => {
+                                    const target = setupPrefs.finalPictureSize as 'SD' | 'HD';
+                                    setFinalBusy(true);
+                                    void onShrinkPictures(target).then((count) => setFinalNote(count > 0 ? `${count} picture${count === 1 ? '' : 's'} shrunk to ${target}.` : `Every picture is already ${target} or smaller.`)).catch((error) => setFinalNote(String(error?.message || error))).finally(() => setFinalBusy(false));
+                                }}>{finalBusy ? 'Shrinking…' : `Shrink all pictures to ${setupPrefs.finalPictureSize} now`}</button>
+                            )}
+                            {setupPrefs.finalPictureSize === '8K' && onSendPicturesToUpscale && (
+                                <button type="button" className="app-btn-secondary text-xs" disabled={allPictures.length === 0} data-automation-id="setup.final-size.upscale" title="Opens the Upscale page with every picture queued at 8K. The Upscale page shows the cost before anything runs." onClick={() => onSendPicturesToUpscale(allPictures)}>
+                                    {allPictures.length === 0 ? 'No pictures yet' : `Send ${allPictures.length} picture${allPictures.length === 1 ? '' : 's'} to Upscale (8K)`}
+                                </button>
+                            )}
+                            {finalNote && <span className="text-[10px] text-fg-muted">{finalNote}</span>}
+                            <Linked where="Setup only" />
                         </Row>
                         <Row label="Aspect ratio" id="setup.aspect">
                             <Seg value={referenceAspectRatio} ariaLabel="Aspect ratio" onChange={(id) => setReferenceAspectRatio(id as AspectRatioOption)} options={ASPECT_RATIO_VALUES.map((ratio) => ({ id: ratio, label: formatCinemascopeLabel(ratio) || ratio }))} />

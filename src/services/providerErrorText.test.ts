@@ -35,3 +35,13 @@ test('a long JSON message is shortened and broken JSON falls back to the text', 
   assert.deepEqual(readableProviderError(''), { message: '', detail: '' });
   assert.deepEqual(readableProviderError(null), { message: '', detail: '' });
 });
+
+test('a program on this computer that is not running is said in plain words, with the VEO Studio engine named (APP-921)', () => {
+  const veo = readableProviderError('Failed to generate: connect ECONNREFUSED 127.0.0.1:38108');
+  assert.match(veo.message, /VEO Studio's local engine is not running/);
+  assert.match(veo.message, /hosted VEO Studio model/);
+  assert.equal(veo.detail, 'connection refused · port 38108');
+  const other = readableProviderError(new Error('fetch failed: connect ECONNREFUSED ::1:8188'));
+  assert.match(other.message, /Nothing is listening on port 8188/);
+  assert.equal(readableProviderError('connect ECONNREFUSED 10.0.0.5:80').message, 'connect ECONNREFUSED 10.0.0.5:80', 'another machine is left as the provider said it');
+});

@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 37 |
+| Tracker rows (APP, GEN) | 35 |
 | Owner list (O-, L-) | 114 |
 | Plans in future-improvements/ | 11 of 83 |
-| Completed or closed tracker rows | 769 (listed at the end) |
+| Completed or closed tracker rows | 771 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -55,8 +55,6 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-913 | App | Issue | Seedance 1.5 Pro on Replicate: bytedance/seedance-1.5-pro answers 404 on replicate.com, so the Make Video route may fail at run time | Pending | Needs a Replicate key (O-30) to confirm |
 | APP-914 | App | Issue | Gemini Omni: the app calls gemini-omni-1.1-flash and sends no length; Google's docs now name gemini-omni-1.2-flash with 3 to 15 s videos, and the Make Video pa… | Pending | Needs a Google key to verify |
 | APP-915 | App | Issue | Grok video: the app sends grok-imagine-video, the xAI docs name grok-imagine-video-1.5 ("up to 15 s", no list of lengths) | Pending | Needs an xAI key to verify |
-| APP-921 | App | Bug | A Concept batch that cannot reach the local VEO Studio engine shows the raw text "connect ECONNREFUSED 127.0.0.1:38108" on the page | Pending | Needs a fix |
-| APP-945 | App | Issue | A shot whose header says 8s but that has no Length of its own is filmed at the model's shorter default (4 s with Veo 3.1 Lite), not at the planned 8 s | Pending | Not started |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
 | APP-283 | App | Improvement | Image, video and sound makers that are listed but not wired: Recraft, Luma, SkyReels, Decart, Topaz Labs, Bria AI, VEED, HeyGen, Mirelo AI, MAGI | Blocked (key) | Needs a fal or Replicate key and your say-so to spend credits: each endpoint's exact input fields must be read and one test run made before it is wired |
@@ -284,7 +282,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>769 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>771 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -971,6 +969,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-918 | Completed | The MCP setting key ltxAudioResolution is still in the Make Video settings map but does nothing now |
 | APP-919 | Completed | Make Video offered lengths the models do not take: Veo fixed at 5 s (the route makes 8), Wan I2V 3 to 12 s (the model takes 81 to 121 frame… |
 | APP-920 | Completed | Lightricks audio-to-video: the route sent a length, a resolution and a seed the model does not take (its schema has audio, image, prompt, g… |
+| APP-921 | Completed | A Concept batch that cannot reach the local VEO Studio engine shows the raw text "connect ECONNREFUSED 127.0.0.1:38108" on the page |
 | APP-922 | Completed | Settings > AI providers: recommendations for API keys removed. The "recommended" chip, the "Add a key" buttons and the header sentence are… |
 | APP-923 | Completed | Settings > Defaults > Voice lists only ElevenLabs, MiniMax and your endpoint; the Voice page also has Edge, Azure, Windows, local and Gemin… |
 | APP-924 | Completed | Concept tabs ignored clicks while pictures rendered: the page followed the work and snapped back to the tab being rendered after every click |
@@ -992,6 +991,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-942 | Completed | Stop on a shot started a second provider job: several Replicate functions sent the request again with a simpler payload after ANY error, in… |
 | APP-943 | Completed | A character card had no Start over from the text, so a wrong base picture (Wick the moth drawn as a toddler) kept coming back through Gener… |
 | APP-944 | Completed | Stop on a shot could still start a second paid clip or picture: the refine loops, the reverse-angle and card-plate calls, and a bulk row's… |
+| APP-945 | Completed | A shot whose header says 8s but that has no Length of its own is filmed at the model's shorter default (4 s with Veo 3.1 Lite), not at the… |
 | APP-946 | Completed | The Autonomous run on the Projects table could only be paused or stopped as a whole: no control for one project |
 | APP-947 | Completed | Pages that list the project's pictures and clips held 0.5 to 0.7 GB of decoded full-size pictures each, and going from page to page took th… |
 | APP-948 | Completed | The Library page built a card for every asset (473 for 16 on screen), so opening it added +470 to +580 MB and scrolling it took it to +850… |
