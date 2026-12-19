@@ -67,3 +67,7 @@ export const flatEnabled = (groups: readonly SearchGroup[]): SearchOption[] => {
 
 /** The index after an arrow key, wrapping at both ends. */
 export const stepIndex = (current: number, delta: 1 | -1, length: number): number => (length === 0 ? -1 : (current + delta + length) % length);
+
+/** Does one model entry of the pipeline pages' own dropdowns (id, label, provider, goodFor, badge) match what is typed? */
+export const modelMatches = (option: { id: string; label: string; provider?: string; goodFor?: string; badge?: string }, query: string): boolean =>
+  filterOptions([{ id: option.id, label: option.label, group: option.provider, hint: option.goodFor, badge: option.badge }], query).length > 0;

@@ -8,6 +8,8 @@ import { runAutonomousProject, type AutonomousDeps } from '../services/autonomou
 import { collectMediaIntoProject, selectProjectFolder, writeProjectMetaFile } from '../services/projectService';
 import { notify } from '../services/appDialogs';
 import { setAutonomousLock } from '../services/autonomousLock';
+import { shouldPauseBefore } from '../services/projectSetup';
+import { readProjectHubUiPrefs } from '../workspaces/project-hub/hubPrefs';
 
 const LINKS_KEY = 'autonomousScriptFolders';
 
@@ -123,6 +125,14 @@ export const useAutonomousRun = (getRefs: () => RunnerRefs) => {
             getState,
             scriptFolderFor: (projectPath) => readLinks()[projectPath] || null,
             checkpoint: () => checkpoint(path),
+            // Project Setup's "Pause for my OK": the choice saved for this project decides whether the run waits here.
+            beforeStep: (step) => {
+              const mode = readProjectHubUiPrefs(path.trim().toLowerCase()).setup?.pauseMode ?? 'step';
+              if (!shouldPauseBefore(mode, step)) return;
+              holdRef.current = true;
+              queueRef.current?.pause();
+              notify(`The Autonomous run is waiting for your OK before: ${step.label}. Press Resume on the Projects page to continue.`, { tone: 'info' });
+            },
             exportOutput: async ({ projectPath, scriptFolder, shots, references, log }) => {
               const outputDir = outputFolderFor(scriptFolder);
               for (const shot of shots) {

@@ -5486,10 +5486,11 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                 useFilmingContinuityAutoRefine={useFilmingContinuityAutoRefine} setUseFilmingContinuityAutoRefine={setUseFilmingContinuityAutoRefine}
                                 visionReviewSelection={visionReviewSelection} setVisionReviewSelection={setVisionReviewSelection} visionReviewDefault={visionReviewDefault} setVisionReviewDefault={setVisionReviewDefault}
                                 rankingSelection={rankingSelection} setRankingSelection={setRankingSelection} rankingDefault={rankingDefault} setRankingDefault={setRankingDefault}
-                                builtInValues={{ referenceImageModel: (() => { const preferred = getPreferredImageModel(); return preferred && isReferenceImageModel(preferred) ? preferred : getDefaultHubImageModel(); })(), marketingImageModel: getDefaultHubImageModel(), videoModel: getDefaultHubVideoModel(), imageSize: '1K', aspectRatio: '16:9', visualStyle: '' }}
+                                builtInValues={{ referenceImageModel: (() => { const preferred = getPreferredImageModel(); return preferred && isReferenceImageModel(preferred) ? preferred : getDefaultHubImageModel(); })(), marketingImageModel: getDefaultHubImageModel(), videoModel: getDefaultHubVideoModel(), imageSize: '1K', aspectRatio: '16:9', visualStyle: '', videoSeconds: defaultShotSeconds(getVideoDurationConfig(videoModel), storyBible.productionFormat ? getProductionFormat(storyBible.productionFormat).shotDuration : null, videoModel === 'custom-video' && getCustomVideoAdapterConfig().protocol === 'veo-studio' ? 8 : null, getModelDefaultSeconds(videoModel)) }}
                                 setupPrefs={setupPrefs}
                                 updateSetupPrefs={updateSetupPrefs}
                                 onRunAutonomous={onRunAutonomous}
+                                onOpenProjects={onOpenWorkspace ? () => onOpenWorkspace('PROJECTS') : undefined}
                                 autonomousLocked={autonomousLocked}
                             />
                         )}

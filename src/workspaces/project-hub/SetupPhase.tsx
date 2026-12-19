@@ -58,6 +58,8 @@ export type SetupPhaseProps = {
     /** Starts the Autonomous run for this project. Absent where the hub cannot start one. */
     onRunAutonomous?: (paths: string[]) => void;
     autonomousLocked?: boolean;
+    /** Opens the Projects page, where an Autonomous run shows its progress and its Pause, Resume and Stop. */
+    onOpenProjects?: () => void;
 };
 
 const READABLE = /\.(md|markdown|txt|fountain)$/i;
@@ -109,7 +111,7 @@ const NumberLane: React.FC<{ kind: 'image' | 'video'; label: string; sub: string
     return (
         <Row label={label} sub={sub} id={`setup.lanes.${kind}`}>
             <input type="range" min={GENERATION_LANES_MIN} max={GENERATION_LANES_MAX} value={value} aria-label={`${label} (slider)`} onChange={(event) => setValue(Number(event.target.value))} className="w-44" />
-            <input type="number" className="app-input w-20 text-xs" min={GENERATION_LANES_MIN} max={GENERATION_LANES_MAX} value={value} aria-label={label} onChange={(event) => { if (event.target.value !== '') setValue(Number(event.target.value)); }} />
+            <input type="number" className="app-input text-xs" style={{ width: '5rem' }} min={GENERATION_LANES_MIN} max={GENERATION_LANES_MAX} value={value} aria-label={label} onChange={(event) => { if (event.target.value !== '') setValue(Number(event.target.value)); }} />
             <Linked where={linked} />
             {!hasOwnGenerationLanes(kind) && <span className="text-[10px] text-fg-muted">follows the shared number</span>}
         </Row>
@@ -126,7 +128,7 @@ export const SetupPhase: React.FC<SetupPhaseProps> = (props) => {
         imageSize, setImageSize, referenceAspectRatio, setReferenceAspectRatio, videoDurationSeconds, setVideoDurationSeconds, getVideoDurationConfig,
         visualStyle, setVisualStyle, useGeminiContextMemory, setUseGeminiContextMemory, useStoryboardContinuityAutoRefine, setUseStoryboardContinuityAutoRefine,
         useFilmingContinuityAutoRefine, setUseFilmingContinuityAutoRefine, visionReviewSelection, setVisionReviewSelection, visionReviewDefault, setVisionReviewDefault,
-        rankingSelection, setRankingSelection, rankingDefault, setRankingDefault, builtInValues, setupPrefs, updateSetupPrefs, onRunAutonomous, autonomousLocked,
+        rankingSelection, setRankingSelection, rankingDefault, setRankingDefault, builtInValues, setupPrefs, updateSetupPrefs, onRunAutonomous, autonomousLocked, onOpenProjects,
     } = props;
 
     const folderInput = useRef<HTMLInputElement | null>(null);
@@ -266,7 +268,7 @@ export const SetupPhase: React.FC<SetupPhaseProps> = (props) => {
     // ---- run ----
     const saveAndGo = () => {
         updateSetupPrefs({ confirmed: true, runMode });
-        if (runMode === 'autonomous' && onRunAutonomous && projectPath) { onRunAutonomous([projectPath]); return; }
+        if (runMode === 'autonomous' && onRunAutonomous && projectPath) { onRunAutonomous([projectPath]); onOpenProjects?.(); return; }
         setActivePhase('script');
     };
     const autonomousBlock = runMode === 'autonomous' ? (!onRunAutonomous ? 'This page cannot start an Autonomous run here.' : !projectPath ? 'Save the project in a folder first: an Autonomous run works on the project folder.' : autonomousLocked ? 'An Autonomous run is already working on this project.' : '') : '';
@@ -372,7 +374,7 @@ export const SetupPhase: React.FC<SetupPhaseProps> = (props) => {
                             <Toggle on={spendOn} label="Limit spending" onChange={(next) => setSpend(setSpendSettings({ maxCost: next ? (spend.maxCost || 25) : 0 }))} />
                             {spendOn ? (
                                 <>
-                                    <input type="number" min={1} className="app-input w-24 text-xs" aria-label="Spending limit" value={spend.maxCost} onChange={(event) => setSpend(setSpendSettings({ maxCost: Number(event.target.value) || 0 }))} />
+                                    <input type="number" min={1} className="app-input text-xs" style={{ width: '6rem' }} aria-label="Spending limit" value={spend.maxCost} onChange={(event) => setSpend(setSpendSettings({ maxCost: Number(event.target.value) || 0 }))} />
                                     <span className="text-[10px] text-fg-muted">in the price unit you typed in Settings; paid batches stop when it is reached. It counts since the editor was opened.</span>
                                 </>
                             ) : <span className="text-[10px] text-fg-muted">no limit</span>}
@@ -428,7 +430,7 @@ export const SetupPhase: React.FC<SetupPhaseProps> = (props) => {
                             {durationConfig.supported ? (
                                 <>
                                     <Seg value={String(videoDurationSeconds)} ariaLabel="Seconds per clip" onChange={(id) => setVideoDurationSeconds(Number(id))} options={durationConfig.options.map((seconds) => ({ id: String(seconds), label: String(seconds) }))} />
-                                    <input type="number" min={1} className="app-input w-20 text-xs" placeholder="Custom" aria-label="Custom seconds per clip" value={customSeconds} onChange={(event) => { setCustomSeconds(event.target.value); const next = Number(event.target.value); if (Number.isFinite(next) && next > 0) setVideoDurationSeconds(Math.round(next)); }} />
+                                    <input type="number" min={1} className="app-input text-xs" style={{ width: '5rem' }} placeholder="Custom" aria-label="Custom seconds per clip" value={customSeconds} onChange={(event) => { setCustomSeconds(event.target.value); const next = Number(event.target.value); if (Number.isFinite(next) && next > 0) setVideoDurationSeconds(Math.round(next)); }} />
                                 </>
                             ) : <span className="text-[11px] text-fg-muted">{durationConfig.fallback} s (this model has no length choice)</span>}
                             <Linked where="Filming" />

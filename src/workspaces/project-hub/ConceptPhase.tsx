@@ -4,6 +4,7 @@ import { shotRunKey, stopShotRun } from '../../services/shotRunControl';
 import { generateVeoStudioImage, getVeoStudioJobSummary } from '../../services/veoStudioImage';
 import { useModelPrefs } from '../../components/ModelPicker';
 import { isModelOptionVisible } from '../../services/modelPrefs';
+import { ModelDropdownBody } from '../../components/ModelDropdownBody';
 import { storyboardFrameInstruction } from '../../services/storyboardFrameInstruction';
 import { baseImageForRegeneration, forObjectLook, forObjectPicture, withoutTextCues } from '../../services/referencePromptRules';
 import { buildObjectPicturePrompt } from '../../services/objectPicturePrompt';
@@ -744,7 +745,7 @@ const ConceptPhase: React.FC<ConceptPhaseProps> = ({
                                                 </div>
                                                 {isReferenceModelDropdownOpen && (
                                                     <div className="absolute top-full left-0 mt-1 w-[300px] max-h-[300px] overflow-y-auto bg-panel border border-accent/30 rounded shadow-2xl shadow-indigo-900/10">
-                                                        {referenceModelOptions().filter((option) => isModelOptionVisible(option.id, 'project-hub', referenceImageModel)).map((option) => (
+                                                        <ModelDropdownBody options={referenceModelOptions().filter((option) => isModelOptionVisible(option.id, 'project-hub', referenceImageModel))} render={(option) => (
                                                             <div
                                                                 key={option.id}
                                                                 className={`p-2 cursor-pointer hover:bg-accent/40 border-b border-line/80 last:border-0 flex items-start gap-2 transition-colors ${referenceImageModel === option.id ? 'bg-accent-fill/40' : ''}`}
@@ -776,7 +777,7 @@ const ConceptPhase: React.FC<ConceptPhaseProps> = ({
                                                                     )}
                                                                 </div>
                                                             </div>
-                                                        ))}
+                                                        )} />
                                                     </div>
                                                 )}
                                             </div>

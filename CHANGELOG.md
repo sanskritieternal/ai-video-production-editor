@@ -4,6 +4,17 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Added
+
+- **Project Setup**, a new first step in Project work (APP-959). It holds the settings of the whole project in one place: pictures and clips at the same time, the picture model, picture size and aspect ratio, the video model, video resolution and seconds per clip, frame chaining, voice, music, context memory, auto-fix continuity and the review models. Each one is the same value as on the Concept, Storyboard, Filming and Marketing pages, so a change on either side shows on both. It also has quality presets (Draft, Standard, Final, which you can redefine), export targets, a spending-limit switch (off by default), **Save as my defaults** / **Use my defaults** / **Copy from another project**, and a drop zone that fills fields from a script package (fill empty fields only, overwrite all, or ask per field, with Revert and Undo import). **After saving**, choose Manual (go to Script) or Autonomous (start the same run as the Projects page, pausing for your OK before each step, before spending, or never). A new project opens on Setup.
+- A search box in every model list on Concept, Storyboard and Filming, and a searchable list with recent choices on Project Setup.
+- **HappyWan** (Alibaba, through fal) as a video model: 2 to 45 seconds in one take with sound, start and end frame, 480p to 1080p. MAGI-2 (4 to 30 seconds) was already there.
+
+### Changed
+
+- Pictures and clips now have their own "at the same time" number (1 to 32). Concept and Storyboard show **Pictures at once**, Filming shows **Clips at once**; a kind with no number of its own follows the shared one, and **From my plan** sets both.
+- A project now remembers its picture size, seconds per clip and aspect ratio when you reopen it.
+
 ### Changed
 
 - The "At the same time" number now counts pictures and clips separately (APP-957). VEO Studio limits them separately (a plan that allows 4 lets 4 videos and 4 pictures run at the same time), so a Storyboard batch and a Filming batch can run together, while the Concept and Storyboard batches share the places for pictures.
