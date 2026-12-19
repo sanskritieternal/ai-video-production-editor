@@ -6,6 +6,9 @@ import type { BatchRunController } from '../hooks/useBatchRun';
 import { PauseIcon, PlayIcon, RedoIcon, XIcon } from './icons';
 import { useGenerationLanes } from '../hooks/useGenerationLanes';
 import { GENERATION_LANES_MAX, GENERATION_LANES_MIN } from '../services/generationLanes';
+import { readEndpointKey, readEndpoints } from '../services/customEndpoints';
+import { fetchPlanLimit, pickPlanEndpoint } from '../services/veoStudioPlanLimit';
+import { notify } from '../services/appDialogs';
 import { ProviderErrorText } from './ProviderErrorText';
 
 type Props = {
@@ -21,18 +24,40 @@ type Props = {
 
 type PickerMode = 'selected' | 'from';
 
-/** How many pictures or clips are made at the same time. One number for Concept, Storyboard and Filming; take it from the provider plan. */
+/** How many pictures or clips of one kind are made at the same time. One number for Concept, Storyboard and Filming; take it from the provider plan. */
 const LanesControl: React.FC = () => {
   const [lanes, setLanes] = useGenerationLanes();
+  const [reading, setReading] = useState(false);
+  // With a key saved for a VEO Studio endpoint, the number can be read from the plan instead of typed.
+  const planEndpoint = pickPlanEndpoint(readEndpoints(), (id) => Boolean(readEndpointKey(id)));
+  const readPlan = async () => {
+    if (!planEndpoint || reading) return;
+    setReading(true);
+    const result = await fetchPlanLimit({ baseUrl: planEndpoint.baseUrl, apiKey: readEndpointKey(planEndpoint.id) });
+    setReading(false);
+    if (result.ok) {
+      setLanes(result.limit);
+      notify(`Your VEO Studio plan${result.plan ? ` (${result.plan})` : ''} allows ${result.limit} at the same time. The number is set to ${result.limit}.`, { tone: 'info' });
+    } else {
+      notify(`Could not read your VEO Studio plan: ${'error' in result ? result.error : 'no answer'}`, { tone: 'warning' });
+    }
+  };
   return (
-    <label className="batch-controls__lanes" title="How many are made at the same time, pictures and videos together. Set it to what your provider plan allows (VEO Studio: 4, 8, 12, 16, 20). It is the most that the Concept, Storyboard and Filming batches make together. Shots that start from the end of the clip before them still go in order. If the provider says too many, the batch lowers it for a while by itself. Applies to the next batch.">
-      <span>At the same time</span>
-      <input
-        type="number" className="app-input" min={GENERATION_LANES_MIN} max={GENERATION_LANES_MAX} value={lanes}
-        aria-label="Generations at the same time"
-        onChange={(event) => { if (event.target.value !== '') setLanes(Number(event.target.value)); }}
-      />
-    </label>
+    <>
+      <label className="batch-controls__lanes" title="How many pictures, and how many clips, are made at the same time (each kind has its own places, as at VEO Studio). Set it to what your provider plan allows (VEO Studio: 4, 8, 12, 16, 20). It is the most that the Concept, Storyboard and Filming batches make together of one kind. Shots that start from the end of the clip before them still go in order. If the provider says too many, the batch lowers it for a while by itself. Applies to the next batch.">
+        <span>At the same time</span>
+        <input
+          type="number" className="app-input" min={GENERATION_LANES_MIN} max={GENERATION_LANES_MAX} value={lanes}
+          aria-label="Generations at the same time"
+          onChange={(event) => { if (event.target.value !== '') setLanes(Number(event.target.value)); }}
+        />
+      </label>
+      {planEndpoint && (
+        <button type="button" className="app-button app-secondary text-xs" disabled={reading} onClick={() => { void readPlan(); }} title="Ask your VEO Studio account how many may run at the same time and set the number to that">
+          {reading ? 'Reading…' : 'From my plan'}
+        </button>
+      )}
+    </>
   );
 };
 

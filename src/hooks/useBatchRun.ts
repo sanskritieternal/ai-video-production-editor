@@ -11,7 +11,7 @@ import { confirmAction, dismissNoticesByKey, notify } from '../services/appDialo
 import { readableProviderError } from '../services/providerErrorText';
 import { AUTONOMOUS_LOCK_REASON, isAutonomousLocked } from '../services/autonomousLock';
 import { setBatchFailures } from '../services/batchFailures';
-import { generationSlots } from '../services/generationSlots';
+import { generationSlotsFor } from '../services/generationSlots';
 import { beginBatchGuard, freeBytesFor } from '../services/batchGuard';
 import { estimateInputsForQueue, recordCostEstimates } from '../utils/costEstimates';
 import { checkDisk, describeEstimate, estimateBatch, pricePerItem, recordItemSeconds, setPricePerItem, formatBytes, formatSeconds } from '../services/batchEstimate';
@@ -174,8 +174,8 @@ export const useBatchRun = (options: UseBatchRunOptions) => {
     let laneNoticeTimer: ReturnType<typeof setTimeout> | null = null;
     const run = createBatchRun({
       queue, mode, total, parallel: current.parallel, dependsOn: current.dependsOn,
-      // Batches that use the "At the same time" number share one pool of places, so a Storyboard and a Filming batch together stay within the plan.
-      slots: current.sharedLanes ? generationSlots : undefined,
+      // Batches that use the "At the same time" number share a pool of places for their kind of work (pictures or clips), so a Concept and a Storyboard batch together stay within the plan.
+      slots: current.sharedLanes ? generationSlotsFor(current.kind) : undefined,
       onLanes: (lanes, reason) => {
         if (laneNoticeTimer) clearTimeout(laneNoticeTimer);
         laneNoticeTimer = setTimeout(() => {

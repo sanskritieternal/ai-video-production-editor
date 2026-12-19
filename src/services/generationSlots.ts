@@ -1,6 +1,6 @@
-// One pool of places for everything the Concept, Storyboard and Filming batches make at the same time.
-// The "At the same time" setting (generationLanes.ts) is the size of the pool, so two batches that run together share the
-// provider plan instead of each using all of it. Pure code apart from the shared pool at the bottom, so it runs under node's test runner.
+// Pools of places for what the Concept, Storyboard and Filming batches make at the same time, one pool for each kind of work.
+// The "At the same time" setting (generationLanes.ts) is the size of each pool, so two batches of the same kind that run together
+// (Concept and Storyboard pictures) share the provider plan instead of each using all of it. Pure code apart from the shared pool at the bottom, so it runs under node's test runner.
 import { getGenerationLanes, subscribeGenerationLanes } from './generationLanes.ts';
 
 export type SlotRelease = () => void;
@@ -51,6 +51,15 @@ export const createSlotPool = (getLimit: () => number): SlotPool => {
   };
 };
 
-/** The pool of the whole app, sized by the "At the same time" setting; a change of the setting takes effect for the next place that is asked for. */
-export const generationSlots: SlotPool = createSlotPool(() => getGenerationLanes());
-subscribeGenerationLanes(() => generationSlots.recheck());
+/**
+ * One pool of places for each kind of work (picture, clip ...), all sized by the "At the same time" setting. The provider counts them
+ * separately: VEO Studio answers "You already have 4 videos in progress" for a fifth clip and "You already have 4 images in progress"
+ * for a fifth picture, and accepts a clip while four pictures are running. A change of the setting takes effect for the next place asked for.
+ */
+const pools = new Map<string, SlotPool>();
+export const generationSlotsFor = (kind: string): SlotPool => {
+  let pool = pools.get(kind);
+  if (!pool) { pool = createSlotPool(() => getGenerationLanes()); pools.set(kind, pool); }
+  return pool;
+};
+subscribeGenerationLanes(() => pools.forEach((pool) => pool.recheck()));

@@ -33,7 +33,7 @@ test('a Filming batch keeps the failure message with its own clip and shows no p
 test('the batches share one pool of places sized by the At the same time number (APP-956)', () => {
   const hook = read('../../hooks/useBatchRun.ts');
   const images = read('./useShotImageGeneration.ts');
-  assert.match(hook, /slots: current.sharedLanes \? generationSlots : undefined/);
-  assert.match(images, /generationSlots.acquire\(slotOwner\)/);
-  assert.match(images, /generationSlots.cancel\(slotOwner\)/);
+  assert.match(hook, /slots: current.sharedLanes \? generationSlotsFor\(current.kind\) : undefined/);
+  assert.match(images, /pictureSlots.acquire\(slotOwner\)/);
+  assert.match(images, /pictureSlots.cancel\(slotOwner\)/);
 });
