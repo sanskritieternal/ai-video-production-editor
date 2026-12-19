@@ -109,6 +109,17 @@ export const FAL_VIDEO_CATALOG: FalVideoCatalogEntry[] = [
     durations: [4, 5, 6, 8, 10, 12, 15, 20, 25, 30], defaultDuration: 5,
     audioField: { name: 'generate_audio', kind: 'boolean' }, costPerSecond: 0.1, estimatedMs: 6 * 60 * 1000,
   },
+  {
+    // HappyWan (Alibaba) on fal, up to 45 s in one pass. Fields read from fal's own OpenAPI schema for alibaba/happy-wan/text-to-video and
+    // /image-to-video on 2026-12-19: prompt, duration (integer 2-45), audio (boolean, default true), resolution 480p/720p/1080p (default 1080p),
+    // aspect_ratio (adaptive, 21:9, 16:9, 4:3, 1:1, 3:4, 9:16); image-to-video takes start_image_url and end_image_url.
+    // fal lists $0.05 (480p), $0.10 (720p) and $0.20 (1080p) per second; costPerSecond holds the 1080p price, the default tier. UNVERIFIED: no run was made.
+    id: 'happy-wan-fal', label: 'HappyWan (FAL)', goodFor: 'Up to 45 s in one take with sound, start + end frame; characters hold over the whole clip', badge: '45 s',
+    paths: { text: 'alibaba/happy-wan/text-to-video', image: 'alibaba/happy-wan/image-to-video' },
+    imageField: 'start_image_url', endField: 'end_image_url', aspectRatios: ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9'], aspectOnlyForText: true,
+    resolutions: ['480p', '720p', '1080p'], defaultResolution: '1080p', durations: [2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 35, 40, 45], defaultDuration: 5,
+    audioField: { name: 'audio', kind: 'boolean' }, costPerSecond: 0.2, estimatedMs: 8 * 60 * 1000,
+  },
 ];
 
 // Models the user added for newer versions (Models page). Read once at start, so they appear after a restart.

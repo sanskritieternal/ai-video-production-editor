@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Project Setup - mockup v2</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--bg:#0f1115;--panel:#171a21;--panel2:#1d212a;--line:#2a2f3a;--text:#e8eaf0;--muted:#8d95a6;--accent:#7c5cff;--ok:#22c55e;--warn:#f59e0b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,Segoe UI,sans-serif;display:flex;min-height:100vh}
+nav{width:200px;background:var(--panel);border-right:1px solid var(--line);padding:16px 10px;flex:none}
+nav h1{font-size:12px;letter-spacing:.08em;color:var(--muted);margin:0 8px 10px;text-transform:uppercase}
+nav a{display:flex;gap:8px;padding:8px 10px;border-radius:8px;color:var(--muted);margin-bottom:2px}
+nav a.on{background:var(--accent);color:#fff}
+main{flex:1;padding:24px 28px;max-width:1240px;min-width:0}
+.top{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:14px}
+h2{margin:0 0 4px;font-size:22px}
+.sub{color:var(--muted);max-width:620px}
+.btns{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start}
+button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 12px;cursor:pointer;font:inherit}
+button.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:18px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:16px}
+.card h3{margin:0 0 2px;font-size:15px;display:flex;align-items:center;gap:8px}
+.hint{color:var(--muted);font-size:12.5px;margin-bottom:10px}
+.row{display:grid;grid-template-columns:190px 1fr;gap:12px;padding:10px 0;border-top:1px solid var(--line);align-items:center}
+.row.first{border-top:0}
+.lbl{font-weight:600}.lbl small{display:block;color:var(--muted);font-weight:400;font-size:12px}
+.ctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+input[type=number],input[type=text]{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font:inherit;width:90px}
+input[type=range]{accent-color:var(--accent);width:170px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;flex-wrap:wrap}
+.seg span{padding:6px 11px;cursor:pointer;background:var(--panel2);border-right:1px solid var(--line)}
+.seg span:last-child{border:0}.seg span.on{background:var(--accent);color:#fff}
+.seg span.off{opacity:.35;cursor:not-allowed;text-decoration:line-through}
+.tag{font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.tag.link{color:#a99bff;border-color:#3b3470;background:#1b1838}
+.new{background:#14301f;color:#7ee2a1;border:1px solid #1f5b37;font-size:10.5px;padding:1px 7px;border-radius:999px}
+.sw{width:38px;height:22px;border-radius:999px;background:#3a4050;position:relative;cursor:pointer;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.15s}
+.sw.on{background:var(--ok)}.sw.on::after{left:19px}
+.note{color:var(--warn);font-size:12px}
+/* searchable dropdown */
+.dd{position:relative;min-width:230px}
+.dd>.cur{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 30px 7px 10px;cursor:pointer;position:relative}
+.dd>.cur::after{content:"\25BE";position:absolute;right:10px;top:7px;color:var(--muted)}
+.dd .pop{display:none;position:absolute;z-index:20;top:100%;left:0;right:0;margin-top:4px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 30px #0008;min-width:260px}
+.dd.open .pop{display:block}
+.dd .pop input{width:calc(100% - 16px);margin:8px;min-width:0}
+.dd .list{max-height:190px;overflow:auto;border-top:1px solid var(--line)}
+.dd .list div{padding:7px 12px;cursor:pointer}.dd .list div:hover{background:#2a2f44}
+.dd .list .grp{font-size:11px;color:var(--muted);text-transform:uppercase;cursor:default;background:var(--panel)}
+.drop{border:2px dashed #3b3470;background:#14122b;border-radius:12px;padding:16px;display:flex;gap:14px;align-items:center;margin-bottom:16px}
+.drop .big{font-size:26px}
+.mode{display:flex;gap:10px;margin-bottom:16px}
+.mode div{flex:1;border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;background:var(--panel)}
+.mode div.on{border-color:var(--accent);background:#1b1838}
+.mode b{display:block}
+.kv{display:flex;justify-content:space-between;padding:5px 0;border-top:1px solid var(--line);gap:8px}
+.kv:first-of-type{border:0}
+.side .card{position:sticky;top:12px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{padding:6px 8px;border-top:1px solid var(--line);text-align:left}
+th{color:var(--muted);font-weight:500;border:0}
+.fill{background:#14301f;color:#7ee2a1;border-radius:6px;padding:1px 6px;font-size:11px}
+</style>
+</head>
+<body>
+<nav>
+  <h1>Pipeline</h1>
+  <a class="on">0 &nbsp;Project Setup</a><a>1 &nbsp;Script</a><a>2 &nbsp;Concept</a><a>3 &nbsp;Storyboard</a><a>4 &nbsp;Filming</a><a>5 &nbsp;Voice</a><a>6 &nbsp;Export</a>
+</nav>
+<main>
+<div class="top">
+  <div>
+    <h2>Project Setup</h2>
+    <div class="sub">One place for this project's rules. Every field here is the same value you see on the Concept, Storyboard, Filming, Voice and Music pages: change it in either place and both update. <span class="tag link">linked</span> shows where else it appears.</div>
+  </div>
+  <div class="btns"><button>Copy from another project</button><button>Use my defaults</button><button class="pri">Save as my defaults</button></div>
+</div>
+
+<div class="drop">
+  <div class="big">&#128193;</div>
+  <div style="flex:1"><b>Drop a script package folder or files here</b><div class="hint" style="margin:0">Fills only the empty fields. Anything you already chose is kept. You can undo.</div></div>
+  <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end"><div class="seg"><span class="on">Fill empty only</span><span>Overwrite all</span><span>Ask per field</span></div><div class="btns"><button>Choose folder...</button><button>Choose files...</button></div></div>
+</div>
+<div class="card" style="padding:10px 18px">
+  <div class="hint" style="margin:0 0 6px"><b style="color:var(--text)">Last import</b> - 9 fields filled, 2 kept as you set them. You can change any field by hand at any time. <span class="btns" style="display:inline-flex;margin-left:8px"><button style="padding:2px 9px">Overwrite all with package values</button><button style="padding:2px 9px">Undo import</button></span></div>
+  <table>
+    <tr><th>Field</th><th>Package value</th><th>Your value</th><th>Result</th></tr>
+    <tr><td>Language</td><td>Hindi</td><td>Hindi</td><td><span class="fill">filled</span> <button style="padding:1px 8px">Revert</button></td></tr>
+    <tr><td>Aspect ratio</td><td>9:16</td><td>9:16</td><td><span class="fill">filled</span> <button style="padding:1px 8px">Revert</button></td></tr>
+    <tr><td>Video model</td><td>veo-3.1</td><td>veo-3.1-lite</td><td><span class="tag">kept yours</span> <button style="padding:1px 8px">Use package value</button></td></tr>
+    <tr><td>Seconds per clip</td><td>12</td><td>8</td><td><span class="tag">kept yours</span> <button style="padding:1px 8px">Use package value</button></td></tr>
+  </table>
+</div>
+
+
+<div class="grid">
+<div>
+
+<section class="card">
+  <h3>Quality and target</h3>
+  <div class="hint">Presets set several fields together. You can still change each one after.</div>
+  <div class="row first"><div class="lbl">Quality preset</div><div class="ctl"><div class="seg"><span>Draft (cheap, fast)</span><span class="on">Standard</span><span>Final (best)</span><span>Custom</span></div></div></div>
+  <div class="row"><div class="lbl">Export target</div><div class="ctl"><div class="dd" data-opts="YouTube 1080p|YouTube 4K|Reels / Shorts 9:16|Instagram feed 1:1|Cinema 21:9|Custom"></div></div></div>
+</section>
+
+<section class="card">
+  <h3>Generation speed</h3>
+  <div class="hint">How many run at the same time (1 to 32). Your plan allows 12 at once.</div>
+  <div class="row first"><div class="lbl">Pictures at once</div><div class="ctl"><input type="range" min="1" max="32" value="4" oninput="this.nextElementSibling.value=this.value"><input type="number" min="1" max="32" value="4"><span class="tag link">Concept, Storyboard</span></div></div>
+  <div class="row"><div class="lbl">Clips at once</div><div class="ctl"><input type="range" min="1" max="32" value="2" oninput="this.nextElementSibling.value=this.value"><input type="number" min="1" max="32" value="2"><span class="tag link">Filming</span></div></div>
+  <div class="row"><div class="lbl">When a limit is hit</div><div class="ctl"><div class="seg"><span class="on">Slow down by itself</span><span>Stop and tell me</span></div></div></div>
+  <div class="row"><div class="lbl">Limit spending<small>off = unlimited</small></div><div class="ctl"><div class="sw" id="capsw"></div><span id="cap" style="display:none">$ <input type="number" value="25" style="width:90px"> <span class="tag">batches pause when reached</span></span><span id="capoff" class="tag">no limit</span></div></div>
+</section>
+
+<section class="card">
+  <h3>Pictures</h3>
+  <div class="hint">Greyed options are not supported by the chosen model (hover shows why).</div>
+  <div class="row first"><div class="lbl">Reference picture model<small>characters, places, props</small></div><div class="ctl"><div class="dd" data-opts="Recent::VEO Studio - Image Pro|Nano Banana|Favourites::Imagen 4|Flux Pro|All models::Flux Dev|SDXL|Ideogram 3|Recraft v3|Seedream 4|Qwen Image|GPT Image 1|Custom endpoint..."></div><span class="tag link">Concept</span></div></div>
+  <div class="row"><div class="lbl">Storyboard picture model</div><div class="ctl"><div class="dd" data-opts="Same as reference|VEO Studio - Image Pro|Nano Banana|Imagen 4|Flux Pro|Seedream 4"></div><span class="tag link">Storyboard</span></div></div>
+  <div class="row"><div class="lbl">Picture resolution</div><div class="ctl"><div class="seg"><span>SD</span><span>HD</span><span>1K</span><span class="on">2K</span><span>4K</span><span class="off" title="Not supported by Image Pro">8K</span></div><span class="tag link">Concept, Storyboard</span></div></div>
+  <div class="row"><div class="lbl">Aspect ratio<small>from the app's list</small></div><div class="ctl"><div class="seg"><span class="on">16:9</span><span>9:16</span><span>1:1</span><span>4:3</span><span>21:9</span><span>2.35:1</span><span>Custom</span></div></div></div>
+</section>
+
+<section class="card">
+  <h3>Clips</h3>
+  <div class="hint">Sizes and lengths come from the chosen video model.</div>
+  <div class="row first"><div class="lbl">Video model</div><div class="ctl"><div class="dd" data-opts="Recent::veo-3.1-lite|veo-3.1|Omni 10|All models::Kling 2.5|Hailuo 02|Seedance 1 Pro|Wan 2.2|Runway Gen-4|Luma Ray 2|Pika 2.2|Custom endpoint..."></div><span class="tag link">Filming</span></div></div>
+  <div class="row"><div class="lbl">Video resolution</div><div class="ctl"><div class="seg"><span class="off" title="Not offered by veo-3.1-lite">480p</span><span>720p</span><span class="on">1080p</span><span class="off" title="Not supported by veo-3.1-lite">1440p</span><span class="off" title="Not supported by veo-3.1-lite">4K</span><span class="off" title="No video model makes 8K">8K</span></div><span class="tag link">Filming</span></div></div>
+  <div class="row"><div class="lbl">Seconds per clip</div><div class="ctl"><div class="seg" id="secs"><span>Auto</span><span>4</span><span>6</span><span class="on">8</span><span>Custom</span></div><input type="number" id="secs-c" value="12" style="display:none;width:70px"><span class="tag link">Filming</span></div></div>
+  <div class="row"><div class="lbl"></div><div class="note">The list shows only what veo-3.1-lite makes in one go (4, 6, 8 s). A model that makes 10 to 45 s natively (for example Magi-2 or HappyWan) shows those lengths here. Type a longer length under Custom and a separate choice appears: <button style="padding:1px 8px">Longer: chain 2 clips of 6 s</button> (uses frame chaining, may show seams). Auto = from the shot's prompt or narration.</div></div>
+  <div class="row"><div class="lbl">Frame chaining</div><div class="ctl"><div class="sw on"></div><span class="tag link">Filming</span></div></div>
+</section>
+
+<section class="card">
+  <h3>Voice and narrator</h3>
+  <div class="row first"><div class="lbl">Voice mode</div><div class="ctl"><div class="seg"><span class="on">Automatic</span><span>Video model speaks</span><span>Recorded voiceover</span><span>No voice</span></div><span class="tag link">Filming, Voice</span></div></div>
+  <div class="row"><div class="lbl">Language</div><div class="ctl"><div class="dd" data-opts="English|Hindi|Sanskrit|Spanish|French|German|Japanese|Korean|Arabic|Tamil|Bengali"></div></div></div>
+  <div class="row"><div class="lbl">Voice provider</div><div class="ctl"><div class="dd" data-opts="Automatic (best match)|VEO Studio voices|ElevenLabs|OpenAI|Local voice engine|Custom endpoint..."></div></div></div>
+  <div class="row"><div class="lbl">Voice ID</div><div class="ctl"><input type="text" placeholder="Paste a voice ID, or search voices" style="width:260px"><button>Search voices</button><button>Play sample</button></div></div>
+  <div class="row"><div class="lbl">Off-screen narrator</div><div class="ctl"><div class="sw on"></div><div class="seg"><span>Short</span><span class="on">Medium</span><span>Long</span></div><span class="tag link">Voice</span></div></div>
+  <div class="row"><div class="lbl">One voice per character</div><div class="ctl"><div class="sw on"></div><span class="tag">rule set here, voices set in each character sheet</span></div></div>
+  <div class="row"><div class="lbl">Character voices<small>read-only</small></div>
+    <div><table><tr><th>Character</th><th>Voice</th><th></th></tr>
+      <tr><td>Gran</td><td>ElevenLabs - "Aunt Meera"</td><td><a style="color:#a99bff">Edit in character sheet</a></td></tr>
+      <tr><td>Wick</td><td>OpenAI - "onyx"</td><td><a style="color:#a99bff">Edit in character sheet</a></td></tr>
+      <tr><td>Pip</td><td><span class="tag">not set</span></td><td><a style="color:#a99bff">Edit in character sheet</a></td></tr></table></div></div>
+</section>
+
+<section class="card">
+  <h3>Music <span class="new">new</span></h3>
+  <div class="hint">Same as the Music setting on the Filming page.</div>
+  <div class="row first"><div class="lbl">Music mode</div><div class="ctl"><div class="seg"><span>None</span><span class="on">Auto-pick</span><span>Own file</span><span>Generate</span></div><span class="tag link">Filming (soundtrack)</span></div></div>
+  <div class="row"><div class="lbl">Music file<small>for Own file</small></div><div class="ctl"><button>Upload audio...</button><span class="tag">none chosen</span></div></div>
+  <div class="row"><div class="lbl">Volume</div><div class="ctl"><input type="range" min="0" max="100" value="35"><span class="tag">35%</span></div></div>
+  <div class="row"><div class="lbl">Lower under speech</div><div class="ctl"><div class="sw on"></div><span class="tag">ducking</span></div></div>
+  <div class="row"><div class="lbl">Fade in / out (s)</div><div class="ctl"><input type="number" value="2" style="width:70px"><input type="number" value="3" style="width:70px"></div></div>
+</section>
+
+<section class="card">
+  <h3>Memory, look and checks</h3>
+  <div class="row first"><div class="lbl">Context memory</div><div class="ctl"><div class="sw on"></div><span class="tag link">Storyboard, Filming</span></div></div>
+  <div class="row"><div class="lbl">Film look</div><div class="ctl"><div class="dd" data-opts="2D cartoon (flat colour)|Cinematic|Watercolour|Anime|Claymation|Pixel art|Noir"></div><span class="tag link">Concept</span></div></div>
+  <div class="row"><div class="lbl">Auto-fix continuity</div><div class="ctl"><div class="sw on"></div><span class="tag">Storyboard</span><div class="sw"></div><span class="tag">Filming</span></div></div>
+  <div class="row"><div class="lbl">Vision review model</div><div class="ctl"><div class="dd" data-opts="Follow my default|Gemini|Claude|Custom endpoint..."></div></div></div>
+  <div class="row"><div class="lbl">Reference ranking model</div><div class="ctl"><div class="dd" data-opts="Follow my default|Gemini|Claude"></div></div></div>
+</section>
+
+</div>
+
+<aside class="side"><div class="card">
+  <h3>At a glance</h3>
+  <div class="kv"><span>Pictures</span><b>Image Pro, 2K</b></div>
+  <div class="kv"><span>Clips</span><b>veo-3.1-lite, 1080p</b></div>
+  <div class="kv"><span>At once</span><b>4 pictures / 2 clips</b></div>
+  <div class="kv"><span>Voice</span><b>Auto, 1 per character</b></div>
+  <div class="kv"><span>Music</span><b>Auto-pick, 35%</b></div>
+  <div class="kv"><span>Spending</span><b id="gcap">Unlimited</b></div>
+  <h3 style="margin-top:14px">Estimate <span class="tag">example</span></h3>
+  <div class="kv"><span>Pictures</span><b>~ $4.80</b></div><div class="kv"><span>Clips</span><b>~ $9.60</b></div><div class="kv"><span>Voice + music</span><b>~ $1.60</b></div><div class="kv"><span>Total</span><b>~ $16.00</b></div>
+  <h3 style="margin-top:14px">Ready check</h3>
+  <div><span style="color:var(--ok)">&#10003;</span> Key found<br><span style="color:var(--ok)">&#10003;</span> Models on your plan<br><span style="color:var(--warn)">!</span> Pip has no voice</div>
+  <h3 style="margin-top:14px">After saving</h3>
+  <div class="mode" style="flex-direction:column;margin:0 0 10px">
+    <div class="on" data-m="manual"><b>Manual</b><span class="hint">Go to Script. You run each step yourself, one by one.</span></div>
+    <div data-m="auto"><b>Autonomous</b><span class="hint">Runs every next step by itself: Script, Concept, Storyboard, Filming, Voice, Music, Export. Uses these settings and stays inside your spending cap.</span></div>
+  </div>
+  <div id="autoopts" style="display:none;margin-bottom:10px">
+    <div class="kv"><span>Pause for my OK</span><div class="seg" id="pauseseg"><span>Never</span><span class="on">Before each step</span><span>Before spending</span></div></div>
+    <div class="kv"><span>You can stop</span><b>any time</b></div>
+  </div>
+  <button class="pri" id="gobtn" style="width:100%">Save and go to Script</button>
+</div></aside>
+</div>
+</main>
+<script>
+document.querySelectorAll('.seg').forEach(function(g){g.querySelectorAll('span').forEach(function(s){s.addEventListener('click',function(){if(s.classList.contains('off'))return;g.querySelectorAll('span').forEach(function(x){x.classList.remove('on')});s.classList.add('on');if(g.id==='secs')document.getElementById('secs-c').style.display=s.textContent==='Custom'?'':'none'})})});
+document.querySelectorAll('.sw').forEach(function(w){w.addEventListener('click',function(){w.classList.toggle('on');if(w.id==='capsw'){var on=w.classList.contains('on');document.getElementById('cap').style.display=on?'':'none';document.getElementById('capoff').style.display=on?'none':'';document.getElementById('gcap').textContent=on?'Capped':'Unlimited'}})});
+document.querySelectorAll('.mode div').forEach(function(m){m.addEventListener('click',function(){document.querySelectorAll('.mode div').forEach(function(x){x.classList.remove('on')});m.classList.add('on');var a=m.dataset.m==='auto';document.getElementById('autoopts').style.display=a?'':'none';document.getElementById('gobtn').textContent=a?'Save and run Script to Export':'Save and go to Script'})});
+document.querySelectorAll('.dd').forEach(function(dd){
+  var raw=dd.dataset.opts.split('|'),items=[];
+  raw.forEach(function(o){var i=o.indexOf('::');if(i>0){items.push({g:o.slice(0,i)});items.push({t:o.slice(i+2)})}else items.push({t:o})});
+  var first=items.filter(function(x){return x.t})[0].t;
+  dd.innerHTML='<div class="cur">'+first+'</div><div class="pop"><input type="text" placeholder="Search..."><div class="list"></div></div>';
+  var cur=dd.querySelector('.cur'),list=dd.querySelector('.list'),q=dd.querySelector('input');
+  function render(){var f=q.value.toLowerCase();list.innerHTML='';items.forEach(function(x){if(x.g){if(!f){var d=document.createElement('div');d.className='grp';d.textContent=x.g;list.appendChild(d)}}else if(!f||x.t.toLowerCase().indexOf(f)>-1){var d=document.createElement('div');d.textContent=x.t;d.onclick=function(){cur.textContent=x.t;dd.classList.remove('open')};list.appendChild(d)}})}
+  cur.onclick=function(){document.querySelectorAll('.dd.open').forEach(function(o){if(o!==dd)o.classList.remove('open')});dd.classList.toggle('open');q.value='';render();q.focus()};
+  q.oninput=render;
+});
+</script>
+</body>
+</html>

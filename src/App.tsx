@@ -336,6 +336,7 @@ type ProjectSyncStatus = {
 };
 
 type ProjectHubPhase =
+    | 'setup'
     | 'script'
     | 'worldbuilding'
     | 'director'
@@ -349,6 +350,7 @@ type ProjectHubPhase =
     | 'team';
 
 const PROJECT_HUB_PHASES: ProjectHubPhase[] = [
+    'setup',
     'script',
     'worldbuilding',
     'director',
@@ -3677,7 +3679,8 @@ It may have been moved or deleted.`);
             const target = startIn !== 'PROJECT' && canAccessWorkspace(startIn) ? startIn : 'PROJECT';
             if (options.stayOnPage) return true;
             setActiveWorkspace(target, 'a project was created');
-            if (target === 'PROJECT') setProjectHubRequestedPhase('script');
+            // A brand-new project opens on Project Setup (plan 100); a project opened from the list still lands on Script.
+            if (target === 'PROJECT') setProjectHubRequestedPhase('setup');
             return true;
         } catch (e) {
             const msg = e instanceof Error ? e.message : String(e);
@@ -9628,6 +9631,7 @@ It may have been moved or deleted.`);
                         setStoryBible={setStoryBible}
                         projectPath={projectPath}
                         projectName={projectName}
+                        onRunAutonomous={(paths) => { void autonomousRun.run(paths); }}
                         projectSync={projectSync}
                         setProjectSync={setProjectSync}
                         projectCollaboration={projectCollaboration}

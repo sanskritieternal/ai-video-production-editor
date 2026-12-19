@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 37 |
-| Owner list (O-, L-) | 113 |
-| Plans in future-improvements/ | 11 of 82 |
-| Completed or closed tracker rows | 765 (listed at the end) |
+| Tracker rows (APP, GEN) | 40 |
+| Owner list (O-, L-) | 114 |
+| Plans in future-improvements/ | 11 of 83 |
+| Completed or closed tracker rows | 766 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -57,6 +57,9 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-915 | App | Issue | Grok video: the app sends grok-imagine-video, the xAI docs name grok-imagine-video-1.5 ("up to 15 s", no list of lengths) | Pending | Needs an xAI key to verify |
 | APP-921 | App | Bug | A Concept batch that cannot reach the local VEO Studio engine shows the raw text "connect ECONNREFUSED 127.0.0.1:38108" on the page | Pending | Needs a fix |
 | APP-945 | App | Issue | A shot whose header says 8s but that has no Length of its own is filmed at the model's shorter default (4 s with Veo 3.1 Lite), not at the planned 8 s | Pending | Not started |
+| APP-960 | App | Improvement | Chain short clips into one longer shot ("Longer: chain N clips") | Pending |  |
+| APP-961 | App | Improvement | Autonomous run: add Voice, Music and Export steps | Pending |  |
+| APP-962 | App | Suggestion | Project Setup extras not built | Pending |  |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
 | APP-283 | App | Improvement | Image, video and sound makers that are listed but not wired: Recraft, Luma, SkyReels, Decart, Topaz Labs, Bria AI, VEED, HeyGen, Mirelo AI, MAGI | Blocked (key) | Needs a fal or Replicate key and your say-so to spend credits: each endpoint's exact input fields must be read and one test run made before it is wired |
@@ -177,6 +180,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | L-35 | Open | If the editor stops responding again, send the log | Send the last minutes of `%APPDATA%\ai-video-production-editor\diagnostics.log` (it has `[health]` lines, a `hang stack… |
 | O-297 | Open | Check playback in the Edit monitor in 3.2.288 (APP-953) | Open Edit with a project that has several clips and sounds on the timeline, press play and scrub, add a new clip and pl… |
 | O-300 | Open | When the VEO Studio plan is raised (8 or more at the same time), press From my plan and film 8 clips and make 8 pictures together | The owner's plan allows 4 videos and 4 pictures at once; the cap, the two separate pools and the From my plan button we… |
+| O-301 | Open | Check Project Setup in the packaged app and with a real key | Open a new project (it should open on Setup), pick HappyWan, set 12 s, press Film on one shot with a fal key and see th… |
 | O-253 | Open | Look at 3.2.260 in the QA copy | Release 3.2.260 (PR 525) is plan 96 leftovers: a hidden page heading on the editors, Nodes, Set Design, Scene Map, 3D P… |
 | O-254 | Open | Look at Check delivery on the Export page (APP-818, plan 97) | On main (merged 2026-12-14, not released); a follow-up (per-filter skip note, block styling) is on local branch claude/… |
 | O-255 | Open | Look at the cost screen with an unpriced model (APP-819, plan 98 stage 1) | Merged to main (PR 527, c4fcce02); not in a packaged build yet. In the desktop app open the cost (Pricing) window of a… |
@@ -207,6 +211,7 @@ The status is read from each plan's own status line; open the file to see what i
 | [08-disk-space-warning.md](future-improvements/08-disk-space-warning.md) Disk-space warning before long renders | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-059); unit-tested only. |
 | [09-contact-sheet-view.md](future-improvements/09-contact-sheet-view.md) Contact-sheet view and frame-versus-video compare | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-060). |
 | [10-per-clip-audio-and-limiter.md](future-improvements/10-per-clip-audio-and-limiter.md) Per-clip audio switch and a loudness limiter | Built or merged (check the file for leftovers) | Built and completed in 3.2.32 (APP-061). |
+| [100-project-setup-page.md](future-improvements/100-project-setup-page.md) Plan 100: Project Setup page (step 0 of the pipeline) | Built or merged (check the file for leftovers) | built 2026-12-19 on branch claude/project-setup (see "What was built, and where it differs from this plan" at the end). A mockup exists at `future-improvements/mockups/project-setup.html` (v3, owner-… |
 | [11-moodboard-text-fields.md](future-improvements/11-moodboard-text-fields.md) Text fields for the moodboard | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-063). |
 | [12-youtube-metadata-page.md](future-improvements/12-youtube-metadata-page.md) A page for YouTube upload details | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-063). |
 | [13-keep-awake-during-batches.md](future-improvements/13-keep-awake-during-batches.md) Keep the editor awake during batches | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-064); unit-tested only. |
@@ -282,7 +287,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>765 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>766 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -1003,6 +1008,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-956 | Completed | The At the same time number counted per batch, so a Storyboard and a Filming batch that run together could together send more than the prov… |
 | APP-957 | Completed | The shared cap counted pictures and clips in one pool, but VEO Studio limits them separately (4 videos and 4 pictures at the same time), so… |
 | APP-958 | Completed | The At the same time number had to be typed; the VEO Studio account knows the plan's limit |
+| APP-959 | Completed | Project Setup page: one first step for the project settings, the same value as on the pipeline pages |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |

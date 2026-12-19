@@ -5,7 +5,7 @@ import type { BatchItem } from '../services/batchRun';
 import type { BatchRunController } from '../hooks/useBatchRun';
 import { PauseIcon, PlayIcon, RedoIcon, XIcon } from './icons';
 import { useGenerationLanes } from '../hooks/useGenerationLanes';
-import { GENERATION_LANES_MAX, GENERATION_LANES_MIN } from '../services/generationLanes';
+import { GENERATION_LANES_MAX, GENERATION_LANES_MIN, setGenerationLanes, type GenerationLaneKind } from '../services/generationLanes';
 import { readEndpointKey, readEndpoints } from '../services/customEndpoints';
 import { fetchPlanLimit, pickPlanEndpoint } from '../services/veoStudioPlanLimit';
 import { notify } from '../services/appDialogs';
@@ -16,6 +16,8 @@ type Props = {
   items: BatchItem[];
   /** Verb on the start button, e.g. "Generate" or "Film". */
   verb: string;
+  /** Which kind of work this page makes: pictures (Concept, Storyboard) or clips (Filming). Each has its own "at once" number; Project Setup shows both. */
+  laneKind?: GenerationLaneKind;
   /** Extra words after the count, e.g. "in scene 3". */
   scope?: string;
   disabled?: boolean;
@@ -25,8 +27,8 @@ type Props = {
 type PickerMode = 'selected' | 'from';
 
 /** How many pictures or clips of one kind are made at the same time. One number for Concept, Storyboard and Filming; take it from the provider plan. */
-const LanesControl: React.FC = () => {
-  const [lanes, setLanes] = useGenerationLanes();
+const LanesControl: React.FC<{ kind?: GenerationLaneKind }> = ({ kind }) => {
+  const [lanes, setLanes] = useGenerationLanes(kind);
   const [reading, setReading] = useState(false);
   // With a key saved for a VEO Studio endpoint, the number can be read from the plan instead of typed.
   const planEndpoint = pickPlanEndpoint(readEndpoints(), (id) => Boolean(readEndpointKey(id)));
@@ -36,7 +38,8 @@ const LanesControl: React.FC = () => {
     const result = await fetchPlanLimit({ baseUrl: planEndpoint.baseUrl, apiKey: readEndpointKey(planEndpoint.id) });
     setReading(false);
     if (result.ok) {
-      setLanes(result.limit);
+      // The plan counts pictures and clips separately but gives the same number to both, so this sets both kinds.
+      setGenerationLanes(result.limit);
       notify(`Your VEO Studio plan${result.plan ? ` (${result.plan})` : ''} allows ${result.limit} at the same time. The number is set to ${result.limit}.`, { tone: 'info' });
     } else {
       notify(`Could not read your VEO Studio plan: ${'error' in result ? result.error : 'no answer'}`, { tone: 'warning' });
@@ -45,7 +48,7 @@ const LanesControl: React.FC = () => {
   return (
     <>
       <label className="batch-controls__lanes" title="How many pictures, and how many clips, are made at the same time (each kind has its own places, as at VEO Studio). Set it to what your provider plan allows (VEO Studio: 4, 8, 12, 16, 20). It is the most that the Concept, Storyboard and Filming batches make together of one kind. Shots that start from the end of the clip before them still go in order. If the provider says too many, the batch lowers it for a while by itself. Applies to the next batch.">
-        <span>At the same time</span>
+        <span>{kind === 'image' ? 'Pictures at once' : kind === 'video' ? 'Clips at once' : 'At the same time'}</span>
         <input
           type="number" className="app-input" min={GENERATION_LANES_MIN} max={GENERATION_LANES_MAX} value={lanes}
           aria-label="Generations at the same time"
@@ -240,7 +243,7 @@ const FailedList: React.FC<{ failures: BatchRunController['failures'] }> = ({ fa
   );
 };
 
-export const BatchControls: React.FC<Props> = ({ batch, items, verb, scope, disabled: disabledProp, disabledReason: reasonProp }) => {
+export const BatchControls: React.FC<Props> = ({ batch, items, verb, laneKind, scope, disabled: disabledProp, disabledReason: reasonProp }) => {
   const [picker, setPicker] = useState<PickerMode | null>(null);
   const [pricing, setPricing] = useState(false);
   const autonomousLocked = useSyncExternalStore(subscribeAutonomousLock, isAutonomousLocked);
@@ -319,7 +322,7 @@ export const BatchControls: React.FC<Props> = ({ batch, items, verb, scope, disa
           </>
         )}
       </Menu>
-      {batch.sharedLanes && <LanesControl />}
+      {batch.sharedLanes && <LanesControl kind={laneKind} />}
       <div className="batch-controls__split">
         <button type="button" className="app-button app-primary" disabled={disabled || remaining === 0} title={disabled ? disabledReason : remaining === 0 ? `Every ${batch.noun(1)} already has a result` : `Run the ${remaining} without a result, in order`} onClick={() => { void batch.start('remaining'); }}>
           <PlayIcon className="w-4 h-4" /> {verb} remaining ({remaining}){where}

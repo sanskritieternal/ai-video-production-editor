@@ -41,8 +41,8 @@ import { buildFilmLookPrompt, describeFilmLook, filmLookLibrary, filmLookWarning
 import { normalizeFilmLookOverride } from './shotFilmLook.ts';
 import { describeDriftReport, findLookDrift, type FrameStats } from './filmLookDrift.ts';
 
-export type ProjectAgentPhase = 'script' | 'worldbuilding' | 'director' | 'concept' | 'scene_wall' | 'storyboard' | 'filming' | 'review' | 'marketing';
-export const PROJECT_AGENT_PHASES: ProjectAgentPhase[] = ['script', 'worldbuilding', 'director', 'concept', 'scene_wall', 'storyboard', 'filming', 'review', 'marketing'];
+export type ProjectAgentPhase = 'setup' | 'script' | 'worldbuilding' | 'director' | 'concept' | 'scene_wall' | 'storyboard' | 'filming' | 'review' | 'marketing';
+export const PROJECT_AGENT_PHASES: ProjectAgentPhase[] = ['setup', 'script', 'worldbuilding', 'director', 'concept', 'scene_wall', 'storyboard', 'filming', 'review', 'marketing'];
 
 /** A folder for a project with none yet, so it has somewhere to autosave right away
  * instead of staying unsaved (and unrecoverable after a crash) until someone picks one. */

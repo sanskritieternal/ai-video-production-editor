@@ -11,6 +11,7 @@ import { generateVeoStudioImage, getVeoStudioJobSummary } from '../../services/v
 import { isVeoModel } from '../../services/veoModelNames';
 import { useModelPrefs } from '../../components/ModelPicker';
 import { isModelOptionVisible } from '../../services/modelPrefs';
+import { ModelDropdownBody } from '../../components/ModelDropdownBody';
 import { storyboardFrameInstruction } from '../../services/storyboardFrameInstruction';
 import { baseImageForRegeneration, forObjectLook, forObjectPicture, withoutTextCues } from '../../services/referencePromptRules';
 import { buildObjectPicturePrompt } from '../../services/objectPicturePrompt';
@@ -760,7 +761,7 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
     return (
 <div className="space-y-6 fl-page">
     <ActionBar title="Principal Photography" hint="Turn your storyboard visuals into high-quality video clips using Veo, Grok (text), Seedance, Wan, Kling, or LTX.">
-        {canGenerateFilming && <BatchControls batch={filmingBatch} items={filmingBatchItems} verb="Film" scope={batchSceneScope} />}
+        {canGenerateFilming && <BatchControls batch={filmingBatch} items={filmingBatchItems} verb="Film" laneKind="video" scope={batchSceneScope} />}
         <button
             onClick={() => setActivePhase('review')}
             className="app-button app-secondary phase-next"
@@ -805,7 +806,7 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                                 </div>
                                                 {isFilmingModelDropdownOpen && (
                                                     <div className="absolute top-full left-0 mt-1 w-[340px] max-h-[340px] overflow-y-auto bg-panel border border-accent/30 rounded shadow-2xl shadow-indigo-900/10">
-                                                        {filmingModelOptions().filter((option) => isModelOptionVisible(option.id, 'project-hub', videoModel)).map((option) => (
+                                                        <ModelDropdownBody options={filmingModelOptions().filter((option) => isModelOptionVisible(option.id, 'project-hub', videoModel))} render={(option) => (
                                                             <div
                                                                 key={option.id}
                                                                 className={`p-2 cursor-pointer hover:bg-accent/40 border-b border-line/80 last:border-0 flex items-start gap-2 transition-colors ${videoModel === option.id ? 'bg-accent-fill/40' : ''}`}
@@ -836,7 +837,7 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                                                     )}
                                                                 </div>
                                                             </div>
-                                                        ))}
+                                                        )} />
                                                     </div>
                                                 )}
                                             </div>

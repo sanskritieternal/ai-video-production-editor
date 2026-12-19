@@ -99,3 +99,35 @@ test('fatal error detection', () => {
   assert.equal(isFatalGenerationError('Invalid API key'), true);
   assert.equal(isFatalGenerationError('content blocked'), false);
 });
+
+test('beforeStep is called before each step that has work, in order, and the step waits for it (Project Setup pause rule)', async () => {
+  const { deps, calls } = makeDeps({ empty: true });
+  const seen: string[] = [];
+  let release: (() => void) | null = null;
+  deps.beforeStep = (step) => {
+    seen.push(step.id);
+    // The run is held here until the person resumes: nothing after this step may have started.
+    if (step.id === 'concept') return new Promise<void>((resolve) => { release = resolve; });
+  };
+  const done = runAutonomousProject('/p', deps);
+  for (let i = 0; i < 20 && !release; i += 1) await new Promise((resolve) => setTimeout(resolve, 5));
+  assert.deepEqual(seen, ['script', 'concept']);
+  assert.equal(calls.includes('concepts'), false, 'the paid step has not started while the run waits');
+  release!();
+  assert.equal(await done, true);
+  assert.deepEqual(seen, ['script', 'concept', 'storyboard', 'filming', 'output']);
+});
+
+test('beforeStep skips steps with nothing left to do, and a rejection stops the run', async () => {
+  const { deps } = makeDeps();
+  const seen: Array<{ id: string; paid: boolean }> = [];
+  deps.beforeStep = (step) => { seen.push({ id: step.id, paid: step.paid }); };
+  await runAutonomousProject('/p', deps);
+  assert.deepEqual(seen.map((step) => step.id), ['concept', 'storyboard', 'filming', 'output'], 'the script step is skipped when shots already exist');
+  assert.deepEqual(seen.filter((step) => step.paid).map((step) => step.id), ['concept', 'storyboard', 'filming']);
+  const second = makeDeps();
+  second.deps.beforeStep = () => { throw new Error('Stopped'); };
+  const result = await runAutonomousProject('/p', second.deps);
+  assert.equal(typeof result === 'object' && result.ok, false);
+  assert.equal(second.calls.includes('concepts'), false);
+});

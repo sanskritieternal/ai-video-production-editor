@@ -4,6 +4,7 @@ import { ShotRunControls } from '../../components/ShotRunControls';
 import { generateVeoStudioImage, getVeoStudioJobSummary } from '../../services/veoStudioImage';
 import { useModelPrefs } from '../../components/ModelPicker';
 import { isModelOptionVisible } from '../../services/modelPrefs';
+import { ModelDropdownBody } from '../../components/ModelDropdownBody';
 import { storyboardFrameInstruction } from '../../services/storyboardFrameInstruction';
 import { baseImageForRegeneration, forObjectLook, forObjectPicture, withoutTextCues } from '../../services/referencePromptRules';
 import { buildObjectPicturePrompt } from '../../services/objectPicturePrompt';
@@ -708,7 +709,7 @@ const StoryboardPhase: React.FC<StoryboardPhaseProps> = ({
                                         )}
                                         {shotPrompts.length > 0 && canGenerateStoryboard && storyboardVisibleShots.length > 0 && (
                                             <>
-                                                <BatchControls batch={storyboardBatch} items={storyboardBatchItems} verb="Generate" scope={batchSceneScope} />
+                                                <BatchControls batch={storyboardBatch} items={storyboardBatchItems} verb="Generate" laneKind="image" scope={batchSceneScope} />
                                                 <CoverageReviewPanel script={storyBible.script || ''} shots={shotPrompts} references={references} format={storyBible.productionFormat} />
                                                 <AnimaticButton shots={shotPrompts} defaultSeconds={getProductionFormat(storyBible.productionFormat).shotDuration} />
                                                 <ShotReviewButton shots={shotPrompts} mode="frames" snapshot={storyboardBatch.snapshot} title="Storyboard review" onRemoveSound={(shot) => { void removeShotClipSound(shot); }} onRetry={(shot) => { void storyboardBatch.start('selected', { selectedIds: [String(shot)] }); }} />
@@ -842,7 +843,7 @@ const StoryboardPhase: React.FC<StoryboardPhaseProps> = ({
                                                 </div>
                                                 {isStoryboardModelDropdownOpen && (
                                                     <div className="absolute top-full left-0 mt-1 w-[320px] max-h-[340px] overflow-y-auto bg-panel border border-accent/30 rounded-lg shadow-2xl shadow-indigo-900/10">
-                                                        {referenceModelOptions().filter((option) => isModelOptionVisible(option.id, 'project-hub', referenceImageModel)).map((option) => (
+                                                        <ModelDropdownBody options={referenceModelOptions().filter((option) => isModelOptionVisible(option.id, 'project-hub', referenceImageModel))} render={(option) => (
                                                             <div
                                                                 key={option.id}
                                                                 className={`p-2.5 cursor-pointer hover:bg-accent/40 border-b border-line/80 last:border-0 flex items-start gap-2.5 transition-colors ${referenceImageModel === option.id ? 'bg-accent-fill/40' : ''}`}
@@ -874,7 +875,7 @@ const StoryboardPhase: React.FC<StoryboardPhaseProps> = ({
                                                                     )}
                                                                 </div>
                                                             </div>
-                                                        ))}
+                                                        )} />
                                                     </div>
                                                 )}
                                             </div>

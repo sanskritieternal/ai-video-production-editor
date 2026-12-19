@@ -21,6 +21,8 @@ export type AutonomousDeps = {
   exportOutput: (info: { projectPath: string; scriptFolder: string; shots: AutonomousShot[]; references: AutonomousReference[]; log: string[] }) => Promise<void>;
   /** Resolves when the run may continue (waits while paused) and rejects when it was stopped. */
   checkpoint?: () => Promise<void>;
+  /** Called before each step that still has work to do (Project Setup's "Pause for my OK": the caller may pause the run here, then the checkpoint waits). */
+  beforeStep?: (step: { id: string; label: string; paid: boolean }) => Promise<void> | void;
   /** Shots per generation call; a failure then costs at most one chunk of progress. */
   chunkSize?: number;
   onProgress?: (message: string) => void;
@@ -53,6 +55,7 @@ export const runAutonomousProject = async (projectPath: string, deps: Autonomous
   const log: string[] = [];
   const say = (message: string) => { log.push(message); deps.onProgress?.(message); };
   const checkpoint = async () => { await deps.checkpoint?.(); };
+  const gate = async (id: string, label: string, paid: boolean) => { await deps.beforeStep?.({ id, label, paid }); await checkpoint(); };
 
   try {
     const scriptFolder = deps.scriptFolderFor(projectPath);
@@ -63,6 +66,7 @@ export const runAutonomousProject = async (projectPath: string, deps: Autonomous
     await checkpoint();
 
     if (getState().shotPrompts.length === 0) {
+      await gate('script', 'Script: read the script folder', false);
       say('Importing the script folder');
       await tools.project_import_package({ folderPath: scriptFolder, apply: true });
       await tools.project_save({});
@@ -72,6 +76,7 @@ export const runAutonomousProject = async (projectPath: string, deps: Autonomous
 
     // 1. Reference images for the cast, locations and props.
     if (getState().references.some((ref) => !ref.imageUrl)) {
+      await gate('concept', 'Concept: reference pictures', true);
       say('Generating reference images');
       await tools.project_generate({ task: 'concepts', wait: true });
       await tools.project_save({});
@@ -83,6 +88,7 @@ export const runAutonomousProject = async (projectPath: string, deps: Autonomous
     // 2. Storyboard frames, a few shots at a time.
     const needFrames = getState().shotPrompts.filter((shot) => !hasFrame(shot)).map((shot) => shot.shot);
     const frameErrors: string[] = [];
+    if (needFrames.length > 0) await gate('storyboard', 'Storyboard: frames', true);
     for (const group of chunks(needFrames, size)) {
       await checkpoint();
       say(`Storyboard frames: shots ${group[0]}–${group[group.length - 1]}`);
@@ -98,6 +104,7 @@ export const runAutonomousProject = async (projectPath: string, deps: Autonomous
     // 3. Videos.
     const needVideo = getState().shotPrompts.filter((shot) => !shot.videoUrl).map((shot) => shot.shot);
     const videoErrors: string[] = [];
+    if (needVideo.length > 0) await gate('filming', 'Filming: clips', true);
     for (const group of chunks(needVideo, size)) {
       await checkpoint();
       say(`Videos: shots ${group[0]}–${group[group.length - 1]}`);
@@ -111,6 +118,7 @@ export const runAutonomousProject = async (projectPath: string, deps: Autonomous
     if (noVideo.length) return failure(`${noVideo.length} shot${noVideo.length === 1 ? '' : 's'} have no video. ${videoErrors.slice(0, 2).join('; ')}`.trim());
 
     // 4. Save the results next to the script.
+    await gate('output', 'Save the output', false);
     say('Saving the output');
     const state = getState();
     await deps.exportOutput({ projectPath, scriptFolder, shots: state.shotPrompts, references: state.references, log });

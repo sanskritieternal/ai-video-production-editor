@@ -1,5 +1,5 @@
 // The steps of the Project work step panel (plan 96, stage 4). Pure data, no pictures, so node can test it.
-// Eight steps come from the phase list in phases.ts; Export is step 9 and opens the Export page (it is not a hub phase).
+// Nine steps come from the phase list in phases.ts (Setup first, plan 100); Export is step 10 and opens the Export page (it is not a hub phase).
 // Director, Scene Wall and Team are tools, not steps: they never get a number.
 
 export const EXPORT_STEP_ID = 'export' as const;

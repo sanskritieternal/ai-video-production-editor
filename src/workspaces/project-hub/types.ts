@@ -125,6 +125,8 @@ export interface ProjectHubWorkspaceProps {
     onCreateNewProject?: (folderPath: string, name: string) => Promise<boolean> | boolean;
     onOpenSettings?: () => void;
     onOpenWorkspace?: (workspace: 'EXPORT' | 'PROJECTS' | 'BRAND_KIT') => void;
+    /** Starts the Autonomous run for these project folders (the Setup page's "Save and run"). */
+    onRunAutonomous?: (paths: string[]) => void;
     canUseSceneWall?: boolean;
     sceneWallEnabled?: boolean;
     sceneWallState?: SceneWallState | null;

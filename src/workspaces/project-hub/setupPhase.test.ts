@@ -1,0 +1,60 @@
+// Plan 100: the Setup step is wired into the Project hub and shares the pipeline pages' own state. The hub imports pictures, so node
+// cannot load it: the sources are read as text, as stepPanel.test.ts does.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const read = (path: string): string => readFileSync(new URL(`../../../${path}`, import.meta.url), 'utf8').split('\r\n').join('\n');
+const hub = read('src/workspaces/ProjectHubWorkspace.tsx');
+const setup = read('src/workspaces/project-hub/SetupPhase.tsx');
+const phases = read('src/workspaces/project-hub/phases.ts');
+const app = read('src/App.tsx');
+
+test('Setup is the first step of the Project hub and has a description', () => {
+  assert.match(phases, /export type ProductionPhase = 'setup' \| 'script'/);
+  assert.match(phases, /ALL_PHASES[^\n]*\n\s*\{ id: 'setup', label: 'Setup', icon: SettingsIcon, kind: 'step' \},\n\s*\{ id: 'script'/);
+  assert.match(phases, /setup: '[^']+',/);
+});
+
+test('the hub renders Setup with the SAME state the pipeline pages use (one value, two views)', () => {
+  assert.match(hub, /activePhase === 'setup' && \(\s*<SetupPhase/);
+  for (const name of ['referenceImageModel', 'marketingImageModel', 'videoModel', 'imageSize', 'videoDurationSeconds', 'useGeminiContextMemory', 'useFilmingContinuityAutoRefine', 'visionReviewSelection', 'rankingSelection']) {
+    assert.match(hub, new RegExp(`${name}=\{${name}\}`), `${name} is passed to Setup as the hub's own state`);
+  }
+  assert.match(hub, /storyBible=\{storyBible\}\s*\n\s*updateBible=\{updateBible\}/);
+});
+
+test('a brand-new project opens on Setup, an old one where it did; creating a project asks for Setup', () => {
+  assert.match(hub, /!initialPhase && !storyBible\.script\?\.trim\(\) && shotPrompts\.length === 0 && !storedUiPrefs\.setup\?\.confirmed && allowedPhaseIds\.includes\('setup'\)\) return 'setup'/);
+  assert.match(app, /if \(target === 'PROJECT'\) setProjectHubRequestedPhase\('setup'\)/);
+  assert.match(app, /setProjectHubRequestedPhase\('script'\);\n\s*\};\n/, 'opening a project from the list still lands on Script');
+});
+
+test('the page links to the shared stores instead of keeping copies', () => {
+  assert.match(setup, /useGenerationLanes\(kind\)/);
+  assert.match(setup, /getSpendSettings\(\)/);
+  assert.match(setup, /MusicSourceSelect/);
+  assert.match(setup, /updateBible\(\{ voiceSource:/);
+  assert.match(setup, /updateBible\(\{ frameMode:/);
+  assert.match(setup, /updateBible\(\{ videoResolution:/);
+});
+
+test('every long model list has a search box: the Setup page and the three pipeline dropdowns', () => {
+  assert.match(setup, /SearchSelect/);
+  for (const page of ['ConceptPhase', 'StoryboardPhase', 'FilmingPhase']) {
+    assert.match(read(`src/workspaces/project-hub/${page}.tsx`), /<ModelDropdownBody options=\{/, `${page} lists its models through the search box`);
+  }
+});
+
+test('the Autonomous run gets the pause rule from the hub prefs, and the Setup page starts it', () => {
+  const hook = read('src/hooks/useAutonomousRun.ts');
+  assert.match(hook, /beforeStep: \(step\) =>/);
+  assert.match(hook, /shouldPauseBefore\(mode, step\)/);
+  assert.match(hub, /onRunAutonomous=\{onRunAutonomous\}/);
+  assert.match(app, /onRunAutonomous=\{\(paths\) => \{ void autonomousRun\.run\(paths\); \}\}/);
+});
+
+test('picture size, seconds and aspect ratio are saved with the project', () => {
+  assert.match(hub, /imageSize,\s*\n\s*videoSeconds: videoDurationSeconds,\s*\n\s*aspectRatio: referenceAspectRatio,/);
+  assert.match(hub, /keepStoredSecondsRef/);
+});
