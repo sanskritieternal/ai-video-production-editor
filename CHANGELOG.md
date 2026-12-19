@@ -4,6 +4,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [3.2.290] - 2026-12-19
+
 ### Changed
 
 - The "At the same time" number is now the most that all the batches on Concept, Storyboard and Filming make together, not per batch (APP-956). A Storyboard batch and a Filming batch that run at the same time share it, so together they stay within your provider plan. A picture or clip you make by hand with a Generate button is not counted.
