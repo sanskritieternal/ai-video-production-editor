@@ -74,3 +74,25 @@ test('muting sets the volume to 0 and removes the dips; keeping takes the dips o
   assert.deepEqual(points(back.clip.keyframes!), [[1.85, 1], [2, 0.15], [4, 0.15], [4.35, 1]]);
   assert.match(applyOriginalSound(clip(), 'lower', [{ start: 40, end: 42 }]).note, /No dub line falls inside/);
 });
+
+test('music fades: up from silence at the start, down to silence at the end, never longer than half the clip', async () => {
+  const { fadeKeyframes, mergeVolumeKeyframes } = await import('./voiceDuck.ts');
+  const clip = { start: 10, end: 40, speed: 1 };
+  const frames = fadeKeyframes(clip, { base: 0.5, fadeIn: 2, fadeOut: 3 });
+  assert.deepEqual(frames.map((f) => [f.time, f.value]), [[0, 0], [2, 0.5], [27, 0.5], [30, 0]]);
+  assert.deepEqual(fadeKeyframes(clip, { base: 0.5 }), []);
+  assert.equal(fadeKeyframes({ start: 0, end: 4, speed: 1 }, { base: 1, fadeIn: 10 })[1].time, 2, 'a fade is at most half the clip');
+});
+
+test('fades and dips merge into one list in time order; at the same time the lower value wins', async () => {
+  const { fadeKeyframes, duckKeyframes, mergeVolumeKeyframes } = await import('./voiceDuck.ts');
+  const clip = { start: 0, end: 30, speed: 1 };
+  const merged = mergeVolumeKeyframes(duckKeyframes([{ start: 10, end: 12 }], clip, { base: 0.5 }), fadeKeyframes(clip, { base: 0.5, fadeIn: 2, fadeOut: 2 }));
+  assert.deepEqual(merged.map((f) => f.time), [...merged.map((f) => f.time)].sort((a, b) => a - b));
+  assert.equal(merged[0].value, 0);
+  assert.equal(merged.at(-1)!.value, 0);
+  assert.ok(merged.every((f) => f.property === 'volume'));
+  const clash = mergeVolumeKeyframes([{ id: 'a-1', time: 1, value: 0.4, property: 'volume', easing: 'linear' }], [{ id: 'b-1', time: 1, value: 0.1, property: 'volume', easing: 'linear' }]);
+  assert.equal(clash.length, 1);
+  assert.equal(clash[0].value, 0.1);
+});

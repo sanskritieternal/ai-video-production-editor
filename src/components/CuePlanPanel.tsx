@@ -16,10 +16,12 @@ type Props = {
   context?: StudioToolContext;
   projectPath?: string | null;
   setShotPrompts?: React.Dispatch<React.SetStateAction<ShotPrompt[]>>;
+  /** The music level from the project's mix (Project Setup); empty keeps the built-in level. */
+  musicVolume?: number;
 };
 
 /** Builds the planned soundtrack and transitions (from each shot's cues) on the Timeline. */
-export const CuePlanPanel: React.FC<Props> = ({ shots, context, projectPath, setShotPrompts }) => {
+export const CuePlanPanel: React.FC<Props> = ({ shots, context, projectPath, setShotPrompts, musicVolume }) => {
   const [busy, setBusy] = useState<string | null>(null);
   const cancelRef = useRef(false);
 
@@ -69,7 +71,7 @@ export const CuePlanPanel: React.FC<Props> = ({ shots, context, projectPath, set
     cancelRef.current = false;
     const services = getSoundAudioServices();
     await buildSoundtrackFromCues({
-      shots, context, projectPath, setShotPrompts, mode: 'manual', cancel: cancelRef, setBusy, clipsWithSound: clipsWithSound.length,
+      shots, context, projectPath, setShotPrompts, mode: 'manual', cancel: cancelRef, setBusy, musicVolume, clipsWithSound: clipsWithSound.length,
       makeSound: (prompt, _kind, seconds) => services.lyriaMusic(prompt, { duration: seconds }),
     });
   };

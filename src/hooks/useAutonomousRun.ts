@@ -61,6 +61,8 @@ export const useAutonomousRun = (getRefs: () => RunnerRefs) => {
   /** Projects the user stopped one by one while they ran (plan 99); each one's checkpoint rejects. */
   const stoppedProjectsRef = useRef(new Set<string>());
   const [busy, setBusy] = useState(false);
+  /** Why the run is waiting for the person right now (a step to approve, or a problem to fix); shown next to Resume on the Projects page. */
+  const [holdReason, setHoldReason] = useState<string | null>(null);
 
   const checkpoint = useCallback(async (path?: string) => {
     while (holdRef.current && !stopRef.current && !(path && stoppedProjectsRef.current.has(path))) await sleep(400);
@@ -131,7 +133,20 @@ export const useAutonomousRun = (getRefs: () => RunnerRefs) => {
               if (!shouldPauseBefore(mode, step)) return;
               holdRef.current = true;
               queueRef.current?.pause();
+              setHoldReason(`waiting for your OK before: ${step.label}`);
               notify(`The Autonomous run is waiting for your OK before: ${step.label}. Press Resume on the Projects page to continue.`, { tone: 'info' });
+            },
+            // Any problem (a clip the model refused, a missing key, a credits error ...) holds the run until the person fixes it and presses Resume, or Stop.
+            // It never moves on and never exports past a step that has a problem.
+            onProblem: async (problem) => {
+              holdRef.current = true;
+              queueRef.current?.pause();
+              setHoldReason(`${problem.label}: ${problem.message}`);
+              notify(`The Autonomous run is waiting for you. ${problem.label}: ${problem.message} Fix it, then press Resume on the Projects page (Stop ends this project).`, { tone: 'warning', sticky: true });
+              const ended = () => stopRef.current || stoppedProjectsRef.current.has(path);
+              while (holdRef.current && !ended()) await sleep(400);
+              setHoldReason(null);
+              return ended() ? 'stop' : 'retry';
             },
             exportOutput: async ({ projectPath, scriptFolder, shots, references, log }) => {
               const outputDir = outputFolderFor(scriptFolder);
@@ -155,7 +170,7 @@ export const useAutonomousRun = (getRefs: () => RunnerRefs) => {
   }, [checkpoint, getRefs]);
 
   const pause = useCallback(() => { holdRef.current = true; queueRef.current?.pause(); }, []);
-  const resume = useCallback(() => { holdRef.current = false; queueRef.current?.resume(); }, []);
+  const resume = useCallback(() => { holdRef.current = false; setHoldReason(null); queueRef.current?.resume(); }, []);
   const stop = useCallback(() => { stopRef.current = true; holdRef.current = false; queueRef.current?.stop(); }, []);
   const retryProject = useCallback((path: string) => { stoppedProjectsRef.current.delete(path); queueRef.current?.retryProject(path); }, []);
   const stopProject = useCallback((path: string) => queueRef.current?.stopProject(path) ?? false, []);
@@ -173,5 +188,5 @@ export const useAutonomousRun = (getRefs: () => RunnerRefs) => {
     return entries;
   }, [snapshot]);
 
-  return { snapshot, projectStates, busy, run, pause, resume, stop, retryProject, stopProject, holdProject, releaseProject, relinkScriptFolder };
+  return { snapshot, projectStates, busy, holdReason, run, pause, resume, stop, retryProject, stopProject, holdProject, releaseProject, relinkScriptFolder };
 };

@@ -58,3 +58,27 @@ test('picture size, seconds and aspect ratio are saved with the project', () => 
   assert.match(hub, /imageSize,\s*\n\s*videoSeconds: videoDurationSeconds,\s*\n\s*aspectRatio: referenceAspectRatio,/);
   assert.match(hub, /keepStoredSecondsRef/);
 });
+
+test('a long shot is filmed as chained clips only when the project asks for it, one clip at a time, and a failure puts the earlier clip back', () => {
+  const films = read('src/workspaces/project-hub/useShotVideoGeneration.ts');
+  assert.match(films, /if \(!storyBible\.chainLongShots\) return null;/);
+  assert.match(films, /planLongShot\(getVideoDurationConfig\(videoModel\), wantedSeconds\(shot, Number\(videoDurationSeconds\) \|\| 5\)\)/);
+  assert.match(films, /const plan = options\?\.segment \? null : longShotPlanFor\(shotNumber\);/);
+  assert.match(films, /generateShotVideoOnce\(shotNumber, run, \{ \.\.\.options, segment: \{ seconds: plan\.segments\[index\], startFrameUrl \} \}\)/);
+  assert.match(films, /if \(!ok\) \{ restore\(\); return false; \}/);
+  assert.match(films, /await pickChainFrame\(made\)/);
+  assert.match(films, /joinChainedClips\(pieces, plan\.total\)/);
+  assert.match(setup, /updateBible\(\{ chainLongShots: !storyBible\.chainLongShots \}\)/);
+  assert.match(read('electron/main.js'), /ipcMain\.handle\('media:joinClips'/);
+  assert.match(read('electron/preload.js'), /joinClips: \(payload\) => ipcRenderer\.invoke\('media:joinClips', payload\)/);
+});
+
+test('the Autonomous run has pause-on-problem and the finishing tools, wired through the hub', () => {
+  const tools = read('src/services/projectAgentTools.ts');
+  for (const name of ['project_record_narration', 'project_build_soundtrack', 'project_assemble_rough_cut']) assert.match(tools, new RegExp(`name: '${name}'`));
+  assert.match(hub, /recordNarration: async \(\{ check \}\)/);
+  assert.match(hub, /assembleRoughCut: async \(\{ check \}\)/);
+  assert.match(hub, /buildSoundtrack: async \(\{ check \}\)/);
+  assert.match(read('src/hooks/useAutonomousRun.ts'), /onProblem: async \(problem\)/);
+  assert.match(hub, /stopOnRateLimit: setupPrefs\.limitHitMode === 'stop'/);
+});

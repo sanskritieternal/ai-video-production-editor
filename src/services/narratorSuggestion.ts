@@ -21,6 +21,10 @@ const RANGES: ScriptRange[] = [
 ];
 const ENGLISH: ScriptLanguage = { code: 'en', label: 'English', locale: 'en-US' };
 
+/** The languages a film can be set to on Project Setup (the ones the free Edge voice suggestion knows). */
+export const SCRIPT_LANGUAGES: ScriptLanguage[] = [ENGLISH, ...RANGES.map((entry) => entry.language)];
+export const languageForCode = (code: string | null | undefined): ScriptLanguage | null => SCRIPT_LANGUAGES.find((entry) => entry.code === code) || null;
+
 /**
  * The language the lines are written in: the script with the most letters when it holds at least a third of all the letters, else
  * English when the writing is Latin, else null (no letters, or a script this does not know). Devanagari is read as Hindi although

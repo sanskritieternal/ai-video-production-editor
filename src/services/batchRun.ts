@@ -117,6 +117,11 @@ export type BatchRunOptions = {
    * Only counts while that item is waiting or running in this batch; a held, failed or stopped one no longer holds anything back.
    */
   dependsOn?: (id: string) => string | null | undefined;
+  /**
+   * Project Setup, "when a limit is hit": with true, a provider that says "too many at once" pauses the batch with that message instead of the
+   * batch using fewer lanes and waiting for a free place. Default false (slow down by itself).
+   */
+  stopOnRateLimit?: boolean;
   /** Called when the batch takes a lane away after a rate limit, or gives one back, with the lanes now in use. */
   onLanes?: (lanes: number, reason: 'backoff' | 'recovered', error?: string) => void;
   /**
@@ -347,6 +352,10 @@ export const createBatchRun = (options: BatchRunOptions): BatchRun => {
           result = outcome;
           const failedNow = typeof result === 'boolean' ? !result : !result.ok;
           const detailNow = typeof result === 'boolean' ? undefined : result;
+          if (failedNow && isRateLimitFailure(detailNow?.error) && options.stopOnRateLimit) {
+            result = { ok: false, error: `${detailNow?.error || 'The provider said too many at once.'} The batch paused because "When a limit is hit" is set to "Stop and tell me" on Project Setup.`, fatal: true };
+            break;
+          }
           if (failedNow && isRateLimitFailure(detailNow?.error)) {
             refused.add(id);
             calmStreak = 0;

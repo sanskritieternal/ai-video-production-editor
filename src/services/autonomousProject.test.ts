@@ -131,3 +131,59 @@ test('beforeStep skips steps with nothing left to do, and a rejection stops the 
   assert.equal(typeof result === 'object' && result.ok, false);
   assert.equal(second.calls.includes('concepts'), false);
 });
+
+test('a step with a problem waits for the person, runs again after Resume, and never exports past it', async () => {
+  const { deps, calls, state, wasExported } = makeDeps({ failShots: [3] });
+  const problems: string[] = [];
+  let release: ((value: 'retry' | 'stop') => void) | null = null;
+  deps.onProblem = (problem) => { problems.push(`${problem.step}: ${problem.message}`); return new Promise((resolve) => { release = resolve; }); };
+  const done = runAutonomousProject('/p', deps);
+  for (let i = 0; i < 40 && !release; i += 1) await new Promise((resolve) => setTimeout(resolve, 5));
+  assert.equal(problems.length, 1);
+  assert.match(problems[0], /^storyboard: 1 shot have no storyboard frame/);
+  assert.equal(wasExported(), false, 'nothing is exported while a step has a problem');
+  assert.equal(calls.some((call) => call.startsWith('videos:')), false, 'the run did not move on to filming');
+  // The person fixes what was wrong (here: the shot now works) and presses Resume: only the missing frame is made again.
+  state.shotPrompts.find((entry) => entry.shot === 3)!.imageUrl = 'f';
+  release!('retry');
+  assert.equal(await done, true);
+  assert.equal(wasExported(), true);
+  assert.equal(problems.length, 1);
+});
+
+test('Stop at a problem ends the project with the reason; a credits error also waits instead of parking when a handler is set', async () => {
+  const stopped = makeDeps({ failShots: [2] });
+  stopped.deps.onProblem = async () => 'stop';
+  const result = await runAutonomousProject('/p', stopped.deps);
+  assert.equal(typeof result === 'object' && result.ok, false);
+  assert.equal(stopped.wasExported(), false);
+  const credits = makeDeps({ fatalOn: 'images' });
+  const seen: boolean[] = [];
+  credits.deps.onProblem = async (problem) => { seen.push(problem.fatal); return 'stop'; };
+  await runAutonomousProject('/p', credits.deps);
+  assert.deepEqual(seen, [true]);
+});
+
+test('Voice, Music and Export steps: asked what is pending first, gated only when there is work, a problem waits, then the output is saved', async () => {
+  const { deps, calls, wasExported } = makeDeps();
+  const seen: string[] = [];
+  deps.beforeStep = (step) => { seen.push(step.id); };
+  let voiceTries = 0;
+  deps.tools.project_record_narration = async (args: { check?: boolean }) => {
+    if (args.check) return { pending: 3 };
+    voiceTries += 1;
+    calls.push(`voice:${voiceTries}`);
+    return voiceTries === 1 ? { problem: 'No voice key is saved for the narrator.', detail: '0 of 3 recorded' } : { detail: '3 recorded' };
+  };
+  deps.tools.project_build_soundtrack = async (args: { check?: boolean }) => (args.check ? { pending: 0, detail: 'no shot builds its music from cues' } : {});
+  deps.tools.project_assemble_rough_cut = async (args: { check?: boolean }) => { if (!args.check) calls.push('rough-cut'); return { pending: 1 }; };
+  const problems: string[] = [];
+  deps.onProblem = async (problem) => { problems.push(problem.step); return 'retry'; };
+  assert.equal(await runAutonomousProject('/p', deps), true);
+  assert.deepEqual(problems, ['voice']);
+  assert.equal(voiceTries, 2);
+  assert.ok(calls.indexOf('rough-cut') > calls.indexOf('voice:2'), 'the rough cut comes after the narration');
+  assert.equal(seen.includes('music'), false, 'a step with nothing pending is not even gated');
+  assert.ok(seen.includes('voice') && seen.includes('export') && seen.at(-1) === 'output');
+  assert.ok(wasExported());
+});

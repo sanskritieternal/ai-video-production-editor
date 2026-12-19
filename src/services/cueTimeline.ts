@@ -46,7 +46,7 @@ const overlaps = (clips: TimelineClip[], trackId: string, start: number, end: nu
   clips.some((clip) => clip.trackId === trackId && clip.end > start + 0.001 && clip.start < end - 0.001);
 
 /** Adds the sounds to the project and places each on an audio track that is free at that time. */
-export const placeSounds = (ctx: StudioToolContext, sounds: PlacedSound[]): { placed: number; tracksAdded: number } => {
+export const placeSounds = (ctx: StudioToolContext, sounds: PlacedSound[], options: { musicVolume?: number } = {}): { placed: number; tracksAdded: number } => {
   if (!sounds.length) return { placed: 0, tracksAdded: 0 };
   let tracks: TimelineTrack[] = [...ctx.getState().timelineTracks];
   const clips: TimelineClip[] = [...ctx.getState().timelineClips];
@@ -69,7 +69,7 @@ export const placeSounds = (ctx: StudioToolContext, sounds: PlacedSound[]): { pl
     created.push({
       id: `cue-${sound.kind}-${stamp}-${index}`, mediaId: sound.media.id, trackId: track.id,
       start, end, duration: length, speed: 1, sourceIn: 0, sourceOut: length,
-      volume: sound.kind === 'music' ? MUSIC_VOLUME : sound.kind === 'voice' ? VOICE_VOLUME : SFX_VOLUME, effect: null,
+      volume: sound.kind === 'music' ? (typeof options.musicVolume === 'number' && options.musicVolume >= 0 && options.musicVolume <= 1 ? options.musicVolume : MUSIC_VOLUME) : sound.kind === 'voice' ? VOICE_VOLUME : SFX_VOLUME, effect: null,
     });
   });
 

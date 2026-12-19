@@ -100,3 +100,31 @@ export const loadOriginalSoundMode = (): OriginalSoundMode => {
 export const saveOriginalSoundMode = (mode: OriginalSoundMode) => {
   try { window.localStorage.setItem(MODE_KEY, mode); } catch { /* storage blocked */ }
 };
+
+export const FADE_ID_PREFIX = 'music-fade-';
+
+/** Volume keyframes that fade a clip up from silence at its start and down to silence at its end (seconds of the clip). Empty when no fade is asked. */
+export const fadeKeyframes = (clip: Pick<TimelineClip, 'start' | 'end' | 'speed'>, options: { base: number; fadeIn?: number; fadeOut?: number }): Keyframe[] => {
+  const speed = clip.speed && clip.speed > 0 ? clip.speed : 1;
+  const length = Math.max(0, clip.end - clip.start);
+  const base = Math.max(0, Math.min(1, options.base));
+  const fadeIn = Math.max(0, Math.min(options.fadeIn ?? 0, length / 2));
+  const fadeOut = Math.max(0, Math.min(options.fadeOut ?? 0, length / 2));
+  const out: Keyframe[] = [];
+  const add = (time: number, value: number) => out.push({ id: `${FADE_ID_PREFIX}${out.length + 1}`, time: round(time * speed), value: round(value), property: 'volume', easing: 'linear' });
+  if (fadeIn > 0) { add(0, 0); add(fadeIn, base); }
+  if (fadeOut > 0) { add(length - fadeOut, base); add(length, 0); }
+  return out;
+};
+
+/** Puts two lists of volume keyframes into one list in time order. Where a fade and a dip meet at the same time, the lower value wins. */
+export const mergeVolumeKeyframes = (first: Keyframe[], second: Keyframe[]): Keyframe[] => {
+  const all = [...first, ...second].sort((a, b) => a.time - b.time);
+  const out: Keyframe[] = [];
+  for (const frame of all) {
+    const last = out[out.length - 1];
+    if (last && Math.abs(last.time - frame.time) < 1e-3) { if (frame.value < last.value) out[out.length - 1] = { ...frame, id: last.id }; continue; }
+    out.push(frame);
+  }
+  return out.map((frame, index) => ({ ...frame, id: `${frame.id.replace(/-\d+$/, '')}-${index + 1}` }));
+};

@@ -850,6 +850,11 @@ ipcMain.handle('media:stripAudioData', async (_event, { data, mimeType } = {}) =
   try { return await stripAudioFromData({ data, mimeType, ffmpegPath: ffmpegBinaryPath }); }
   catch (error) { return { ok: false, error: error instanceof Error ? error.message : String(error) }; }
 });
+const { joinClipsFromData } = require('./join-clips');
+ipcMain.handle('media:joinClips', async (_event, { clips, seconds } = {}) => {
+  try { return await joinClipsFromData({ clips, seconds, ffmpegPath: ffmpegBinaryPath }); }
+  catch (error) { return { ok: false, error: error instanceof Error ? error.message : String(error) }; }
+});
 ipcMain.handle('media:stripAudio', async (_event, { folderPath, relativePath } = {}) => {
   try { return await stripAudioFromProjectFile({ folderPath, relativePath, ffmpegPath: ffmpegBinaryPath }); }
   catch (error) { return { ok: false, error: error instanceof Error ? error.message : String(error) }; }

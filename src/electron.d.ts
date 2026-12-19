@@ -239,6 +239,8 @@ declare global {
             media?: {
                 stripAudio: (payload: { folderPath: string; relativePath: string }) => Promise<{ ok: boolean; path?: string; backup?: string; error?: string }>;
                 stripAudioData?: (payload: { data: string; mimeType: string }) => Promise<{ ok: boolean; hadAudio?: boolean; data?: string; error?: string }>;
+                /** Joins clips (base64, in play order) into one mp4 and cuts it to `seconds` (a long shot filmed as chained clips). */
+                joinClips?: (payload: { clips: Array<{ data: string; mimeType: string }>; seconds?: number }) => Promise<{ ok: boolean; data?: string; mimeType?: string; error?: string }>;
                 stabilize: (payload: { folderPath: string; relativePath: string; strength?: number }) => Promise<{ ok: boolean; path?: string; relativePath?: string; error?: string }>;
                 audioStats: (payload: { folderPath: string; relativePath: string }) => Promise<{ ok: boolean; hasAudio?: boolean; meanDb?: number | null; maxDb?: number | null; error?: string }>;
             };

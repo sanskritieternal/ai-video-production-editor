@@ -58,6 +58,8 @@ export type UseBatchRunOptions = {
   onItemRetry?: (id: string, error?: string) => void;
   /** True when `parallel` comes from the "generations at the same time" setting: the batch bar then shows the control for it. */
   sharedLanes?: boolean;
+  /** Project Setup: stop and tell me, instead of using fewer lanes, when the provider says too many at once. */
+  stopOnRateLimit?: boolean;
   /** The item (an id from `items`) that has to finish before this one starts, such as the clip before a chained shot. */
   dependsOn?: (id: string) => string | null | undefined;
   nouns: BatchNouns;
@@ -176,6 +178,7 @@ export const useBatchRun = (options: UseBatchRunOptions) => {
       queue, mode, total, parallel: current.parallel, dependsOn: current.dependsOn,
       // Batches that use the "At the same time" number share a pool of places for their kind of work (pictures or clips), so a Concept and a Storyboard batch together stay within the plan.
       slots: current.sharedLanes ? generationSlotsFor(current.kind) : undefined,
+      stopOnRateLimit: current.stopOnRateLimit,
       onLanes: (lanes, reason) => {
         if (laneNoticeTimer) clearTimeout(laneNoticeTimer);
         laneNoticeTimer = setTimeout(() => {

@@ -6,14 +6,14 @@ import { describeVoiceUsed, resolveVoice } from '../services/resolveVoice';
 import { settingsVoiceDefault, speakResolved } from '../services/speakResolved';
 import { describeProfile, lockVoice, profileFromLegacyFields, sanitizeProfile } from '../services/characterVoice';
 import { edgeVoiceShortLabel, engineIsPaid, fetchEdgeVoices, isDesktopEngineAvailable, type VoiceEngine } from '../services/voiceStudio';
-import { describeSuggestion, detectScriptLanguage, shouldApplySuggestion, suggestNarratorVoice, type NarratorSuggestion } from '../services/narratorSuggestion';
+import { describeSuggestion, detectScriptLanguage, languageForCode, shouldApplySuggestion, suggestNarratorVoice, type NarratorSuggestion } from '../services/narratorSuggestion';
 import { resolveVoiceType } from '../services/videoNarrationPrompt';
 import CharacterVoicePicker from './CharacterVoicePicker';
 import { describeFit, describeLengthChange, narrationFit, suggestClipSeconds, type FitLine } from '../services/narrationFit';
 import { DEFAULT_NARRATION_CLIP_SOUND, NARRATION_CLIP_SOUNDS, isNarrationClipSound, type NarrationClipSound, describeNarratedClips } from '../services/narrationClipSound';
 import { placeSounds, shotSpans } from '../services/cueTimeline';
 import { confirmAction, notify } from '../services/appDialogs';
-import { applyRoughCut, describeResult, makeTransparentTextMedia, planRoughCut, shotClipMedia, timelineEnd, withMeasuredDurations } from '../services/roughCut';
+import { applyRoughCut, describeResult, makeTransparentTextMedia, musicMixOptions, planRoughCut, shotClipMedia, timelineEnd, withMeasuredDurations } from '../services/roughCut';
 import { getVideoDuration } from '../utils/helpers';
 
 type Props = {
@@ -68,7 +68,7 @@ export const NarratorPanel: React.FC<Props> = ({ shots, storyBible, setStoryBibl
     let cancelled = false;
     fetchEdgeVoices().then((voices) => {
       if (cancelled) return;
-      const found = suggestNarratorVoice({ language: detectScriptLanguage(narratedTexts), type: narratorType, voices });
+      const found = suggestNarratorVoice({ language: languageForCode(storyBible.projectLanguage) || detectScriptLanguage(narratedTexts), type: narratorType, voices });
       setSuggested(found ? { suggestion: found, shortName: edgeVoiceShortLabel(found.name) } : null);
       // A film that has no narrator and no recordings yet starts with it, once; a film that already has either is left alone.
       if (found && shouldApplySuggestion({ narratorUnset, noRecordingsYet, film, appliedFor: suggestionApplied.current })) {
@@ -78,7 +78,7 @@ export const NarratorPanel: React.FC<Props> = ({ shots, storyBible, setStoryBibl
     }).catch(() => { if (!cancelled) setSuggested(null); });
     return () => { cancelled = true; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [narratedKey, narratorUnset, noRecordingsYet, narratorType, film]);
+  }, [narratedKey, narratorUnset, noRecordingsYet, narratorType, film, storyBible.projectLanguage]);
 
   const clipSound: NarrationClipSound = isNarrationClipSound(storyBible.narrationClipSound) ? storyBible.narrationClipSound : DEFAULT_NARRATION_CLIP_SOUND;
   const spoken = shots.filter((shot) => shot.voiceoverText?.trim()).length;
@@ -160,7 +160,7 @@ export const NarratorPanel: React.FC<Props> = ({ shots, storyBible, setStoryBibl
     const pieces = ordered.map((shot) => ({ label: `Shot ${shot.shot}`, text: String(shot.voiceoverText || '').trim(), video: byUrl(shot.videoUrl) || shotClipMedia(shot, clipSourceUrl?.(shot)), voice: byUrl(shot.voiceoverUrl) }))
       .filter((piece) => piece.video || piece.voice);
     if (!pieces.length) { notify('No shot has a filmed clip or a recording yet.', { tone: 'info' }); return; }
-    const options = { clips: true, voice: true, subtitles: true, crossFade: 0.5, ...(musicTicked && musicItem ? { music: musicItem, duckMusic: true } : {}) };
+    const options = { clips: true, voice: true, subtitles: true, crossFade: 0.5, ...(musicTicked && musicItem ? { music: musicItem, ...musicMixOptions(storyBible.musicMix) } : {}) };
     const measured = await withMeasuredDurations(pieces, (url) => getVideoDuration(url));
     const plan = planRoughCut(measured, options, timelineEnd(context.getState().timelineClips));
     const result = applyRoughCut(context, plan, options, makeTransparentTextMedia);
