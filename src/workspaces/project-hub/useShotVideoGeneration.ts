@@ -10,6 +10,7 @@ import { BURST_REFERENCE_VIDEO_MODELS } from '../../services/burstFrame';
 import { applyCameraFeelToPrompt } from '../../services/cameraFeelPrompt';
 import { applyCameraMovementsToPrompt, movementHintForWriter } from '../../services/cameraMovementPrompt';
 import { pickChainFrame } from '../../services/chainFrameRead';
+import { describePlan, planLongShot, wantedSeconds, type LongShotPlan } from '../../services/longShotChain';
 import { CUSTOM_ENDPOINT_PREFIX } from '../../services/customEndpoints';
 import { type MovementPreset } from '../../services/customMovements';
 import { getCustomVideoDurationConfig, getCustomVideoAdapterConfig, generateWithCustomVideoAdapter } from '../../services/customVideoAdapter';
@@ -124,7 +125,8 @@ export type UseShotVideoGenerationInputs = {
 };
 
 /** A Filming batch gives each clip its own place for the failure message: several clips run at the same time, so one shared "last error" would mix them up. */
-export type FilmShotOptions = { errorSink?: { message?: string } };
+/** `segment`: one clip of a long shot filmed as chained clips (longShotChain.ts): its own length, and the picture it starts from. */
+export type FilmShotOptions = { errorSink?: { message?: string }; segment?: { seconds: number; startFrameUrl?: string } };
 
 export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMultiFrameSourceShots, setShotPrompts, setActiveKlingPanelShotId, klingAspectRatio, shotPrompts, setError, setBuildingKlingPanelShotIds, klingMultiFrameSourceMap, getShotFrameGuideSourceUrl, formatShotLabel, storyBible, pushUiStatus, handleError, videoModel, klingBindConceptElements, references, veoElementsText, veoBindConceptElements, getCameraMovementPreset, appendPromptClause, applyPersonaToPrompt, applyFilmingAspectRatioToPrompt, resolveFilmingDeliveryAspectRatio, resolveShotEffectiveAspectRatio, videoDurationSeconds, styleLock, klingGenerateAudio, ltxGenerateAudio, resolveShotVoiceCharacter, lensPresetId, LENS_PRESETS, useGeminiContextMemory, isTextOnlyVideoModel, useFilmingContinuityAutoRefine, previousShotMap, buildShotMotionPromptContext, buildShotStylePrompt, buildFilmingAspectRatioGuidance, klingMultiPromptText, klingVoiceIdsText, isKlingFalVideoModel, klingNegativePrompt, klingCfgScale, handleSuggestGeminiFilmingContextForShot, rankingSelection, rankingDefault, rankFilmingReferencesWithModel, referenceAspectRatio, klingShotType, ltxAspectRatio, ltxFps, ltxCameraMotion, pVideoAspectRatio, pVideoFps, pVideoDraftMode, pVideoPromptUpsampling, klingUseReferenceVideoForO3, handleRunGeminiContinuityReview, projectStyle, getOutfitLabelsForShot, upsertFilmingContinuityAutoRefineNote, applyGeminiContinuityReviewToShots }: UseShotVideoGenerationInputs) {
     const normalizeKlingMultiFrameShotNumbers = useCallback((values?: Array<number | null>) => {
@@ -658,7 +660,11 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
     };
 
     const generateShotVideoOnce = async (shotNumber: number, run: ShotRun, options?: FilmShotOptions) => {
-        const shot = shotPrompts.find(s => s.shot === shotNumber);
+        const baseShot = shotPrompts.find(s => s.shot === shotNumber);
+        // A clip of a chained long shot films at its own length and, after the first, starts from the last picture of the clip before it.
+        const shot = baseShot && options?.segment
+            ? { ...baseShot, clipSeconds: options.segment.seconds, ...(options.segment.startFrameUrl ? { startFrameUrl: options.segment.startFrameUrl } : {}) }
+            : baseShot;
         const burstReferences = shot?.burstFrame?.prompt?.trim() ? (shot.burstFrame.references || []).filter((ref) => ref.imageUrl) : [];
         // A references-only burst has no start frame: the reference images carry the scene.
         let referenceImageUrl = shot?.burstFrame?.source === 'references' && burstReferences.length ? undefined : (shot?.startFrameUrl || shot?.imageUrl);
@@ -685,7 +691,9 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
 
         setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, isFilming: true } : s));
         const chainStartShot = chainShotsRef.current.find((entry) => entry.shot === shotNumber) || shot;
-        const chain = shot.burstFrame?.prompt?.trim() ? { patch: unchainedPatch(chainStartShot), note: '' } : await resolveFilmingStart(shot, needsStoryboardFrame);
+        const chain = shot.burstFrame?.prompt?.trim()
+            ? { patch: unchainedPatch(chainStartShot), note: '' }
+            : options?.segment?.startFrameUrl ? { patch: {} as ChainPatch, note: '' } : await resolveFilmingStart(shot, needsStoryboardFrame);
         if ('startFrameUrl' in chain.patch && !burstFromReferences) referenceImageUrl = chain.patch.startFrameUrl || shot.imageUrl;
         const noStartFrame = missingStartFrameMessage(formatShotLabel(shot), { needsStartFrame: needsStoryboardFrame, hasStartFrame: Boolean(referenceImageUrl), filmsFromReferences: burstFromReferences });
         if (noStartFrame) {
@@ -1538,11 +1546,90 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
         }
     };
 
+    /** The joined clip of a chained long shot, as a data address. Needs the desktop app (ffmpeg). */
+    const joinChainedClips = async (urls: string[], total: number): Promise<string> => {
+        const join = window.electron?.media?.joinClips;
+        if (!join) throw new Error('Joining the clips of a long shot needs the desktop app.');
+        const clips = await Promise.all(urls.map(async (url) => { const { base64, mimeType } = await getBase64FromUrl(url); return { data: base64, mimeType }; }));
+        const joined = await join({ clips, seconds: total });
+        if (!joined?.ok || !joined.data) throw new Error(joined?.error || 'The clips could not be joined.');
+        return `data:${joined.mimeType || 'video/mp4'};base64,${joined.data}`;
+    };
+
+    /**
+     * A shot longer than the model's longest clip, filmed as chained clips and joined into one (plan 100, APP-960). Clip 1 films as usual;
+     * each next clip starts from the last picture of the one before; the clips are joined and cut to the length asked for. A failure puts the
+     * shot's earlier clip back, so nothing half-made is left in its versions.
+     */
+    const filmChainedShot = async (shotNumber: number, run: ShotRun, plan: LongShotPlan, options?: FilmShotOptions): Promise<boolean> => {
+        const earlier = chainShotsRef.current.find((entry) => entry.shot === shotNumber);
+        const keep = { videoUrl: earlier?.videoUrl, videoVersions: [...(earlier?.videoVersions || [])], selectedVideoIndex: earlier?.selectedVideoIndex };
+        const restore = () => {
+            const put = (entry: ShotPrompt): ShotPrompt => (entry.shot === shotNumber ? { ...entry, ...keep, isFilming: false } : entry);
+            chainShotsRef.current = chainShotsRef.current.map(put);
+            setShotPrompts((prev) => prev.map(put));
+        };
+        const pieces: string[] = [];
+        let startFrameUrl: string | undefined;
+        try {
+            for (let index = 0; index < plan.segments.length; index += 1) {
+                run.throwIfStopped();
+                pushUiStatus(`Shot ${shotNumber}: clip ${index + 1} of ${plan.segments.length} (${plan.segments[index]} s)`);
+                const ok = await generateShotVideoOnce(shotNumber, run, { ...options, segment: { seconds: plan.segments[index], startFrameUrl } });
+                if (!ok) { restore(); return false; }
+                const made = chainShotsRef.current.find((entry) => entry.shot === shotNumber)?.videoUrl;
+                if (!made) { restore(); throw new Error(`Clip ${index + 1} of the long shot came back empty.`); }
+                pieces.push(made);
+                if (index < plan.segments.length - 1) {
+                    const picked = await pickChainFrame(made);
+                    if (!picked.frame) { restore(); throw new Error(`The last picture of clip ${index + 1} could not be read, so the next clip could not start from it.`); }
+                    startFrameUrl = picked.frame;
+                }
+            }
+            run.throwIfStopped();
+            const joined = await joinChainedClips(pieces, plan.total);
+            const note = `Long shot: ${describePlan(plan)}.`;
+            const finish = (entry: ShotPrompt): ShotPrompt => {
+                if (entry.shot !== shotNumber) return entry;
+                const versions = [...keep.videoVersions.filter((url) => !pieces.includes(url)), joined];
+                return {
+                    ...entry,
+                    videoUrl: joined,
+                    videoVersions: versions,
+                    selectedVideoIndex: versions.length - 1,
+                    audioRemoved: undefined,
+                    isFilming: false,
+                    analysisNotes: [...(entry.analysisNotes || []).filter((item) => !item.startsWith('Long shot:')), note],
+                };
+            };
+            chainShotsRef.current = chainShotsRef.current.map(finish);
+            setShotPrompts((prev) => prev.map(finish));
+            pushUiStatus(`Shot ${shotNumber}: ${note}`);
+            return true;
+        } catch (error) {
+            restore();
+            if (run.isStopped() || isShotStoppedError(error)) return false;
+            const message = error instanceof Error ? error.message : String(error);
+            if (options?.errorSink) options.errorSink.message = `Failed to film Shot ${shotNumber}: ${message}`;
+            else setError(`Failed to film Shot ${shotNumber}: ${message}`);
+            return false;
+        }
+    };
+
+    /** The plan for a shot that is wanted longer than the model's longest clip, when the project chains such shots (Project Setup). */
+    const longShotPlanFor = (shotNumber: number): LongShotPlan | null => {
+        if (!storyBible.chainLongShots) return null;
+        const shot = chainShotsRef.current.find((entry) => entry.shot === shotNumber) || shotPrompts.find((entry) => entry.shot === shotNumber);
+        if (!shot || shot.burstFrame?.prompt?.trim()) return null;
+        return planLongShot(getVideoDurationConfig(videoModel), wantedSeconds(shot, Number(videoDurationSeconds) || 5));
+    };
+
     // Every start of a shot's clip goes through here, so Stop on the shot (card or batch) can end it (plan 99).
     const handleGenerateShotVideo = async (shotNumber: number, options?: FilmShotOptions): Promise<boolean> => {
         const run = beginShotRun(shotRunKey('video', shotNumber));
         try {
-            const outcome = await Promise.race([generateShotVideoOnce(shotNumber, run, options), run.whenStopped.then(() => 'stopped' as const)]);
+            const plan = options?.segment ? null : longShotPlanFor(shotNumber);
+            const outcome = await Promise.race([plan ? filmChainedShot(shotNumber, run, plan, options) : generateShotVideoOnce(shotNumber, run, options), run.whenStopped.then(() => 'stopped' as const)]);
             if (outcome === 'stopped') {
                 setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, isFilming: false } : s));
                 pushUiStatus(`Shot ${shotNumber} stopped. Clips already made are kept.`);

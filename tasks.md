@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 40 |
+| Tracker rows (APP, GEN) | 37 |
 | Owner list (O-, L-) | 114 |
 | Plans in future-improvements/ | 11 of 83 |
-| Completed or closed tracker rows | 766 (listed at the end) |
+| Completed or closed tracker rows | 769 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -57,9 +57,6 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-915 | App | Issue | Grok video: the app sends grok-imagine-video, the xAI docs name grok-imagine-video-1.5 ("up to 15 s", no list of lengths) | Pending | Needs an xAI key to verify |
 | APP-921 | App | Bug | A Concept batch that cannot reach the local VEO Studio engine shows the raw text "connect ECONNREFUSED 127.0.0.1:38108" on the page | Pending | Needs a fix |
 | APP-945 | App | Issue | A shot whose header says 8s but that has no Length of its own is filmed at the model's shorter default (4 s with Veo 3.1 Lite), not at the planned 8 s | Pending | Not started |
-| APP-960 | App | Improvement | Chain short clips into one longer shot ("Longer: chain N clips") | Pending |  |
-| APP-961 | App | Improvement | Autonomous run: add Voice, Music and Export steps | Pending |  |
-| APP-962 | App | Suggestion | Project Setup extras not built | Pending |  |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
 | APP-283 | App | Improvement | Image, video and sound makers that are listed but not wired: Recraft, Luma, SkyReels, Decart, Topaz Labs, Bria AI, VEED, HeyGen, Mirelo AI, MAGI | Blocked (key) | Needs a fal or Replicate key and your say-so to spend credits: each endpoint's exact input fields must be read and one test run made before it is wired |
@@ -287,7 +284,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>766 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>769 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -1009,6 +1006,9 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-957 | Completed | The shared cap counted pictures and clips in one pool, but VEO Studio limits them separately (4 videos and 4 pictures at the same time), so… |
 | APP-958 | Completed | The At the same time number had to be typed; the VEO Studio account knows the plan's limit |
 | APP-959 | Completed | Project Setup page: one first step for the project settings, the same value as on the pipeline pages |
+| APP-960 | Completed | Chain short clips into one longer shot ("Longer: chain N clips") |
+| APP-961 | Completed | Autonomous run: Voice, Music and Export steps, and pause on any problem |
+| APP-962 | Completed | Project Setup extras |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |

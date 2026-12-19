@@ -4,6 +4,7 @@ import CharacterVoicePicker from '../../components/CharacterVoicePicker';
 import { isNarratorVoice, narratorFromProfile, narratorOwnProfile } from '../../services/narratorVoice';
 import { SCRIPT_LANGUAGES } from '../../services/narratorSuggestion';
 import { listedBatchCost } from '../../services/batchEstimate';
+import { describePlan, planLongShot } from '../../services/longShotChain';
 import { SearchSelect } from '../../components/SearchSelect';
 import type { SearchOption } from '../../components/searchSelectModel';
 import { MusicSourceSelect, confirmMusicSource } from '../../components/MusicSourcePanel';
@@ -297,6 +298,7 @@ export const SetupPhase: React.FC<SetupPhaseProps> = (props) => {
     }, [pictureOptions, videoOptions, referenceImageModel, videoModel, references, shotPrompts, length]);
     const longModels = length.kind === 'above-max' ? filmingModelOptions().filter((option) => { const config = getVideoDurationConfig(option.id); return config.supported && Math.max(...config.options, 0) >= length.seconds; }).slice(0, 4) : [];
     const spendOn = spend.maxCost > 0;
+    const chainPlan = length.kind === 'above-max' ? planLongShot(durationConfig, length.seconds) : null;
 
     return (
         <div className="space-y-4 p-4 max-w-6xl mx-auto" data-automation-id="setup.page">
@@ -456,9 +458,19 @@ export const SetupPhase: React.FC<SetupPhaseProps> = (props) => {
                         </Row>
                         {length.kind === 'above-max' && (
                             <Row label="" id="setup.seconds.above">
-                                <div className="text-[11px] text-warn">
-                                    This model makes at most {length.max} s in one go, so {length.seconds} s would need {length.clips} chained clips of about {length.clipSeconds} s. Chaining short clips into one longer shot is not built yet, so Filming will use {length.max} s.
-                                    {longModels.length > 0 && <> Models that make {length.seconds} s in one take: {longModels.map((option) => <button key={option.id} type="button" className="app-button app-secondary text-xs ml-1" onClick={() => setVideoModel(option.id)}>{option.label}</button>)}</>}
+                                <div className="text-[11px] text-warn space-y-1">
+                                    <div>This model makes at most {length.max} s in one go. {chainPlan && storyBible.chainLongShots
+                                        ? <>Filming will chain {describePlan(chainPlan)}: each clip starts from the last picture of the one before. That costs {chainPlan.segments.length} clips for this shot.</>
+                                        : <>Filming will use {length.max} s.</>}
+                                    </div>
+                                    <div className="flex flex-wrap items-center gap-1">
+                                        {chainPlan && (
+                                            <button type="button" className="app-button app-secondary text-xs" onClick={() => updateBible({ chainLongShots: !storyBible.chainLongShots })} data-automation-id="setup.chain-long">
+                                                {storyBible.chainLongShots ? 'Turn chaining off' : `Longer: chain ${chainPlan.segments.length} clips (${chainPlan.segments.join(' + ')} s)`}
+                                            </button>
+                                        )}
+                                        {longModels.length > 0 && <span>Or a model that makes {length.seconds} s in one take: {longModels.map((option) => <button key={option.id} type="button" className="app-button app-secondary text-xs ml-1" onClick={() => setVideoModel(option.id)}>{option.label}</button>)}</span>}
+                                    </div>
                                 </div>
                             </Row>
                         )}
