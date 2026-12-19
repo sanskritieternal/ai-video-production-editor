@@ -4,19 +4,14 @@ What changed in the app source since the previous sync. The time and commit of e
 
 | Change | Count |
 |---|---|
-| New | 6 |
+| New | 1 |
 | Removed | 0 |
 | Changed | 0 |
 
 
 ## New
 
-- `tool:project_assemble_rough_cut`
-- `tool:project_build_soundtrack`
-- `tool:project_record_narration`
-- `type:StoryBible.chainLongShots`
-- `type:StoryBible.musicMix`
-- `type:StoryBible.projectLanguage`
+- `tool:project_render_final_video`
 
 ## Counts
 
@@ -26,6 +21,6 @@ What changed in the app source since the previous sync. The time and commit of e
 | Record shapes | 154 |
 | Enumerations | 65 |
 | Catalog entries | 1365 |
-| Agent tools | 62 |
+| Agent tools | 63 |
 | Package files | 6 |
-| Snapshot items | 3160 |
+| Snapshot items | 3161 |

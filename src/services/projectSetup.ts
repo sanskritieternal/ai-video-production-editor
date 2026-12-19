@@ -101,6 +101,10 @@ export const AUTONOMOUS_STEPS: readonly AutonomousStep[] = [
   { id: 'concept', label: 'Concept: reference pictures', paid: true },
   { id: 'storyboard', label: 'Storyboard: frames', paid: true },
   { id: 'filming', label: 'Filming: clips', paid: true },
+  { id: 'voice', label: 'Voice: record the narration', paid: true },
+  { id: 'music', label: 'Music: build the soundtrack from cues', paid: true },
+  { id: 'export', label: 'Export: assemble the rough cut', paid: false },
+  { id: 'render', label: 'Export: render the final video', paid: false },
   { id: 'output', label: 'Save the output', paid: false },
 ];
 
@@ -121,6 +125,8 @@ export type ProjectSetupPrefs = {
   runMode?: RunMode;
   pauseMode?: PauseMode;
   limitHitMode?: LimitHitMode;
+  /** Pictures and clips at once for this project only (Setup, "Only for this project"); a kind left out follows the account's number. */
+  lanes?: { image?: number; video?: number };
   /** "Save and go" was pressed: the Setup step counts as done. */
   confirmed?: boolean;
   lastImport?: ImportRecord;
@@ -139,6 +145,14 @@ export const sanitizeSetupPrefs = (raw: unknown): ProjectSetupPrefs => {
   if (input.runMode === 'manual' || input.runMode === 'autonomous') out.runMode = input.runMode;
   if (input.pauseMode === 'never' || input.pauseMode === 'step' || input.pauseMode === 'spend') out.pauseMode = input.pauseMode;
   if (input.limitHitMode === 'slow' || input.limitHitMode === 'stop') out.limitHitMode = input.limitHitMode;
+  if (input.lanes && typeof input.lanes === 'object') {
+    const lanes: { image?: number; video?: number } = {};
+    for (const kind of ['image', 'video'] as const) {
+      const value = Number((input.lanes as Record<string, unknown>)[kind]);
+      if (Number.isFinite(value) && value >= 1) lanes[kind] = Math.min(32, Math.round(value));
+    }
+    if (Object.keys(lanes).length > 0) out.lanes = lanes;
+  }
   if (input.confirmed === true) out.confirmed = true;
   const record = input.lastImport as Partial<ImportRecord> | undefined;
   if (record && typeof record === 'object' && Array.isArray(record.rows)) {

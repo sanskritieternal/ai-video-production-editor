@@ -23,7 +23,8 @@ import AudioPolicyPanel, { PolicySelect } from '../components/AudioPolicyPanel';
 import { applyAudioPolicyToPrompt, audioPolicyEffects, getProjectAudioPolicies, resolveAudioPolicy } from '../services/audioPolicy';
 import { applyMusicSourceToEffects, getProjectMusicSources, resolveMusicSource } from '../services/musicSource';
 import { buildSoundtrackFromCues } from '../services/cueBuild';
-import { assembleRoughCutForRun, narrationStatus, recordNarrationForRun, roughCutStatus, type FinishDeps } from '../services/autonomousFinish';
+import { setProjectLanes } from '../services/generationLanes';
+import { assembleRoughCutForRun, finalRenderStatus, narrationStatus, recordNarrationForRun, renderFinalForRun, roughCutStatus, type FinishDeps } from '../services/autonomousFinish';
 import { shotSpans } from '../services/cueTimeline';
 import { getSoundAudioServices } from './sound-pro/audioServices';
 import { BURST_ASPECT_RATIOS, BURST_FRAME_SETTINGS, BURST_REFERENCE_VIDEO_MODELS, burstPromptFromArgs, checkBurstFramePrompt } from '../services/burstFrame';
@@ -633,6 +634,12 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         setSetupPrefs(readProjectHubUiPrefs(uiPrefsScope).setup || {});
     }, [uiPrefsScope]);
     const autonomousLocked = useSyncExternalStore(subscribeAutonomousLock, isAutonomousLocked);
+    // Pictures and clips at once for this project only (Project Setup): applied while the project is open, saved with its Setup prefs.
+    useEffect(() => {
+        setProjectLanes(setupPrefs.lanes || {}, (next) => updateSetupPrefs({ lanes: next }));
+        return () => setProjectLanes({}, null);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [uiPrefsScope, JSON.stringify(setupPrefs.lanes || {})]);
     // The first run of the "seconds by model" default keeps a length this project saved; see the effect near handleGenerateShotVideo.
     const keepStoredSecondsRef = useRef(typeof storedUiPrefs.videoSeconds === 'number');
 
@@ -4967,6 +4974,12 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 if (check) return narrationStatus(deps);
                 const done = await recordNarrationForRun(deps);
                 return { pending: done.problem ? narrationStatus(deps).pending : 0, ...done };
+            },
+            renderFinalVideo: async ({ check }) => {
+                const deps = finishLiveRef.current!;
+                if (check) return finalRenderStatus(deps);
+                const done = await renderFinalForRun(deps);
+                return { pending: done.problem ? 1 : 0, ...done };
             },
             assembleRoughCut: async ({ check }) => {
                 const deps = finishLiveRef.current!;

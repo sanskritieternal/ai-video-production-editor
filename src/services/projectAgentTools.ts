@@ -710,6 +710,7 @@ const AGENT_TOOL_LABELS: Record<string, string> = {
   project_record_narration: 'Recording the narration',
   project_build_soundtrack: 'Building the soundtrack',
   project_assemble_rough_cut: 'Assembling the rough cut',
+  project_render_final_video: 'Rendering the final video',
   project_generate_reference_image: 'Rendering a reference image',
   project_generate: 'Running a generation step',
 };
@@ -1349,6 +1350,11 @@ export const PROJECT_AGENT_TOOL_DECLARATIONS = [
     parameters: { type: 'object', properties: { check: { type: 'boolean', description: 'Only report what is waiting.' } } },
   },
   {
+    name: 'project_render_final_video',
+    description: 'Render the Timeline to the final video file with the Export page settings (the Media destination): adds a job to the Export queue, opens the Export page, which renders it, and waits until the job is done. With check: true it only reports whether this timeline was already rendered. Returns { pending, detail, problem }; a failed or cancelled render is a problem.',
+    parameters: { type: 'object', properties: { check: { type: 'boolean', description: 'Only report what is waiting.' } } },
+  },
+  {
     name: 'project_generate_reference_image',
     description: 'Render (or re-render) the image of one character, location, product or prop with the selected image model (or the one you pass). An existing image is used as the base, so instruction can describe a change ("same face, add a leather jacket").',
     parameters: {
@@ -1414,6 +1420,7 @@ export type ProjectAgentAutomation = {
   recordNarration?: (payload: { check?: boolean }) => Promise<{ pending: number; detail?: string; problem?: string }>;
   buildSoundtrack?: (payload: { check?: boolean }) => Promise<{ pending: number; detail?: string; problem?: string }>;
   assembleRoughCut?: (payload: { check?: boolean }) => Promise<{ pending: number; detail?: string; problem?: string }>;
+  renderFinalVideo?: (payload: { check?: boolean }) => Promise<{ pending: number; detail?: string; problem?: string }>;
   generateReferenceImage: (payload: { referenceId: string; instruction?: string }) => Promise<{ detail: string }>;
   getOutfitModels: () => { current: string; resolved: string; options: Array<{ id: string; label: string; group: string }> };
   setOutfitModel: (model: string) => void;
@@ -2521,6 +2528,11 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
       if (!bindings.buildSoundtrack) throw new Error('This editor cannot build the soundtrack from here.');
       return bindings.buildSoundtrack({ check: args.check === true });
     },
+    project_render_final_video: async (args: Record<string, unknown>) => {
+      const bindings = await ctx.automation('filming');
+      if (!bindings.renderFinalVideo) throw new Error('This editor cannot render the final video from here.');
+      return bindings.renderFinalVideo({ check: args.check === true });
+    },
     project_assemble_rough_cut: async (args: Record<string, unknown>) => {
       const bindings = await ctx.automation('filming');
       if (!bindings.assembleRoughCut) throw new Error('This editor cannot assemble the rough cut from here.');
@@ -2639,7 +2651,7 @@ type AgentJob = {
   framesBefore?: Record<number, string | undefined>;
 };
 
-const LONG_TOOLS = new Set(['project_record_narration', 'project_build_soundtrack', 'project_generate_shot_images', 'project_generate_shot_videos', 'project_generate_outfits', 'project_plan_outfits', 'project_generate', 'project_review_continuity', 'project_review_videos']);
+const LONG_TOOLS = new Set(['project_render_final_video', 'project_record_narration', 'project_build_soundtrack', 'project_generate_shot_images', 'project_generate_shot_videos', 'project_generate_outfits', 'project_plan_outfits', 'project_generate', 'project_review_continuity', 'project_review_videos']);
 
 const jobSize = (tool: string, args: Record<string, unknown>) => {
   if (tool === 'project_generate' || tool === 'project_plan_outfits') return 99;

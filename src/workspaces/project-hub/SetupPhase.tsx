@@ -9,7 +9,7 @@ import { SearchSelect } from '../../components/SearchSelect';
 import type { SearchOption } from '../../components/searchSelectModel';
 import { MusicSourceSelect, confirmMusicSource } from '../../components/MusicSourcePanel';
 import { useGenerationLanes } from '../../hooks/useGenerationLanes';
-import { GENERATION_LANES_MAX, GENERATION_LANES_MIN, hasOwnGenerationLanes, setGenerationLanes } from '../../services/generationLanes';
+import { GENERATION_LANES_MAX, GENERATION_LANES_MIN, getProjectLanes, hasOwnGenerationLanes, hasProjectLanes, setGenerationLanes, setProjectLane, subscribeGenerationLanes } from '../../services/generationLanes';
 import { getSpendSettings, setSpendSettings } from '../../services/spendGuard';
 import { fitResolution, resolutionChoices } from '../../config/videoResolutions';
 import { videoResolutionSpecForEngine } from '../../services/videoResolutionForEngine';
@@ -114,12 +114,18 @@ const Card: React.FC<{ title: string; hint?: string; children: React.ReactNode; 
 
 const NumberLane: React.FC<{ kind: 'image' | 'video'; label: string; sub: string; linked: string }> = ({ kind, label, sub, linked }) => {
     const [value, setValue] = useGenerationLanes(kind);
+    // The project's own numbers can change without the number changing (the box is ticked at the same value), so watch them too.
+    useSyncExternalStore(subscribeGenerationLanes, () => JSON.stringify(getProjectLanes()), () => JSON.stringify(getProjectLanes()));
     return (
         <Row label={label} sub={sub} id={`setup.lanes.${kind}`}>
             <input type="range" min={GENERATION_LANES_MIN} max={GENERATION_LANES_MAX} value={value} aria-label={`${label} (slider)`} onChange={(event) => setValue(Number(event.target.value))} className="w-44" />
             <input type="number" className="app-input text-xs" style={{ width: '5rem' }} min={GENERATION_LANES_MIN} max={GENERATION_LANES_MAX} value={value} aria-label={label} onChange={(event) => { if (event.target.value !== '') setValue(Number(event.target.value)); }} />
             <Linked where={linked} />
-            {!hasOwnGenerationLanes(kind) && <span className="text-[10px] text-fg-muted">follows the shared number</span>}
+            <label className="flex items-center gap-1 text-[10px] text-fg-muted" title="Use this number only while this project is open. Other projects keep the number of your account.">
+                <input type="checkbox" checked={hasProjectLanes(kind)} onChange={(event) => setProjectLane(kind, event.target.checked ? value : null)} aria-label={`${label}: only for this project`} />
+                only for this project
+            </label>
+            {!hasProjectLanes(kind) && !hasOwnGenerationLanes(kind) && <span className="text-[10px] text-fg-muted">follows the shared number</span>}
         </Row>
     );
 };

@@ -182,6 +182,7 @@ export const runAutonomousProject = async (projectPath: string, deps: Autonomous
       ['voice', 'Voice: record the narration', 'project_record_narration', true],
       ['music', 'Music: build the soundtrack from cues', 'project_build_soundtrack', true],
       ['export', 'Export: assemble the rough cut on the Timeline', 'project_assemble_rough_cut', false],
+      ['render', 'Export: render the final video', 'project_render_final_video', false],
     ] as const) {
       await checkpoint();
       const stuck = await toolStep(id, label, tool, paid);

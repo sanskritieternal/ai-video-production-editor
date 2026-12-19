@@ -177,7 +177,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | L-35 | Open | If the editor stops responding again, send the log | Send the last minutes of `%APPDATA%\ai-video-production-editor\diagnostics.log` (it has `[health]` lines, a `hang stack… |
 | O-297 | Open | Check playback in the Edit monitor in 3.2.288 (APP-953) | Open Edit with a project that has several clips and sounds on the timeline, press play and scrub, add a new clip and pl… |
 | O-300 | Open | When the VEO Studio plan is raised (8 or more at the same time), press From my plan and film 8 clips and make 8 pictures together | The owner's plan allows 4 videos and 4 pictures at once; the cap, the two separate pools and the From my plan button we… |
-| O-301 | Open | Check Project Setup in the packaged app and with a real key | Open a new project (it should open on Setup), pick HappyWan, set 12 s, press Film on one shot with a fal key and see th… |
+| O-301 | Open | Check Project Setup, chained shots and the Autonomous run with a real provider | Seen on 2026-12-19 in a real Electron (a dev run of the build, not the packaged app, isolated profile, no credits): the… |
 | O-253 | Open | Look at 3.2.260 in the QA copy | Release 3.2.260 (PR 525) is plan 96 leftovers: a hidden page heading on the editors, Nodes, Set Design, Scene Map, 3D P… |
 | O-254 | Open | Look at Check delivery on the Export page (APP-818, plan 97) | On main (merged 2026-12-14, not released); a follow-up (per-filter skip note, block styling) is on local branch claude/… |
 | O-255 | Open | Look at the cost screen with an unpriced model (APP-819, plan 98 stage 1) | Merged to main (PR 527, c4fcce02); not in a packaged build yet. In the desktop app open the cost (Pricing) window of a… |

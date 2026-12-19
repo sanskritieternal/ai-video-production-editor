@@ -59,3 +59,21 @@ test('pictures and clips can each have their own number; a kind with none follow
   assert.equal(store.has(GENERATION_LANES_KIND_KEYS.image) || store.has(GENERATION_LANES_KIND_KEYS.video), false, 'the shared number clears the own numbers');
   assert.equal(getGenerationLanesFor('video', storage), 6);
 });
+
+test('a number for the open project wins over the account\'s numbers, is saved through the writer, and goes away with null (plan 100)', async () => {
+  const { setProjectLanes, setProjectLane, hasProjectLanes, getGenerationLanesFor, getProjectLanes } = await import('./generationLanes.ts');
+  const saved: unknown[] = [];
+  setProjectLanes({ video: 3 }, (next) => saved.push(next));
+  assert.equal(hasProjectLanes('video'), true);
+  assert.equal(hasProjectLanes('image'), false);
+  assert.equal(getGenerationLanesFor('video'), 3);
+  setProjectLane('image', 9999);
+  assert.equal(getGenerationLanesFor('image'), GENERATION_LANES_MAX);
+  setProjectLane('video', null);
+  assert.equal(hasProjectLanes('video'), false);
+  assert.deepEqual(saved.at(-1), { image: GENERATION_LANES_MAX });
+  setProjectLanes({ image: 'x', video: -4 }, null);
+  assert.deepEqual(getProjectLanes(), { video: 1 }, 'a word is dropped and a small number is raised to the minimum');
+  setProjectLanes({}, null);
+  assert.equal(hasProjectLanes('image'), false);
+});
