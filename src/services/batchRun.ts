@@ -119,6 +119,16 @@ export type BatchRunOptions = {
   dependsOn?: (id: string) => string | null | undefined;
   /** Called when the batch takes a lane away after a rate limit, or gives one back, with the lanes now in use. */
   onLanes?: (lanes: number, reason: 'backoff' | 'recovered', error?: string) => void;
+  /**
+   * A pool of places shared with other batches (generationSlots.ts). A lane holds one place while it works on an item, so batches that
+   * run together stay within the provider plan between them. Without a pool the batch uses only its own `parallel`.
+   */
+  slots?: BatchSlots;
+};
+
+export type BatchSlots = {
+  acquire: (owner: object) => Promise<(() => void) | null>;
+  cancel: (owner: object) => void;
 };
 
 export type BatchRun = {
@@ -194,6 +204,8 @@ export const estimateBatchEtaMs = (durationsMs: number[], itemsLeft: number, par
 export const createBatchRun = (options: BatchRunOptions): BatchRun => {
   const now = options.now || (() => Date.now());
   const parallel = Math.max(1, Math.floor(options.parallel || 1));
+  /** Names this batch to the shared pool, so a stop can drop the places it is still waiting for. */
+  const owner = {};
   /** The lanes in use now: `parallel`, less one for each rate limit the provider reported (never below 1). */
   let allowed = parallel;
   let calmStreak = 0;
@@ -265,6 +277,9 @@ export const createBatchRun = (options: BatchRunOptions): BatchRun => {
 
   const lane = async () => {
     lanes += 1;
+    /** The place this lane holds in the shared pool while it works on an item (null when it holds none). */
+    let slot: (() => void) | null = null;
+    const giveSlot = () => { const held = slot; slot = null; held?.(); };
     try {
       for (;;) {
         if (status === 'pausing' || status === 'paused') {
@@ -277,12 +292,20 @@ export const createBatchRun = (options: BatchRunOptions): BatchRun => {
         if (status !== 'running') return;
         // After a rate limit the batch uses fewer lanes: the extra ones stop when they come round to pick a new item.
         if (lanes > allowed) return;
-        const index = pending.findIndex((candidate) => !held.has(candidate) && !dependencyOf(candidate));
+        const freeItem = () => pending.findIndex((candidate) => !held.has(candidate) && !dependencyOf(candidate));
+        let index = freeItem();
         if (index < 0) {
           // Nothing that is free to start. Items waiting for a chained clip: sleep until a clip finishes. Otherwise this lane is done.
           const waiting = pending.some((candidate) => !held.has(candidate));
           if (waiting && active.length > 0) { await new Promise<void>((resolve) => { idleWaiters.push(resolve); }); continue; }
           return; // nothing left that is not held; settle() pauses the batch when no lane is busy
+        }
+        if (options.slots) {
+          // There is something to start. Take a place in the shared pool first (other batches may be using the plan); a stop drops the wait.
+          slot = await options.slots.acquire(owner);
+          if (!slot) return;
+          index = status === 'running' ? freeItem() : -1;
+          if (index < 0) { giveSlot(); continue; } // paused, stopped or the item went to another lane while this one waited
         }
         const id = pending.splice(index, 1)[0];
         const firstGate = options.spendCheck?.(started);
@@ -291,6 +314,7 @@ export const createBatchRun = (options: BatchRunOptions): BatchRun => {
           pending.unshift(id);
           status = 'pausing';
           pauseReason = firstGate.reason || 'The spending limit was reached.';
+          giveSlot();
           settle();
           emit();
           continue;
@@ -352,6 +376,7 @@ export const createBatchRun = (options: BatchRunOptions): BatchRun => {
         }
         active.splice(active.indexOf(id), 1);
         refused.delete(id);
+        giveSlot();
         wakeFinish();
         if (stoppedActive.has(id)) {
           // The user stopped this item: it is neither a result nor a failure.
@@ -389,6 +414,7 @@ export const createBatchRun = (options: BatchRunOptions): BatchRun => {
         emit();
       }
     } finally {
+      giveSlot();
       lanes -= 1;
       if (lanes === 0) {
         settle();
@@ -435,6 +461,7 @@ export const createBatchRun = (options: BatchRunOptions): BatchRun => {
     stop: () => {
       if (status === 'finished' || status === 'stopped' || status === 'idle') return;
       status = 'stopping';
+      options.slots?.cancel(owner);
       settle();
       emit();
       wakeFinish();

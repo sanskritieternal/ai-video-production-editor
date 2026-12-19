@@ -25,7 +25,7 @@ type PickerMode = 'selected' | 'from';
 const LanesControl: React.FC = () => {
   const [lanes, setLanes] = useGenerationLanes();
   return (
-    <label className="batch-controls__lanes" title="How many are made at the same time, pictures and videos together. Set it to what your provider plan allows (VEO Studio: 4, 8, 12, 16, 20). Shots that start from the end of the clip before them still go in order. If the provider says too many, the batch lowers it for a while by itself. Applies to the next batch.">
+    <label className="batch-controls__lanes" title="How many are made at the same time, pictures and videos together. Set it to what your provider plan allows (VEO Studio: 4, 8, 12, 16, 20). It is the most that the Concept, Storyboard and Filming batches make together. Shots that start from the end of the clip before them still go in order. If the provider says too many, the batch lowers it for a while by itself. Applies to the next batch.">
       <span>At the same time</span>
       <input
         type="number" className="app-input" min={GENERATION_LANES_MIN} max={GENERATION_LANES_MAX} value={lanes}

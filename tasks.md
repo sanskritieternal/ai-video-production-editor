@@ -25,7 +25,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Tracker rows (APP, GEN) | 37 |
 | Owner list (O-, L-) | 113 |
 | Plans in future-improvements/ | 11 of 82 |
-| Completed or closed tracker rows | 762 (listed at the end) |
+| Completed or closed tracker rows | 763 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -282,7 +282,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>762 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>763 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -1000,6 +1000,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-953 | Completed | Every editor page held a hidden video, picture and sound element for every file of the project, so quick page changes took the page past 1.… |
 | APP-954 | Completed | Filming and Concept made one clip or picture at a time and Storyboard three, whatever the provider plan allowed (VEO Studio plans run 4, 8,… |
 | APP-955 | Completed | In a Filming batch every refused try ("429 too many at once") puts a red "Failed to film Shot N" banner on the page and adds to the "failed… |
+| APP-956 | Completed | The At the same time number counted per batch, so a Storyboard and a Filming batch that run together could together send more than the prov… |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |

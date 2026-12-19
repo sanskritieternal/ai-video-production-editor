@@ -29,3 +29,11 @@ test('a Filming batch keeps the failure message with its own clip and shows no p
   assert.match(hub, /onItemRetry: \(\) => { setError\(null\); }/);
   assert.match(video, /else if \(!options\?.errorSink\) {\n\s*setError\(\`Failed to film Shot/);
 });
+
+test('the batches share one pool of places sized by the At the same time number (APP-956)', () => {
+  const hook = read('../../hooks/useBatchRun.ts');
+  const images = read('./useShotImageGeneration.ts');
+  assert.match(hook, /slots: current.sharedLanes \? generationSlots : undefined/);
+  assert.match(images, /generationSlots.acquire\(slotOwner\)/);
+  assert.match(images, /generationSlots.cancel\(slotOwner\)/);
+});
