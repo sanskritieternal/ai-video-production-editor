@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 40 |
-| Owner list (O-, L-) | 112 |
+| Tracker rows (APP, GEN) | 38 |
+| Owner list (O-, L-) | 113 |
 | Plans in future-improvements/ | 12 of 83 |
-| Completed or closed tracker rows | 763 (listed at the end) |
+| Completed or closed tracker rows | 765 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -57,8 +57,6 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-915 | App | Issue | Grok video: the app sends grok-imagine-video, the xAI docs name grok-imagine-video-1.5 ("up to 15 s", no list of lengths) | Pending | Needs an xAI key to verify |
 | APP-921 | App | Bug | A Concept batch that cannot reach the local VEO Studio engine shows the raw text "connect ECONNREFUSED 127.0.0.1:38108" on the page | Pending | Needs a fix |
 | APP-945 | App | Issue | A shot whose header says 8s but that has no Length of its own is filmed at the model's shorter default (4 s with Veo 3.1 Lite), not at the planned 8 s | Pending | Not started |
-| APP-957 | App | Issue | The shared cap counted pictures and clips in one pool, but VEO Studio limits them separately (4 videos and 4 pictures at the same time), so pictures waited for… | Pending | Built on branch claude/lanes-per-kind-and-plan-read, not released |
-| APP-958 | App | Issue | The At the same time number had to be typed; the VEO Studio account knows the plan's limit | Pending | Built on branch claude/lanes-per-kind-and-plan-read, not released |
 | APP-959 | App | Improvement | Project Setup page: one first page for the project settings, the same stored value as on the pipeline pages | Pending | Plan 100 |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
@@ -179,6 +177,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-226 | Open | APP-713 float nodes: merge the branch, look at the Nuke view, and decide on 3D/depth | 1) Merge worktree-agent-a0d10148e76191fa6 (not pushed, no PR). 2) In the desktop app open Composite, Nuke view, press T… |
 | L-35 | Open | If the editor stops responding again, send the log | Send the last minutes of `%APPDATA%\ai-video-production-editor\diagnostics.log` (it has `[health]` lines, a `hang stack… |
 | O-297 | Open | Check playback in the Edit monitor in 3.2.288 (APP-953) | Open Edit with a project that has several clips and sounds on the timeline, press play and scrub, add a new clip and pl… |
+| O-300 | Open | When the VEO Studio plan is raised (8 or more at the same time), press From my plan and film 8 clips and make 8 pictures together | The owner's plan allows 4 videos and 4 pictures at once; the cap, the two separate pools and the From my plan button we… |
 | O-253 | Open | Look at 3.2.260 in the QA copy | Release 3.2.260 (PR 525) is plan 96 leftovers: a hidden page heading on the editors, Nodes, Set Design, Scene Map, 3D P… |
 | O-254 | Open | Look at Check delivery on the Export page (APP-818, plan 97) | On main (merged 2026-12-14, not released); a follow-up (per-filter skip note, block styling) is on local branch claude/… |
 | O-255 | Open | Look at the cost screen with an unpriced model (APP-819, plan 98 stage 1) | Merged to main (PR 527, c4fcce02); not in a packaged build yet. In the desktop app open the cost (Pricing) window of a… |
@@ -285,7 +284,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>763 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>765 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -1004,6 +1003,8 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-954 | Completed | Filming and Concept made one clip or picture at a time and Storyboard three, whatever the provider plan allowed (VEO Studio plans run 4, 8,… |
 | APP-955 | Completed | In a Filming batch every refused try ("429 too many at once") puts a red "Failed to film Shot N" banner on the page and adds to the "failed… |
 | APP-956 | Completed | The At the same time number counted per batch, so a Storyboard and a Filming batch that run together could together send more than the prov… |
+| APP-957 | Completed | The shared cap counted pictures and clips in one pool, but VEO Studio limits them separately (4 videos and 4 pictures at the same time), so… |
+| APP-958 | Completed | The At the same time number had to be typed; the VEO Studio account knows the plan's limit |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |
