@@ -4,6 +4,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [3.2.292] - 2026-12-19
+
 ### Fixed
 
 - The Autonomous run skipped Voice, Music and the final render: the three finishing tools were run as background jobs, so the run never got their answers (found in a live run with hosted VEO Studio). A check now answers at once and the run waits for the real call (APP-961).
