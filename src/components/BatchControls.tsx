@@ -4,6 +4,8 @@ import { createPortal } from 'react-dom';
 import type { BatchItem } from '../services/batchRun';
 import type { BatchRunController } from '../hooks/useBatchRun';
 import { PauseIcon, PlayIcon, RedoIcon, XIcon } from './icons';
+import { useGenerationLanes } from '../hooks/useGenerationLanes';
+import { GENERATION_LANES_MAX, GENERATION_LANES_MIN } from '../services/generationLanes';
 import { ProviderErrorText } from './ProviderErrorText';
 
 type Props = {
@@ -18,6 +20,21 @@ type Props = {
 };
 
 type PickerMode = 'selected' | 'from';
+
+/** How many pictures or clips are made at the same time. One number for Concept, Storyboard and Filming; take it from the provider plan. */
+const LanesControl: React.FC = () => {
+  const [lanes, setLanes] = useGenerationLanes();
+  return (
+    <label className="batch-controls__lanes" title="How many are made at the same time, pictures and videos together. Set it to what your provider plan allows (VEO Studio: 4, 8, 12, 16, 20). Shots that start from the end of the clip before them still go in order. If the provider says too many, the batch lowers it for a while by itself. Applies to the next batch.">
+      <span>At the same time</span>
+      <input
+        type="number" className="app-input" min={GENERATION_LANES_MIN} max={GENERATION_LANES_MAX} value={lanes}
+        aria-label="Generations at the same time"
+        onChange={(event) => { if (event.target.value !== '') setLanes(Number(event.target.value)); }}
+      />
+    </label>
+  );
+};
 
 const Menu: React.FC<{ label: React.ReactNode; className: string; title?: string; disabled?: boolean; children: (close: () => void) => React.ReactNode }> = ({ label, className, title, disabled, children }) => {
   const [open, setOpen] = useState(false);
@@ -277,6 +294,7 @@ export const BatchControls: React.FC<Props> = ({ batch, items, verb, scope, disa
           </>
         )}
       </Menu>
+      {batch.sharedLanes && <LanesControl />}
       <div className="batch-controls__split">
         <button type="button" className="app-button app-primary" disabled={disabled || remaining === 0} title={disabled ? disabledReason : remaining === 0 ? `Every ${batch.noun(1)} already has a result` : `Run the ${remaining} without a result, in order`} onClick={() => { void batch.start('remaining'); }}>
           <PlayIcon className="w-4 h-4" /> {verb} remaining ({remaining}){where}

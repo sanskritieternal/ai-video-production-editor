@@ -8254,6 +8254,8 @@ body[data-theme="light"] .analysis-route--blocked { color: #8a5a00; }
 .batch-controls__split > .app-button { border-top-right-radius: 0; border-bottom-right-radius: 0; }
 .batch-controls__split .batch-controls__more { border-top-left-radius: 0; border-bottom-left-radius: 0; margin-left: 1px; padding-left: 0.55rem; padding-right: 0.55rem; height: 100%; }
 .batch-controls__status { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.35rem 0.65rem; border: 1px solid var(--app-border-strong); border-radius: var(--radius-md); background: var(--app-panel); color: var(--app-text); font-size: var(--fs-xs); font-weight: 600; font-variant-numeric: tabular-nums; max-width: 34rem; }
+.batch-controls__lanes { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.2rem 0.5rem 0.2rem 0.65rem; border: 1px solid var(--app-border-strong); border-radius: var(--radius-md); background: var(--app-panel); color: var(--app-text); font-size: var(--fs-xs); font-weight: 600; }
+.batch-controls__lanes .app-input { width: 3.5rem; padding-top: 0.2rem; padding-bottom: 0.2rem; text-align: center; font-variant-numeric: tabular-nums; }
 .batch-controls__status.is-paused { border-color: #d9a441; }
 .batch-controls__status .pk-spinner { width: 0.9rem; height: 0.9rem; border-width: 2px; flex: none; }
 .batch-controls__resume { display: inline-flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; padding: 0.3rem 0.45rem 0.3rem 0.65rem; border: 1px solid #d9a441; border-radius: var(--radius-md); background: var(--app-panel); color: var(--app-text); font-size: var(--fs-xs); }

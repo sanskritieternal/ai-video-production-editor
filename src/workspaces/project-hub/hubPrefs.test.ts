@@ -12,7 +12,20 @@ test('a Storyboard frame is rendered at most twice by the self-refine loop; Film
   assert.match(source, /export const FILMING_CONTINUITY_AUTO_REFINE_MAX_ATTEMPTS = 3;/);
 });
 
-test('the Storyboard batch runs three frames at a time with an API model (APP-926)', () => {
-  assert.match(source, /export const STORYBOARD_BATCH_PARALLEL = 3;/);
-  assert.match(read('../ProjectHubWorkspace.tsx'), /: STORYBOARD_BATCH_PARALLEL,/);
+test('the Storyboard, Concept and Filming batches use the shared "generations at the same time" setting', () => {
+  const hub = read('../ProjectHubWorkspace.tsx');
+  assert.doesNotMatch(source, /STORYBOARD_BATCH_PARALLEL/);
+  assert.match(hub, /const \[generationLanes\] = useGenerationLanes\(\);/);
+  assert.match(hub, /parallel: referenceImageModel === 'midjourney' \? getMidjourneyConcurrency\(\) : generationLanes,/);
+  assert.match(hub, /page: 'concept'[^\n]*parallel: generationLanes, sharedLanes: true/);
+  assert.match(hub, /page: 'filming'[^\n]*parallel: generationLanes, sharedLanes: true/);
+});
+
+test('a Filming batch keeps the failure message with its own clip and shows no page error for a try it repeats (APP-955)', () => {
+  const hub = read('../ProjectHubWorkspace.tsx');
+  const video = read('./useShotVideoGeneration.ts');
+  assert.match(hub, /handleGenerateShotVideo\(Number\(id\), { errorSink: sink }\)/);
+  assert.match(hub, /error: sink.message \|\| lastErrorRef.current/);
+  assert.match(hub, /onItemRetry: \(\) => { setError\(null\); }/);
+  assert.match(video, /else if \(!options\?.errorSink\) {\n\s*setError\(\`Failed to film Shot/);
 });
