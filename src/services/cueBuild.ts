@@ -70,6 +70,8 @@ export type BuildInput = {
   cancel: { current: boolean };
   /** Shows what is being made, for a button that has room for it. */
   setBusy?: (label: string | null) => void;
+  /** The music level (0 to 1) from the project's mix (Project Setup); empty keeps the built-in level. */
+  musicVolume?: number;
   /** Makes one piece. Defaults to the editor's music service; a test passes its own. */
   makeSound: (prompt: string, kind: 'music' | 'sfx', seconds: number) => Promise<MediaItem>;
   /** Where the doubling warning may be shown for a clip that still carries the model's sound (button only). */
@@ -161,7 +163,7 @@ export const buildSoundtrackFromCues = async (input: BuildInput): Promise<BuildR
   }
   setBusy?.(null);
   const clipsBefore = context.getState().timelineClips.length;
-  const placedResult = placeSounds(context, placed);
+  const placedResult = placeSounds(context, placed, { musicVolume: input.musicVolume });
   // The Timeline is React state: a second change made at once would start from the list as it was before the pieces landed and write it back over them.
   // Wait until the pieces show up in the state before the transitions are set (the state is the same object in tests, so this returns at once).
   await waitFor(() => context.getState().timelineClips.length >= clipsBefore + placedResult.placed, 4000);

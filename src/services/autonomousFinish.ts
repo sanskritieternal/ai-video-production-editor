@@ -86,7 +86,7 @@ export const roughCutStatus = (deps: FinishDeps): FinishAnswer => {
 export const assembleRoughCutForRun = async (deps: FinishDeps): Promise<{ detail: string; problem?: string }> => {
   const context = deps.context;
   if (!context) return { detail: 'not started', problem: 'The Timeline is not available here, so the rough cut cannot be assembled.' };
-  const { applyRoughCut, describeResult, makeTransparentTextMedia, planRoughCut, shotClipMedia, timelineEnd, withMeasuredDurations } = await import('./roughCut.ts');
+  const { applyRoughCut, describeResult, makeTransparentTextMedia, musicMixOptions, planRoughCut, shotClipMedia, timelineEnd, withMeasuredDurations } = await import('./roughCut.ts');
   const state = context.getState();
   const byUrl = (url?: string | null) => (url ? state.mediaItems.find((item) => item.url === url) || null : null);
   const ordered = [...deps.shots].sort((a, b) => a.shot - b.shot);
@@ -98,7 +98,7 @@ export const assembleRoughCutForRun = async (deps: FinishDeps): Promise<{ detail
   const music = state.mediaItems.filter((item) => item.type === 'audio' && !narrationUrls.has(item.url) && !/narrator|voiceover/i.test(item.name || ''));
   const musicItem = music.find((item) => /music|soundtrack|score/i.test(item.name || '')) || music[0];
   const withMusic = deps.shots.some((shot) => shot.musicCue?.trim()) && Boolean(musicItem);
-  const options = { clips: true, voice: true, subtitles: true, crossFade: 0.5, ...(withMusic && musicItem ? { music: musicItem, duckMusic: true } : {}) };
+  const options = { clips: true, voice: true, subtitles: true, crossFade: 0.5, ...(withMusic && musicItem ? { music: musicItem, ...musicMixOptions(deps.storyBible.musicMix) } : {}) };
   const { getVideoDuration } = await import('../utils/helpers');
   const measured = await withMeasuredDurations(pieces, (url) => getVideoDuration(url));
   const plan = planRoughCut(measured, options, timelineEnd(context.getState().timelineClips));

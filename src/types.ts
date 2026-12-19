@@ -1392,6 +1392,10 @@ export type StoryBible = {
   voiceChoicePending?: boolean;
   /** The one voice used to record every narrated line, so the film has a single narrator. */
   narratorVoice?: import('./services/narratorVoice').NarratorVoice;
+  /** The language of the film, a short code such as "en" or "hi" (Project Setup). The narrator voice suggestion starts from it instead of guessing from the text. Empty = read it from the narrated lines. */
+  projectLanguage?: string;
+  /** How the rough cut mixes music under the narration (Project Setup): level 0 to 1, dip under each line, and fades in seconds. Empty values use the old defaults. */
+  musicMix?: { volume?: number; duck?: boolean; fadeInSeconds?: number; fadeOutSeconds?: number };
   /** What the video model may still make when the narrator is recorded once and the clips are filmed under it (Ambience only, Silent or Leave as it is); empty = Ambience only. It applies only where no Sound policy is set for the shot, scene or film. */
   narrationClipSound?: import('./services/narrationClipSound').NarrationClipSound;
   /** Filming start frames (plan 58): absent is Manual. */

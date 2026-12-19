@@ -1253,7 +1253,7 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                             <MusicSourcePanel shots={shotPrompts} />
                         </div>
                         <div className="fl-col">
-                            <CuePlanPanel shots={shotPrompts} context={studioContext} projectPath={projectPath} setShotPrompts={setShotPrompts} />
+                            <CuePlanPanel shots={shotPrompts} context={studioContext} projectPath={projectPath} setShotPrompts={setShotPrompts} musicVolume={storyBible.musicMix?.volume} />
                         </div>
                     </div>
                 ) : <p className="pk-hint">Filming is switched off here, so the sound tools are hidden.</p>}

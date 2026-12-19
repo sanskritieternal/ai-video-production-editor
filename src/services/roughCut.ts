@@ -8,7 +8,8 @@
 import type { MediaItem, TimelineClip, TimelineTrack, TransitionType } from '../types';
 import { buildCues, clipWords } from './voiceTiming.ts';
 import { shownText } from './voiceScript.ts';
-import { duckKeyframes, type Window } from './voiceDuck.ts';
+import { duckKeyframes, fadeKeyframes, mergeVolumeKeyframes, type Window } from './voiceDuck.ts';
+import type { StoryBible } from '../types';
 
 // TransitionType.CROSS_FADE; the value is used directly so this file also runs under node's test runner.
 const CROSS_FADE = 'Cross Fade' as TransitionType;
@@ -36,6 +37,9 @@ export type RoughCutOptions = {
   musicVolume?: number;
   /** The music drops under each narration line (a short fade down and up, `duckKeyframes`) and is louder between them. */
   duckMusic?: boolean;
+  /** Seconds the music fades in at the start of the cut and out at its end (Project Setup, musicMix). */
+  musicFadeIn?: number;
+  musicFadeOut?: number;
 };
 
 export type PlannedSubtitle = { start: number; end: number; text: string };
@@ -296,10 +300,11 @@ export const applyRoughCut = (
         start: round(at), end: round(at + piece), duration: round(piece), speed: 1, sourceIn: 0, sourceOut: round(piece),
         volume: base, effect: null,
       };
-      if (speaking.length) {
-        const frames = duckKeyframes(speaking, clip, { base });
-        if (frames.length) { clip.keyframes = frames; musicDucked = true; }
-      }
+      const duck = speaking.length ? duckKeyframes(speaking, clip, { base }) : [];
+      if (duck.length) musicDucked = true;
+      const fades = fadeKeyframes(clip, { base, fadeIn: at === plan.start ? options.musicFadeIn : 0, fadeOut: at + piece >= plan.end - 0.05 ? options.musicFadeOut : 0 });
+      const frames = mergeVolumeKeyframes(duck, fades);
+      if (frames.length) clip.keyframes = frames;
       created.push(clip);
       placed.music += 1;
     }
@@ -356,3 +361,15 @@ export const withMeasuredDurations = async (scenes: RoughCutScene[], measure: (u
   };
   return Promise.all(scenes.map(async (scene) => ({ ...scene, video: await fix(scene.video), voice: await fix(scene.voice) })));
 };
+
+/** The rough cut's music options from the project's mix (Project Setup). With nothing set the music dips under the narration, as before. */
+export const musicMixOptions = (mix: StoryBible['musicMix'] | undefined): Pick<RoughCutOptions, 'duckMusic' | 'musicVolume' | 'musicFadeIn' | 'musicFadeOut'> => {
+  const clamp = (value: unknown, max: number) => (typeof value === 'number' && Number.isFinite(value) && value >= 0 ? Math.min(max, value) : undefined);
+  return {
+    duckMusic: mix?.duck ?? true,
+    ...(clamp(mix?.volume, 1) !== undefined ? { musicVolume: clamp(mix?.volume, 1) } : {}),
+    ...(clamp(mix?.fadeInSeconds, 30) ? { musicFadeIn: clamp(mix?.fadeInSeconds, 30) } : {}),
+    ...(clamp(mix?.fadeOutSeconds, 30) ? { musicFadeOut: clamp(mix?.fadeOutSeconds, 30) } : {}),
+  };
+};
+

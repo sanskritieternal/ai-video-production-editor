@@ -4472,7 +4472,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             if (!sources.placeClips) {
                 notify('Filming finished. Put the clips on the Timeline to build the soundtrack.', {
                     tone: 'info', sticky: true,
-                    actions: [{ label: 'Put the clips on the Timeline, then build', onSelect: () => { void (async () => { await exportRoughCutFrom(batchLiveRef.current.shotPrompts as ShotPrompt[]); for (let i = 0; i < 40 && missingClips(); i += 1) await new Promise((resolve) => setTimeout(resolve, 500)); soundtrackCancelRef.current = false; await buildSoundtrackFromCues({ shots: batchLiveRef.current.shotPrompts as ShotPrompt[], context: studioContext, projectPath, setShotPrompts, mode: 'auto', cancel: soundtrackCancelRef, makeSound: (prompt, _kind, seconds) => getSoundAudioServices().lyriaMusic(prompt, { duration: seconds }) }); })(); } }],
+                    actions: [{ label: 'Put the clips on the Timeline, then build', onSelect: () => { void (async () => { await exportRoughCutFrom(batchLiveRef.current.shotPrompts as ShotPrompt[]); for (let i = 0; i < 40 && missingClips(); i += 1) await new Promise((resolve) => setTimeout(resolve, 500)); soundtrackCancelRef.current = false; await buildSoundtrackFromCues({ shots: batchLiveRef.current.shotPrompts as ShotPrompt[], context: studioContext, projectPath, setShotPrompts, mode: 'auto', cancel: soundtrackCancelRef, musicVolume: (batchLiveRef.current.storyBible as StoryBible).musicMix?.volume, makeSound: (prompt, _kind, seconds) => getSoundAudioServices().lyriaMusic(prompt, { duration: seconds }) }); })(); } }],
                 });
                 return;
             }
@@ -4483,7 +4483,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         }
         soundtrackCancelRef.current = false;
         await buildSoundtrackFromCues({
-            shots: batchLiveRef.current.shotPrompts as ShotPrompt[], context: studioContext, projectPath, setShotPrompts, mode: 'auto', cancel: soundtrackCancelRef,
+            shots: batchLiveRef.current.shotPrompts as ShotPrompt[], context: studioContext, projectPath, setShotPrompts, mode: 'auto', cancel: soundtrackCancelRef, musicVolume: (batchLiveRef.current.storyBible as StoryBible).musicMix?.volume,
             makeSound: (prompt, _kind, seconds) => getSoundAudioServices().lyriaMusic(prompt, { duration: seconds }),
         });
     };
@@ -4991,7 +4991,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 }
                 soundtrackCancelRef.current = false;
                 await buildSoundtrackFromCues({
-                    shots: batchLiveRef.current.shotPrompts as ShotPrompt[], context: studioContext, projectPath, setShotPrompts, mode: 'auto', cancel: soundtrackCancelRef,
+                    shots: batchLiveRef.current.shotPrompts as ShotPrompt[], context: studioContext, projectPath, setShotPrompts, mode: 'auto', cancel: soundtrackCancelRef, musicVolume: (batchLiveRef.current.storyBible as StoryBible).musicMix?.volume,
                     makeSound: (prompt, _kind, seconds) => getSoundAudioServices().lyriaMusic(prompt, { duration: seconds }),
                 });
                 return { pending: 0, detail: `${wanted.length} shot${wanted.length === 1 ? '' : 's'} built from their cues` };
