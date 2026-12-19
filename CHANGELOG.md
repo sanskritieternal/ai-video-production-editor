@@ -4,6 +4,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [3.2.291] - 2026-12-19
+
 ### Changed
 
 - The "At the same time" number now counts pictures and clips separately (APP-957). VEO Studio limits them separately (a plan that allows 4 lets 4 videos and 4 pictures run at the same time), so a Storyboard batch and a Filming batch can run together, while the Concept and Storyboard batches share the places for pictures.
