@@ -466,7 +466,7 @@ export const SetupPhase: React.FC<SetupPhaseProps> = (props) => {
                             <Row label="" id="setup.seconds.above">
                                 <div className="text-[11px] text-warn space-y-1">
                                     <div>This model makes at most {length.max} s in one go. {chainPlan && storyBible.chainLongShots
-                                        ? <>Filming will chain {describePlan(chainPlan)}: each clip starts from the last picture of the one before. That costs {chainPlan.segments.length} clips for this shot.</>
+                                        ? <>Filming will use {describePlan(chainPlan)}: each clip starts from the last picture of the one before. That costs {chainPlan.segments.length} clips for this shot.</>
                                         : <>Filming will use {length.max} s.</>}
                                     </div>
                                     <div className="flex flex-wrap items-center gap-1">
@@ -615,7 +615,7 @@ export const SetupPhase: React.FC<SetupPhaseProps> = (props) => {
                             <Seg value={runMode} ariaLabel="After saving" onChange={(id) => updateSetupPrefs({ runMode: id as RunMode })} options={[{ id: 'manual', label: 'Manual' }, { id: 'autonomous', label: 'Autonomous' }]} />
                             {runMode === 'autonomous' && (
                                 <div className="text-[11px] text-fg-muted space-y-1.5">
-                                    <div>Steps it runs: {AUTONOMOUS_STEPS.map((step) => step.label.split(':')[0]).join(', ')}. It reads the script folder linked to this project. Voice, Music and Export are not part of the run yet.</div>
+                                    <div>Steps it runs: {[...new Set(AUTONOMOUS_STEPS.map((step) => step.label.split(':')[0]))].join(', ')}. It reads the script folder linked to this project. Any problem holds the run until you fix it and press Resume on the Projects page.</div>
                                     <div className="flex items-center gap-2"><span className="text-fg">Pause for my OK</span></div>
                                     <Seg value={pauseMode} ariaLabel="Pause for my OK" onChange={(id) => updateSetupPrefs({ pauseMode: id as PauseMode })} options={(['never', 'step', 'spend'] as PauseMode[]).map((id) => ({ id, label: PAUSE_LABELS[id] }))} />
                                     <div>It stays inside the spending limit above. You can pause or stop it any time on the Projects page.</div>

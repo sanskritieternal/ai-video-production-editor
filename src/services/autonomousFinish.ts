@@ -124,17 +124,20 @@ const timelineLabel = (context: StudioToolContext): string => {
 };
 
 /** Pending until a finished Media render of this timeline (same name, same length) is in the queue. */
+type ExportJob = ReturnType<typeof getExportState>['queue'][number];
+
 export const finalRenderStatus = (deps: FinishDeps): FinishAnswer => {
   const context = deps.context;
   if (!context) return { pending: 0, problem: 'The Timeline is not available here, so the final video cannot be rendered.' };
   const length = timelineLength(context);
   if (length <= 0) return { pending: 0, detail: 'the Timeline is empty, so there is nothing to render' };
   const name = timelineLabel(context);
-  const done = getExportState().queue.some((job) => job.kind === 'media' && job.status === 'done' && job.timelineName === name && Math.abs((job.range?.duration ?? -1) - length) < 0.5);
+  const folder = String(context.getState().projectPath || '').replace(/[\\/]+$/, '').replace(/\\/g, '/').toLowerCase();
+  // Same timeline name and length is not enough: another project can have the same folder name. When the project has a folder, the file must be inside it.
+  const inside = (job: ExportJob) => !folder || String(job.outputPath || '').replace(/\\/g, '/').toLowerCase().startsWith(`${folder}/`);
+  const done = getExportState().queue.some((job) => job.kind === 'media' && job.status === 'done' && job.timelineName === name && inside(job) && Math.abs((job.range?.duration ?? -1) - length) < 0.5);
   return done ? { pending: 0, detail: 'this timeline was already rendered' } : { pending: 1 };
 };
-
-type ExportJob = ReturnType<typeof getExportState>['queue'][number];
 
 /** Adds a Media job to the Export queue, has the Export page render it, and waits for it to finish. A failed or cancelled render is a problem. */
 export const renderFinalForRun = async (

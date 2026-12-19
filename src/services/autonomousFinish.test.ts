@@ -45,6 +45,8 @@ test('final render: pending until a finished Media job of this timeline exists; 
   assert.match(first.detail, /Audit\.mp4/);
   assert.ok(getExportState().queue.some((job) => job.kind === 'media' && job.status === 'done'));
   assert.equal(finalRenderStatus(deps).pending, 0, 'a finished render of this timeline is not rendered again');
+  const elsewhere = base({ context: { ...context!, getState: () => ({ timelineClips: clips.slice(0, 1), projectPath: 'D:/other/Audit', playheadPosition: 0, mediaItems: [], timelineTracks: [] }) } as unknown as FinishDeps['context'] });
+  assert.equal(finalRenderStatus(elsewhere).pending, 1, 'a render of another project with the same folder name does not count');
 
   outcome = 'error';
   clips.push({ id: 'c2', end: 20 });
