@@ -708,7 +708,7 @@ const StoryboardPhase: React.FC<StoryboardPhaseProps> = ({
                                         )}
                                         {shotPrompts.length > 0 && canGenerateStoryboard && storyboardVisibleShots.length > 0 && (
                                             <>
-                                                <BatchControls batch={storyboardBatch} items={storyboardBatchItems} verb="Generate" scope={batchSceneScope} />
+                                                <BatchControls batch={storyboardBatch} items={storyboardBatchItems} verb="Generate" laneKind="image" scope={batchSceneScope} />
                                                 <CoverageReviewPanel script={storyBible.script || ''} shots={shotPrompts} references={references} format={storyBible.productionFormat} />
                                                 <AnimaticButton shots={shotPrompts} defaultSeconds={getProductionFormat(storyBible.productionFormat).shotDuration} />
                                                 <ShotReviewButton shots={shotPrompts} mode="frames" snapshot={storyboardBatch.snapshot} title="Storyboard review" onRemoveSound={(shot) => { void removeShotClipSound(shot); }} onRetry={(shot) => { void storyboardBatch.start('selected', { selectedIds: [String(shot)] }); }} />

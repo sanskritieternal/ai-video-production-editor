@@ -41,3 +41,21 @@ test('storage that throws does not break the setting', () => {
   assert.equal(getGenerationLanes(broken), GENERATION_LANES_DEFAULT);
   assert.equal(setGenerationLanes(8, broken), 8);
 });
+
+test('pictures and clips can each have their own number; a kind with none follows the shared one (plan 100)', async () => {
+  const { getGenerationLanesFor, setGenerationLanesFor, hasOwnGenerationLanes, GENERATION_LANES_KIND_KEYS } = await import('./generationLanes.ts');
+  const store = new Map<string, string>();
+  const storage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => { store.set(k, v); }, removeItem: (k: string) => { store.delete(k); } };
+  setGenerationLanes(8, storage);
+  assert.equal(getGenerationLanesFor('image', storage), 8);
+  assert.equal(getGenerationLanesFor('video', storage), 8);
+  assert.equal(hasOwnGenerationLanes('video', storage), false);
+  setGenerationLanesFor('video', 2, storage);
+  assert.equal(getGenerationLanesFor('video', storage), 2);
+  assert.equal(getGenerationLanesFor('image', storage), 8);
+  assert.equal(hasOwnGenerationLanes('video', storage), true);
+  assert.equal(setGenerationLanesFor('image', 9999, storage), GENERATION_LANES_MAX);
+  setGenerationLanes(6, storage);
+  assert.equal(store.has(GENERATION_LANES_KIND_KEYS.image) || store.has(GENERATION_LANES_KIND_KEYS.video), false, 'the shared number clears the own numbers');
+  assert.equal(getGenerationLanesFor('video', storage), 6);
+});

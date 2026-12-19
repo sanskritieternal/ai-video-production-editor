@@ -760,7 +760,7 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
     return (
 <div className="space-y-6 fl-page">
     <ActionBar title="Principal Photography" hint="Turn your storyboard visuals into high-quality video clips using Veo, Grok (text), Seedance, Wan, Kling, or LTX.">
-        {canGenerateFilming && <BatchControls batch={filmingBatch} items={filmingBatchItems} verb="Film" scope={batchSceneScope} />}
+        {canGenerateFilming && <BatchControls batch={filmingBatch} items={filmingBatchItems} verb="Film" laneKind="video" scope={batchSceneScope} />}
         <button
             onClick={() => setActivePhase('review')}
             className="app-button app-secondary phase-next"

@@ -173,6 +173,7 @@ export type FilmingVideoModel =
     | 'wan-3.0-fal'
     | 'wan-3.0-prime-fal'
     | 'magi-2-fal'
+    | 'happy-wan-fal'
     | 'happy-horse-t2v-fal'
     | 'happy-horse-i2v-fal'
     | 'flux-3-t2v-fal'

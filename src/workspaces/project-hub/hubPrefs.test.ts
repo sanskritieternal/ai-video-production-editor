@@ -15,10 +15,11 @@ test('a Storyboard frame is rendered at most twice by the self-refine loop; Film
 test('the Storyboard, Concept and Filming batches use the shared "generations at the same time" setting', () => {
   const hub = read('../ProjectHubWorkspace.tsx');
   assert.doesNotMatch(source, /STORYBOARD_BATCH_PARALLEL/);
-  assert.match(hub, /const \[generationLanes\] = useGenerationLanes\(\);/);
-  assert.match(hub, /parallel: referenceImageModel === 'midjourney' \? getMidjourneyConcurrency\(\) : generationLanes,/);
-  assert.match(hub, /page: 'concept'[^\n]*parallel: generationLanes, sharedLanes: true/);
-  assert.match(hub, /page: 'filming'[^\n]*parallel: generationLanes, sharedLanes: true/);
+  assert.match(hub, /const \[pictureLanes\] = useGenerationLanes\('image'\);/);
+  assert.match(hub, /const \[clipLanes\] = useGenerationLanes\('video'\);/);
+  assert.match(hub, /parallel: referenceImageModel === 'midjourney' \? getMidjourneyConcurrency\(\) : pictureLanes,/);
+  assert.match(hub, /page: 'concept'.*parallel: pictureLanes, sharedLanes: true/);
+  assert.match(hub, /page: 'filming'.*parallel: clipLanes, sharedLanes: true/);
 });
 
 test('a Filming batch keeps the failure message with its own clip and shows no page error for a try it repeats (APP-955)', () => {

@@ -698,7 +698,7 @@ const ConceptPhase: React.FC<ConceptPhaseProps> = ({
                                                 >
                                                     <EditIcon className="w-5 h-5" /> Write All Prompts
                                                 </button>
-                                                <BatchControls batch={conceptBatch} items={conceptBatchItems} verb="Generate" />
+                                                <BatchControls batch={conceptBatch} items={conceptBatchItems} verb="Generate" laneKind="image" />
                                             </>
                                         )}
                                         <button

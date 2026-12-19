@@ -1,7 +1,7 @@
 // Pools of places for what the Concept, Storyboard and Filming batches make at the same time, one pool for each kind of work.
 // The "At the same time" setting (generationLanes.ts) is the size of each pool, so two batches of the same kind that run together
 // (Concept and Storyboard pictures) share the provider plan instead of each using all of it. Pure code apart from the shared pool at the bottom, so it runs under node's test runner.
-import { getGenerationLanes, subscribeGenerationLanes } from './generationLanes.ts';
+import { getGenerationLanes, getGenerationLanesFor, subscribeGenerationLanes } from './generationLanes.ts';
 
 export type SlotRelease = () => void;
 
@@ -59,7 +59,7 @@ export const createSlotPool = (getLimit: () => number): SlotPool => {
 const pools = new Map<string, SlotPool>();
 export const generationSlotsFor = (kind: string): SlotPool => {
   let pool = pools.get(kind);
-  if (!pool) { pool = createSlotPool(() => getGenerationLanes()); pools.set(kind, pool); }
+  if (!pool) { pool = createSlotPool(() => (kind === 'image' || kind === 'video' ? getGenerationLanesFor(kind) : getGenerationLanes())); pools.set(kind, pool); }
   return pool;
 };
 subscribeGenerationLanes(() => pools.forEach((pool) => pool.recheck()));

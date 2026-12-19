@@ -169,6 +169,7 @@ type VideoModelId =
   | 'ltx-2.5-pro-fal'
   | 'wan-3.0-prime-fal'
   | 'magi-2-fal'
+  | 'happy-wan-fal'
   | 'p-video';
 
 type ModelOption = {
@@ -242,6 +243,7 @@ const MODEL_OPTIONS: ModelOption[] = defineModelCatalog(['video-workspace', 'aut
   { id: 'ltx-2.5-pro-fal', label: 'LTX 2.5 Pro (FAL)', provider: 'FAL', supportsImage: true, supportsEndFrame: true },
   { id: 'wan-3.0-prime-fal', label: 'Wan 3.0 Prime (FAL)', provider: 'FAL', supportsImage: true, supportsEndFrame: true },
   { id: 'magi-2-fal', label: 'MAGI-2 (FAL)', provider: 'FAL', supportsImage: true, supportsEndFrame: true },
+  { id: 'happy-wan-fal', label: 'HappyWan (FAL)', provider: 'FAL', supportsImage: true, supportsEndFrame: true },
 ], (option) => ({
   tasks: option.requiresAudio
     ? ['audio-to-video']
@@ -358,6 +360,7 @@ const MODEL_ASPECT_RATIOS: Record<VideoModelId, AspectRatioOption[]> = {
   'ltx-2.5-pro-fal': ['16:9', '9:16'],
   'wan-3.0-prime-fal': ['16:9', '9:16', '1:1', '4:3', '3:4'],
   'magi-2-fal': ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9'],
+  'happy-wan-fal': ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9'],
   'flux-3-t2v-fal': ['16:9', '9:16', '1:1', '4:3', '3:4'],
   'flux-3-i2v-fal': ['16:9', '9:16', '1:1', '4:3', '3:4'],
   'machgen-minimax-h3-turbo': ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9'],
@@ -396,7 +399,7 @@ const MODELS_WITH_ASPECT_RATIO_CONTROL = new Set<VideoModelId>([
   'machgen-minimax-h3', 'machgen-ltx-23-pro', 'machgen-vidu-q3-turbo',
   'machgen-wan22-a14b', 'wan-22-5b-local', 'ltx-23-local', 'ltx-25-local',
   'happy-horse-t2v-fal', 'kling-26', 'kling-o3-pro-fal',
-  'kling-v3-std-fal', 'kling-v3-4k-fal', 'minimax-h3-fal', 'hailuo-2.3-fal', 'pixverse-v6-fal', 'ltx-2.5-pro-fal', 'wan-3.0-prime-fal', 'magi-2-fal',
+  'kling-v3-std-fal', 'kling-v3-4k-fal', 'minimax-h3-fal', 'hailuo-2.3-fal', 'pixverse-v6-fal', 'ltx-2.5-pro-fal', 'wan-3.0-prime-fal', 'magi-2-fal', 'happy-wan-fal',
   'kling-v3-pro-i2v-fal', 'kling-v3-pro-t2v-fal', 'pixverse-c1-ref-fal',
   'grok-imagine-i2v-fal', 'ltx-23-fast', 'ltx-23-pro', 'p-video',
 ]);
@@ -458,6 +461,7 @@ const VIDEO_MODEL_PRICING: Partial<Record<VideoModelId, VideoModelPricing>> = {
   'ltx-2.5-pro-fal': catalogPricing('ltx-2.5-pro-fal'),
   'wan-3.0-prime-fal': catalogPricing('wan-3.0-prime-fal'),
   'magi-2-fal': catalogPricing('magi-2-fal'),
+  'happy-wan-fal': catalogPricing('happy-wan-fal'),
   'flux-3-t2v-fal': { provider: 'fal', kind: 'video', model: 'blackforestlabs/flux-3/text-to-video' },
   'flux-3-i2v-fal': { provider: 'fal', kind: 'video', model: 'blackforestlabs/flux-3/image-to-video' },
   'machgen-minimax-h3-turbo': { provider: 'machgen', kind: 'video', model: 'MiniMax-H3-Turbo' },
@@ -508,6 +512,7 @@ const VIDEO_DURATION_OPTIONS: Record<VideoModelId, { supported: boolean; options
   'ltx-2.5-pro-fal': { supported: true, options: [6, 8, 10], fallback: 8 },
   'wan-3.0-prime-fal': { supported: true, options: [2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30], fallback: 5 },
   'magi-2-fal': { supported: true, options: [4, 5, 6, 8, 10, 12, 15, 20, 25, 30], fallback: 5 },
+  'happy-wan-fal': { supported: true, options: [2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 35, 40, 45], fallback: 5 },
   'flux-3-t2v-fal': { supported: true, options: [5, 6, 8, 10, 12, 15, 20], fallback: 8 },
   'flux-3-i2v-fal': { supported: true, options: [5, 6, 8, 10, 12, 15, 20], fallback: 8 },
   'machgen-minimax-h3-turbo': { supported: true, options: MACHGEN_VIDEO_MODELS['MiniMax-H3-Turbo'].durations, fallback: MACHGEN_VIDEO_MODELS['MiniMax-H3-Turbo'].durations[0] },
@@ -1539,6 +1544,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
         case 'ltx-2.5-pro-fal':
         case 'wan-3.0-prime-fal':
         case 'magi-2-fal':
+        case 'happy-wan-fal':
         case 'wan-3.0-fal':
           {
             // These models are described in the shared FAL video catalog (the Project hub reads the same entries), so one call serves them all.

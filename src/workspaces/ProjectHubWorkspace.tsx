@@ -4387,11 +4387,12 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         }));
     }, [references, referenceImageModel, referenceModelLabel, isReferenceModelBaseImageOnly]);
     // How many pictures or clips a batch makes at the same time (Settings of the provider plan); chained shots still run in order.
-    const [generationLanes] = useGenerationLanes();
+    const [pictureLanes] = useGenerationLanes('image');
+    const [clipLanes] = useGenerationLanes('video');
     const storyboardBatch = useBatchRun({
         page: 'storyboard', projectKey: batchProjectKey, folderPath: projectPath, items: storyboardBatchItems,
         // Midjourney renders several jobs at once (its own setting); API models get the shared "generations at the same time" lanes.
-        parallel: referenceImageModel === 'midjourney' ? getMidjourneyConcurrency() : generationLanes, sharedLanes: referenceImageModel !== 'midjourney',
+        parallel: referenceImageModel === 'midjourney' ? getMidjourneyConcurrency() : pictureLanes, sharedLanes: referenceImageModel !== 'midjourney',
         nouns: { one: 'frame', many: 'frames' }, title: 'Storyboard', kind: 'image', shotKind: 'image', provider: referenceModelLabel,
         workspaceId: 'project.storyboard', open: () => setActivePhase('storyboard'),
         runItem: async (id) => { lastErrorRef.current = null; return batchOutcome(await batchLiveRef.current.handleGenerateShotImage(Number(id), { batch: true })); },
@@ -4441,7 +4442,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     };
     const filmingBatch = useBatchRun({
         onFinished: () => { void afterFilmingRef.current().catch((error) => notify(`The soundtrack step stopped: ${error instanceof Error ? error.message : String(error)}`, { tone: 'warning' })); },
-        page: 'filming', projectKey: batchProjectKey, folderPath: projectPath, items: filmingBatchItems, parallel: generationLanes, sharedLanes: true,
+        page: 'filming', projectKey: batchProjectKey, folderPath: projectPath, items: filmingBatchItems, parallel: clipLanes, sharedLanes: true,
         // In Auto-chain a shot starts from the end of the clip before it, so it waits for that clip; every other shot runs at the same time.
         dependsOn: (id: string) => {
             const live = batchLiveRef.current;
@@ -4488,7 +4489,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         onItemRetry: () => { setError(null); },
     });
     const conceptBatch = useBatchRun({
-        page: 'concept', projectKey: batchProjectKey, folderPath: projectPath, items: conceptBatchItems, parallel: generationLanes, sharedLanes: true,
+        page: 'concept', projectKey: batchProjectKey, folderPath: projectPath, items: conceptBatchItems, parallel: pictureLanes, sharedLanes: true,
         nouns: { one: 'reference', many: 'references' }, title: 'Concept', kind: 'image', shotKind: 'image', provider: referenceModelLabel,
         workspaceId: 'project.concept', open: () => setActivePhase('concept'),
         runItem: async (id) => {
