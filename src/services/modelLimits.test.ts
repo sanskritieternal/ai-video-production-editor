@@ -72,7 +72,7 @@ test('the router never returns a model that cannot meet a hard limit, and explai
     assert.deepEqual(routing.unknown, ['not-in-any-catalog']);
     assert.ok(routing.top.length <= 3);
   }
-  assert.equal(routeModelsForShot(ids, { durationSec: 40 }).accepted.length, 0, 'no catalog model makes 40 seconds except BytePlus, which is not in this list');
+  assert.equal(routeModelsForShot(ids, { durationSec: 60 }).accepted.length, 0, 'no catalog model makes 60 seconds (HappyWan reaches 45)');
 });
 
 test('the router ranks an exact fit before an adjusted one, then by price per clip', () => {
