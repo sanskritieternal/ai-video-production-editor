@@ -22,9 +22,9 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 39 |
+| Tracker rows (APP, GEN) | 40 |
 | Owner list (O-, L-) | 112 |
-| Plans in future-improvements/ | 11 of 82 |
+| Plans in future-improvements/ | 12 of 83 |
 | Completed or closed tracker rows | 763 (listed at the end) |
 
 ## 1. Open tracker rows
@@ -59,6 +59,7 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-945 | App | Issue | A shot whose header says 8s but that has no Length of its own is filmed at the model's shorter default (4 s with Veo 3.1 Lite), not at the planned 8 s | Pending | Not started |
 | APP-957 | App | Issue | The shared cap counted pictures and clips in one pool, but VEO Studio limits them separately (4 videos and 4 pictures at the same time), so pictures waited for… | Pending | Built on branch claude/lanes-per-kind-and-plan-read, not released |
 | APP-958 | App | Issue | The At the same time number had to be typed; the VEO Studio account knows the plan's limit | Pending | Built on branch claude/lanes-per-kind-and-plan-read, not released |
+| APP-959 | App | Improvement | Project Setup page: one first page for the project settings, the same stored value as on the pipeline pages | Pending | Plan 100 |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
 | APP-283 | App | Improvement | Image, video and sound makers that are listed but not wired: Recraft, Luma, SkyReels, Decart, Topaz Labs, Bria AI, VEED, HeyGen, Mirelo AI, MAGI | Blocked (key) | Needs a fal or Replicate key and your say-so to spend credits: each endpoint's exact input fields must be read and one test run made before it is wired |
@@ -208,6 +209,7 @@ The status is read from each plan's own status line; open the file to see what i
 | [08-disk-space-warning.md](future-improvements/08-disk-space-warning.md) Disk-space warning before long renders | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-059); unit-tested only. |
 | [09-contact-sheet-view.md](future-improvements/09-contact-sheet-view.md) Contact-sheet view and frame-versus-video compare | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-060). |
 | [10-per-clip-audio-and-limiter.md](future-improvements/10-per-clip-audio-and-limiter.md) Per-clip audio switch and a loudness limiter | Built or merged (check the file for leftovers) | Built and completed in 3.2.32 (APP-061). |
+| [100-project-setup-page.md](future-improvements/100-project-setup-page.md) Plan 100: Project Setup page (step 0 of the pipeline) | Open | planned, nothing built. A mockup exists at `future-improvements/mockups/project-setup.html` (v3, owner-reviewed 2026-12-19). Date: 2026-12-19. |
 | [11-moodboard-text-fields.md](future-improvements/11-moodboard-text-fields.md) Text fields for the moodboard | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-063). |
 | [12-youtube-metadata-page.md](future-improvements/12-youtube-metadata-page.md) A page for YouTube upload details | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-063). |
 | [13-keep-awake-during-batches.md](future-improvements/13-keep-awake-during-batches.md) Keep the editor awake during batches | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-064); unit-tested only. |
