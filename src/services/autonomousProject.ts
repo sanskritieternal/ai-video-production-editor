@@ -8,8 +8,10 @@ import type { AutonomousProjectResult } from './autonomousQueue.ts';
 
 type Tools = Record<string, (args: any) => Promise<unknown>>;
 
-export type AutonomousShot = { shot: number; imageUrl?: string; startFrameUrl?: string; videoUrl?: string };
+export type AutonomousShot = { shot: number; imageUrl?: string; startFrameUrl?: string; videoUrl?: string; voiceoverText?: string; voiceoverUrl?: string };
 export type AutonomousReference = { id: string; name?: string; imageUrl?: string };
+
+export type AutonomousProblem = { step: string; label: string; message: string; fatal: boolean };
 
 export type AutonomousDeps = {
   tools: Tools;
@@ -23,6 +25,12 @@ export type AutonomousDeps = {
   checkpoint?: () => Promise<void>;
   /** Called before each step that still has work to do (Project Setup's "Pause for my OK": the caller may pause the run here, then the checkpoint waits). */
   beforeStep?: (step: { id: string; label: string; paid: boolean }) => Promise<void> | void;
+  /**
+   * Called when a step cannot finish (a clip the model refused, a missing key, a credits error ...). The run then waits for the person:
+   * it resolves when they press Resume ('retry', the step runs again for what is still missing) or Stop ('stop'). With no handler the
+   * project fails at once, as before. The run never moves on, and never exports, past a step that has a problem.
+   */
+  onProblem?: (problem: AutonomousProblem) => Promise<'retry' | 'stop'>;
   /** Shots per generation call; a failure then costs at most one chunk of progress. */
   chunkSize?: number;
   onProgress?: (message: string) => void;
@@ -57,6 +65,43 @@ export const runAutonomousProject = async (projectPath: string, deps: Autonomous
   const checkpoint = async () => { await deps.checkpoint?.(); };
   const gate = async (id: string, label: string, paid: boolean) => { await deps.beforeStep?.({ id, label, paid }); await checkpoint(); };
 
+  /**
+   * Runs one step until it has no problem. `work` returns a message when something is still wrong, or null when the step is done.
+   * With an onProblem handler the run waits for the person and runs the step again; without one the project fails.
+   */
+  const settle = async (id: string, label: string, work: () => Promise<string | null>): Promise<AutonomousProjectResult | null> => {
+    for (;;) {
+      const message = await work();
+      if (!message) return null;
+      if (!deps.onProblem) return failure(message);
+      say(`Waiting for you at "${label}": ${message}`);
+      const decision = await deps.onProblem({ step: id, label, message, fatal: isFatalGenerationError(message) });
+      await checkpoint();
+      if (decision === 'stop') return failure(message);
+      say(`Trying "${label}" again`);
+    }
+  };
+
+  /** A step that is a tool of its own (narration, soundtrack, rough cut): ask what is pending first, run it only if something is. */
+  const toolStep = async (id: string, label: string, tool: string, paid: boolean): Promise<AutonomousProjectResult | null> => {
+    const call = tools[tool];
+    if (!call) { say(`${label}: this editor has no ${tool} tool, so the step was left for you.`); return null; }
+    const check = (await call({ check: true })) as { pending?: number; problem?: string; detail?: string } | undefined;
+    if (!check?.problem && !(check?.pending && check.pending > 0)) { if (check?.detail) say(`${label}: ${check.detail}`); return null; }
+    let gated = false;
+    return settle(id, label, async () => {
+      const probe = (await call({ check: true })) as { pending?: number; problem?: string } | undefined;
+      if (probe?.problem) return probe.problem;
+      if (!(probe?.pending && probe.pending > 0)) return null;
+      if (!gated) { await gate(id, label, paid); gated = true; }
+      say(label);
+      const result = (await call({})) as { problem?: string; detail?: string } | undefined;
+      await tools.project_save?.({});
+      if (result?.detail) say(`${label}: ${result.detail}`);
+      return result?.problem || null;
+    });
+  };
+
   try {
     const scriptFolder = deps.scriptFolderFor(projectPath);
     if (!scriptFolder) return { ok: false, error: 'No script folder is linked to this project. Choose one for it and retry.' };
@@ -67,57 +112,83 @@ export const runAutonomousProject = async (projectPath: string, deps: Autonomous
 
     if (getState().shotPrompts.length === 0) {
       await gate('script', 'Script: read the script folder', false);
-      say('Importing the script folder');
-      await tools.project_import_package({ folderPath: scriptFolder, apply: true });
-      await tools.project_save({});
-      if (getState().shotPrompts.length === 0) return { ok: false, error: `Nothing was imported from ${scriptFolder}. It needs the numbered script files (4_Script.txt, 5_Shots.md …).` };
+      const stuck = await settle('script', 'Script: read the script folder', async () => {
+        say('Importing the script folder');
+        await tools.project_import_package({ folderPath: scriptFolder, apply: true });
+        await tools.project_save({});
+        return getState().shotPrompts.length === 0 ? `Nothing was imported from ${scriptFolder}. It needs the numbered script files (4_Script.txt, 5_Shots.md …).` : null;
+      });
+      if (stuck) return stuck;
     }
     await checkpoint();
 
     // 1. Reference images for the cast, locations and props.
     if (getState().references.some((ref) => !ref.imageUrl)) {
       await gate('concept', 'Concept: reference pictures', true);
-      say('Generating reference images');
-      await tools.project_generate({ task: 'concepts', wait: true });
-      await tools.project_save({});
-      const missing = getState().references.filter((ref) => !ref.imageUrl);
-      if (missing.length) return failure(`${missing.length} reference image${missing.length === 1 ? '' : 's'} could not be made (${missing.slice(0, 3).map((ref) => ref.name || ref.id).join(', ')}).`);
+      const stuck = await settle('concept', 'Concept: reference pictures', async () => {
+        if (!getState().references.some((ref) => !ref.imageUrl)) return null;
+        say('Generating reference images');
+        await tools.project_generate({ task: 'concepts', wait: true });
+        await tools.project_save({});
+        const missing = getState().references.filter((ref) => !ref.imageUrl);
+        return missing.length ? `${missing.length} reference image${missing.length === 1 ? '' : 's'} could not be made (${missing.slice(0, 3).map((ref) => ref.name || ref.id).join(', ')}).` : null;
+      });
+      if (stuck) return stuck;
     }
     await checkpoint();
 
     // 2. Storyboard frames, a few shots at a time.
-    const needFrames = getState().shotPrompts.filter((shot) => !hasFrame(shot)).map((shot) => shot.shot);
-    const frameErrors: string[] = [];
-    if (needFrames.length > 0) await gate('storyboard', 'Storyboard: frames', true);
-    for (const group of chunks(needFrames, size)) {
-      await checkpoint();
-      say(`Storyboard frames: shots ${group[0]}–${group[group.length - 1]}`);
-      const result = await tools.project_generate_shot_images({ shots: group, wait: true });
-      frameErrors.push(...failedShotMessages(result));
-      await tools.project_save({});
-      const fatal = frameErrors.find(isFatalGenerationError);
-      if (fatal) return failure(fatal);
+    if (getState().shotPrompts.some((shot) => !hasFrame(shot))) {
+      await gate('storyboard', 'Storyboard: frames', true);
+      const stuck = await settle('storyboard', 'Storyboard: frames', async () => {
+        const errors: string[] = [];
+        for (const group of chunks(getState().shotPrompts.filter((shot) => !hasFrame(shot)).map((shot) => shot.shot), size)) {
+          await checkpoint();
+          say(`Storyboard frames: shots ${group[0]}–${group[group.length - 1]}`);
+          const result = await tools.project_generate_shot_images({ shots: group, wait: true });
+          errors.push(...failedShotMessages(result));
+          await tools.project_save({});
+          const fatal = errors.find(isFatalGenerationError);
+          if (fatal) return fatal;
+        }
+        const noFrame = getState().shotPrompts.filter((shot) => !hasFrame(shot));
+        return noFrame.length ? `${noFrame.length} shot${noFrame.length === 1 ? '' : 's'} have no storyboard frame. ${errors.slice(0, 2).join('; ')}`.trim() : null;
+      });
+      if (stuck) return stuck;
     }
-    const noFrame = getState().shotPrompts.filter((shot) => !hasFrame(shot));
-    if (noFrame.length) return failure(`${noFrame.length} shot${noFrame.length === 1 ? '' : 's'} have no storyboard frame. ${frameErrors.slice(0, 2).join('; ')}`.trim());
 
     // 3. Videos.
-    const needVideo = getState().shotPrompts.filter((shot) => !shot.videoUrl).map((shot) => shot.shot);
-    const videoErrors: string[] = [];
-    if (needVideo.length > 0) await gate('filming', 'Filming: clips', true);
-    for (const group of chunks(needVideo, size)) {
-      await checkpoint();
-      say(`Videos: shots ${group[0]}–${group[group.length - 1]}`);
-      const result = await tools.project_generate_shot_videos({ shots: group, wait: true });
-      videoErrors.push(...failedShotMessages(result));
-      await tools.project_save({});
-      const fatal = videoErrors.find(isFatalGenerationError);
-      if (fatal) return failure(fatal);
+    if (getState().shotPrompts.some((shot) => !shot.videoUrl)) {
+      await gate('filming', 'Filming: clips', true);
+      const stuck = await settle('filming', 'Filming: clips', async () => {
+        const errors: string[] = [];
+        for (const group of chunks(getState().shotPrompts.filter((shot) => !shot.videoUrl).map((shot) => shot.shot), size)) {
+          await checkpoint();
+          say(`Videos: shots ${group[0]}–${group[group.length - 1]}`);
+          const result = await tools.project_generate_shot_videos({ shots: group, wait: true });
+          errors.push(...failedShotMessages(result));
+          await tools.project_save({});
+          const fatal = errors.find(isFatalGenerationError);
+          if (fatal) return fatal;
+        }
+        const noVideo = getState().shotPrompts.filter((shot) => !shot.videoUrl);
+        return noVideo.length ? `${noVideo.length} shot${noVideo.length === 1 ? '' : 's'} have no video. ${errors.slice(0, 2).join('; ')}`.trim() : null;
+      });
+      if (stuck) return stuck;
     }
-    const noVideo = getState().shotPrompts.filter((shot) => !shot.videoUrl);
-    if (noVideo.length) return failure(`${noVideo.length} shot${noVideo.length === 1 ? '' : 's'} have no video. ${videoErrors.slice(0, 2).join('; ')}`.trim());
 
-    // 4. Save the results next to the script.
+    // 4. Voice, soundtrack and the rough cut. Each asks the editor what is still to do; a step with a problem waits for the person.
+    for (const [id, label, tool, paid] of [
+      ['voice', 'Voice: record the narration', 'project_record_narration', true],
+      ['music', 'Music: build the soundtrack from cues', 'project_build_soundtrack', true],
+      ['export', 'Export: assemble the rough cut on the Timeline', 'project_assemble_rough_cut', false],
+    ] as const) {
+      await checkpoint();
+      const stuck = await toolStep(id, label, tool, paid);
+      if (stuck) return stuck;
+    }
+
+    // 5. Save the results next to the script. Only reached when no step above is left with a problem.
     await gate('output', 'Save the output', false);
     say('Saving the output');
     const state = getState();
