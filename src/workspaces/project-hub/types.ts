@@ -55,6 +55,9 @@ export type ProjectHubStudioAutomationBindings = {
     applyDirectorTreatment: () => Promise<{ detail: string; shotCount: number }>;
     generateStoryboardImages: (payload?: { limit?: number }) => Promise<{ detail: string; generatedCount: number }>;
     generateStoryboardVideos: (payload?: { limit?: number }) => Promise<{ detail: string; generatedCount: number }>;
+    recordNarration?: (payload: { check?: boolean }) => Promise<{ pending: number; detail?: string; problem?: string }>;
+    buildSoundtrack?: (payload: { check?: boolean }) => Promise<{ pending: number; detail?: string; problem?: string }>;
+    assembleRoughCut?: (payload: { check?: boolean }) => Promise<{ pending: number; detail?: string; problem?: string }>;
     /** Image and video model pickers: current choice and every option. */
     getModels: () => ProjectHubModelCatalog;
     setModels: (payload: { imageModel?: string; videoModel?: string; aspectRatio?: string }) => { imageModel: string; videoModel: string; aspectRatio: string };

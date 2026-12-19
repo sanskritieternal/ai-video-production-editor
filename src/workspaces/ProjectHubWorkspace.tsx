@@ -23,6 +23,7 @@ import AudioPolicyPanel, { PolicySelect } from '../components/AudioPolicyPanel';
 import { applyAudioPolicyToPrompt, audioPolicyEffects, getProjectAudioPolicies, resolveAudioPolicy } from '../services/audioPolicy';
 import { applyMusicSourceToEffects, getProjectMusicSources, resolveMusicSource } from '../services/musicSource';
 import { buildSoundtrackFromCues } from '../services/cueBuild';
+import { assembleRoughCutForRun, narrationStatus, recordNarrationForRun, roughCutStatus, type FinishDeps } from '../services/autonomousFinish';
 import { shotSpans } from '../services/cueTimeline';
 import { getSoundAudioServices } from './sound-pro/audioServices';
 import { BURST_ASPECT_RATIOS, BURST_FRAME_SETTINGS, BURST_REFERENCE_VIDEO_MODELS, burstPromptFromArgs, checkBurstFramePrompt } from '../services/burstFrame';
@@ -4711,6 +4712,14 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     const agentHandlersRef = useRef({ handleGenerateShotImage, handleGenerateShotVideo, regenerateReferenceImage, referenceImageModel, videoModel, referenceAspectRatio, outfitImageModel, resolveOutfitModel, references, generateOutfitImage, buildOutfitRenderPrompt, updateCharacterOutfit, handleGenerateCharacterOutfits, logline: storyBible.logline });
     agentHandlersRef.current = { handleGenerateShotImage, handleGenerateShotVideo, regenerateReferenceImage, referenceImageModel, videoModel, referenceAspectRatio, outfitImageModel, resolveOutfitModel, references, generateOutfitImage, buildOutfitRenderPrompt, updateCharacterOutfit, handleGenerateCharacterOutfits, logline: storyBible.logline };
 
+    // The finishing steps of an Autonomous run read the latest project state through this ref (autonomousFinish.ts).
+    const finishLiveRef = useRef<FinishDeps | null>(null);
+    finishLiveRef.current = {
+        shots: shotPrompts, storyBible, references,
+        setShotPrompts: (update) => setShotPrompts(update), setMediaItems: (update) => setMediaItems(update), setStoryBible: (update) => setStoryBible(update),
+        context: studioContext,
+        clipSourceUrl: (shot) => (shot.videoUrl && /^data:/i.test(shot.videoUrl) ? savedClipFileUrl(projectPath, shot.shot, clipVersionsOf(shot)) : undefined),
+    };
     /** Run a hub action and turn the error it would only show in the UI into a thrown error. */
     const runReportingErrors = async (action: () => Promise<unknown>) => {
         lastErrorRef.current = null;
@@ -4952,6 +4961,40 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     detail: `Queued storyboard generation for ${result.generatedCount} shots.`,
                     generatedCount: result.generatedCount,
                 };
+            },
+            recordNarration: async ({ check }) => {
+                const deps = finishLiveRef.current!;
+                if (check) return narrationStatus(deps);
+                const done = await recordNarrationForRun(deps);
+                return { pending: done.problem ? narrationStatus(deps).pending : 0, ...done };
+            },
+            assembleRoughCut: async ({ check }) => {
+                const deps = finishLiveRef.current!;
+                if (check) return roughCutStatus(deps);
+                const done = await assembleRoughCutForRun(deps);
+                return { pending: 0, ...done };
+            },
+            buildSoundtrack: async ({ check }) => {
+                const live = batchLiveRef.current;
+                const shots = live.shotPrompts as ShotPrompt[];
+                const sources = getProjectMusicSources();
+                const wanted = shots.filter((shot) => resolveMusicSource(shot, sources).source === 'cues' && (shot.musicCue?.trim() || shot.sfxCue?.trim()) && shot.videoUrl);
+                if (wanted.length === 0) return { pending: 0, detail: 'no filmed shot builds its music from cues' };
+                if (!studioContext) return { pending: 0, problem: 'The Timeline is not available here, so the soundtrack cannot be built.' };
+                if (!sources.approved) return { pending: 0, problem: 'Music is set to "Build from my cues" but the soundtrack was not approved to build by itself. Approve it on Filming (Music) or set the Music source to "Model music", then press Resume.' };
+                const missingClips = () => wanted.some((shot) => !shotSpans(studioContext.getState(), [shot]).has(shot.shot));
+                if (check) return { pending: wanted.length };
+                if (missingClips()) {
+                    await exportRoughCutFrom(batchLiveRef.current.shotPrompts as ShotPrompt[]);
+                    for (let i = 0; i < 60 && missingClips(); i += 1) await new Promise((resolve) => setTimeout(resolve, 500));
+                    if (missingClips()) return { pending: wanted.length, problem: 'The filmed clips are not on the Timeline yet, so the soundtrack was not built. Put them there (Filming, Assemble rough cut), then press Resume.' };
+                }
+                soundtrackCancelRef.current = false;
+                await buildSoundtrackFromCues({
+                    shots: batchLiveRef.current.shotPrompts as ShotPrompt[], context: studioContext, projectPath, setShotPrompts, mode: 'auto', cancel: soundtrackCancelRef,
+                    makeSound: (prompt, _kind, seconds) => getSoundAudioServices().lyriaMusic(prompt, { duration: seconds }),
+                });
+                return { pending: 0, detail: `${wanted.length} shot${wanted.length === 1 ? '' : 's'} built from their cues` };
             },
             generateStoryboardVideos: async (payload) => {
                 const limit = typeof payload?.limit === 'number' && payload.limit > 0

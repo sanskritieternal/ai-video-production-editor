@@ -707,6 +707,9 @@ const AGENT_TOOL_LABELS: Record<string, string> = {
   project_creature_workshop: 'Building a creature',
   project_job_status: 'Checking a job',
   project_generate_shot_videos: 'Filming shots',
+  project_record_narration: 'Recording the narration',
+  project_build_soundtrack: 'Building the soundtrack',
+  project_assemble_rough_cut: 'Assembling the rough cut',
   project_generate_reference_image: 'Rendering a reference image',
   project_generate: 'Running a generation step',
 };
@@ -1331,6 +1334,21 @@ export const PROJECT_AGENT_TOOL_DECLARATIONS = [
     },
   },
   {
+    name: 'project_record_narration',
+    description: 'Record every spoken line that has no recording yet with the narrator voice of the project (the Narrator panel button "Record narrator", without the question). With check: true it only reports how many lines are waiting and spends nothing. Returns { pending, detail, problem }: a problem (no key, a provider error, the spending limit) means the lines recorded so far are kept and the rest is still waiting. Spends the voice provider credits.',
+    parameters: { type: 'object', properties: { check: { type: 'boolean', description: 'Only report what is waiting.' } } },
+  },
+  {
+    name: 'project_build_soundtrack',
+    description: 'Build the music and sound effects of the shots whose Music is "Build from my cues" (the Filming page button "Build soundtrack from cues"), putting the filmed clips on the Timeline first when they are not there. With check: true it only reports how many shots are waiting. Returns { pending, detail, problem }. Spends the music provider credits, and only runs once the soundtrack was approved to build by itself.',
+    parameters: { type: 'object', properties: { check: { type: 'boolean', description: 'Only report what is waiting.' } } },
+  },
+  {
+    name: 'project_assemble_rough_cut',
+    description: 'Assemble the rough cut on the Timeline: the filmed shots in shot order, their recordings and subtitles, cross-faded, with music under the narration when the Media Bin has a music file (the Narrator panel button "Assemble rough cut"). With check: true it only reports whether the filmed shots are already on the Timeline. Returns { pending, detail, problem }.',
+    parameters: { type: 'object', properties: { check: { type: 'boolean', description: 'Only report what is waiting.' } } },
+  },
+  {
     name: 'project_generate_reference_image',
     description: 'Render (or re-render) the image of one character, location, product or prop with the selected image model (or the one you pass). An existing image is used as the base, so instruction can describe a change ("same face, add a leather jacket").',
     parameters: {
@@ -1392,6 +1410,10 @@ export type ProjectAgentAutomation = {
   setModels: (payload: { imageModel?: string; videoModel?: string; aspectRatio?: string }) => { imageModel: string; videoModel: string; aspectRatio?: string };
   generateShotImage: (payload: { shot: number }) => Promise<{ detail: string }>;
   generateShotVideo: (payload: { shot: number }) => Promise<{ detail: string }>;
+  /** The finishing steps of an Autonomous run (autonomousFinish.ts). `check` only reports what is waiting. */
+  recordNarration?: (payload: { check?: boolean }) => Promise<{ pending: number; detail?: string; problem?: string }>;
+  buildSoundtrack?: (payload: { check?: boolean }) => Promise<{ pending: number; detail?: string; problem?: string }>;
+  assembleRoughCut?: (payload: { check?: boolean }) => Promise<{ pending: number; detail?: string; problem?: string }>;
   generateReferenceImage: (payload: { referenceId: string; instruction?: string }) => Promise<{ detail: string }>;
   getOutfitModels: () => { current: string; resolved: string; options: Array<{ id: string; label: string; group: string }> };
   setOutfitModel: (model: string) => void;
@@ -2489,6 +2511,22 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
       return { ok: true, shotCount: next.length, firstShotOfScene: Object.fromEntries([...new Set(next.map((shot) => shot.sceneNumber))].map((scene) => [String(scene), next.find((shot) => shot.sceneNumber === scene)?.shot])) };
     },
 
+    project_record_narration: async (args: Record<string, unknown>) => {
+      const bindings = await ctx.automation('filming');
+      if (!bindings.recordNarration) throw new Error('This editor cannot record the narration from here.');
+      return bindings.recordNarration({ check: args.check === true });
+    },
+    project_build_soundtrack: async (args: Record<string, unknown>) => {
+      const bindings = await ctx.automation('filming');
+      if (!bindings.buildSoundtrack) throw new Error('This editor cannot build the soundtrack from here.');
+      return bindings.buildSoundtrack({ check: args.check === true });
+    },
+    project_assemble_rough_cut: async (args: Record<string, unknown>) => {
+      const bindings = await ctx.automation('filming');
+      if (!bindings.assembleRoughCut) throw new Error('This editor cannot assemble the rough cut from here.');
+      return bindings.assembleRoughCut({ check: args.check === true });
+    },
+
     project_generate_shot_videos: async (args: Record<string, unknown>) => {
       const shots = shotNumbers(args.shots);
       if (asString(args.model)) await switchModels({ videoModel: asString(args.model) });
@@ -2601,7 +2639,7 @@ type AgentJob = {
   framesBefore?: Record<number, string | undefined>;
 };
 
-const LONG_TOOLS = new Set(['project_generate_shot_images', 'project_generate_shot_videos', 'project_generate_outfits', 'project_plan_outfits', 'project_generate', 'project_review_continuity', 'project_review_videos']);
+const LONG_TOOLS = new Set(['project_record_narration', 'project_build_soundtrack', 'project_generate_shot_images', 'project_generate_shot_videos', 'project_generate_outfits', 'project_plan_outfits', 'project_generate', 'project_review_continuity', 'project_review_videos']);
 
 const jobSize = (tool: string, args: Record<string, unknown>) => {
   if (tool === 'project_generate' || tool === 'project_plan_outfits') return 99;
