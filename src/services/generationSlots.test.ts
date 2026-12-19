@@ -92,3 +92,29 @@ test('a smaller size is kept by new places only: running ones are not taken back
   assert.equal(next, undefined, 'two are still running, so the size of one is not free yet');
   assert.equal(pool.inUse(), 2);
 });
+
+import { generationSlotsFor } from './generationSlots.ts';
+
+test('pictures and clips have their own pools: four pictures running do not hold back a clip', async () => {
+  const pictures = generationSlotsFor('image');
+  const clips = generationSlotsFor('video');
+  assert.notEqual(pictures, clips);
+  assert.equal(generationSlotsFor('image'), pictures, 'the same kind always gives the same pool');
+  const owner = {};
+  const held = [];
+  for (let index = 0; index < 4; index += 1) held.push(await pictures.acquire(owner)); // the default size is four
+  assert.equal(pictures.inUse(), 4);
+  let fifth: (() => void) | null | undefined;
+  void pictures.acquire(owner).then((release) => { fifth = release; });
+  const clip = await clips.acquire(owner);
+  assert.ok(clip, 'a clip place is free while the four picture places are taken');
+  await tick();
+  assert.equal(fifth, undefined, 'the fifth picture waits');
+  clip!();
+  held.forEach((release) => release!());
+  await tick();
+  assert.ok(fifth, 'a picture place freed up for the fifth');
+  fifth!();
+  assert.equal(pictures.inUse(), 0);
+  assert.equal(clips.inUse(), 0);
+});

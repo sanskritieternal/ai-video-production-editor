@@ -17,7 +17,7 @@ import { shouldUsePreviousShotContext, generateImageWithReferences, GEMINI_NANO_
 import { isHiggsfieldImageModel, generateImageWithHiggsfield } from '../../services/higgsfieldService';
 import { type MidjourneyReference, generateImagesWithMidjourney, getMidjourneyConcurrency } from '../../services/midjourneyAgentService';
 import { getGenerationLanes } from '../../services/generationLanes';
-import { generationSlots } from '../../services/generationSlots';
+import { generationSlotsFor } from '../../services/generationSlots';
 import { findModelCapability, isModelTaskSupported } from '../../services/modelCapabilityRegistry';
 import { usageProviderForEngine, withUsageTag, type UsageTag } from '../../utils/usageTracker';
 import { adaptPromptForModel, promptStyleGuide } from '../../services/promptStyle';
@@ -988,6 +988,7 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
         let cancelled = false;
         /** Names this run to the shared pool of places, so a stop can drop the places it is still waiting for. */
         const slotOwner = {};
+        const pictureSlots = generationSlotsFor('image');
         const batchTask = startTask({
             key: batchKey,
             label: `Storyboard · ${shotsToGenerate.length} frames`,
@@ -998,7 +999,7 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
             originLabel: 'Project · Storyboard',
             progress: 0,
             message: `0 of ${shotsToGenerate.length} frames ready`,
-            cancel: () => { cancelled = true; generationSlots.cancel(slotOwner); },
+            cancel: () => { cancelled = true; pictureSlots.cancel(slotOwner); },
             cancelLabel: 'Stop batch',
             cancelMessage: 'Storyboard batch stopped. Provider jobs already submitted may still finish.',
             retry: () => handleGenerateAllShotImages(shotsToGenerate),
@@ -1011,7 +1012,7 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
         const worker = async () => {
             while (!cancelled && pending.length > 0) {
                 // The places are shared with the other batches (Concept, Filming): together they stay within the "At the same time" number. Midjourney has its own.
-                const release = referenceImageModel === 'midjourney' ? () => {} : await generationSlots.acquire(slotOwner);
+                const release = referenceImageModel === 'midjourney' ? () => {} : await pictureSlots.acquire(slotOwner);
                 if (!release) return;
                 const shot = cancelled ? undefined : pending.shift();
                 if (!shot) { release(); return; }
